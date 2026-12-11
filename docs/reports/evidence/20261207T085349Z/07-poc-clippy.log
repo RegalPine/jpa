@@ -1,0 +1,24 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Checking poc-03-jfr v0.1.0 ($HOME/Documents/JPA/poc/poc-03-jfr)
+    Checking poc-04-hprof v0.1.0 ($HOME/Documents/JPA/poc/poc-04-hprof)
+    Checking poc-07-storage v0.1.0 ($HOME/Documents/JPA/poc/poc-07-storage)
+    Checking poc-12-trace v0.1.0 ($HOME/Documents/JPA/poc/poc-12-trace)
+    Checking poc-13-jvm-online v0.1.0 ($HOME/Documents/JPA/poc/poc-13-jvm-online)
+    Checking poc-11-analysis v0.1.0 ($HOME/Documents/JPA/poc/poc-11-analysis)
+    Checking poc-17-diagnosis v0.1.0 ($HOME/Documents/JPA/poc/poc-17-diagnosis)
+    Checking poc-16-cli-skill v0.1.0 ($HOME/Documents/JPA/poc/poc-16-cli-skill)
+    Checking poc-09-objectgraph v0.1.0 ($HOME/Documents/JPA/poc/poc-09-objectgraph)
+    Checking poc-14-diag-safety v0.1.0 ($HOME/Documents/JPA/poc/poc-14-diag-safety)
+    Checking poc-05-profile v0.1.0 ($HOME/Documents/JPA/poc/poc-05-profile)
+    Checking poc-15-egui v0.1.0 ($HOME/Documents/JPA/poc/poc-15-egui)
+    Checking poc-08-scale v0.1.0 ($HOME/Documents/JPA/poc/poc-08-scale)
+    Checking poc-10-flame v0.1.0 ($HOME/Documents/JPA/poc/poc-10-flame)
+    Checking poc-01-execution-model v0.1.0 ($HOME/Documents/JPA/poc/poc-01-execution-model)
+    Checking poc-06-unified-event v0.1.0 ($HOME/Documents/JPA/poc/poc-06-unified-event)
+    Checking poc-02-jvm-environment v0.1.0 ($HOME/Documents/JPA/poc/poc-02-jvm-environment)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.38s

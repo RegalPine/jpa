@@ -1,0 +1,24 @@
+INCREMENT=1（非门禁轮，不作为 DoD 证据；JPA-09-002 §16.3）
+标识：P7R1
+UTC：2026-12-04T01:48:59Z
+HEAD：26f2a0e
+工具链：rustc 1.99.1 (58cf8f9c3 2026-10-13) / cargo 1.99.1 (5f94df478 2026-08-27) / clippy 0.1.99 (58cf8f9c35 2026-10-13)
+src_digest_start=30e8876695d0eec1
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+fmt=PASS clippy=PASS(rc=0) test=PASS(rc=0)
+测试总量：2333 passed / 132 个测试目标 / 5 ignored / 0 failed
+poc workspace：fmt=PASS clippy=PASS(rc=0) test=PASS(rc=0)
+poc 测试总量：484 passed / 42 个测试目标 / 5 ignored / 0 failed
+src_digest_end=30e8876695d0eec1
+证据时效=FRESH
+基线对比：基线 docs/reports/evidence/POST-DOCS-VERIFY-P7R0-test.log
+用例总数：基线 2330 → 本次 2333
+全名差异行：3（含模块路径变化，逐条需可归因）
+叶子名差异行：3（0 即用例未增未减，计划 §5 的判据）
+叶子名差异明细（< 仅基线有 / > 仅本次有）：
+  > agent_jvmti_is_not_linked_into_any_rlib
+  > collector_crates_do_not_reach_each_other
+  > collectors_do_not_reach_the_downstream_layers
+集合等价判定=DRIFT —— 必须逐条归因后才可继续

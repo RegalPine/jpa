@@ -1,0 +1,61 @@
+INCREMENT=1（非门禁轮，不作为 DoD 证据；JPA-09-002 §16.3）
+标识：P7R8
+UTC：2026-12-05T03:08:00Z
+HEAD：1a12cdc
+工具链：rustc 1.99.1 (58cf8f9c3 2026-10-13) / cargo 1.99.1 (5f94df478 2026-08-27) / clippy 0.1.99 (58cf8f9c35 2026-10-13)
+src_digest_start=1bbeb3ae3d59f0c0
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+fmt=PASS clippy=PASS(rc=0) test=PASS(rc=0)
+测试总量：3462 passed / 138 个测试目标 / 7 ignored / 0 failed
+poc workspace：fmt=PASS clippy=PASS(rc=0) test=PASS(rc=0)
+poc 测试总量：517 passed / 49 个测试目标 / 5 ignored / 0 failed
+src_digest_end=1bbeb3ae3d59f0c0
+证据时效=FRESH
+基线对比：基线 docs/reports/evidence/POST-DOCS-VERIFY-P7R7-test.log
+用例总数：基线 3357 → 本次 3462
+全名差异行：105（含模块路径变化，逐条需可归因）
+叶子名差异行：105（0 即用例未增未减，计划 §5 的判据）
+叶子名差异明细（< 仅基线有 / > 仅本次有）：
+  > a_body_that_arrives_with_the_head_is_not_lost
+  > a_colliding_request_id_is_refused_and_keeps_the_original_session
+  > a_dropped_batch_is_visible_in_the_result_not_only_in_the_stats
+  > a_head_warning_reaches_the_artifact_notes_not_only_the_http_response
+  > a_non_loopback_bind_is_refused_with_the_address_in_the_reason
+  > a_pushed_export_becomes_an_artifact_after_poll_and_is_answered_200
+  > a_query_string_is_kept_out_of_the_endpoint_decision
+  > a_second_write_to_the_same_path_is_refused_not_an_overwrite
+  > a_silent_connection_is_never_counted_as_a_received_batch
+  > a_trace_export_is_queued_and_answered_200
+  > a_traversal_request_id_cannot_escape_the_artifact_dir
+  > a_written_payload_is_locatable_and_untouched_byte_for_byte
+  > accepts_json_and_content_type_parameters
+  > an_empty_payload_is_recorded_and_disclosed_not_failed
+  > an_empty_receiver_version_is_refused_because_section_4_4_requires_it
+  > an_unknown_handle_is_an_error_rather_than_a_pending
+  > an_unknown_path_is_not_silently_treated_as_traces
+  > an_unlocatable_request_id_is_refused_not_defaulted
+  > an_unsupported_content_type_is_415_and_says_the_two_accepted_values
+  > an_unsupported_signal_is_counted_and_never_becomes_an_artifact
+  > bind_failure_carries_the_unavailable_label_and_a_kind_that_maps_to_an_exit_code
+  > binding_a_busy_fixed_port_reports_unavailable_and_is_not_silent
+  > body_limit_may_not_exceed_the_parser_ceiling
+  > cancel_is_idempotent_and_produces_no_second_artifact_set
+  > chunked_post_is_refused_without_producing_an_artifact
+  > chunked_transfer_encoding_is_refused_by_name
+  > chunked_with_content_length_is_also_refused_as_chunked
+  > concurrent_cap_answers_503_without_dropping_the_accepted_batch
+  > conflicting_content_length_values_are_refused_as_smuggling
+  > content_encoding_is_recorded_and_never_decoded_here
+  > control_characters_cannot_forge_a_response_line
+  > deferred_limits_name_the_six_decode_time_controls
+  > disclosures_name_grpc_tls_and_the_deferred_four_without_being_asked
+  > drained_batches_come_out_in_arrival_order
+  > dropped_counts_map_receiver_discards_onto_the_events_slot
+  > dropping_the_collector_releases_the_socket
+  > duplicate_identical_content_length_is_accepted
+  > every_control_of_section_14_1_has_an_owner_and_a_field
+  > file_name_carries_the_encoding_extension_of_the_declared_content_type
+  > head_completion_detects_both_line_endings
+集合等价判定=DRIFT —— 必须逐条归因后才可继续

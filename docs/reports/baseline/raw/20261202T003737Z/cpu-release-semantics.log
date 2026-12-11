@@ -1,0 +1,16 @@
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.04s
+     Running tests/resource_budget.rs (target/release/deps/resource_budget-692fc62ccaa35007)
+
+running 6 tests
+test a_key_budget_caps_the_peak_and_says_so ... ignored, 资源峰值测量需要独占机器与 release 档，不进常规测试轮；由 scripts/baseline.sh 调用
+test the_peak_follows_key_cardinality_and_not_the_sample_count ... ignored, 资源峰值测量需要独占机器与 release 档，不进常规测试轮；由 scripts/baseline.sh 调用
+test a_residual_key_is_absent_from_the_table_yet_present_in_the_total ... ok
+test degradation_flows_out_to_the_hotspot_exit_and_names_the_axis ... ok
+test shard_counts_one_two_four_eight_never_change_the_numbers ... ok
+test a_budget_applied_per_shard_matches_a_single_pass_with_the_same_budget ... ok
+
+test result: ok. 4 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -1,0 +1,13 @@
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+   Compiling jpa-task v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/task)
+   Compiling jpa-data-format v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/data-format)
+   Compiling jpa-collector-core v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/collector-core)
+   Compiling jpa-data-access v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/data-access)
+   Compiling jpa-diagnostics v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/diagnostics)
+   Compiling jpa-collector-attach v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/collector-attach)
+   Compiling jpa-collector-jmx v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/collector-jmx)
+   Compiling jpa-query v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/query)
+   Compiling jpa-application v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/application)
+    Finished `release` profile [optimized + debuginfo] target(s) in 2m 09s

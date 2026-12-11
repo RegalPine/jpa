@@ -1,0 +1,163 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Checking poc-03-jfr v0.1.0 ($HOME/Documents/JPA/poc/poc-03-jfr)
+    Checking poc-04-hprof v0.1.0 ($HOME/Documents/JPA/poc/poc-04-hprof)
+    Checking poc-07-storage v0.1.0 ($HOME/Documents/JPA/poc/poc-07-storage)
+    Checking poc-11-analysis v0.1.0 ($HOME/Documents/JPA/poc/poc-11-analysis)
+    Checking poc-02-jvm-environment v0.1.0 ($HOME/Documents/JPA/poc/poc-02-jvm-environment)
+    Checking poc-01-execution-model v0.1.0 ($HOME/Documents/JPA/poc/poc-01-execution-model)
+error: manually reimplementing `div_ceil`
+  --> poc-04-hprof/src/census.rs:62:5
+   |
+62 |     (n + 7) / 8 * 8
+   |     ^^^^^^^^^^^ help: consider using `.div_ceil()`: `n.div_ceil(8)`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#manual_div_ceil
+   = note: `-D clippy::manual-div-ceil` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::manual_div_ceil)]`
+
+error: called `unwrap` on `resume` after checking its variant with `is_none`
+   --> poc-04-hprof/src/census.rs:306:22
+    |
+297 |         if resume.is_none() {
+    |         ------------------- help: try: `if let Some(<item>) = resume`
+...
+306 |             let at = resume.unwrap();
+    |                      ^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#unnecessary_unwrap
+    = note: `-D clippy::unnecessary-unwrap` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::unnecessary_unwrap)]`
+
+error: this OR pattern can be rewritten using a range
+   --> poc-04-hprof/src/census.rs:539:13
+    |
+539 |             0x41 | 0x42 | 0x43 => {
+    |             ^^^^^^^^^^^^^^^^^^ help: try: `0x41..=0x43`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#manual_range_patterns
+    = note: `-D clippy::manual-range-patterns` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::manual_range_patterns)]`
+
+error: this `match` expression can be replaced with `?`
+   --> poc-04-hprof/src/census.rs:763:13
+    |
+763 | /             match self.field_layout.get(&cur) {
+764 | |                 Some(f) => chain.extend(f.iter().map(|(_, t)| *t)),
+765 | |                 None => return None,
+766 | |             }
+    | |_____________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#question_mark
+    = note: `-D clippy::question-mark` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::question_mark)]`
+help: try instead
+    |
+763 ~             {
+764 +                 let f = self.field_layout.get(&cur)?;
+765 +                 chain.extend(f.iter().map(|(_, t)| *t))
+766 +             }
+    |
+
+error: deref which would be done by auto-deref
+   --> poc-04-hprof/src/conditions.rs:189:13
+    |
+189 |         id: *id,
+    |             ^^^ help: try: `id`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#explicit_auto_deref
+    = note: `-D clippy::explicit-auto-deref` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::explicit_auto_deref)]`
+
+error: deref which would be done by auto-deref
+   --> poc-04-hprof/src/conditions.rs:190:15
+    |
+190 |         name: *q,
+    |               ^^ help: try: `q`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#explicit_auto_deref
+
+error: calls to `push` immediately after creation
+  --> poc-04-hprof/src/experiments.rs:69:5
+   |
+69 | /     let mut rows = Vec::new();
+70 | |     rows.push(e1_identifier_size(inp));
+71 | |     rows.push(e2_record_types(inp));
+72 | |     rows.push(e3_incomplete_record(inp));
+...  |
+78 | |     rows.push(e9_truncation(inp));
+79 | |     rows.push(e10_resume(inp));
+   | |_______________________________^ help: consider using the `vec![]` macro: `let rows = vec![..];`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#vec_init_then_push
+   = note: `-D clippy::vec-init-then-push` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::vec_init_then_push)]`
+
+error: this `if` has identical blocks
+   --> poc-04-hprof/src/facets.rs:137:44
+    |
+137 |       } else if c.constant_pool_entries == 0 {
+    |  ____________________________________________^
+138 | |         "PASS" // 合法：绝大多数类没有常量池条目
+139 | |     } else {
+    | |_____^
+    |
+note: same as this
+   --> poc-04-hprof/src/facets.rs:139:12
+    |
+139 |       } else {
+    |  ____________^
+140 | |         "PASS"
+141 | |     };
+    | |_____^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#if_same_then_else
+    = note: `-D clippy::if-same-then-else` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::if_same_then_else)]`
+
+error: field assignment outside of initializer for an instance created with Default::default()
+   --> poc-04-hprof/src/hprof.rs:382:5
+    |
+382 |     d.obj_id = r.id()?;
+    |     ^^^^^^^^^^^^^^^^^^^
+    |
+note: consider initializing the variable with `hprof::ClassDump { obj_id: r.id()?, stack_serial: r.u4()?, super_id: r.id()?, loader_id: r.id()?, signers_id: r.id()?, protdom_id: r.id()?, reserved1: r.id()?, reserved2: r.id()?, instance_size: r.u4()? as u64, ..Default::default() }` and removing relevant reassignments
+   --> poc-04-hprof/src/hprof.rs:381:5
+    |
+381 |     let mut d = ClassDump::default();
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#field_reassign_with_default
+    = note: `-D clippy::field-reassign-with-default` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::field_reassign_with_default)]`
+
+error: this function has too many arguments (10/8)
+   --> poc-04-hprof/src/lib.rs:511:1
+    |
+511 | / fn build_json(
+512 | |     console: &str,
+513 | |     failed: usize,
+514 | |     not_run: usize,
+...   |
+525 | |     synth_file: &str,
+526 | | ) -> String {
+    | |___________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#too_many_arguments
+    = note: `-D clippy::too-many-arguments` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::too_many_arguments)]`
+
+error: useless use of `vec!`
+   --> poc-04-hprof/src/lib.rs:501:63
+    |
+501 | ...T, &vec![0u8; 4]));
+    |       ^^^^^^^^^^^^^ help: you can use a slice directly: `&[0u8; 4]`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#useless_vec
+    = note: `-D clippy::useless-vec` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::useless_vec)]`
+
+error: could not compile `poc-04-hprof` (lib) due to 11 previous errors
+warning: build failed, waiting for other jobs to finish...

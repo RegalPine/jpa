@@ -1,0 +1,21 @@
+[package]
+name = "poc-05-profile"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+description = "POC-05: CPU Profile 解析验证（JPA-09-004 §8：三臂输入 / §8.3 十二解析面 / §8.4 五类采样语义 / §8.5 六条通过条件）"
+
+# PoC 阶段不引 jpa-* Crate（JPA-09-005 §4.1）。
+#
+# 对 `poc-03-jfr` 的 path 依赖只取它**已经验证过**的 JFR record 级解码能力
+# （POC-03 报告 §6.5 六条通过条件已 PASS），目的是让 POC-05 能把注意力放在
+# 「jdk.ExecutionSample → Profile 模型」的映射语义上，而不是重写一遍 varint /
+# 常量池 / checkpoint 链。这属于 PoC 之间的工具复用（先例：poc-08-scale 依赖
+# poc-07-storage 的资源采样口径），不构成产品依赖边——产品侧的对应实现落在
+# crates/parser-jfr + crates/data-access/entity_store/jfr.rs，与本 crate 无代码
+# 共享关系（JPA-09-005 §4.1「PoC 与产品共享数据、不共享代码」）。
+[dependencies]
+poc-03-jfr = { path = "../poc-03-jfr" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

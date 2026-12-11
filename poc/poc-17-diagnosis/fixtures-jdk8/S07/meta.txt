@@ -1,0 +1,10 @@
+scenario=S07
+case=inflateCallCost
+jvm_major=8
+os_arch=x86_64
+window_seconds=20
+exit_code=0
+artifacts=jfr.txt,threaddump
+jvm_args=-Xmx512m
+gc_args=-Xloggc:/Users/wangqingsong/Documents/JPA/poc/poc-17-diagnosis/java/../fixtures-jdk8/S07/gc.log -XX:+PrintGCDetails -XX:+PrintGCApplicationStoppedTime -XX:+PrintGCTimeStamps
+java_version=java version "1.8.0_202"

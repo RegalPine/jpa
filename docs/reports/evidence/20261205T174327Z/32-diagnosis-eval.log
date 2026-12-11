@@ -1,0 +1,41 @@
+| EVIDENCE_RELATIONS_ALL_WRITTEN[S06] | ✓ | [] |
+| ANALYSIS_FOLLOWS_DETECTION[S06] | ✓ | 检出 0 条 / analyze 跑了 0 趟（补边前后各一趟） |
+| HYPOTHESIS_ROWS_MATCH_THE_REPORT[S06] | ✓ | analyze 报生成 0 条 / 回读落库 0 条 |
+| OBSERVATION_LOADED[S06] | ✓ | 路径 $HOME/Documents/JPA/docs/reports/evidence/20261205T174327Z/poc17-eval/obs/S06/observation.json / 解析根 Some("$HOME/Documents/JPA/docs/reports/evidence/20261205T174327Z/poc17-eval/obs") |
+| DETECTION_COUNT_AGREES_WITH_STORED_ROWS[S07] | ✓ | counts_agree=Some(true) |
+| NO_UNKNOWN_RULE_IDS[S07] | ✓ | [] |
+| EVIDENCE_RELATIONS_ALL_WRITTEN[S07] | ✓ | [] |
+| ANALYSIS_FOLLOWS_DETECTION[S07] | ✓ | 检出 2 条 / analyze 跑了 2 趟（补边前后各一趟） |
+| HYPOTHESIS_ROWS_MATCH_THE_REPORT[S07] | ✓ | analyze 报生成 2 条 / 回读落库 2 条 |
+| OBSERVATION_LOADED[S07] | ✓ | 路径 $HOME/Documents/JPA/docs/reports/evidence/20261205T174327Z/poc17-eval/obs/S07/observation.json / 解析根 Some("$HOME/Documents/JPA/docs/reports/evidence/20261205T174327Z/poc17-eval/obs") |
+| DETECTION_COUNT_AGREES_WITH_STORED_ROWS[S08] | ✓ | counts_agree=Some(true) |
+| NO_UNKNOWN_RULE_IDS[S08] | ✓ | [] |
+| EVIDENCE_RELATIONS_ALL_WRITTEN[S08] | ✓ | [] |
+| ANALYSIS_FOLLOWS_DETECTION[S08] | ✓ | 检出 1 条 / analyze 跑了 2 趟（补边前后各一趟） |
+| HYPOTHESIS_ROWS_MATCH_THE_REPORT[S08] | ✓ | analyze 报生成 0 条 / 回读落库 0 条 |
+| OBSERVATION_LOADED[S08] | ✓ | 路径 $HOME/Documents/JPA/docs/reports/evidence/20261205T174327Z/poc17-eval/obs/S08/observation.json / 解析根 Some("$HOME/Documents/JPA/docs/reports/evidence/20261205T174327Z/poc17-eval/obs") |
+| DETECTION_COUNT_AGREES_WITH_STORED_ROWS[S09] | ✓ | counts_agree=Some(true) |
+| NO_UNKNOWN_RULE_IDS[S09] | ✓ | [] |
+| EVIDENCE_RELATIONS_ALL_WRITTEN[S09] | ✓ | [] |
+| ANALYSIS_FOLLOWS_DETECTION[S09] | ✓ | 检出 2 条 / analyze 跑了 2 趟（补边前后各一趟） |
+| HYPOTHESIS_ROWS_MATCH_THE_REPORT[S09] | ✓ | analyze 报生成 3 条 / 回读落库 3 条 |
+| OBSERVATION_LOADED[S09] | ✓ | 路径 $HOME/Documents/JPA/docs/reports/evidence/20261205T174327Z/poc17-eval/obs/S09/observation.json / 解析根 Some("$HOME/Documents/JPA/docs/reports/evidence/20261205T174327Z/poc17-eval/obs") |
+| DETECTION_COUNT_AGREES_WITH_STORED_ROWS[S10] | ✓ | counts_agree=Some(true) |
+| NO_UNKNOWN_RULE_IDS[S10] | ✓ | [] |
+| EVIDENCE_RELATIONS_ALL_WRITTEN[S10] | ✓ | [] |
+| ANALYSIS_FOLLOWS_DETECTION[S10] | ✓ | 检出 2 条 / analyze 跑了 2 趟（补边前后各一趟） |
+| HYPOTHESIS_ROWS_MATCH_THE_REPORT[S10] | ✓ | analyze 报生成 2 条 / 回读落库 2 条 |
+| OBSERVATION_LOADED[S10] | ✓ | 路径 $HOME/Documents/JPA/docs/reports/evidence/20261205T174327Z/poc17-eval/obs/S10/observation.json / 解析根 Some("$HOME/Documents/JPA/docs/reports/evidence/20261205T174327Z/poc17-eval/obs") |
+| EVALUATION_SPLIT_COMPLETE | ✓ | 评测分片跑了 7/7 场 |
+
+## 校准分片（阈值在此定，判定不用它 ⇒ R-77）
+
+| 场景 | 真值根因 | 检出异常 | 结论态 | 置信档 | 判定 |
+|---|---|---|---|---|---|
+| S01 | CPU_HOTSPOT | NOT_RUN(SPLIT_FILTER_EVALUATION) | — | 0 | NOT_RUN |
+| S02 | GC_PRESSURE | NOT_RUN(SPLIT_FILTER_EVALUATION) | — | 0 | NOT_RUN |
+| S04 | LOCK_CONTENTION | NOT_RUN(SPLIT_FILTER_EVALUATION) | — | 0 | NOT_RUN |
+| S11 | NO_FAULT | NOT_RUN(SPLIT_FILTER_EVALUATION) | — | 0 | NOT_RUN |
+
+POC-17 正式臂 FAIL：Precision=0.667 (6/9)
+POC-17 正式臂评测面成立（自校 48 项全绿、指标表与归档逐字符相同）；A1 未达/样本不足属已登记结论（⇒ R-75/R-77），不判门禁失败

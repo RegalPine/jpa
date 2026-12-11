@@ -1,0 +1,80 @@
+# Golden Dataset 单样本元数据模板
+# 复制为 tests/fixtures/{类型}/{GD 编号}/meta.yaml 后填写。
+# 字段依据：JPA-09-003 §10.3（7 项）+ JPA-08-004 §5.2（10 项）。
+# 标注 [REQ] 的字段不得留空；留空即视为样本未入库。
+
+# --- 标识 --------------------------------------------------------------
+id: GD-000                                  # [REQ] 数据集编号，全库唯一，不重复使用
+version: 1                                  # [REQ] 数据集版本；覆盖旧样本时递增编号而非改版本
+type: DS-JFR                                # [REQ] DS-HPROF | DS-JFR | DS-PROFILE | DS-GCLOG | DS-THREAD | DS-METHOD | DS-TRACE | DS-MIXED
+scenario: baseline                          # [REQ] baseline | deadlock | oom | longpause | levict | virtual-threads | ...
+used_by: [POC-03]                           # 消费该样本的 PoC / 工作包
+
+# --- 来源（JPA-09-003 §10.3「数据来源」）--------------------------------
+source: self-generated                      # [REQ] self-generated | open-source | sanitised-production | hand-crafted
+source_program: workload/FixedWorkload.java  # [REQ] 产生该样本的程序（相对 tests/fixtures）
+source_upstream: null                       # type=open-source 时必填：URL + commit + 许可
+generated_at: 2026-01-01T00:00:00+08:00     # [REQ] 采集时刻（ISO-8601，含时区）
+
+# --- JVM / OS（JPA-09-003 §10.3「JDK 版本 / JVM 发行版 / OS」）----------
+jdk_version: "21.0.13+11"                   # [REQ] `java -version` 首行原文
+jdk_distribution: Temurin                   # [REQ] Temurin | Corretto | Zulu | Oracle | OpenJDK ...
+jvm_impl: HotSpot                           # [REQ] HotSpot | OpenJ9 | Zing
+jvm_bits: 64                                # [REQ] 32 | 64
+release: 21                                 # [REQ] 主版本号
+os_name: macOS                              # [REQ]
+os_version: "26.6.2"                        # [REQ]
+os_arch: aarch64                            # [REQ] aarch64 | x86_64
+cpu_model: "Apple M1"                       # 建议填写（性能类样本必填）
+physical_cores: 8                           # 性能类样本必填
+container: false                            # 是否在容器/受限 cgroup 内采集
+
+# --- 采集工具与参数（JPA-09-003 §10.3「采集工具」+ JPA-08-004 §5.2）------
+collector: jdk.JFRRecorder                  # [REQ] JFRRecorder | -Xlog | jcmd Thread.print | jmap | async-profiler | synthetic
+collector_version: "21.0.13"                # [REQ]
+collect_command: |                          # [REQ] 完整可复现命令行（脱敏后）
+  java -XX:StartFlightRecording=settings=profile,duration=20s,filename=raw/recording.jfr -jar workload.jar
+jvm_args:                                   # [REQ] 逐项列出，敏感值以 <REDACTED> 替换
+  -Xmx256m
+  -Xlog:gc*:file=raw/gc.log:time,uptime,level,tags
+sampling_settings: profile                  # JFR: default | profile | continuous；其他类型置 null
+duration_s: 20                              # 采集时长（秒）
+
+# --- 文件事实（JPA-08-004 §5.2「文件大小 / 记录数量 / 结构特征」）---------
+file: raw/recording.jfr                     # [REQ] 相对本目录
+size_bytes: 0                               # [REQ] 自动采集
+sha256: "0000...0000"                       # [REQ] 自动采集，防篡改与去重
+record_count: 0                             # [REQ] 事件/记录/行数量（按类型定义，见下）
+format: JFR binary (chunk version 2)        # [REQ] 结构标识
+structure_features:                         # [REQ] 结构特征清单（供覆盖度分析）
+  - "GC 事件 ≥ 3 次"
+  - "包含方法采样事件（ExecutionSample）"
+compression: none                           # none | gzip | zstd
+external: false                             # true 表示文件不入库，仅登记哈希
+location: null                              # external=true 时的外部存储位置
+
+# --- 数据质量（JPA-08-004 §5.2）----------------------------------------
+quality: GOLDEN                             # [REQ] GOLDEN（已人工核对）| VERIFIED（脚本断言通过）| RAW（未核对）| QUARANTINE
+verified_by: scripts/verify.sh              # 执行断言的脚本
+reviewed: false                             # 是否经第二人复核
+
+# --- 预期结果（JPA-09-003 §10.3）：必须可机器断言 ------------------------
+# 表达式语法：{度量} {op} {值}，op ∈ {==, !=, >=, <=, >, <, =~}
+# 由 scripts/verify.sh 解释执行；一条不满足即样本判 FAIL。
+expected:
+  - "gc_pause_count >= 3"
+  - "jdk_execution_sample_count >= 50"
+  - "chunk_count >= 1"
+notes: |
+  预期结果的推导依据（为何是这些数字），以及人工核对方式。
+
+# --- 许可与脱敏（JPA-09-003 §10.3）-------------------------------------
+license: self-generated                     # [REQ] self-generated | BSD-3-Clause | Apache-2.0 | EPL-2.0 | ...
+license_text: 由本项目自研负载产生，权利归本项目。
+sanitised: true                             # [REQ] 是否已完成脱敏
+sanitise_rules:                             # [REQ] 实际应用了哪些替换
+  - "用户主目录 → <HOME>"
+  - "主机名 → <HOST>"
+  - "-D 参数值 → <REDACTED>"
+contains_personal_data: false               # [REQ] 必须为 false 才可入库
+redistributable: true                       # 是否可随仓库对外分发

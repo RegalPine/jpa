@@ -1,0 +1,21 @@
+[package]
+name = "poc-01-execution-model"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "POC-01: Rust 工程与执行模型验证（JPA-09-004 §4）"
+
+[dependencies]
+tokio = {
+  version = "1",
+  features = [
+    "rt-multi-thread",
+    "time",
+    "fs",
+    "sync",
+    "macros",
+    "net",
+    "rt",
+  ],
+}
+libc = "0.2"

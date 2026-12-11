@@ -1,0 +1,12 @@
+{
+  "case": "case-gc",
+  "fields": {
+    "count": 4,
+    "total_pause_ms": 47.5,
+    "max_pause_ms": 18.5,
+    "avg_pause_ms": 11.875,
+    "reclaimed_total_mb": 500,
+    "window_minutes": 1.5,
+    "freq_per_min": 2.6667
+  }
+}

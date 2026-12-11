@@ -1,0 +1,169 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.02s
+     Running `poc/target/release/poc-12-trace run --console poc/reports/data/POC-12-console.txt`
+# POC-12 判定表（console 逐样本落档件）
+
+## POC-12 §15.3 关联数据来源核对表
+
+| # | 关联所需数据 | 本夹具来源 | 实测 |
+|---|---|---|---|
+| 1 | Span 与父子关系 | otlp-trace.json / otlp-trace.pb | 180 Span / 96 Trace / 根 90 |
+| 2 | Span 线程标识 | OTLP 属性 jpa.thread / jpa.tid | 观测 150（其中快照未覆盖 59）/ 按 tid 推断 6 / 无身份 24 |
+| 3 | TraceId 传播链路 | jpa.propagation 属性 | captured,completion-stage,explicit,http_header,link_only,none,origin |
+| 4 | 方法级插桩 | jpa.method + Span Event | 带 method 174 / 带事件 Span 6 |
+| 5 | Monitor 竞争 | jfr/jdk.JavaMonitorEnter.txt | 41 |
+| 6 | Monitor 等待 | jfr/jdk.JavaMonitorWait.txt | 12 |
+| 7 | AQS/条件等待 | jfr/jdk.ThreadPark.txt | 419 |
+| 8 | unpark 侧证据 | jfr/jdk.ThreadUnpark.txt | ABSENT（未采集到该事件，不得读成「没有等待」） |
+| 9 | 锁持有（ownable synchronizers） | threaddump/jstack-l-*.txt | jstack-l-1: 49 线程 / ownable 持有 1 条 / 段存在 34; jstack-l-2: 48 线程 / ownable 持有 1 条 / 段存在 33; jcmd-print-1: 49 线程 / ownable 持有 0 条 / 段存在 0; jcmd-print-2: 48 线程 / ownable 持有 0 条 / 段存在 0 |
+| 10 | CPU 采样与 GC | jfr/jdk.ExecutionSample.txt + gc/gc.log | 采样 769 / GC 暂停 70 条（含 safepoint） |
+
+## POC-12 §15.4 关联策略判定表
+
+| 编号 | 策略 | 正确 | 误归属 | 漏关联 | 关键计数 |
+|---|---|---|---|---|---|
+| S1 | 明确上下文传播（parent_span_id 直连） | 84 | 0 | 0 | 导出 Span 数=180; 可直连边数=84; 悬空 parent 边数=6; 根 Span 数=90; 结论=通过 |
+| S2 | 线程关联（Span 线程名 × jstack -l × JFR javaThreadId） | 97 | 0 | 83 | 名字属性缺失=6; 名字为空串=24; 按 tid 反查(推断)=6; 保持 unlinked=24; 身份冲突=0; 结论=通过但有 83 项漏关联 |
+| S3 | 方法插桩关联（Span 内事件 × 采样栈帧） | 12 | 0 | 174 | 带 method 的 Span=174; 栈帧同线程命中=0; 跨线程命中(已挡下)=0; 插桩事件数=12/12 合法（含事件 Span 6）; 结论=通过但有 174 项漏关联 |
+| S4 | 时间窗口关联（JFR 锁/等待事件 → Span 区间） | 115 | 0 | 3 | 事件总数(三类)=472; 仅时间重叠、线程不符(已挡下)=354; 同窗多个同线程 Span(嵌套)=59; 未归属·JavaMonitorEnter=2; 未归属·JavaMonitorWait=1; Protobuf 臂 Span 数=180; 结论=通过但有 3 项漏关联 |
+| S5 | 多证据关联（OTLP 属性 × JFR 锁事件 × jstack ownable） | 16 | 0 | 3 | 多证据(≥2)成立=16; 单证据(降级)=3; 无锁证据=0; 证据冲突=0; jstack ownable 持有条目=2; jcmd 对照件 ownable 段=0; 结论=通过但有 3 项漏关联 |
+| S6 | 缺失上下文降级（无父 / 父缺失 / 无上下文入站） | 18 | 0 | 0 | 悬空 parent Span(保留为孤儿)=6; 无上下文入站 Span=12; 补造根 Span=0; 真值侧丢弃的父 Span id=6; 结论=通过 |
+
+### S1 明细
+
+- 悬空（不补齐）26ddbcda6a262dc9->22510aef45301e6a
+- 悬空（不补齐）51a2328e90b2020a->93b152a4314f0a63
+- 悬空（不补齐）7c3a915947be6836->86e55c22859bf505
+- 悬空（不补齐）96c82540df8b06b5->ef83e24b61520bdd
+- 悬空（不补齐）c1754131ac4fcfcd->e4ec408874cc1911
+- 悬空（不补齐）eeec20a4a8010162->5da9a04d36ed570d
+
+### S2 明细
+
+- 名字 housekeeping-0 未出现在任一 jstack 快照（tid=Some(32)）
+- 名字 caller-0 未出现在任一 jstack 快照（tid=Some(36)）
+- 名字 caller-0 未出现在任一 jstack 快照（tid=Some(36)）
+- 名字 lock-contender-0 未出现在任一 jstack 快照（tid=Some(31)）
+- 名字 housekeeping-0 未出现在任一 jstack 快照（tid=Some(32)）
+- 名字 housekeeping-0 未出现在任一 jstack 快照（tid=Some(32)）
+- 空名 Span（虚拟线程匿名命名）无 jstack 身份可核对，计入漏关联：virtual-thread-task-3
+- 空名 Span（虚拟线程匿名命名）无 jstack 身份可核对，计入漏关联：virtual-thread-task-2
+
+### S3 明细
+
+- method 取值为模拟标识（com.acme.*），JFR 栈帧里不存在该类 → 策略 B 只能得到 0 命中，如实计漏关联并登记限制
+
+### S5 明细
+
+- 三证据 span 2478c7908bfb64dd 线程 aqs-holder-0：OTLP 锁属性+JFR 同线程锁事件+jstack -l ownable 持有
+- 单证据（降级）span c49b1fc2cd059c32 线程 http-worker-0：OTLP 锁属性
+- 单证据（降级）span f34f8af921cbb5ed 线程 http-worker-1：OTLP 锁属性
+- 单证据（降级）span f597b89352022a63 线程 http-worker-2：OTLP 锁属性
+
+## POC-12 §15.5 通过条件判定表
+
+| 编号 | 通过条件 | 判定 | 反例与实测 |
+|---|---|---|---|
+| C1 | 已观测关联与推断关联分区 | PASS | tid 反查得到的 6 条必须落在「推断」侧，查不到的 0 条必须留在「未关联」侧（150 条观测 / 6 条推断 / 0 条未关联，逐条带方法+置信度+依据：齐全） |
+| C2 | 时间重叠不得当作调用关系 | PASS | 后台线程与请求 Span 实测 242 组时间重叠（跨 trace 242 组），生成的父子边 0 条 |
+| C3 | 线程池复用不得跨请求错误归属 | PASS | 6 组负样本：同一 worker biz-pool-0 先后跑 trace_a / trace_b，共 6 个 Span 落在同一 worker 上，跨请求误归属 0 条 |
+| C4 | 异步上下文可追踪（含线程池/ForkJoin/CompletableFuture） | PASS | 114 个带异步传播标记的 Span 中 108 个可沿父链上溯到根；其余为父被故意丢弃的孤儿（见 C5），不计为断链 |
+| C5 | 缺失 Span 不伪造 | PASS | 真值侧故意丢弃 6 个父 Span，导出集里 6 个 Span 呈悬空父；补齐 0 条、合成根 0 个 → 完整性判 PARTIAL |
+
+逐条件计量：
+
+- C1 已观测关联与推断关联分区：观测=150, 推断=6, 未关联=0, 合计=156
+- C2 时间重叠不得当作调用关系：重叠对数=242, 跨 trace 重叠=242, 由重叠产生的边=0
+- C3 线程池复用不得跨请求错误归属：样本组=6, 同 worker Span 对=6, 跨请求误归属=0
+- C4 异步上下文可追踪（含线程池/ForkJoin/CompletableFuture）：异步 Span=114, 可上溯到根=108, 断链=6
+- C5 缺失 Span 不伪造：悬空 parent Span=6, 补齐的父 Span=0, 真值丢弃数=6
+
+## 解码面（两编码交叉 + 未知字段）
+
+| 项 | 值 |
+|---|---|
+| OTLP/JSON Span 数 | 180 |
+| OTLP/JSON(数值枚举臂) Span 数 | 180 |
+| OTLP/Protobuf Span 数 | 180 |
+| 两编码 Span 集合一致 | true |
+| 两编码 TraceId 集合一致 | true |
+| JSON 未知字段数 | 0 |
+| Protobuf 未知字段数 | 722 |
+| Protobuf Span 级未知字段数 | 720 |
+| Unsupported AnyValue 数 | 0 |
+| 负样本件 Span 数 | 2 |
+| 负样本逐条拒收 | #0 bad-trace-id |
+| 负样本件未知键数 | 0 |
+
+畸形输入不 panic（逐例给实际行为）：
+
+- 截断尾字节: Err(unexpected eof at 0)
+- length 越界: Err(length 268435455 exceeds limit 16777216 at 5)
+- 非法 wire type 6: Err(malformed varint at 1)
+- 零长度 tag: Err(malformed varint at 0)
+
+## 关联结果汇总
+
+- Span 总数 180
+- Trace 总数 96
+- 根 Span 90
+- 孤儿 Span（父缺失，保持原样）6
+- 合成根 0
+- TraceCompleteness PARTIAL
+- 时间重叠对数 242
+- 由重叠产生的调用关系 0
+- 观测链接 150 / 推断链接 6
+
+## 限制清单（逐条登记，不得笼统写「基本满足」）
+
+- S2 漏关联 83 项
+- S3 漏关联 174 项
+- S4 漏关联 3 项
+- S5 漏关联 3 项
+- JFR 未产出 jdk.ThreadUnpark（实测 0 事件）：unpark 侧证据缺失，唤醒归因只能单向
+- 未知字段只在 Protobuf 臂出现（pb 722 / json 0）：OTLP/JSON 侧的保留语义本夹具未能同样验证
+- jcmd Thread.print 两份快照均无 `Locked ownable synchronizers` 段（实测 0）：该来源必须读 ABSENT（风险表 R-31 再量化）
+- OTLP 由测试应用自产导出器生成，字段号取公开 opentelemetry-proto v1 规范，非真实 OTel SDK 产物：交叉验证靠四臂（本 POC Rust 解码器 / 独立 Python 解码器 / protoc --decode_raw / 夹具侧 otlp-census.py），且必须带语义锚点——protoc --decode_raw 不带 schema，接不住字段号错位（首轮实证，见报告 §10.1）
+
+## POC-12 结论
+
+- 六策略误归属合计 0（必须 0）
+- 六策略中「正确=0」的策略数 0（>0 即说明该策略在本夹具上不可评估，须登记限制）
+- 五通过条件未达 0
+- 限制条数 8
+- 结论分类（JPA-09-004 §22.2）：**PASS_WITH_LIMITATIONS**
+
+## 环境与夹具指纹（meta.txt 摘录）
+
+```
+host=Darwin 25.6.0 arm64 cpus=8
+java21=openjdk version "21.0.13.1" 2026-11-17 LTS
+javac21=ok
+jfc derived-from profile.jfc thresholds_zeroed=39 bytes=37398 sha=5e1739efe5581a63
+app launched shell_pid=12407 jvm_pid=12407 rounds=6 pid_source=app.pid
+jstack -l 1 attempts=1 lines=495 threads=49 bytes=32350 sha=90e42859f568a74c ownable_sections=34 ownable_nonempty=1 ownable_none=33
+jcmd Thread.print 1 attempts=1 lines=394 ownable_sections=0 bytes=30856 sha=b805866f3826d072
+jstack -l 2 attempts=1 lines=480 threads=48 bytes=31303 sha=bdb11ceaee2811aa ownable_sections=33 ownable_nonempty=1 ownable_none=32
+jcmd Thread.print 2 attempts=1 lines=382 ownable_sections=0 bytes=29851 sha=1d9ce1ded3983b4a
+app exit rc=0
+app EXPORTED total=186 exported=180 dropped=6 background_stopped=true
+jfr bytes=622148 sha=22f290f7d6c9cd3f
+jfr summary ok
+jfr print jdk.JavaMonitorEnter events=41 lines=608 bytes=20927 sha=c377f843a3978893
+jfr print jdk.JavaMonitorWait events=12 lines=220 bytes=6366 sha=f9a1f2f59304d1af
+jfr print jdk.ThreadPark events=419 lines=7134 bytes=239014 sha=5f359f6ac3be01f3
+jfr print jdk.ThreadUnpark events=0 lines=0 bytes=0 sha=e3b0c44298fc1c14
+jfr print jdk.ExecutionSample events=769 lines=9357 bytes=252797 sha=10aba14fbc4fefab
+jfr print jdk.GarbageCollection events=25 lines=275 bytes=6304 sha=f04ba9c966ef8efc
+artifact otlp-trace.json lines=1739 bytes=146866 sha=0c6dbaa313fbc5cc
+artifact otlp-trace-numeric.json lines=1739 bytes=142810 sha=5425bdaf2f351630
+artifact otlp-trace.pb lines=2379 bytes=44812 sha=e443a89856a0f0fe
+artifact otlp-trace-unknown.pb lines=2559 bytes=50578 sha=e846ea8fc1562730
+artifact otlp-negative.json lines=0 bytes=288 sha=3f079e0a69a5bbca
+artifact groundtruth.json lines=217 bytes=114392 sha=490584db36dab275
+gclog lines=465 bytes=54251 sha=1e68024baf7d2cc6
+```
+
+POC-12 PASS_WITH_LIMITATIONS：8 条限制须逐条进报告与风险表

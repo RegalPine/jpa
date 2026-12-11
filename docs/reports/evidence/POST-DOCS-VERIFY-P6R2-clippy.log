@@ -1,0 +1,23 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Checking jpa-domain v0.5.0 ($HOME/Documents/JPA/crates/domain)
+    Checking jpa-contracts v0.5.0 ($HOME/Documents/JPA/crates/contracts)
+    Checking jpa-analysis-cpu v0.5.0 ($HOME/Documents/JPA/crates/analysis-cpu)
+    Checking jpa-visualization v0.5.0 ($HOME/Documents/JPA/crates/visualization)
+    Checking jpa-analysis-memory v0.5.0 ($HOME/Documents/JPA/crates/analysis-memory)
+    Checking jpa-analysis-gc v0.5.0 ($HOME/Documents/JPA/crates/analysis-gc)
+    Checking jpa-analysis-method v0.5.0 ($HOME/Documents/JPA/crates/analysis-method)
+    Checking jpa-analysis-thread v0.5.0 ($HOME/Documents/JPA/crates/analysis-thread)
+    Checking jpa-analysis-trace v0.5.0 ($HOME/Documents/JPA/crates/analysis-trace)
+    Checking jpa-task v0.5.0 ($HOME/Documents/JPA/crates/task)
+    Checking jpa-analysis-lock v0.5.0 ($HOME/Documents/JPA/crates/analysis-lock)
+    Checking jpa-data-access v0.5.0 ($HOME/Documents/JPA/crates/data-access)
+    Checking jpa-application v0.5.0 ($HOME/Documents/JPA/crates/application)
+    Checking jpa-query v0.5.0 ($HOME/Documents/JPA/crates/query)
+    Checking jpa-app-desktop v0.5.0 ($HOME/Documents/JPA/crates/app-desktop)
+    Checking jpa-app-cli v0.5.0 ($HOME/Documents/JPA/crates/app-cli)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.70s

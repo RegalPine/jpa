@@ -1,0 +1,15 @@
+[package]
+name = "poc-13-jvm-online"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+description = "POC-13 JVM 在线采集验证的独立复测面（JPA-09-004 §16.2 的 Discovery / Attach / Thread Dump / Capability 四臂）"
+
+# 与其余 poc-* 成员同口径（JPA-09-005 §4.1）：**不引 jpa-* crate**。
+# 这不是洁癖，而是本 crate 存在的唯一理由——产品侧 `crates/collector-attach` 的结论
+# 如果只由产品自己的代码测出来，那么「解析器把段数错了」与「JVM 真不输出该段」这两种
+# 解释在证据上不可区分。本 crate 用纯 std + jcmd/jstack/jps/ps 独立再测一遍同一批事实。
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

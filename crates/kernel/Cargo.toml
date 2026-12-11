@@ -1,0 +1,20 @@
+[package]
+name = "jpa-kernel"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "JPA 基础类型系统：ID / Timestamp / Duration / DataSize / Confidence / Severity / Provenance / 统一错误（JPA-09-002 WP-P1-002、WP-P1-003）"
+
+[dependencies]
+serde = { workspace = true }
+uuid = { workspace = true }
+thiserror = { workspace = true }
+
+# 进程资源实测只需要 POSIX FFI（getrusage / statvfs / getrlimit），
+# 因此仅 unix 目标引入；Windows 分支走 kernel32 的 extern 声明，不引入额外 crate。
+[target.'cfg(unix)'.dependencies]
+libc = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

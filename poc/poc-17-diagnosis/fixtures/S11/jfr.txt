@@ -1,0 +1,28 @@
+jdk.ExecutionSample {
+  startTime = 17:38:49.116 (2026-12-05)
+  sampledThread = "main" (javaThreadId = 1)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    jdk.internal.event.ThreadSleepEvent.commit()
+    java.lang.Thread.afterSleep(ThreadSleepEvent) line: 474
+    java.lang.Thread.sleep(long) line: 512
+    FaultApp.sleepMillis(long) line: 420
+    FaultApp.healthyBaseline(long) line: 354
+    ...
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 17:38:50.197 (2026-12-05)
+  sampledThread = "main" (javaThreadId = 1)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    java.util.concurrent.TimeUnit.toNanos(long) line: 253
+    java.lang.Thread.sleep(long) line: 503
+    FaultApp.sleepMillis(long) line: 420
+    FaultApp.healthyBaseline(long) line: 354
+    FaultApp.run(String, long) line: 113
+    ...
+  ]
+}
+

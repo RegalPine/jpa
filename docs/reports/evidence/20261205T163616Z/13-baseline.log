@@ -1,0 +1,63 @@
+环境：rustc 1.99.1 (58cf8f9c3 2026-10-13) / cargo 1.99.1 (5f94df478 2026-08-27) / Darwin 25.6.0 arm64 / 8 核 / 16 GiB
+输出：$HOME/Documents/JPA/docs/reports/baseline（原始日志：$HOME/Documents/JPA/docs/reports/baseline/raw/20261205T165923Z）
+▶ build/hot-noop：cargo build --offline --workspace --release
+  hot-noop = 0 s（PASS，退出码 0，产物 2236346368 字节）
+▶ build/hot-touched-kernel：cargo build --offline --workspace --release
+  hot-touched-kernel = 212 s（FAIL，退出码 101，产物  字节）
+       Compiling jpa-collector-attach v0.5.0 ($HOME/Documents/JPA/crates/collector-attach)
+       Compiling jpa-diagnostics v0.5.0 ($HOME/Documents/JPA/crates/diagnostics)
+       Compiling jpa-query v0.5.0 ($HOME/Documents/JPA/crates/query)
+       Compiling jpa-collector-jmx v0.5.0 ($HOME/Documents/JPA/crates/collector-jmx)
+       Compiling jpa-analysis-gc v0.5.0 ($HOME/Documents/JPA/crates/analysis-gc)
+       Compiling jpa-visualization v0.5.0 ($HOME/Documents/JPA/crates/visualization)
+       Compiling jpa-analysis-cpu v0.5.0 ($HOME/Documents/JPA/crates/analysis-cpu)
+       Compiling jpa-application v0.5.0 ($HOME/Documents/JPA/crates/application)
+       Compiling jpa-collector-otel v0.5.0 ($HOME/Documents/JPA/crates/collector-otel)
+       Compiling jpa-collector-jfr v0.5.0 ($HOME/Documents/JPA/crates/collector-jfr)
+       Compiling jpa-analysis-method v0.5.0 ($HOME/Documents/JPA/crates/analysis-method)
+       Compiling jpa-app-desktop v0.5.0 ($HOME/Documents/JPA/crates/app-desktop)
+    error: could not write output to $HOME/Documents/JPA/target/release/deps/jpa_application-c78c74f71ba77d72.jpa_application.d15f64d970bdd85c-cgu.04.rcgu.o: No such file or directory
+    
+    error: could not compile `jpa-application` (lib) due to 1 previous error
+○ 跳过冷构建（加 --cold 开启）
+▶ cli/端到端延迟
+▶ kernel/类型微基准
+  采集条数: 22
+▶ task/RSS 双源实测校准
+  [WP-P1-007 实测校准] 缓冲 128 MiB → RSS 增量 128 MiB / 计数增量 127 MiB / 增量偏差 1.00x / 页大小 16384
+▶ analysis-cpu/键基数成本与预算上界（release）
+  test a_key_budget_caps_the_peak_and_says_so ... 键预算：不设限 8210832 B / 峰值 30613666 B / 20000 格；预算 1000 → 684000 B / 峰值 39509673 B / 1000 格
+  键预算：不设限 8210832 B / 峰值 30613666 B；预算 1000 → 684000 B / 峰值 39509673 B；完整性声明：PARTIAL：键预算 1000 已用满，1900 条样本未获得独立键格子（21900 次吸收进入残量），合计与逐帧明细不一致，后者仅供排序参考
+  test the_peak_follows_key_cardinality_and_not_the_sample_count ... 键基数成本模型：2000 键 → 1360272 B；同键 ×100 样本 → 1360272 B；20000 键 → 13536272 B；峰值 58084845/58084845/154891371 B
+  release 档: test result: ok. 61 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+  release 档: test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  release 档: test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  release 档: test result: ok. 4 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.01s
+  release 档: test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  release 档: test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+▶ p8/检测与根因开销（release）
+  检测侧采集条数: 22
+  [linearity] aggregate.mean：×10 长度 → ×8.5 耗时（上界 ×15.0）
+  [linearity] percentile.p50：×10 长度 → ×16.3 耗时（上界 ×20.0）
+  [linearity] threshold：×10 长度 → ×13.0 耗时（上界 ×15.0）
+  [linearity] trend：×10 长度 → ×10.5 耗时（上界 ×15.0）
+  [linearity] change_point：×10 长度 → ×9.4 耗时（上界 ×15.0）
+  [linearity] burst：×10 长度 → ×9.8 耗时（上界 ×15.0）
+  [linearity] group：×10 长度 → ×8.4 耗时（上界 ×15.0）
+  根因侧采集条数: 12
+  [linearity] assess：证据 ×4 → ×3.4 耗时（上界 ×6.0）
+  [linearity] rank：×10 规模 → ×10.3 耗时（上界 ×20.0）
+  [linearity] conclude_with：×10 规模 → ×14.0 耗时（上界 ×18.0）
+  [quadratic] conflicts：×10 假设 → ×93.1 耗时（全对枚举预期 ×100，上限 ×130）
+  [shape] 闸门全开 ⇒ PROBABLE；闸门全关 ⇒ POSSIBLE（D-276 的降级面成立）
+  prototype-arm = 50 ms（3 次 48/50/52）
+  formal-arm-engine = 202 ms（3 次 204/202/192）
+  formal-arm-eval = 53 ms（3 次 53/53/53）
+────────────────────────────
+基线采集：存在失败步骤（原始日志见 $HOME/Documents/JPA/docs/reports/baseline/raw/20261205T165923Z）
+  CSV: build-time.csv
+  CSV: cli-latency.csv
+  CSV: kernel-types.csv
+  CSV: p8-arm-e2e.csv
+  CSV: p8-detect.csv
+  CSV: p8-root-cause.csv

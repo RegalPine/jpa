@@ -1,0 +1,59 @@
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+   Compiling jpa-analysis-anomaly v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-anomaly)
+    Finished `release` profile [optimized + debuginfo] target(s) in 4.28s
+     Running tests/bench_detect.rs (target/release/deps/bench_detect-199f072eb0de11a1)
+
+running 1 test
+[bench:release] normalizer.aggregate.mean@1k: 20000 iters → 3196.2 ns/op（哨兵 4000 ns）
+[bench:release] normalizer.percentile.p50@1k: 20000 iters → 16086.9 ns/op（哨兵 12000 ns）
+[bench:release] normalizer.aggregate.mean@10k: 2000 iters → 27269.2 ns/op（哨兵 40000 ns）
+[linearity] aggregate.mean：×10 长度 → ×8.5 耗时（上界 ×15.0）
+[bench:release] normalizer.percentile.p50@10k: 2000 iters → 262927.4 ns/op（哨兵 160000 ns）
+[linearity] percentile.p50：×10 长度 → ×16.3 耗时（上界 ×20.0）
+[bench:release] baseline.from_samples@1k: 20000 iters → 29694.6 ns/op（哨兵 30000 ns）
+[bench:release] baseline.robust_stddev@1k: 20000 iters → 17550.3 ns/op（哨兵 20000 ns）
+[bench:release] baseline.robust_stddev@10k: 2000 iters → 17929.9 ns/op（哨兵 200000 ns）
+[bench:release] detectors.threshold@1k: 20000 iters → 3575.1 ns/op（哨兵 8000 ns）
+[bench:release] detectors.threshold@10k: 2000 iters → 46467.6 ns/op（哨兵 80000 ns）
+[linearity] threshold：×10 长度 → ×13.0 耗时（上界 ×15.0）
+[bench:release] detectors.trend@1k: 20000 iters → 13278.7 ns/op（哨兵 20000 ns）
+[bench:release] detectors.trend@10k: 2000 iters → 139511.9 ns/op（哨兵 200000 ns）
+[linearity] trend：×10 长度 → ×10.5 耗时（上界 ×15.0）
+[bench:release] detectors.change_point@1k: 20000 iters → 3412.8 ns/op（哨兵 30000 ns）
+[bench:release] detectors.change_point@10k: 2000 iters → 32093.1 ns/op（哨兵 300000 ns）
+[linearity] change_point：×10 长度 → ×9.4 耗时（上界 ×15.0）
+[bench:release] detectors.burst@1k: 20000 iters → 5551.6 ns/op（哨兵 4000 ns）
+[bench:release] detectors.burst@10k: 2000 iters → 54634.4 ns/op（哨兵 40000 ns）
+[linearity] burst：×10 长度 → ×9.8 耗时（上界 ×15.0）
+[bench:release] detectors.statistical@1k: 20000 iters → 33130.9 ns/op（哨兵 15000 ns）
+[bench:release] detectors.correlate: 200000 iters → 104.1 ns/op（哨兵 200 ns）
+[bench:release] pipeline.detect.8domains: 5000 iters → 26702.0 ns/op（哨兵 30000 ns）
+[bench:release] pipeline.group: 20000 iters → 5131.3 ns/op（哨兵 3000 ns）
+[bench:release] pipeline.lifecycle_advance: 200000 iters → 9.0 ns/op（哨兵 200 ns）
+[bench:release] pipeline.group@1x: 20000 iters → 4966.1 ns/op（哨兵 3000 ns）
+[bench:release] pipeline.group@10x: 2000 iters → 41902.4 ns/op（哨兵 30000 ns）
+[linearity] group：×10 长度 → ×8.4 耗时（上界 ×15.0）
+
+thread 'detection_operations_are_measured_and_linearity_is_guarded' (13221508) panicked at crates/analysis-anomaly/tests/bench_detect.rs:612:5:
+以下操作越过量级哨兵（release 档实测）：
+normalizer.percentile.p50@1k = 16087 ns/op，超过哨兵 12000 ns
+normalizer.percentile.p50@10k = 262927 ns/op，超过哨兵 160000 ns
+detectors.burst@1k = 5552 ns/op，超过哨兵 4000 ns
+detectors.burst@10k = 54634 ns/op，超过哨兵 40000 ns
+detectors.statistical@1k = 33131 ns/op，超过哨兵 15000 ns
+pipeline.group = 5131 ns/op，超过哨兵 3000 ns
+pipeline.group@1x = 4966 ns/op，超过哨兵 3000 ns
+pipeline.group@10x = 41902 ns/op，超过哨兵 30000 ns
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test detection_operations_are_measured_and_linearity_is_guarded ... FAILED
+
+failures:
+
+failures:
+    detection_operations_are_measured_and_linearity_is_guarded
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.62s
+
+error: test failed, to rerun pass `-p jpa-analysis-anomaly --test bench_detect`

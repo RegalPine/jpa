@@ -1,0 +1,16 @@
+# 仅构建参数与命令别名，不含镜像地址与任何凭据（JPA-09-003 §11.2）。
+# 与 scripts/quality-gate.sh 等价，供本地单命令复用。
+[alias]
+qfmt = ["fmt", "--all", "--", "--check"]
+qcheck = ["check", "--workspace", "--all-targets"]
+qclippy = [
+  "clippy",
+  "--workspace",
+  "--all-targets",
+  "--all-features",
+  "--",
+  "-D",
+  "warnings",
+]
+qtest = ["test", "--workspace", "--all-features"]
+qgate = ["test", "--workspace", "--all-features", "--release"]

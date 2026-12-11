@@ -1,0 +1,421 @@
+{
+  "agent_dylib": "$HOME/Documents/JPA/target/release/libjpa_agent_jvmti.dylib",
+  "calls": 100000,
+  "fixture_bytes": {
+    "g": 2049,
+    "nog": 1497
+  },
+  "jdk_home": "/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home",
+  "jdk_version": "openjdk version \"21.0.13.1\" 2026-11-17 LTS",
+  "redacted_files": 0,
+  "reps": 1,
+  "skipped": [],
+  "verdicts": [
+    {
+      "arm": "E1-preload-g",
+      "checks": [
+        {
+          "evidence": "accepted=true",
+          "name": "accepted",
+          "ok": true
+        },
+        {
+          "evidence": "Some((1, 0, 3, 65536))",
+          "name": "hello_1_0",
+          "ok": true
+        },
+        {
+          "evidence": "tracked=Some(1) pending=Some(0) unsupported=Some(0)",
+          "name": "probe_resolved_tracked_1",
+          "ok": true
+        },
+        {
+          "evidence": "pending=Some(0) not_ready=Some(1)",
+          "name": "probe_resolved_pending_0",
+          "ok": true
+        },
+        {
+          "evidence": "batch_frames=2 records=24",
+          "name": "batch_frames_ge_1",
+          "ok": true
+        },
+        {
+          "evidence": "records=24",
+          "name": "records_ge_1",
+          "ok": true
+        },
+        {
+          "evidence": "enter=12 exit=12 exception=0",
+          "name": "enter_exit_paired",
+          "ok": true
+        },
+        {
+          "evidence": "distinct_method_ids={1}",
+          "name": "method_id_is_issued_id",
+          "ok": true
+        },
+        {
+          "evidence": "distinct_thread_ids=[2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]",
+          "name": "thread_id_non_zero",
+          "ok": true
+        },
+        {
+          "evidence": "records=24",
+          "name": "same_thread_monotonic",
+          "ok": true
+        },
+        {
+          "evidence": "dirty=0",
+          "name": "pad_and_reserved_clean",
+          "ok": true
+        },
+        {
+          "evidence": "distinct_flags={0}",
+          "name": "coarse_clock_not_set",
+          "ok": true
+        },
+        {
+          "evidence": "distinct_depths={0}",
+          "name": "depth_zero_for_leaf_fixture",
+          "ok": true
+        },
+        {
+          "evidence": "violations=[]",
+          "name": "no_protocol_violations",
+          "ok": true
+        },
+        {
+          "evidence": "bye=Some(2) frames=(2, 0, 0)",
+          "name": "bye_target_exiting",
+          "ok": true
+        },
+        {
+          "evidence": "records=24 expected=24 discard=None",
+          "name": "zero_loss_ledger_reconciles",
+          "ok": true
+        },
+        {
+          "evidence": "java_rc=Some(0) killed=false stdout=\"SELFREPORT calls=12 busyMs=1500 busyCalls=3165912 warmCalls=0 innerNs=15834 acc=1621537910969892002\"",
+          "name": "target_exited_cleanly",
+          "ok": true
+        },
+        {
+          "evidence": "\"SELFREPORT calls=12 busyMs=1500 busyCalls=3165912 warmCalls=0 innerNs=15834 acc=1621537910969892002\" vs calls=12 busyMs=1500",
+          "name": "selfreport_matches_calls",
+          "ok": true
+        }
+      ],
+      "median_inner_ns": null,
+      "median_maxrss_bytes": null,
+      "median_wall_ms": null,
+      "run": {
+        "accepted": true,
+        "account": {
+          "final": {
+            "build": "jpa-agent/0.5.0+temurin-21.jdk#1447b+vt=na",
+            "cbs_class_load": "187",
+            "cbs_entry": "6609978",
+            "cbs_exit": "6609968",
+            "last_mode_err": "0",
+            "mode_fail": "0",
+            "multi-loader": "0",
+            "not_ready": "1",
+            "pending": "0",
+            "requested": "1",
+            "resolve_retries": "2",
+            "ring": "65536",
+            "tracked": "1",
+            "unsupported": "0"
+          },
+          "load": {
+            "build": "jpa-agent/0.5.0+temurin-21.jdk#1447b+vt=na",
+            "cbs_class_load": "0",
+            "cbs_entry": "0",
+            "cbs_exit": "0",
+            "last_mode_err": "0",
+            "mode_fail": "0",
+            "multi-loader": "0",
+            "not_ready": "0",
+            "pending": "1",
+            "requested": "1",
+            "resolve_retries": "0",
+            "ring": "65536",
+            "tracked": "0",
+            "unsupported": "0"
+          }
+        },
+        "agent_stderr": "[jpa-agent] phase=load build=jpa-agent/0.5.0+temurin-21.jdk#1447b+vt=na requested=1 tracked=0 unsupported=0 pending=1 multi-loader=0 ring=65536 cbs_class_load=0 cbs_entry=0 cbs_exit=0 mode_fail=0 last_mode_err=0 not_ready=0 resolve_retries=0\n[jpa-agent] phase=final build=jpa-agent/0.5.0+temurin-21.jdk#1447b+vt=na requested=1 tracked=1 unsupported=0 pending=0 multi-loader=0 ring=65536 cbs_class_load=187 cbs_entry=6609978 cbs_exit=6609968 mode_fail=0 last_mode_err=0 not_ready=1 resolve_retries=2\n[jpa-agent] stop_wait_us=2000 threads_live=0 caller_is_reader=0\n",
+        "elapsed_ms": 1823,
+        "java_killed": false,
+        "java_rc": 0,
+        "jcmd_out": "",
+        "jcmd_rc": null,
+        "mode": "preload",
+        "session": {
+          "batch_frames": 2,
+          "bye_reason": 2,
+          "bytes_read": 1708,
+          "cancel_ack_frames": 0,
+          "discard": null,
+          "discard_frames": 0,
+          "hello": {
+            "build": "jpa-agent/0.5.0+temurin-21.jdk#1447b+vt=na",
+            "caps": 3,
+            "instance": "0f1e2d3c4b5a497887654321fedcba09",
+            "major": 1,
+            "minor": 0,
+            "ring_events": 65536,
+            "seq_base": 0,
+            "token_sha": "sha256:cdcdcdcdcdcdcdcd"
+          },
+          "records": [
+            {
+              "depth": 0,
+              "exception_tag": 0,
+              "flags": 0,
+              "kind": 1,
+              "method_id": 1,
+              "pad_or_reserved_dirty": false,
+              "thread_id": 2,
+              "timestamp_nanos": 483770426583791
+            },
+            {
+              "depth": 0,
+              "exception_tag": 0,
+              "flags": 0,
+              "kind": 2,
+              "method_id": 1,
+              "pad_or_reserved_dirty": false,
+              "thread_id": 2,
+              "timestamp_nanos": 483770426587916
+            },
+            {
+              "depth": 0,
+              "exception_tag": 0,
+              "flags": 0,
+              "kind": 1,
+              "method_id": 1,
+              "pad_or_reserved_dirty": false,
+              "thread_id": 2,
+              "timestamp_nanos": 483770426588250
+            },
+            {
+              "depth": 0,
+              "exception_tag": 0,
+              "flags": 0,
+              "kind": 2,
+              "method_id": 1,
+              "pad_or_reserved_dirty": false,
+              "thread_id": 2,
+              "timestamp_nanos": 483770426588583
+            },
+            {
+              "depth": 0,
+              "exception_tag": 0,
+              "flags": 0,
+              "kind": 1,
+              "method_id": 1,
+              "pad_or_reserved_dirty": false,
+              "thread_id": 2,
+              "timestamp_nanos": 483770426588791
+            },
+            {
+              "depth": 0,
+              "exception_tag": 0,
+              "flags": 0,
+              "kind": 2,
+              "method_id": 1,
+              "pad_or_reserved_dirty": false,
+              "thread_id": 2,
+              "timestamp_nanos": 483770426589125
+            },
+            {
+              "depth": 0,
+              "exception_tag": 0,
+              "flags": 0,
+              "kind": 1,
+              "method_id": 1,
+              "pad_or_reserved_dirty": false,
+              "thread_id": 2,
+              "timestamp_nanos": 483770426589291
+            },
+            {
+              "depth": 0,
+              "exception_tag": 0,
+              "flags": 0,
+              "kind": 2,
+              "method_id": 1,
+              "pad_or_reserved_dirty": false,
+              "thread_id": 2,
+              "timestamp_nanos": 483770426589583
+            },
+            {
+              "depth": 0,
+              "exception_tag": 0,
+              "flags": 0,
+              "kind": 1,
+              "method_id": 1,
+              "pad_or_reserved_dirty": false,
+              "thread_id": 2,
+              "timestamp_nanos": 483770426589791
+            },
+            {
+              "depth": 0,
+              "exception_tag": 0,
+              "flags": 0,
+              "kind": 2,
+              "method_id": 1,
+              "pad_or_reserved_dirty": false,
+              "thread_id": 2,
+              "timestamp_nanos": 483770426590083
+            },
+            {
+              "depth": 0,
+              "exception_tag": 0,
+              "flags": 0,
+              "kind": 1,
+              "method_id": 1,
+              "pad_or_reserved_dirty": false,
+              "thread_id": 2,
+              "timestamp_nanos": 483770426590250
+            },
+            {
+              "depth": 0,
+              "exception_tag": 0,
+              "flags": 0,
+              "kind": 2,
+              "method_id": 1,
+              "pad_or_reserved_dirty": false,
+              "thread_id": 2,
+              "timestamp_nanos": 483770426590541
+            },
+            {
+              "depth": 0,
+              "exception_tag": 0,
+              "flags": 0,
+              "kind": 1,
+              "method_id": 1,
+              "pad_or_reserved_dirty": false,
+              "thread_id": 2,
+              "timestamp_nanos": 483770426590708
+            },
+            {
+              "depth": 0,
+              "exception_tag": 0,
+              "flags": 0,
+              "kind": 2,
+              "method_id": 1,
+              "pad_or_reserved_dirty": false,
+              "thread_id": 2,
+              "timestamp_nanos": 483770426591041
+            },
+            {
+              "depth": 0,
+              "exception_tag": 0,
+              "flags": 0,
+              "kind": 1,
+              "method_id": 1,
+              "pad_or_reserved_dirty": false,
+              "thread_id": 2,
+              "timestamp_nanos": 483770426591208
+            },
+            {
+              "depth": 0,
+              "exception_tag": 0,
+              "flags": 0,
+              "kind": 2,
+              "method_id": 1,
+              "pad_or_reserved_dirty": false,
+              "thread_id": 2,
+              "timestamp_nanos": 483770426591500
+            },
+            {
+              "depth": 0,
+              "exception_tag": 0,
+              "flags": 0,
+              "kind": 1,
+              "method_id": 1,
+              "pad_or_reserved_dirty": false,
+              "thread_id": 2,
+              "timestamp_nanos": 483770426591666
+            },
+            {
+              "depth": 0,
+              "exception_tag": 0,
+              "flags": 0,
+              "kind": 2,
+              "method_id": 1,
+              "pad_or_reserved_dirty": false,
+              "thread_id": 2,
+              "timestamp_nanos": 483770426591958
+            },
+            {
+              "depth": 0,
+              "exception_tag": 0,
+              "flags": 0,
+              "kind": 1,
+              "method_id": 1,
+              "pad_or_reserved_dirty": false,
+              "thread_id": 2,
+              "timestamp_nanos": 483770426592125
+            },
+            {
+              "depth": 0,
+              "exception_tag": 0,
+              "flags": 0,
+              "kind": 2,
+              "method_id": 1,
+              "pad_or_reserved_dirty": false,
+              "thread_id": 2,
+              "timestamp_nanos": 483770426592458
+            },
+            {
+              "depth": 0,
+              "exception_tag": 0,
+              "flags": 0,
+              "kind": 1,
+              "method_id": 1,
+              "pad_or_reserved_dirty": false,
+              "thread_id": 2,
+              "timestamp_nanos": 483770426592625
+            },
+            {
+              "depth": 0,
+              "exception_tag": 0,
+              "flags": 0,
+              "kind": 2,
+              "method_id": 1,
+              "pad_or_reserved_dirty": false,
+              "thread_id": 2,
+              "timestamp_nanos": 483770426592916
+            },
+            {
+              "depth": 0,
+              "exception_tag": 0,
+              "flags": 0,
+              "kind": 1,
+              "method_id": 1,
+              "pad_or_reserved_dirty": false,
+              "thread_id": 2,
+              "timestamp_nanos": 483770426593083
+            },
+            {
+              "depth": 0,
+              "exception_tag": 0,
+              "flags": 0,
+              "kind": 2,
+              "method_id": 1,
+              "pad_or_reserved_dirty": false,
+              "thread_id": 2,
+              "timestamp_nanos": 483770426593416
+            }
+          ],
+          "violations": []
+        },
+        "target_stdout": "SELFREPORT calls=12 busyMs=1500 busyCalls=3165912 warmCalls=0 innerNs=15834 acc=1621537910969892002\n",
+        "timing": ""
+      },
+      "samples": []
+    }
+  ]
+}

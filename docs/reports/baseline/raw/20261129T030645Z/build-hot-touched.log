@@ -1,0 +1,13 @@
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+   Compiling jpa-kernel v0.2.0 (/Users/wangqingsong/Documents/JPA/crates/kernel)
+   Compiling jpa-domain v0.2.0 (/Users/wangqingsong/Documents/JPA/crates/domain)
+   Compiling jpa-security v0.2.0 (/Users/wangqingsong/Documents/JPA/crates/security)
+   Compiling jpa-contracts v0.2.0 (/Users/wangqingsong/Documents/JPA/crates/contracts)
+   Compiling jpa-task v0.2.0 (/Users/wangqingsong/Documents/JPA/crates/task)
+   Compiling jpa-audit v0.2.0 (/Users/wangqingsong/Documents/JPA/crates/audit)
+   Compiling jpa-application v0.2.0 (/Users/wangqingsong/Documents/JPA/crates/application)
+   Compiling jpa-app-desktop v0.2.0 (/Users/wangqingsong/Documents/JPA/crates/app-desktop)
+   Compiling jpa-app-cli v0.2.0 (/Users/wangqingsong/Documents/JPA/crates/app-cli)
+    Finished `release` profile [optimized + debuginfo] target(s) in 11.04s

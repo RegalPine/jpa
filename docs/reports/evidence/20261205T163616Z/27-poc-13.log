@@ -1,0 +1,6 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.16s
+     Running `poc/target/release/poc-13-jvm-online`
+SKIPPED: 未设置 POC13_JDK（本 crate 刻意不调 java_home，理由见方法注释）

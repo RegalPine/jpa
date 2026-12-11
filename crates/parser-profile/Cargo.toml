@@ -1,0 +1,19 @@
+[package]
+name = "jpa-parser-profile"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "CPU Profile（async-profiler collapsed / stack）解析器，JPA-07-004 §8、JPA-02-003 §18"
+
+# 依赖块逐字照抄 jpa-parser-thread-dump：解析层只认 kernel + parser-core。
+# **不得**依赖 jpa-domain / jpa-storage / jpa-data-access / jpa-query / 兄弟解析器
+# （JPA-09-003 §5.3 禁止边；由 application/tests/architecture_guard.rs 的
+# `parser_crates_do_not_reach_each_other_or_the_storage_layer` 与
+# `domain_objects_own_a_real_persistence_channel` 双向守住）。
+[dependencies]
+jpa-kernel = { workspace = true }
+jpa-parser-core = { workspace = true }
+sha2 = { workspace = true }

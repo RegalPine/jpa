@@ -1,0 +1,61 @@
+INCREMENT=1（非门禁轮，不作为 DoD 证据；JPA-09-002 §16.3）
+标识：P7R6
+UTC：2026-12-04T15:48:19Z
+HEAD：32a2a9f
+工具链：rustc 1.99.1 (58cf8f9c3 2026-10-13) / cargo 1.99.1 (5f94df478 2026-08-27) / clippy 0.1.99 (58cf8f9c35 2026-10-13)
+src_digest_start=0a32505cf39a753f
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+fmt=PASS clippy=PASS(rc=0) test=PASS(rc=0)
+测试总量：2953 passed / 135 个测试目标 / 5 ignored / 0 failed
+poc workspace：fmt=PASS clippy=PASS(rc=0) test=PASS(rc=0)
+poc 测试总量：504 passed / 46 个测试目标 / 5 ignored / 0 failed
+src_digest_end=0a32505cf39a753f
+证据时效=FRESH
+基线对比：基线 docs/reports/evidence/POST-DOCS-VERIFY-P7R5-test.log
+用例总数：基线 2786 → 本次 2953
+全名差异行：167（含模块路径变化，逐条需可归因）
+叶子名差异行：167（0 即用例未增未减，计划 §5 的判据）
+叶子名差异明细（< 仅基线有 / > 仅本次有）：
+  > a_bare_flag_cannot_smuggle_an_extra_parameter
+  > a_bare_flag_carries_no_equals_sign
+  > a_bare_success_echo_discloses_that_stat_is_the_only_size_source
+  > a_body_without_either_marker_gets_no_shape
+  > a_change_without_a_source_is_caught_by_the_audit_check
+  > a_clean_run_is_executed_and_the_banner_is_stripped
+  > a_concatenated_chain_is_walked_to_the_end_when_every_header_is_present
+  > a_critical_environment_marked_single_person_is_a_contradiction
+  > a_custom_template_in_production_needs_authorization
+  > a_destination_path_with_whitespace_is_refused
+  > a_dump_from_a_running_recording_passes_through_stopped_because_the_graph_says_so
+  > a_dump_receipt_without_a_permission_note_still_says_so
+  > a_dump_refused_by_the_target_is_an_error_and_not_a_receipt
+  > a_gated_target_is_not_sent_a_start_command
+  > a_grandchild_holding_the_pipe_does_not_block_the_caller
+  > a_gzip_artifact_is_flagged_even_though_the_name_says_hprof
+  > a_header_promising_more_bytes_than_the_file_holds_is_truncated
+  > a_high_risk_dump_starts_from_the_stricter_two_person_default
+  > a_jvm_without_the_jfr_command_family_yields_unsupported_with_the_real_reason
+  > a_killed_channel_says_the_target_may_still_be_writing
+  > a_magic_byte_inside_a_chunk_body_never_moves_the_chain
+  > a_maxsize_beyond_the_disk_budget_is_a_contradiction_not_a_clamp
+  > a_measured_dump_reply_becomes_a_receipt_with_size_and_time_range
+  > a_mismatch_is_registered_with_the_stat_value_and_the_delta
+  > a_missing_directory_is_a_refusal_and_not_an_executed_dump
+  > a_missing_directory_is_not_reported_as_an_existing_file
+  > a_missing_heap_reading_falls_back_to_the_ceiling_and_says_so
+  > a_missing_jcmd_is_refused_before_any_attach_is_attempted
+  > a_missing_jfr_command_family_is_not_present_rather_than_gated
+  > a_missing_policy_version_is_disclosed_not_silently_accepted
+  > a_missing_sha256_is_disclosed_not_invented
+  > a_multibyte_quoted_name_does_not_break_the_token_reader
+  > a_name_with_spaces_is_quoted_as_one_value
+  > a_nonzero_exit_without_a_known_needle_is_reported_not_guessed
+  > a_parenthetical_hint_line_is_not_a_recording_entry
+  > a_path_is_accepted_only_under_the_session_root_when_one_is_given
+  > a_path_outside_the_session_root_is_refused_with_the_root_named
+  > a_path_with_whitespace_never_reaches_the_jvm
+  > a_pathological_chain_hits_the_guard_instead_of_running_forever
+  > a_positional_path_is_quoted_as_one_token_and_a_spaced_path_is_refused
+集合等价判定=DRIFT —— 必须逐条归因后才可继续

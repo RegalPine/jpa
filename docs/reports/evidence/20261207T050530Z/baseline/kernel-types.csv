@@ -1,0 +1,221 @@
+captured_at_unix_ms,profile,operation,iters,ns_per_op,sentinel_ns,note
+1795921248860,release,id.uuid_v7_new,200000,995.4,5000,每事件一次的 ID 生成成本
+1795921248860,release,id.parse_valid,500000,9.8,200,外部输入解析主干路径
+1795921248860,release,id.parse_invalid,200000,780.2,4000,错误路径含 JpaError 构造
+1795921248860,release,id.display_string,500000,49.9,300,日志与 CLI 渲染路径
+1795921248860,release,id.serde_to_string,200000,50.2,300,`--json` 出口
+1795921248860,release,id.serde_from_str,200000,35.8,300,`--json` 入口
+1795921248860,release,timestamp.now,200000,49.9,500,每个事件都要取时刻
+1795921248860,release,timestamp.unix_millis,1000000,1.0,50,入库前的规整换算
+1795921248860,release,timestamp.with_uncertainty,500000,49.4,300,不确定性区间挂载
+1795921248860,release,timestamp.compare,1000000,6.4,100,关联分析的排序内核
+1795921248860,release,timestamp.clock_domain_probe,1000000,0.7,50,时钟域判定，热路径上不得分配
+1795921248860,release,duration.from_unit_and_as_millis,1000000,0.3,50,带单位换算的往返
+1795921248860,release,duration.human,200000,72.6,500,人类可读串（会分配）
+1795921248860,release,datasize.as_unit,1000000,0.4,50,资源预算里的容量换算
+1795921248860,release,severity.label_and_parse,1000000,24.2,200,标签往返，不得分配
+1795921248860,release,error.construct_with_context,200000,715.5,4000,带 input/diagnostic/cause 的完整错误
+1795921248860,release,error.exit_code_mapping,1000000,26.5,200,纯映射，不该有分配
+1795921248860,release,sanitize.len_256,20000,2332.6,4000,每条诊断值都会过一遍
+1795921248860,release,sanitize.len_1024,10000,7157.1,15000,1 KiB 输入
+1795921248860,release,sanitize.len_4096,5000,26847.1,60000,4 KiB 输入（长堆栈/长命令行）
+1795921248860,release,paging.new_and_offset,1000000,0.6,50,每次列表查询的入口校验
+1795921248860,release,version.parse,200000,117.0,800,JVM 版本字符串解析（含分配）
+1795921441857,release,id.uuid_v7_new,200000,1168.6,5000,每事件一次的 ID 生成成本
+1795921441857,release,id.parse_valid,500000,11.3,200,外部输入解析主干路径
+1795921441857,release,id.parse_invalid,200000,1024.6,4000,错误路径含 JpaError 构造
+1795921441857,release,id.display_string,500000,62.6,300,日志与 CLI 渲染路径
+1795921441857,release,id.serde_to_string,200000,66.2,300,`--json` 出口
+1795921441857,release,id.serde_from_str,200000,44.4,300,`--json` 入口
+1795921441857,release,timestamp.now,200000,67.2,500,每个事件都要取时刻
+1795921441857,release,timestamp.unix_millis,1000000,1.3,50,入库前的规整换算
+1795921441857,release,timestamp.with_uncertainty,500000,63.8,300,不确定性区间挂载
+1795921441857,release,timestamp.compare,1000000,9.2,100,关联分析的排序内核
+1795921441857,release,timestamp.clock_domain_probe,1000000,0.9,50,时钟域判定，热路径上不得分配
+1795921441857,release,duration.from_unit_and_as_millis,1000000,0.4,50,带单位换算的往返
+1795921441857,release,duration.human,200000,97.3,500,人类可读串（会分配）
+1795921441857,release,datasize.as_unit,1000000,0.5,50,资源预算里的容量换算
+1795921441857,release,severity.label_and_parse,1000000,30.1,200,标签往返，不得分配
+1795921441857,release,error.construct_with_context,200000,909.7,4000,带 input/diagnostic/cause 的完整错误
+1795921441857,release,error.exit_code_mapping,1000000,33.0,200,纯映射，不该有分配
+1795921441857,release,sanitize.len_256,20000,2908.4,4000,每条诊断值都会过一遍
+1795921441857,release,sanitize.len_1024,10000,10747.5,15000,1 KiB 输入
+1795921441857,release,sanitize.len_4096,5000,33910.5,60000,4 KiB 输入（长堆栈/长命令行）
+1795921441857,release,paging.new_and_offset,1000000,0.8,50,每次列表查询的入口校验
+1795921441857,release,version.parse,200000,146.8,800,JVM 版本字符串解析（含分配）
+1795964605854,release,id.uuid_v7_new,200000,1022.2,5000,每事件一次的 ID 生成成本
+1795964605854,release,id.parse_valid,500000,9.2,200,外部输入解析主干路径
+1795964605854,release,id.parse_invalid,200000,838.5,4000,错误路径含 JpaError 构造
+1795964605854,release,id.display_string,500000,50.0,300,日志与 CLI 渲染路径
+1795964605854,release,id.serde_to_string,200000,55.6,300,`--json` 出口
+1795964605854,release,id.serde_from_str,200000,35.9,300,`--json` 入口
+1795964605854,release,timestamp.now,200000,52.9,500,每个事件都要取时刻
+1795964605854,release,timestamp.unix_millis,1000000,1.0,50,入库前的规整换算
+1795964605854,release,timestamp.with_uncertainty,500000,49.2,300,不确定性区间挂载
+1795964605854,release,timestamp.compare,1000000,6.7,100,关联分析的排序内核
+1795964605854,release,timestamp.clock_domain_probe,1000000,0.7,50,时钟域判定，热路径上不得分配
+1795964605854,release,duration.from_unit_and_as_millis,1000000,0.3,50,带单位换算的往返
+1795964605854,release,duration.human,200000,76.6,500,人类可读串（会分配）
+1795964605854,release,datasize.as_unit,1000000,0.4,50,资源预算里的容量换算
+1795964605854,release,severity.label_and_parse,1000000,23.8,200,标签往返，不得分配
+1795964605854,release,error.construct_with_context,200000,746.3,4000,带 input/diagnostic/cause 的完整错误
+1795964605854,release,error.exit_code_mapping,1000000,35.6,200,纯映射，不该有分配
+1795964605854,release,sanitize.len_256,20000,2735.8,4000,每条诊断值都会过一遍
+1795964605854,release,sanitize.len_1024,10000,7282.6,15000,1 KiB 输入
+1795964605854,release,sanitize.len_4096,5000,27473.4,60000,4 KiB 输入（长堆栈/长命令行）
+1795964605854,release,paging.new_and_offset,1000000,0.6,50,每次列表查询的入口校验
+1795964605854,release,version.parse,200000,129.6,800,JVM 版本字符串解析（含分配）
+1795965055088,release,id.uuid_v7_new,200000,1027.5,5000,每事件一次的 ID 生成成本
+1795965055088,release,id.parse_valid,500000,9.2,200,外部输入解析主干路径
+1795965055088,release,id.parse_invalid,200000,852.0,4000,错误路径含 JpaError 构造
+1795965055088,release,id.display_string,500000,54.0,300,日志与 CLI 渲染路径
+1795965055088,release,id.serde_to_string,200000,55.1,300,`--json` 出口
+1795965055088,release,id.serde_from_str,200000,38.3,300,`--json` 入口
+1795965055088,release,timestamp.now,200000,54.8,500,每个事件都要取时刻
+1795965055088,release,timestamp.unix_millis,1000000,1.1,50,入库前的规整换算
+1795965055088,release,timestamp.with_uncertainty,500000,55.1,300,不确定性区间挂载
+1795965055088,release,timestamp.compare,1000000,7.6,100,关联分析的排序内核
+1795965055088,release,timestamp.clock_domain_probe,1000000,0.8,50,时钟域判定，热路径上不得分配
+1795965055088,release,duration.from_unit_and_as_millis,1000000,0.4,50,带单位换算的往返
+1795965055088,release,duration.human,200000,81.8,500,人类可读串（会分配）
+1795965055088,release,datasize.as_unit,1000000,0.5,50,资源预算里的容量换算
+1795965055088,release,severity.label_and_parse,1000000,24.5,200,标签往返，不得分配
+1795965055088,release,error.construct_with_context,200000,774.9,4000,带 input/diagnostic/cause 的完整错误
+1795965055088,release,error.exit_code_mapping,1000000,29.5,200,纯映射，不该有分配
+1795965055088,release,sanitize.len_256,20000,2303.2,4000,每条诊断值都会过一遍
+1795965055088,release,sanitize.len_1024,10000,7018.2,15000,1 KiB 输入
+1795965055088,release,sanitize.len_4096,5000,26298.3,60000,4 KiB 输入（长堆栈/长命令行）
+1795965055088,release,paging.new_and_offset,1000000,0.6,50,每次列表查询的入口校验
+1795965055088,release,version.parse,200000,121.0,800,JVM 版本字符串解析（含分配）
+1796314005290,release,id.uuid_v7_new,200000,1016.2,5000,每事件一次的 ID 生成成本
+1796314005290,release,id.parse_valid,500000,9.2,200,外部输入解析主干路径
+1796314005290,release,id.parse_invalid,200000,800.3,4000,错误路径含 JpaError 构造
+1796314005290,release,id.display_string,500000,49.7,300,日志与 CLI 渲染路径
+1796314005290,release,id.serde_to_string,200000,52.4,300,`--json` 出口
+1796314005290,release,id.serde_from_str,200000,36.5,300,`--json` 入口
+1796314005290,release,timestamp.now,200000,47.8,500,每个事件都要取时刻
+1796314005290,release,timestamp.unix_millis,1000000,1.1,50,入库前的规整换算
+1796314005290,release,timestamp.with_uncertainty,500000,52.4,300,不确定性区间挂载
+1796314005290,release,timestamp.compare,1000000,7.6,100,关联分析的排序内核
+1796314005290,release,timestamp.clock_domain_probe,1000000,0.8,50,时钟域判定，热路径上不得分配
+1796314005290,release,duration.from_unit_and_as_millis,1000000,0.4,50,带单位换算的往返
+1796314005290,release,duration.human,200000,80.5,500,人类可读串（会分配）
+1796314005290,release,datasize.as_unit,1000000,0.5,50,资源预算里的容量换算
+1796314005290,release,severity.label_and_parse,1000000,26.8,200,标签往返，不得分配
+1796314005290,release,error.construct_with_context,200000,809.0,4000,带 input/diagnostic/cause 的完整错误
+1796314005290,release,error.exit_code_mapping,1000000,30.2,200,纯映射，不该有分配
+1796314005290,release,sanitize.len_256,20000,2782.9,4000,每条诊断值都会过一遍
+1796314005290,release,sanitize.len_1024,10000,8081.7,15000,1 KiB 输入
+1796314005290,release,sanitize.len_4096,5000,31855.7,60000,4 KiB 输入（长堆栈/长命令行）
+1796314005290,release,paging.new_and_offset,1000000,0.8,50,每次列表查询的入口校验
+1796314005290,release,version.parse,200000,144.5,800,JVM 版本字符串解析（含分配）
+1796315353784,release,id.uuid_v7_new,200000,1003.7,5000,每事件一次的 ID 生成成本
+1796315353784,release,id.parse_valid,500000,11.6,200,外部输入解析主干路径
+1796315353784,release,id.parse_invalid,200000,788.9,4000,错误路径含 JpaError 构造
+1796315353784,release,id.display_string,500000,47.0,300,日志与 CLI 渲染路径
+1796315353784,release,id.serde_to_string,200000,49.7,300,`--json` 出口
+1796315353784,release,id.serde_from_str,200000,35.2,300,`--json` 入口
+1796315353784,release,timestamp.now,200000,45.4,500,每个事件都要取时刻
+1796315353784,release,timestamp.unix_millis,1000000,1.0,50,入库前的规整换算
+1796315353784,release,timestamp.with_uncertainty,500000,48.1,300,不确定性区间挂载
+1796315353784,release,timestamp.compare,1000000,6.7,100,关联分析的排序内核
+1796315353784,release,timestamp.clock_domain_probe,1000000,0.7,50,时钟域判定，热路径上不得分配
+1796315353784,release,duration.from_unit_and_as_millis,1000000,0.3,50,带单位换算的往返
+1796315353784,release,duration.human,200000,70.9,500,人类可读串（会分配）
+1796315353784,release,datasize.as_unit,1000000,0.4,50,资源预算里的容量换算
+1796315353784,release,severity.label_and_parse,1000000,23.6,200,标签往返，不得分配
+1796315353784,release,error.construct_with_context,200000,719.6,4000,带 input/diagnostic/cause 的完整错误
+1796315353784,release,error.exit_code_mapping,1000000,26.1,200,纯映射，不该有分配
+1796315353784,release,sanitize.len_256,20000,2300.9,4000,每条诊断值都会过一遍
+1796315353784,release,sanitize.len_1024,10000,7032.2,15000,1 KiB 输入
+1796315353784,release,sanitize.len_4096,5000,26518.8,60000,4 KiB 输入（长堆栈/长命令行）
+1796315353784,release,paging.new_and_offset,1000000,0.6,50,每次列表查询的入口校验
+1796315353784,release,version.parse,200000,118.7,800,JVM 版本字符串解析（含分配）
+1796447285913,release,id.uuid_v7_new,200000,1135.0,5000,每事件一次的 ID 生成成本
+1796447285913,release,id.parse_valid,500000,10.5,200,外部输入解析主干路径
+1796447285913,release,id.parse_invalid,200000,927.8,4000,错误路径含 JpaError 构造
+1796447285913,release,id.display_string,500000,56.9,300,日志与 CLI 渲染路径
+1796447285913,release,id.serde_to_string,200000,60.5,300,`--json` 出口
+1796447285913,release,id.serde_from_str,200000,42.5,300,`--json` 入口
+1796447285913,release,timestamp.now,200000,55.1,500,每个事件都要取时刻
+1796447285913,release,timestamp.unix_millis,1000000,1.2,50,入库前的规整换算
+1796447285913,release,timestamp.with_uncertainty,500000,58.3,300,不确定性区间挂载
+1796447285913,release,timestamp.compare,1000000,8.1,100,关联分析的排序内核
+1796447285913,release,timestamp.clock_domain_probe,1000000,0.9,50,时钟域判定，热路径上不得分配
+1796447285913,release,duration.from_unit_and_as_millis,1000000,0.4,50,带单位换算的往返
+1796447285913,release,duration.human,200000,86.3,500,人类可读串（会分配）
+1796447285913,release,datasize.as_unit,1000000,0.5,50,资源预算里的容量换算
+1796447285913,release,severity.label_and_parse,1000000,28.7,200,标签往返，不得分配
+1796447285913,release,error.construct_with_context,200000,883.4,4000,带 input/diagnostic/cause 的完整错误
+1796447285913,release,error.exit_code_mapping,1000000,34.3,200,纯映射，不该有分配
+1796447285913,release,sanitize.len_256,20000,2858.4,4000,每条诊断值都会过一遍
+1796447285913,release,sanitize.len_1024,10000,8743.0,15000,1 KiB 输入
+1796447285913,release,sanitize.len_4096,5000,32229.3,60000,4 KiB 输入（长堆栈/长命令行）
+1796447285913,release,paging.new_and_offset,1000000,0.8,50,每次列表查询的入口校验
+1796447285913,release,version.parse,200000,145.3,800,JVM 版本字符串解析（含分配）
+1796613456688,release,id.uuid_v7_new,200000,965.9,5000,每事件一次的 ID 生成成本
+1796613456688,release,id.parse_valid,500000,9.3,200,外部输入解析主干路径
+1796613456688,release,id.parse_invalid,200000,787.6,4000,错误路径含 JpaError 构造
+1796613456688,release,id.display_string,500000,50.6,300,日志与 CLI 渲染路径
+1796613456688,release,id.serde_to_string,200000,50.4,300,`--json` 出口
+1796613456688,release,id.serde_from_str,200000,35.8,300,`--json` 入口
+1796613456688,release,timestamp.now,200000,50.0,500,每个事件都要取时刻
+1796613456688,release,timestamp.unix_millis,1000000,1.0,50,入库前的规整换算
+1796613456688,release,timestamp.with_uncertainty,500000,46.9,300,不确定性区间挂载
+1796613456688,release,timestamp.compare,1000000,6.7,100,关联分析的排序内核
+1796613456688,release,timestamp.clock_domain_probe,1000000,0.7,50,时钟域判定，热路径上不得分配
+1796613456688,release,duration.from_unit_and_as_millis,1000000,0.3,50,带单位换算的往返
+1796613456688,release,duration.human,200000,72.5,500,人类可读串（会分配）
+1796613456688,release,datasize.as_unit,1000000,0.4,50,资源预算里的容量换算
+1796613456688,release,severity.label_and_parse,1000000,23.8,200,标签往返，不得分配
+1796613456688,release,error.construct_with_context,200000,757.5,4000,带 input/diagnostic/cause 的完整错误
+1796613456688,release,error.exit_code_mapping,1000000,28.2,200,纯映射，不该有分配
+1796613456688,release,sanitize.len_256,20000,2344.6,4000,每条诊断值都会过一遍
+1796613456688,release,sanitize.len_1024,10000,7125.0,15000,1 KiB 输入
+1796613456688,release,sanitize.len_4096,5000,27092.9,60000,4 KiB 输入（长堆栈/长命令行）
+1796613456688,release,paging.new_and_offset,1000000,0.6,50,每次列表查询的入口校验
+1796613456688,release,version.parse,200000,122.6,800,JVM 版本字符串解析（含分配）
+1796616979458,release,id.uuid_v7_new,200000,1009.6,5000,每事件一次的 ID 生成成本
+1796616979458,release,id.parse_valid,500000,9.3,200,外部输入解析主干路径
+1796616979458,release,id.parse_invalid,200000,853.2,4000,错误路径含 JpaError 构造
+1796616979458,release,id.display_string,500000,55.3,300,日志与 CLI 渲染路径
+1796616979458,release,id.serde_to_string,200000,56.5,300,`--json` 出口
+1796616979458,release,id.serde_from_str,200000,38.0,300,`--json` 入口
+1796616979458,release,timestamp.now,200000,55.5,500,每个事件都要取时刻
+1796616979458,release,timestamp.unix_millis,1000000,1.2,50,入库前的规整换算
+1796616979458,release,timestamp.with_uncertainty,500000,52.7,300,不确定性区间挂载
+1796616979458,release,timestamp.compare,1000000,7.7,100,关联分析的排序内核
+1796616979458,release,timestamp.clock_domain_probe,1000000,0.9,50,时钟域判定，热路径上不得分配
+1796616979458,release,duration.from_unit_and_as_millis,1000000,0.4,50,带单位换算的往返
+1796616979458,release,duration.human,200000,82.4,500,人类可读串（会分配）
+1796616979458,release,datasize.as_unit,1000000,0.5,50,资源预算里的容量换算
+1796616979458,release,severity.label_and_parse,1000000,25.0,200,标签往返，不得分配
+1796616979458,release,error.construct_with_context,200000,750.4,4000,带 input/diagnostic/cause 的完整错误
+1796616979458,release,error.exit_code_mapping,1000000,28.3,200,纯映射，不该有分配
+1796616979458,release,sanitize.len_256,20000,2454.9,4000,每条诊断值都会过一遍
+1796616979458,release,sanitize.len_1024,10000,7606.4,15000,1 KiB 输入
+1796616979458,release,sanitize.len_4096,5000,27442.4,60000,4 KiB 输入（长堆栈/长命令行）
+1796616979458,release,paging.new_and_offset,1000000,0.7,50,每次列表查询的入口校验
+1796616979458,release,version.parse,200000,121.5,800,JVM 版本字符串解析（含分配）
+1796620971438,release,id.uuid_v7_new,200000,934.3,5000,每事件一次的 ID 生成成本
+1796620971438,release,id.parse_valid,500000,9.5,200,外部输入解析主干路径
+1796620971438,release,id.parse_invalid,200000,843.3,4000,错误路径含 JpaError 构造
+1796620971438,release,id.display_string,500000,48.7,300,日志与 CLI 渲染路径
+1796620971438,release,id.serde_to_string,200000,50.6,300,`--json` 出口
+1796620971438,release,id.serde_from_str,200000,34.6,300,`--json` 入口
+1796620971438,release,timestamp.now,200000,50.7,500,每个事件都要取时刻
+1796620971438,release,timestamp.unix_millis,1000000,1.1,50,入库前的规整换算
+1796620971438,release,timestamp.with_uncertainty,500000,51.3,300,不确定性区间挂载
+1796620971438,release,timestamp.compare,1000000,7.0,100,关联分析的排序内核
+1796620971438,release,timestamp.clock_domain_probe,1000000,0.8,50,时钟域判定，热路径上不得分配
+1796620971438,release,duration.from_unit_and_as_millis,1000000,0.4,50,带单位换算的往返
+1796620971438,release,duration.human,200000,76.6,500,人类可读串（会分配）
+1796620971438,release,datasize.as_unit,1000000,0.5,50,资源预算里的容量换算
+1796620971438,release,severity.label_and_parse,1000000,23.8,200,标签往返，不得分配
+1796620971438,release,error.construct_with_context,200000,1066.1,4000,带 input/diagnostic/cause 的完整错误
+1796620971438,release,error.exit_code_mapping,1000000,28.0,200,纯映射，不该有分配
+1796620971438,release,sanitize.len_256,20000,2351.1,4000,每条诊断值都会过一遍
+1796620971438,release,sanitize.len_1024,10000,7520.0,15000,1 KiB 输入
+1796620971438,release,sanitize.len_4096,5000,27001.5,60000,4 KiB 输入（长堆栈/长命令行）
+1796620971438,release,paging.new_and_offset,1000000,0.6,50,每次列表查询的入口校验
+1796620971438,release,version.parse,200000,117.3,800,JVM 版本字符串解析（含分配）

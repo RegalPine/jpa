@@ -1,0 +1,13 @@
+captured_at_unix_ms,profile,operation,iters,ns_per_op,sentinel_ns,note
+1796488519105,release,hypothesis.new,200000,458.5,700,五条件校验 + 字符串复制（每条假设一次）
+1796488519105,release,assess@8evidence.traceable,50000,6959.3,12000,§11 单条评估：溯源过滤 + 独立性分组（下界由下行克隆归因）
+1796488519105,release,fixture.evidence_clone@8,50000,5966.8,12000,8 条可溯源证据的裸克隆（上一条的下界归因）
+1796488519105,release,assess@8evidence.untraceable,50000,134.1,4000,同形但无 provenance 链（POC-17 正式臂的证据形状）
+1796488519105,release,assess@32evidence.traceable,10000,28698.6,60000,证据 ×4 的同一条假设（线性度对照）
+1796488519105,release,rank@10hypotheses,50000,4321.7,12000,小表排序（一次诊断会话的典型规模）
+1796488519105,release,rank@100hypotheses,5000,44127.9,120000,§11.4 加权排序 + 并列判定
+1796488519105,release,rank@1000hypotheses,500,442826.6,1600000,×10 规模对照（远超规则表上界，只做量级哨兵）
+1796488519105,release,conclude_with@10h/40ev/10gap,2000,115279.9,1200000,§16 结论判定（含 rank + 六档扫描 + 缺口归集）
+1796488519105,release,conclude_with@100h/400ev/100gap,200,1644457.5,12000000,×10 规模对照
+1796488519105,release,conflicts@10hypotheses,20000,5423.8,40000,§12.2 全对枚举：n² 对，n ≤ 22（RULES 表长）
+1796488519105,release,conflicts@100hypotheses,200,520234.8,3000000,×10 假设 ⇒ ×100 对（本行只验不超立方，线性度守卫不适用于它）

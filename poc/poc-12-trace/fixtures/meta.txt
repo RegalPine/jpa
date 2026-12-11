@@ -1,0 +1,26 @@
+host=Darwin 25.6.0 arm64 cpus=8
+java21=openjdk version "21.0.13.1" 2026-11-17 LTS
+javac21=ok
+jfc derived-from profile.jfc thresholds_zeroed=39 bytes=37398 sha=5e1739efe5581a63
+app launched shell_pid=12407 jvm_pid=12407 rounds=6 pid_source=app.pid
+jstack -l 1 attempts=1 lines=495 threads=49 bytes=32350 sha=90e42859f568a74c ownable_sections=34 ownable_nonempty=1 ownable_none=33
+jcmd Thread.print 1 attempts=1 lines=394 ownable_sections=0 bytes=30856 sha=b805866f3826d072
+jstack -l 2 attempts=1 lines=480 threads=48 bytes=31303 sha=bdb11ceaee2811aa ownable_sections=33 ownable_nonempty=1 ownable_none=32
+jcmd Thread.print 2 attempts=1 lines=382 ownable_sections=0 bytes=29851 sha=1d9ce1ded3983b4a
+app exit rc=0
+app EXPORTED total=186 exported=180 dropped=6 background_stopped=true
+jfr bytes=622148 sha=22f290f7d6c9cd3f
+jfr summary ok
+jfr print jdk.JavaMonitorEnter events=41 lines=608 bytes=20927 sha=c377f843a3978893
+jfr print jdk.JavaMonitorWait events=12 lines=220 bytes=6366 sha=f9a1f2f59304d1af
+jfr print jdk.ThreadPark events=419 lines=7134 bytes=239014 sha=5f359f6ac3be01f3
+jfr print jdk.ThreadUnpark events=0 lines=0 bytes=0 sha=e3b0c44298fc1c14
+jfr print jdk.ExecutionSample events=769 lines=9357 bytes=252797 sha=10aba14fbc4fefab
+jfr print jdk.GarbageCollection events=25 lines=275 bytes=6304 sha=f04ba9c966ef8efc
+artifact otlp-trace.json lines=1739 bytes=146866 sha=0c6dbaa313fbc5cc
+artifact otlp-trace-numeric.json lines=1739 bytes=142810 sha=5425bdaf2f351630
+artifact otlp-trace.pb lines=2379 bytes=44812 sha=e443a89856a0f0fe
+artifact otlp-trace-unknown.pb lines=2559 bytes=50578 sha=e846ea8fc1562730
+artifact otlp-negative.json lines=0 bytes=288 sha=3f079e0a69a5bbca
+artifact groundtruth.json lines=217 bytes=114392 sha=490584db36dab275
+gclog lines=465 bytes=54251 sha=1e68024baf7d2cc6

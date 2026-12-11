@@ -1,0 +1,80 @@
+id: GD-S06
+type: DS-GCLOG
+scenario: lock-contention
+used_by: [WP-P3-006, WP-P3-007, P3 验收]
+collector: jdk-unified-logging
+collector_version: "21.0.13.1"
+collect_command: |
+  -Xlog:gc*,safepoint:file=raw/gc.log:time,uptime,level,tags
+  # 与 GD-002 的差别：**不带 gc+age=trace**——场景样本最长 45s，
+  # region 级 trace 会把文件推到 5 MB 入库上限之外（README §5）。
+  # GD-S10 只取 [gc] 主标签（xlog_spec=gc,safepoint）：实测 600 s 下
+  # -Xlog:gc* 的 phase/heap/cpu 明细达 4.2 MB，逼近上限；pause 行本身已带
+  # Eden/Survivors/Heap 前后量，足够 WP-P3-006/007 的长窗口趋势对账。
+jvm_args: [-Xmx192m, -XX:+UseG1GC, -XX:MaxGCPauseMillis=50, -Duser.name=jpa-fixture, -Duser.home=/home/jpa-fixture,]
+sampling_settings: null
+file: raw/gc.log
+size_bytes: 10226
+sha256: "890db30a2dfc7005af56360cb6b184d9a37fabd85efe9411772d737adc30b98f"
+record_count: 74
+format: JDK 9+ unified GC log (-Xlog:gc*)
+structure_features:
+  - "Pause 行数: 4（Young 4 / Full 0）"
+  - "safepoint 行数: 21"
+  - "带 time/uptime decor 的行数: 74"
+  - "首个 GC 行时间戳: [2026-12-01T10:44:09.295+0800]"
+expected:
+  - "gc_pause_count >= 4"
+  - "pause_young_count >= 4"
+  - "pause_full_count >= 0"
+  - "has_unified_decor >= 1"
+notes: |
+  与 JFR 的 jdk.GarbageCollection=0 构成**跨源对账**（WP-P3-007 的一致性断言
+  输入：同一进程的 GC 在两条链路上必须能对到同一个数）。
+  人工核对：grep -c 'Pause Young' raw/gc.log 与 jfr summary 的 GC 行数对照。
+version: 1
+source: self-generated
+jdk_distribution: "Temurin"
+source_program: workload/MvpWorkload.java
+source_upstream: null
+generated_at: "2026-12-01T02:44:09Z"
+jdk_version: "21.0.13.1"
+jvm_impl: HotSpot
+jvm_bits: 64
+release: 21
+os_name: "Darwin"
+os_version: "26.6.2"
+os_arch: "arm64"
+cpu_model: "Apple M1"
+physical_cores: 8
+container: false
+duration_s: 45
+compression: none
+external: false
+location: null
+quality: VERIFIED
+verified_by: scripts/verify.sh
+reviewed: false
+license: self-generated
+license_text: 由本项目自研负载 MvpWorkload 产生，权利归本项目。
+sanitised: true
+sanitise_rules:
+  - "文本样本：用户主目录 -> <HOME>，主机名 -> <HOST>（仅当足够独特时），采集目录 -> <COLLECT>"
+  - "JFR 二进制不重写（会破坏 chunk 结构）：/tmp 下相对路径采集 + env -i 注入中性环境变量 + 关闭 jdk.SystemProcess"
+  - "入库前执行个人信息扫描（用户名 / $HOME / 主机名 / /Users/）"
+  - "已知代价：jdk.SystemProcess 事件被禁用，样本不覆盖该事件类型"
+personal_data_scan: PASS
+contains_personal_data: false
+redistributable: true
+correlation:
+  run_id: "20261201T024003Z"
+  scenario: lock-contention
+  started_at_utc: "2026-12-01T02:44:09Z"
+  workload_mode: "lock-contention"
+  workload_seed: 20261201
+  jvm_pid_host_local: 93145
+  stdout_sha256: "f660cfbbe8566c029d45f5ebfa9d643fc3325efc5d4437c933eee99e2450c8bf"
+  sibling_dirs:
+    jfr: ""
+    gclog: ""
+    threaddump: ""

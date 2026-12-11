@@ -1,0 +1,22 @@
+[package]
+name = "jpa-analysis-lock"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "锁分析：三源事件归一、竞争热点与四口径时长、锁依赖图（JPA-04-007 §8~§10）"
+
+# 依赖面（P6 计划 §Stage 1 的允许组合）：只有 kernel + domain + serde。
+# 与 `analysis-thread` **互不引用**：`graph.rs` 的锁依赖图与 `wait_graph.rs` 的
+# 线程等待图是**同一个 `domain::WaitForGraph` 的两种投影**（JPA-04-007 §10、
+# P6 计划 §Stage 4「不建第二套图类型」），共享发生在 domain 而不是 crate 间边。
+# JPA-02-006 §21.4「Lock Owner 允许未知」这条约束住在 domain 类型里，两侧共用。
+[dependencies]
+jpa-kernel = { workspace = true }
+jpa-domain = { workspace = true }
+serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

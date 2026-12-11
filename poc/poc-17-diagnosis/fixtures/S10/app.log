@@ -1,0 +1,6 @@
+[0.334s][info][jfr,startup] Started recording 1. The result will be written to:
+[0.334s][info][jfr,startup] 
+[0.334s][info][jfr,startup] /Users/wangqingsong/Documents/JPA/poc/poc-17-diagnosis/fixtures/S10/recording.jfr
+FAULTAPP mode=mixFaults seconds=20
+OTLP_WRITTEN /Users/wangqingsong/Documents/JPA/poc/poc-17-diagnosis/java/../fixtures/S10/otlp.json spans=0
+FAULTAPP DONE mode=mixFaults spans=0

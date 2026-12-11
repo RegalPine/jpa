@@ -1,0 +1,87 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.03s
+     Running `poc/target/release/poc-04-hprof run --console poc/reports/data/POC-04-console.txt --json poc/reports/data/POC-04-result.json`
+POC-04 HPROF 解析验证｜仓库根 .
+
+臂① 合成件 ./tests/fixtures/hprof/synthetic/synthetic-h0-id8.hprof：168 对象 / 198 边 / 27 root / 可达 124 / 用时 0.000 s
+✓ GD-P10/jdk21-all：72037 对象 / 136277 边 / 989 root / 记录 43790 条 / 峰值缓冲 4000018 B / 用时 0.03 s｜两臂交集 56 项，差异 0 项
+✓ GD-P10/jdk8-all：38090 对象 / 72968 边 / 523 root / 记录 12091 条 / 峰值缓冲 11754144 B / 用时 0.02 s｜两臂交集 56 项，差异 0 项
+✓ GD-P11/jdk21-all：534635 对象 / 852709 边 / 989 root / 记录 43812 条 / 峰值缓冲 16000018 B / 用时 0.16 s｜两臂交集 56 项，差异 0 项
+
+── §7.2 解析面判定（11 面）──
+面 | 判定 | 证据
+---|------|---
+HPROF Header | PASS | JAVA PROFILE 1.0.2 / idsize=8 / ts=1796204905
+Identifier Size | PASS | 全部 id 按 8 B 读取，UTF8=42701 LOAD_CLASS=1016
+Record | PASS | 共 43790 条；未知 {}；不完整 0
+Class Dump | PASS | 1014 个；含字段表类 433 个；super 链 1013 条
+Instance Dump | PASS | 44365 个；布局未知类 0 个；实例字段边 58344
+Object Array | PASS | 4470 个；元素边 75392
+Primitive Array | PASS | 22188 个；元素类型分布 [("boolean", 2), ("char", 10), ("float", 2), ("double", 3), ("byte", 19209), ("short", 8), ("int", 2943), ("long", 11)]
+GC Root | PASS | 共 989 条 / 去重 931 个对象；[("jni_global", 54), ("java_frame", 68), ("sticky_class", 856), ("thread_object", 11)]
+Heap Dump Segment | PASS | HEAP_DUMP=0 SEGMENT=19 END=1；段内不完整 0
+Constant Pool | PASS | 常量池条目 0 条；静态字段 3054 条；实例字段声明 1619 条（按类型码宽度跳读，与段边界自洽）
+Class Loader 信息 | PASS | LOAD_CLASS=1016；loader=1；无 LOAD_CLASS 且无 CLASS_DUMP 的类 0 个
+
+FACETS_TOTAL=11 FACETS_NOT_PASS=0 DEGRADED=0 FAIL=0 NOT_MEASURED=0
+
+── §7.4 关键实验（10 项）──
+# | 实验 | 判定 | 证据
+---|---|------|---
+E1 | 不同 Identifier Size | PASS | id8: idsize=8 objects=168 edges=198 reachable=124 shallow=3156 B；id4: idsize=4 objects=168 edges=198 reachable=124 shallow=2112 B；逻辑量与宽度无关=true，字节量随宽度缩放=true
+E2 | 多种 Record 类型 | PASS | 共 43790 条，识别 6 类顶层记录 [("UTF8", 42701), ("LOAD_CLASS", 1016), ("STACK_FRAME", 41), ("STACK_TRACE", 12), ("HEAP_DUMP_SEGMENT", 19), ("HEAP_DUMP_END", 1)]
+E3 | 不完整 Record | PASS | 不完整记录 1 条；前缀仍交付 29 个对象（Partial Result），未静默返回 0；degraded=1，notes 1 条
+E4 | 超大 Array | PASS | peak payload buffer=4430 B（预算 4 MiB）；用时 0.000 s；halt=None
+E5 | 重复对象引用 | PASS | 重复 object id 139 次；dump 计数 307 vs 去重 id 168；去重策略=边表按 id 合并、计数保留两条 dump 并显式报重复
+E6 | 循环引用 | PASS | 回边（DFS 三色判环）5 条；可达对象 124；可达性计算在环上终止（无死循环）
+E7 | 多 GC Root | PASS | 27 条 root 记录 / 15 种类型 / 去重后 24 个根对象（多条记录指向同一对象是常态，不能按记录数当根数）
+E8 | 无法解析的类信息 | PASS | 无 CLASS_DUMP 的类 17 个；受影响实例仍计入对象总数 139（不静默丢弃）；这些实例的字段边按 undetermined 处理，不当零引用
+E9 | 文件截断 | PASS | 判为不完整的记录 1 条；已解析对象 168 / 记录 87；末条声明与剩余字节之差见 notes[0]
+E10 | 解析中断恢复 | PASS | 在第 86 条记录后中断（共 88）；checkpoint@5470 B；中断点已解析 29 个对象（前缀可交付）；续跑 56 项度量与一次性扫描 逐数字相等；差异 []
+
+── §7.5 通过条件 ──
+# | 条目 | 判定 | 证据
+---|---|------|---
+C1 | 对象身份解析正确 | PASS | 合成臂（真值内生）对账 16/16 项相等；对象 id 去重 168/168（重复 0 次已报）；CLASS_DUMP/INSTANCE/数组四类身份各自计数
+C2 | 引用关系完整 | PASS | 边四源分解与真值同表对账（差异 0 项）：instance 87 + objArray 95 + static 1 + classLink 15 = 198；悬空引用 0 个显式报告而非丢弃
+C3 | GC Root 分类正确 | PASS | roots_by_type 逐类对账 15/15 相等（差异 []）；15 类根全部有计数器，无效根（id=0）另计 0 条
+C4 | 不因超大对象数组导致不可控内存分配 | PASS | E4 判定 Some("PASS")；payload 缓冲按记录复用（峰值 [4000018, 11754144, 16000018] B，逐臂）；声明元素数先与段内剩余对账再读，不按声明分配
+C5 | 能够报告不完整数据 | PASS | 畸形件 E3/E9 判定 Some("PASS")/Some("PASS")；真实臂畸形留痕=false；不完整记录与 note 逐臂 [(0, 0), (0, 0), (0, 0)]（degraded 与 malformed 分档计数，不用 Ok 掩盖）
+C6 | 解析过程具备内存预算和进度信息 | PASS | 预算：max_payload 硬上限 + 段内声明长度先对账；进度：每 4096 条记录采一次 (bytes,records,objects)，真实臂样本数 [10, 2, 10]；驻留估计 [8717880, 3550768, 36654040]
+
+── §7.6 快照约束负例（REFUSED 即通过）──
+# | 条目 | 判定 | 证据
+---|---|------|---
+P1 | 从 HPROF 单独推断对象历史分配次数 | REFUSED | 快照只记录 dump 时刻存活的对象，被回收的对象不留痕。能给的是「当前快照存活实例数」（histogram 的 instances 列）；要分配次数必须走 JFR `jdk.ObjectAllocationInNewTLAB`/采样事件，那是另一个数据源。
+P2 | 从 HPROF 单独推断对象的完整生命周期 | REFUSED | 快照没有 created/last-reachable 时间轴。能给的是支配关系与引用路径（谁让它活着）；生命周期需要 GC 日志或 JFR 对象生命周期事件配合，且仍受采样率限制。
+P3 | 断言某对象一定存在内存泄漏 | REFUSED | 「持续增长」是跨快照的时序命题，单快照不可判。出口只产 `LeakCandidate`（候选 + 证据链 + 置信度 + **反证条件**），文案级禁令写进测试断言。
+P4 | 从 HPROF 单独推断对象在历史时间点的分配调用栈 | REFUSED | 标准 `GC.heap_dump` 产物不含逐对象分配栈（HPROF 的 ALLOCATION_REQUEST/STACK_TRACE 记录仅在有分配追踪时才有内容）。需要 JFR 分配事件或 profiler，且不能把两者的栈混为同一语义。
+
+── §7.3 数据集四维（对象数 / 引用边数 / 文件大小 / Root 数）──
+档 | 样本 | 对象数 | 引用边数 | 文件大小 | Root 数 | 可达性
+---|---|---|---|---|---|---
+H0 | synthetic-h0-id8 | 168 | 198 | 12014 | 27 | 已测
+H0b | GD-P10/jdk21-all | 72037 | 136277 | 17646243 | 989 | 已测
+H0-跨JDK | GD-P10/jdk8-all | 38090 | 72968 | 12285547 | 523 | 已测
+H1 | GD-P11/jdk21-all | 534635 | 852709 | 57636805 | 989 | 已测
+
+── 类直方图 top-15（与 census / jcmd GC.class_histogram 同列）──
+[B | 19209 | 2882592
+java/lang/String | 11107 | 355424
+MemoryWorkload$GarbageNode | 5000 | 160000
+MemoryWorkload$TreeNode | 4681 | 149792
+[I | 2943 | 6942264
+[Ljava/lang/Object; | 1714 | 564792
+java/util/concurrent/ConcurrentHashMap$Node | 1547 | 61880
+jdk/internal/org/objectweb/asm/SymbolTable$Entry | 1445 | 104040
+java/lang/StringBuilder | 1359 | 43488
+jdk/internal/util/StrongReferenceKey | 1247 | 29928
+MemoryWorkload$SharedLeaf | 1100 | 26400
+java/lang/ref/SoftReference | 1082 | 60592
+java/util/HashMap$Node | 1079 | 43160
+java/lang/ref/WeakReference | 1008 | 48384
+MemoryWorkload$ChainNode | 1000 | 32000
+
+汇总：两臂交集对账 168 项，差异 0 项；FAIL 0 项，NOT_RUN 0 项

@@ -1,0 +1,175 @@
+jdk.ExecutionSample {
+  startTime = 17:37:08.509 (2026-12-05)
+  sampledThread = "main" (javaThreadId = 1)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    java.util.regex.Pattern$GroupHead.match(Matcher, int, CharSequence) line: 4969
+    java.util.regex.Pattern$Branch.match(Matcher, int, CharSequence) line: 4914
+    java.util.regex.Pattern$BmpCharProperty.match(Matcher, int, CharSequence) line: 4134
+    java.util.regex.Pattern$Start.match(Matcher, int, CharSequence) line: 3787
+    java.util.regex.Matcher.search(int) line: 1767
+    ...
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 17:37:09.322 (2026-12-05)
+  sampledThread = "main" (javaThreadId = 1)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    java.lang.Thread.afterSleep(ThreadSleepEvent) line: 474
+    java.lang.Thread.sleep(long) line: 512
+    FaultApp.sleepMillis(long) line: 420
+    FaultApp.tailLatency(long) line: 230
+    FaultApp.run(String, long) line: 98
+    ...
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 17:37:09.728 (2026-12-05)
+  sampledThread = "main" (javaThreadId = 1)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    java.lang.Integer.parseInt(CharSequence, int, int, int) line: 741
+    java.util.Formatter$FormatSpecifier.width(String, int, int) line: 2932
+    java.util.Formatter$FormatSpecifier.<init>(String, Matcher) line: 2984
+    java.util.Formatter.parse(String) line: 2849
+    java.util.Formatter.format(Locale, String, Object[]) line: 2774
+    ...
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 17:37:11.542 (2026-12-05)
+  sampledThread = "main" (javaThreadId = 1)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    java.util.regex.Pattern$BmpCharProperty.match(Matcher, int, CharSequence) line: 4133
+    java.util.regex.Pattern$Start.match(Matcher, int, CharSequence) line: 3787
+    java.util.regex.Matcher.search(int) line: 1767
+    java.util.regex.Matcher.find(int) line: 814
+    java.util.Formatter.parse(String) line: 2848
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 17:37:11.566 (2026-12-05)
+  sampledThread = "main" (javaThreadId = 1)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    java.util.regex.Pattern$BmpCharPropertyGreedy.match(Matcher, int, CharSequence) line: 4502
+    java.util.regex.Pattern$GroupHead.match(Matcher, int, CharSequence) line: 4969
+    java.util.regex.Pattern$Branch.match(Matcher, int, CharSequence) line: 4914
+    java.util.regex.Pattern$BmpCharProperty.match(Matcher, int, CharSequence) line: 4134
+    java.util.regex.Pattern$Start.match(Matcher, int, CharSequence) line: 3787
+    ...
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 17:37:11.576 (2026-12-05)
+  sampledThread = "main" (javaThreadId = 1)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    java.lang.AbstractStringBuilder.getCoder() line: 1696
+    java.lang.AbstractStringBuilder.inflateIfNeededFor(AbstractStringBuilder) line: 1749
+    java.lang.AbstractStringBuilder.append(AbstractStringBuilder) line: 620
+    java.lang.AbstractStringBuilder.append(CharSequence) line: 637
+    java.lang.StringBuilder.append(CharSequence) line: 209
+    ...
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 17:37:13.515 (2026-12-05)
+  sampledThread = "main" (javaThreadId = 1)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    java.util.regex.Matcher.<init>(Pattern, CharSequence) line: 256
+    java.util.regex.Pattern.matcher(CharSequence) line: 1180
+    java.util.Formatter.parse(String) line: 2844
+    java.util.Formatter.format(Locale, String, Object[]) line: 2774
+    java.util.Formatter.format(String, Object[]) line: 2728
+    ...
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 17:37:13.708 (2026-12-05)
+  sampledThread = "main" (javaThreadId = 1)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    java.util.Formatter.parse(String) line: 2855
+    java.util.Formatter.format(Locale, String, Object[]) line: 2774
+    java.util.Formatter.format(String, Object[]) line: 2728
+    java.lang.String.format(String, Object[]) line: 4379
+    FaultApp.newTraceId() line: 535
+    ...
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 17:37:16.529 (2026-12-05)
+  sampledThread = "main" (javaThreadId = 1)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    java.util.Formatter$Flags.parse(String, int, int) line: 4666
+    java.util.Formatter$FormatSpecifier.flags(String, int, int) line: 2924
+    java.util.Formatter$FormatSpecifier.<init>(String, Matcher) line: 2983
+    java.util.Formatter.parse(String) line: 2849
+    java.util.Formatter.format(Locale, String, Object[]) line: 2774
+    ...
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 17:37:20.556 (2026-12-05)
+  sampledThread = "main" (javaThreadId = 1)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    java.lang.AbstractStringBuilder.append(AbstractStringBuilder) line: 621
+    java.lang.AbstractStringBuilder.append(CharSequence) line: 637
+    java.lang.StringBuilder.append(CharSequence) line: 209
+    java.lang.StringBuilder.append(CharSequence) line: 91
+    java.util.Formatter$FormatSpecifier.appendJustified(Appendable, CharSequence) line: 3207
+    ...
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 17:37:23.198 (2026-12-05)
+  sampledThread = "main" (javaThreadId = 1)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    FaultApp.tailLatency(long) line: 236
+    FaultApp.run(String, long) line: 98
+    FaultApp.main(String[]) line: 70
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 17:37:23.209 (2026-12-05)
+  sampledThread = "main" (javaThreadId = 1)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    java.util.ArrayList.grow() line: 244
+    java.util.ArrayList.add(Object, Object[], int) line: 483
+    java.util.ArrayList.add(Object) line: 496
+    java.util.Formatter.parse(String) line: 2849
+    java.util.Formatter.format(Locale, String, Object[]) line: 2774
+    ...
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 17:37:24.083 (2026-12-05)
+  sampledThread = "main" (javaThreadId = 1)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    FaultApp.tailLatency(long) line: 232
+    FaultApp.run(String, long) line: 98
+    FaultApp.main(String[]) line: 70
+  ]
+}
+

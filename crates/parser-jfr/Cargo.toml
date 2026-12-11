@@ -1,0 +1,20 @@
+[package]
+name = "jpa-parser-jfr"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "JFR 解析器：chunk / metadata / event / stack trace / 外部工具通道 / 规范化（JPA-07-004 §7、JPA-09-003 §4.5.2）"
+
+[dependencies]
+jpa-kernel = { workspace = true }
+jpa-parser-core = { workspace = true }
+# 不依赖 jpa-domain（§5.1）也不依赖 jpa-storage（计划 §5 禁边 `parser-* → storage`）：
+# 解析器只交批次。兄弟解析器 crate 一律不得依赖（§5.3）。
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+# JFR chunk 头全部是大端字段（已按 JDK 21 `ChunkHeader` 实测），用 byteorder 避手写移位。
+byteorder = { workspace = true }

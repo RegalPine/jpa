@@ -1,0 +1,25 @@
+# JPA-07-007 §18.1 允许 TOML 或 JSON；本 fixture 故意使用**已废弃的 v0 扁平键形态**，
+# 用于验证 `jpa_application::config::migrate` 的 v0→v1→v2 迁移钩子（WP-P1-004，计划 §1）。
+#
+# v0 特征：
+#   1. 没有 schema_version 字段（migrate 视其为 0）。
+#   2. 使用四个后续版本重命名的键：
+#        thread_pool_size -> runtime.cpu_workers
+#        verbose          -> log_level（bool 映射为 debug/info）
+#        db_path          -> task_db_path
+#        max_memory_mb    -> budget.memory.max_process_memory_mb（JPA-07-008 §18.2 [resource.memory]）
+#   3. 本 fixture 同时保留了 log_level / task_db_path 两个新键，用于验证冲突规则：
+#      新旧键共存时以显式新键为准，废弃键丢弃并在迁移说明里点名（不静默）。
+# 断言点见 crates/application/src/config.rs 的 v0_fixture_from_disk_migrates_to_current_schema。
+
+log_level = "warn"
+log_dir = "/tmp/jpa-fixture/logs"
+data_dir = "/tmp/jpa-fixture"
+task_db_path = "/tmp/jpa-fixture/tasks.sqlite3"
+audit_path = "/tmp/jpa-fixture/audit.jsonl"
+
+# --- 以下四个键在 v1 起废弃，必须由 migrate 搬迁而非静默丢弃 ---
+thread_pool_size = 3
+verbose = true
+db_path = "/tmp/jpa-legacy/tasks.sqlite3"
+max_memory_mb = 1536

@@ -1,0 +1,85 @@
+[package]
+name = "jpa-application"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Application Service 层：UseCase / Command / Query / DTO / 配置 / 日志（Desktop 与 CLI 共用；JPA-09-003 §4.2.1、WP-P1-011）"
+
+[features]
+default = ["sqlite"]
+sqlite = ["jpa-task/sqlite", "jpa-data-access/sqlite"]
+
+[dependencies]
+jpa-kernel = { workspace = true }
+jpa-domain = { workspace = true }
+jpa-contracts = { workspace = true }
+jpa-task = { workspace = true }
+# WP-P2-010：任务持久化迁到正式 storage，仓储实现由 data-access 提供。
+jpa-data-access = { workspace = true }
+# WP-P3-001：导入服务的识别 / 完整性校验 / 能力声明直接用解析层契约，
+# 经 data-format 门面取（JPA-09-003 §4.3.3），不直接依赖四个 parser crate。
+jpa-data-format = { workspace = true }
+jpa-storage = { workspace = true }
+jpa-security = { workspace = true }
+jpa-audit = { workspace = true }
+# WP-P4-004~008（计划 §Stage 6.1）：CPU 分析用例把 analysis-cpu 的聚合 / Self-Total /
+# 热点 / 质量与 visualization 的建树 / 布局 / 导出 / 差分编排在同一条链路上。
+# 方向是 application → 分析层（JPA-09-003 §5.1 分层），反向边由架构守护钉死。
+jpa-analysis-cpu = { workspace = true }
+# P5 计划 Stage 7.1：内存分析与 GC 分析出口——方向 application → 分析层（JPA-09-003 §5.1），
+# 反向边由 `analysis_crates_do_not_reach_each_other_or_the_parser_layer` 钉死。
+jpa-analysis-memory = { workspace = true }
+jpa-analysis-gc = { workspace = true }
+# P6 计划 §Stage 6.2：线程 / 锁 / 调用链三个用例出口。方向同样是
+# application → 分析层（JPA-09-003 §5.1），反向边由架构守护钉死。
+jpa-analysis-thread = { workspace = true }
+jpa-analysis-lock = { workspace = true }
+jpa-analysis-trace = { workspace = true }
+# P8 计划 §Stage 7：异常检测与根因分析的唯一组合根（`diagnosis_service`）。方向是
+# application → 分析层（JPA-09-003 §5.1），反向边由架构守护钉死。**两个包必须同时进**：
+# 依入口文档 C2，`analysis-root-cause` 绝不依赖 `analysis-anomaly`，因此「拿检测结果当
+# 根因输入」这条链在本仓库**只能**经由 domain 对象在 application 层接起来。
+jpa-analysis-anomaly = { workspace = true }
+jpa-analysis-root-cause = { workspace = true }
+# P8 入口文档 O5：检测输入的取数走既有查询层（数据集是否可查、窗口是否被覆盖），
+# 不新建第二套序列读取路径；`query` 位于 `application` 下游，方向合法。
+jpa-query = { workspace = true }
+# P7 计划 §Stage 9.2：`monitor_service` / `diagnostic_service` 是 collector/diagnostics 的
+# 唯一组合根（采集五兄弟互不可见、diagnostics 只认 collector-core，跨包串接只能落在
+# application）。方向 application → 采集层，反向边由 architecture_guard 钉死。
+jpa-collector-attach = { workspace = true }
+jpa-collector-core = { workspace = true }
+jpa-collector-jmx = { workspace = true }
+# Stage 9.1c：`diagnostic_service` 是 diagnostics 的唯一组合根（diagnostics 只认 collector-core、
+# 不碰入口层，八要素闸门与安全协作件只能在这里接齐）。方向 application → diagnostics。
+jpa-diagnostics = { workspace = true }
+jpa-visualization = { workspace = true }
+# P9 Stage 8 / C10（入口文档 **D-338**）：11 域渲染器与报告 DTO 已拆出为 `jpa-report`，
+# 本 crate 反向消费它（service 只取数与组装 DTO，文本由同一份渲染器出）。方向是
+# application → 渲染层，反向边（report → application 的 normal 边）由
+# `report_crate_stays_a_pure_render_layer` 钉死；report 的 dev-dependency 回指不在
+# 该口径内（守护只看 normal/build，`load_workspace_deps`）。
+jpa-report = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = { workspace = true }
+uuid = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+tracing-appender = { workspace = true }
+# WP-P1-005：脱敏规则表的「正则形态」。
+regex = { workspace = true }
+# WP-P9-012（入口文档 **C9**/**D-344**）：离线升级包的 §12.4「文件哈希」项必须**流式**算
+# SHA-256——主程序与 Native 组件是几十 MB 的 Mach-O，整读进内存只为求一个摘要不合理。
+# 这不是新增外部依赖：`sha2` 0.11 早就在工作区依赖表里（storage / audit / security /
+# parser-core / agent-skill 共用同一版本），Cargo.lock 的包集合不因本行改变，**O7** 白名单
+# （只 `serde_yaml_ng` + `pdf-writer` 两项）不受影响。
+sha2 = { workspace = true }
+
+[dev-dependencies]
+# Application 不得依赖 clap / eframe（JPA-09-003 §4.2.1、§5.3），
+# 架构守护测试通过 cargo metadata 校验依赖图，无需引入任何 UI/CLI 依赖。
+tempfile = { workspace = true }

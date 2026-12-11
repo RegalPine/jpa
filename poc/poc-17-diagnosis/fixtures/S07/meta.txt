@@ -1,0 +1,10 @@
+scenario=S07
+case=inflateCallCost
+jvm_major=21
+os_arch=aarch64
+window_seconds=20
+exit_code=0
+artifacts=jfr.txt,threaddump
+jvm_args=-Xmx512m
+gc_args=-Xlog:gc*,safepoint:file=/Users/wangqingsong/Documents/JPA/poc/poc-17-diagnosis/java/../fixtures/S07/gc.log:time,uptime,level,tags
+java_version=openjdk version "21.0.13.1" 2026-11-17 LTS

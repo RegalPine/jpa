@@ -1,0 +1,16 @@
+[package]
+name = "jpa-parser-hprof"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "HPROF 堆转储解析器：格式识别 / 记录遍历 / 标识宽度 / 类与对象负载（JPA-03-007 §3、JPA-07-004 §7、JPA-09-003 §4.5）"
+
+[dependencies]
+jpa-kernel = { workspace = true }
+jpa-parser-core = { workspace = true }
+# 同 parser-jfr / parser-thread-dump：不得依赖 domain / storage / 兄弟解析器 crate。
+# 落库映射统一住 `crates/data-access/src/entity_store/hprof.rs`（WP-P5-004）。
+sha2 = { workspace = true }

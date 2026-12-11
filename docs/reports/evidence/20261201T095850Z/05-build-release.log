@@ -1,0 +1,21 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+   Compiling jpa-kernel v0.5.0 ($HOME/Documents/JPA/crates/kernel)
+   Compiling jpa-parser-core v0.5.0 ($HOME/Documents/JPA/crates/parser-core)
+   Compiling jpa-domain v0.5.0 ($HOME/Documents/JPA/crates/domain)
+   Compiling jpa-storage v0.5.0 ($HOME/Documents/JPA/crates/storage)
+   Compiling jpa-security v0.5.0 ($HOME/Documents/JPA/crates/security)
+   Compiling jpa-audit v0.5.0 ($HOME/Documents/JPA/crates/audit)
+   Compiling jpa-parser-gc-log v0.5.0 ($HOME/Documents/JPA/crates/parser-gc-log)
+   Compiling jpa-parser-thread-dump v0.5.0 ($HOME/Documents/JPA/crates/parser-thread-dump)
+   Compiling jpa-parser-jfr v0.5.0 ($HOME/Documents/JPA/crates/parser-jfr)
+   Compiling jpa-data-format v0.5.0 ($HOME/Documents/JPA/crates/data-format)
+   Compiling jpa-contracts v0.5.0 ($HOME/Documents/JPA/crates/contracts)
+   Compiling jpa-task v0.5.0 ($HOME/Documents/JPA/crates/task)
+   Compiling jpa-data-access v0.5.0 ($HOME/Documents/JPA/crates/data-access)
+   Compiling jpa-application v0.5.0 ($HOME/Documents/JPA/crates/application)
+   Compiling jpa-query v0.5.0 ($HOME/Documents/JPA/crates/query)
+   Compiling jpa-app-desktop v0.5.0 ($HOME/Documents/JPA/crates/app-desktop)
+   Compiling jpa-app-cli v0.5.0 ($HOME/Documents/JPA/crates/app-cli)
+    Finished `release` profile [optimized + debuginfo] target(s) in 26.55s

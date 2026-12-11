@@ -1,0 +1,47 @@
+[package]
+name = "jpa-app-desktop"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Desktop 产品入口：egui/eframe 主窗口、导航、工作区、任务面板、设置（JPA-06-001、WP-P1-010）"
+
+[[bin]]
+name = "jpa-desktop"
+path = "src/main.rs"
+
+# lib 目标让集成测试能在不创建真实窗口的情况下复用根组件（WP-P1-010）。
+[lib]
+name = "jpa_app_desktop"
+path = "src/lib.rs"
+
+[dependencies]
+jpa-kernel = { workspace = true }
+jpa-contracts = { workspace = true }
+jpa-task = { workspace = true }
+jpa-application = { workspace = true }
+# P9 Stage 8 / C10（入口文档 **D-338**）：11 份报告渲染器拆为 `jpa-report`，Reports 页
+# 与 CLI 调同一份 render——渲染层不认识入口，两侧才不可能各自一套口径。
+jpa-report = { workspace = true }
+# WP-P4-008（计划 §Stage 5.2）：可视化**数据模型**住在 jpa-visualization（零 egui），
+# 本 crate 只把它算好的矩形画成 widget。依赖方向是 入口 -> visualization -> domain，
+# 反过来（visualization 依赖 egui）会同时违反 JPA-09-003 §4.7 与「CLI 无 GUI 出火焰图」。
+jpa-domain = { workspace = true }
+jpa-visualization = { workspace = true }
+# WP-P9-009（计划 §Stage 7）：Agent 页要展示会话、计划、审批与工具调用轨迹，
+# 唯一的构造口是 `SkillRuntime`，而它是 agent-core 的类型。依赖方向仍是
+# 入口 -> agent-core -> application -> 下游层（`agent_crates_never_reach_storage`
+# 的白名单已把 agent-core -> {application, visualization} 写在里面，无环）。
+# 反向禁边由 `application` 不得依赖 agent-* 守住（同文件 §组合根方向单一）。
+jpa-agent-core = { workspace = true }
+jpa-agent-skill = { workspace = true }
+eframe = { workspace = true }
+egui = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+
+[dev-dependencies]
+# 离屏渲染测试直接使用 egui::Context::run_ui(RawInput)，无需窗口系统。
+tempfile = { workspace = true }

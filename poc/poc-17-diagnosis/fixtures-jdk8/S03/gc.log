@@ -1,0 +1,59 @@
+Java HotSpot(TM) 64-Bit Server VM (25.202-b08) for bsd-amd64 JRE (1.8.0_202-b08), built on Dec 15 2018 20:16:16 by "java_re" with gcc 4.2.1 (Based on Apple Inc. build 5658) (LLVM build 2336.11.00)
+Memory: 4k page, physical 16777216k(53108k free)
+
+/proc/meminfo:
+
+CommandLine flags: -XX:InitialHeapSize=268435456 -XX:MaxHeapSize=268435456 -XX:+PrintGC -XX:+PrintGCApplicationStoppedTime -XX:+PrintGCDetails -XX:+PrintGCTimeStamps -XX:+UseCompressedClassPointers -XX:+UseCompressedOops -XX:+UseParallelGC 
+0.137: [GC (Allocation Failure) [PSYoungGen: 65536K->10745K(76288K)] 65536K->42689K(251392K), 0.0167623 secs] [Times: user=0.01 sys=0.07, real=0.02 secs] 
+0.154: Total time for which application threads were stopped: 0.0175873 seconds, Stopping threads took: 0.0000112 seconds
+0.160: [GC (Allocation Failure) [PSYoungGen: 76281K->10738K(76288K)] 108225K->85883K(251392K), 0.0190486 secs] [Times: user=0.01 sys=0.09, real=0.02 secs] 
+0.179: Total time for which application threads were stopped: 0.0191901 seconds, Stopping threads took: 0.0000113 seconds
+0.191: [GC (Allocation Failure) [PSYoungGen: 76274K->10750K(76288K)] 151419K->129170K(251392K), 0.0150987 secs] [Times: user=0.01 sys=0.07, real=0.01 secs] 
+0.206: Total time for which application threads were stopped: 0.0155345 seconds, Stopping threads took: 0.0001038 seconds
+0.213: [GC (Allocation Failure) [PSYoungGen: 76286K->10736K(76288K)] 194706K->172606K(251392K), 0.0174350 secs] [Times: user=0.01 sys=0.08, real=0.02 secs] 
+0.231: [Full GC (Ergonomics) [PSYoungGen: 10736K->0K(76288K)] [ParOldGen: 161869K->172482K(175104K)] 172606K->172482K(251392K), [Metaspace: 2775K->2775K(1056768K)], 0.0288054 secs] [Times: user=0.11 sys=0.03, real=0.03 secs] 
+0.260: Total time for which application threads were stopped: 0.0466565 seconds, Stopping threads took: 0.0000255 seconds
+0.266: [Full GC (Ergonomics) [PSYoungGen: 65536K->41224K(76288K)] [ParOldGen: 172482K->174884K(175104K)] 238018K->216108K(251392K), [Metaspace: 2775K->2775K(1056768K)], 0.0103222 secs] [Times: user=0.05 sys=0.01, real=0.01 secs] 
+0.276: Total time for which application threads were stopped: 0.0105549 seconds, Stopping threads took: 0.0001029 seconds
+0.279: [Full GC (Ergonomics) [PSYoungGen: 65536K->57386K(76288K)] [ParOldGen: 174884K->174829K(175104K)] 240420K->232215K(251392K), [Metaspace: 2775K->2775K(1056768K)], 0.0088722 secs] [Times: user=0.04 sys=0.00, real=0.01 secs] 
+0.288: Total time for which application threads were stopped: 0.0090598 seconds, Stopping threads took: 0.0000098 seconds
+0.289: [Full GC (Ergonomics) [PSYoungGen: 65536K->62783K(76288K)] [ParOldGen: 174829K->174829K(175104K)] 240365K->237613K(251392K), [Metaspace: 2775K->2775K(1056768K)], 0.0077782 secs] [Times: user=0.04 sys=0.00, real=0.00 secs] 
+0.297: Total time for which application threads were stopped: 0.0079981 seconds, Stopping threads took: 0.0000157 seconds
+0.297: [Full GC (Ergonomics) [PSYoungGen: 65536K->64609K(76288K)] [ParOldGen: 174829K->174829K(175104K)] 240365K->239439K(251392K), [Metaspace: 2775K->2775K(1056768K)], 0.0057300 secs] [Times: user=0.02 sys=0.00, real=0.00 secs] 
+0.303: Total time for which application threads were stopped: 0.0058718 seconds, Stopping threads took: 0.0000057 seconds
+0.303: [Full GC (Ergonomics) [PSYoungGen: 65536K->65217K(76288K)] [ParOldGen: 174829K->174829K(175104K)] 240365K->240047K(251392K), [Metaspace: 2775K->2775K(1056768K)], 0.0072568 secs] [Times: user=0.04 sys=0.00, real=0.01 secs] 
+0.310: Total time for which application threads were stopped: 0.0073911 seconds, Stopping threads took: 0.0000073 seconds
+0.310: [Full GC (Ergonomics) [PSYoungGen: 65536K->65426K(76288K)] [ParOldGen: 174829K->174829K(175104K)] 240365K->240255K(251392K), [Metaspace: 2775K->2775K(1056768K)], 0.0049965 secs] [Times: user=0.02 sys=0.00, real=0.00 secs] 
+0.316: Total time for which application threads were stopped: 0.0051103 seconds, Stopping threads took: 0.0000048 seconds
+0.316: [Full GC (Ergonomics) [PSYoungGen: 65536K->65490K(76288K)] [ParOldGen: 174829K->174829K(175104K)] 240365K->240319K(251392K), [Metaspace: 2775K->2775K(1056768K)], 0.0066564 secs] [Times: user=0.04 sys=0.00, real=0.01 secs] 
+0.323: Total time for which application threads were stopped: 0.0068182 seconds, Stopping threads took: 0.0000042 seconds
+0.323: [Full GC (Ergonomics) [PSYoungGen: 65536K->65522K(76288K)] [ParOldGen: 174829K->174829K(175104K)] 240365K->240351K(251392K), [Metaspace: 2775K->2775K(1056768K)], 0.0063072 secs] [Times: user=0.03 sys=0.00, real=0.01 secs] 
+0.329: Total time for which application threads were stopped: 0.0064305 seconds, Stopping threads took: 0.0000080 seconds
+0.329: [Full GC (Ergonomics) [PSYoungGen: 65530K->65522K(76288K)] [ParOldGen: 174829K->174829K(175104K)] 240359K->240351K(251392K), [Metaspace: 2775K->2775K(1056768K)], 0.0044673 secs] [Times: user=0.02 sys=0.00, real=0.00 secs] 
+0.334: Total time for which application threads were stopped: 0.0045953 seconds, Stopping threads took: 0.0000201 seconds
+0.334: [Full GC (Ergonomics) [PSYoungGen: 65536K->65522K(76288K)] [ParOldGen: 175102K->175021K(175104K)] 240638K->240544K(251392K), [Metaspace: 2775K->2775K(1056768K)], 0.0072297 secs] [Times: user=0.04 sys=0.01, real=0.01 secs] 
+0.341: Total time for which application threads were stopped: 0.0073533 seconds, Stopping threads took: 0.0000048 seconds
+0.341: [Full GC (Ergonomics) [PSYoungGen: 65530K->65522K(76288K)] [ParOldGen: 175021K->175021K(175104K)] 240552K->240544K(251392K), [Metaspace: 2775K->2775K(1056768K)], 0.0064899 secs] [Times: user=0.03 sys=0.00, real=0.01 secs] 
+0.348: Total time for which application threads were stopped: 0.0066006 seconds, Stopping threads took: 0.0000080 seconds
+0.348: [Full GC (Ergonomics) [PSYoungGen: 65536K->65522K(76288K)] [ParOldGen: 175102K->175085K(175104K)] 240638K->240608K(251392K), [Metaspace: 2775K->2775K(1056768K)], 0.0059355 secs] [Times: user=0.03 sys=0.00, real=0.00 secs] 
+0.354: Total time for which application threads were stopped: 0.0061151 seconds, Stopping threads took: 0.0000048 seconds
+0.354: [Full GC (Ergonomics) [PSYoungGen: 65530K->65522K(76288K)] [ParOldGen: 175085K->175085K(175104K)] 240616K->240608K(251392K), [Metaspace: 2775K->2775K(1056768K)], 0.0068134 secs] [Times: user=0.04 sys=0.00, real=0.01 secs] 
+0.361: Total time for which application threads were stopped: 0.0069396 seconds, Stopping threads took: 0.0000069 seconds
+0.362: [Full GC (Ergonomics) [PSYoungGen: 65536K->65522K(76288K)] [ParOldGen: 175101K->175101K(175104K)] 240637K->240624K(251392K), [Metaspace: 2775K->2775K(1056768K)], 0.0049252 secs] [Times: user=0.02 sys=0.00, real=0.00 secs] 
+0.367: [Full GC (Allocation Failure) [PSYoungGen: 65522K->65522K(76288K)] [ParOldGen: 175101K->175083K(175104K)] 240624K->240605K(251392K), [Metaspace: 2775K->2775K(1056768K)], 0.0069982 secs] [Times: user=0.03 sys=0.00, real=0.01 secs] 
+0.374: Total time for which application threads were stopped: 0.0121200 seconds, Stopping threads took: 0.0000039 seconds
+0.374: [Full GC (Ergonomics) [PSYoungGen: 65536K->65522K(76288K)] [ParOldGen: 175099K->175099K(175104K)] 240635K->240621K(251392K), [Metaspace: 2775K->2775K(1056768K)], 0.0061446 secs] [Times: user=0.03 sys=0.00, real=0.01 secs] 
+0.380: [Full GC (Allocation Failure) [PSYoungGen: 65522K->65522K(76288K)] [ParOldGen: 175099K->175099K(175104K)] 240621K->240621K(251392K), [Metaspace: 2775K->2775K(1056768K)], 0.0055969 secs] [Times: user=0.03 sys=0.00, real=0.00 secs] 
+0.386: Total time for which application threads were stopped: 0.0119633 seconds, Stopping threads took: 0.0000050 seconds
+0.387: [Full GC (Ergonomics) [PSYoungGen: 65536K->65531K(76288K)] [ParOldGen: 175099K->175098K(175104K)] 240635K->240629K(251392K), [Metaspace: 2775K->2775K(1056768K)], 0.0086038 secs] [Times: user=0.04 sys=0.00, real=0.01 secs] 
+0.395: [Full GC (Allocation Failure) [PSYoungGen: 65531K->65531K(76288K)] [ParOldGen: 175098K->175098K(175104K)] 240629K->240629K(251392K), [Metaspace: 2775K->2775K(1056768K)], 0.0062349 secs] [Times: user=0.03 sys=0.01, real=0.01 secs] 
+0.402: Total time for which application threads were stopped: 0.0150632 seconds, Stopping threads took: 0.0000047 seconds
+Heap
+ PSYoungGen      total 76288K, used 65536K [0x00000007bab00000, 0x00000007c0000000, 0x00000007c0000000)
+  eden space 65536K, 100% used [0x00000007bab00000,0x00000007beb00000,0x00000007beb00000)
+  from space 10752K, 0% used [0x00000007bf580000,0x00000007bf580000,0x00000007c0000000)
+  to   space 10752K, 0% used [0x00000007beb00000,0x00000007beb00000,0x00000007bf580000)
+ ParOldGen       total 175104K, used 175101K [0x00000007b0000000, 0x00000007bab00000, 0x00000007bab00000)
+  object space 175104K, 99% used [0x00000007b0000000,0x00000007baaff698,0x00000007bab00000)
+ Metaspace       used 2806K, capacity 4550K, committed 4864K, reserved 1056768K
+  class space    used 301K, capacity 386K, committed 512K, reserved 1048576K

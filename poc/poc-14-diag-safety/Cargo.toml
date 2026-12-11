@@ -1,0 +1,17 @@
+[package]
+name = "poc-14-diag-safety"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+description = "POC-14 D/E 臂独立复测面：JVMTI agent 的真机装载、方法事件解码与安全停止取证（JPA-09-004 §17.5、计划 §Stage 7 附带补验）"
+
+# 与其余 poc-* 成员同口径（JPA-09-005 §4.1）：**不引任何 jpa-* crate**。
+# 本 crate 存在的理由与 poc-13 完全一致：产品侧 `crates/agent-jvmti` 与
+# `crates/diagnostics::ingestion::receiver` 的结论如果只由产品自己的代码给出，
+# 那么「agent 真没产事件」与「我们自己的解码器把帧读错了」在证据上不可区分。
+# 这里用纯 std 重新实现一遍线协议解码（见 `wire.rs` 的常量是**手抄**而非引用），
+# 并只用 JDK 自带的 `java` / `jcmd` 驱动目标进程。
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

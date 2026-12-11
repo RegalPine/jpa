@@ -1,0 +1,15 @@
+JPA 质量门禁原始输出
+时间(UTC)   : 20261207T035025Z
+主机        : Darwin 25.6.0 arm64
+rustc       : rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo       : cargo 1.99.1 (5f94df478 2026-08-27)
+clippy      : clippy 0.1.99 (58cf8f9c35 2026-10-13)
+cargo 参数  : --offline
+Git 提交    : 42c18b8ba78bc9c02f7231746a6f0eccf58d0d31
+Git 分支    : main
+工作树状态  : 555 个未提交变更
+主 workspace: agent-jvmti analysis-anomaly analysis-cpu analysis-gc analysis-lock analysis-memory analysis-method analysis-root-cause analysis-thread analysis-trace app-cli app-desktop application audit collector-attach collector-core collector-jfr collector-jmx collector-otel contracts data-access data-format diagnostics domain kernel parser-core parser-gc-log parser-hprof parser-jfr parser-otel parser-profile parser-thread-dump query security storage task visualization 
+poc 成员    : poc-01-execution-model poc-02-jvm-environment poc-03-jfr poc-04-hprof poc-05-profile poc-06-unified-event poc-07-storage poc-08-scale poc-09-objectgraph poc-10-flame poc-11-analysis poc-12-trace poc-13-jvm-online poc-14-diag-safety poc-15-egui poc-17-diagnosis poc-18-cross-platform 
+01-fmt=PASS
+02-check=PASS
+03-clippy=PASS

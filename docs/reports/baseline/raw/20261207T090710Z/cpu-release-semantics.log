@@ -1,0 +1,157 @@
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+   Compiling jpa-analysis-cpu v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-cpu)
+    Finished `release` profile [optimized + debuginfo] target(s) in 2.90s
+     Running unittests src/lib.rs (target/release/deps/jpa_analysis_cpu-57a3972e1b1cbbd3)
+
+running 61 tests
+test aggregate::tests::identity_kinds_are_ordered_by_trust_and_named_keys_carry_class ... ok
+test aggregate::tests::admissible_identity_beats_symbol_name_for_the_key ... ok
+test aggregate::tests::anonymous_key_prefers_the_instruction_pointer ... ok
+test aggregate::tests::empty_stack_and_unweightable_sample_leave_no_cells ... ok
+test aggregate::tests::key_budget_folds_new_keys_into_the_residual_without_losing_weight ... ok
+test aggregate::tests::budget_only_bounds_new_keys_not_existing_ones ... ok
+test aggregate::tests::first_sample_fixes_the_scope_and_later_semantics_are_refused ... ok
+test aggregate::tests::merge_across_recordings_is_refused ... ok
+test aggregate::tests::merge_is_order_independent_over_shards ... ok
+test aggregate::tests::degradation_is_declared_in_words_and_absent_when_unused ... ok
+test aggregate::tests::merging_aggregations_adopts_the_stricter_key_budget ... ok
+test aggregate::tests::recursion_counts_total_once_per_stack ... ok
+test aggregate::tests::refusal_tally_adds_up_across_merges ... ok
+test aggregate::tests::rows_follow_weight_desc_then_key_asc ... ok
+test aggregate::tests::sample_pointing_at_another_stack_is_refused_not_silently_kept ... ok
+test aggregate::tests::self_sum_equals_grand_total ... ok
+test aggregate::tests::thread_name_never_becomes_the_key ... ok
+test aggregate::tests::windows_bucket_by_declared_span_and_isolate_indeterminate_times ... ok
+test context::tests::cpu_and_wall_weights_never_sum_even_in_the_same_unit ... ok
+test context::tests::cross_recording_merge_is_refused ... ok
+test context::tests::cumulative_counter_cannot_be_merged_at_all ... ok
+test context::tests::differing_sampling_periods_block_raw_count_comparison ... ok
+test context::tests::every_refusal_explains_itself ... ok
+test context::tests::fractional_weights_are_marked_as_float_order_sensitive ... ok
+test context::tests::merge_is_a_commutative_monoid_over_integral_counts ... ok
+test context::tests::non_finite_and_negative_weights_are_refused_before_summing ... ok
+test context::tests::undeclared_weight_is_refused_not_defaulted ... ok
+test context::tests::wall_observation_carrying_cpu_semantics_is_refused_at_construction ... ok
+test hotspot::tests::caveat_and_metric_text_come_from_domain_verbatim ... ok
+test hotspot::tests::class_axis_folds_methods_and_flags_double_counting ... ok
+test hotspot::tests::count_rank_switches_both_metric_and_basis ... ok
+test hotspot::tests::declared_denominator_is_carried_into_every_entry ... ok
+test hotspot::tests::default_rank_differs_per_axis ... ok
+test hotspot::tests::empty_limit_and_empty_aggregation_do_not_panic ... ok
+test hotspot::tests::hotspots_bundle_exposes_every_axis_and_totals ... ok
+test hotspot::tests::method_axis_ranks_on_self_not_total ... ok
+test hotspot::tests::name_only_method_keys_are_marked_as_such ... ok
+test hotspot::tests::path_axis_labels_carry_root_to_node_chain ... ok
+test hotspot::tests::rank_metric_follows_weight_semantics ... ok
+test hotspot::tests::raw_stack_axis_lists_distinct_stacks_for_conservation_checks ... ok
+test hotspot::tests::refusals_make_results_partial ... ok
+test hotspot::tests::heap_matches_a_full_sort ... ok
+test hotspot::tests::thread_axis_uses_identity_and_discloses_missing_attribution ... ok
+test hotspot::tests::ties_break_by_label_ascending ... ok
+test hotspot::tests::top_n_flags_truncation_and_dropped_count ... ok
+test hotspot::tests::zero_denominator_yields_na_not_zero_percent ... ok
+test hotspot::tests::weight_is_exact_flows_down_to_entries ... ok
+test hotspot::tests::zero_limit_keeps_nothing_but_still_reports_candidates ... ok
+test metric::tests::caveat_text_is_always_the_domain_original ... ok
+test metric::tests::contradictory_rows_are_flagged_not_emitted_silently ... ok
+test metric::tests::identity_kind_is_carried_onto_the_walk_row ... ok
+test metric::tests::leaf_reentering_an_ancestor_is_counted_not_silently_broken ... ok
+test metric::tests::recursion_collapses_to_one_visit_per_stack ... ok
+test metric::tests::shares_are_computed_against_the_declared_denominator ... ok
+test metric::tests::time_semantics_selects_the_right_metric_pair ... ok
+test metric::tests::tree_matches_the_flat_rollup_number_for_number ... ok
+test metric::tests::trees_fold_to_the_same_shape_as_a_single_pass ... ok
+test metric::tests::zero_denominator_yields_na_not_zero_percent ... ok
+test metric::tests::walk_is_depth_first_and_deterministic ... ok
+test tests::ordering_rule_is_documented_once ... ok
+test tests::crate_does_not_reach_the_parser_layer ... ok
+
+test result: ok. 61 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden_aggregation.rs (target/release/deps/golden_aggregation-cb4844869471d755)
+
+running 9 tests
+test gd_p13_wall_clock_matches_its_own_golden_table ... ok
+test gd_p12_deep_chain_follows_the_rule_instead_of_fifty_hand_written_rows ... ok
+test percentages_and_metrics_follow_the_declared_denominator ... ok
+test gd_p12_cpu_matches_the_golden_table_number_for_number ... ok
+test gd_p12_tree_identity_holds_on_every_node ... ok
+test the_two_goldens_use_disjoint_frame_namespaces_so_wall_never_merges_with_cpu ... ok
+test hotspot_axes_agree_with_the_golden_totals ... ok
+test shard_merge_reproduces_the_single_pass_exactly ... ok
+test aggregation_is_deterministic_across_two_identical_passes ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/quality_profile.rs (target/release/deps/quality_profile-f8d59f9c53dccc7f)
+
+running 20 tests
+test every_category_names_one_dimension ... ok
+test absent_sampling_loss_report_is_a_finding_not_a_pass ... ok
+test dangling_stack_reference_is_high_severity ... ok
+test missing_session_is_a_finding_because_time_windows_cannot_be_declared ... ok
+test assessment_time_is_derived_from_data_not_from_a_clock ... ok
+test count_drift_between_header_and_frames_is_caught ... ok
+test fully_silent_loss_record_is_equivalent_to_absent ... ok
+test healthy_profile_produces_no_findings_in_the_four_categories ... ok
+test non_finite_and_negative_weights_are_rejected_explicitly ... ok
+test mixed_weight_semantics_are_reported_as_unsummable_groups ... ok
+test ratio_without_count_is_recorded_as_unknown_affected ... ok
+test reported_loss_keeps_count_ratio_and_reason ... ok
+test only_mappable_dimensions_become_quality_assessments ... ok
+test same_input_yields_byte_identical_findings ... ok
+test sample_interval_inversion_and_order_are_counted_not_guessed ... ok
+test sample_without_stack_blocks_aggregation_and_is_counted ... ok
+test session_time_inversion_is_reported_as_invalid_timestamp ... ok
+test truncation_without_recorded_reason_is_flagged ... ok
+test undeclared_weight_is_counted_as_invalid_not_as_zero ... ok
+test unresolved_symbols_are_counted_at_frame_granularity ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/resource_budget.rs (target/release/deps/resource_budget-8306001d6a0ac3eb)
+
+running 6 tests
+test a_key_budget_caps_the_peak_and_says_so ... ignored, 资源峰值测量需要独占机器与 release 档，不进常规测试轮；由 scripts/baseline.sh 调用
+test the_peak_follows_key_cardinality_and_not_the_sample_count ... ignored, 资源峰值测量需要独占机器与 release 档，不进常规测试轮；由 scripts/baseline.sh 调用
+test a_residual_key_is_absent_from_the_table_yet_present_in_the_total ... ok
+test degradation_flows_out_to_the_hotspot_exit_and_names_the_axis ... ok
+test shard_counts_one_two_four_eight_never_change_the_numbers ... ok
+test a_budget_applied_per_shard_matches_a_single_pass_with_the_same_budget ... ok
+
+test result: ok. 4 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/semantics.rs (target/release/deps/semantics-6cb1b21cf841a683)
+
+running 20 tests
+test analysis_layer_refusals_agree_with_domain_verdict ... ok
+test cross_recording_summing_is_refused ... ok
+test empty_stack_and_orphan_sample_are_structurally_refused ... ok
+test every_refusal_but_the_drift_guard_is_reachable ... ok
+test different_units_are_refused ... ok
+test cumulative_counters_never_sum ... ok
+test cpu_and_wall_aggregations_cannot_be_merged ... ok
+test different_sampling_periods_do_not_compare_raw_counts ... ok
+test name_only_keys_merge_but_cannot_claim_one_method ... ok
+test nan_and_negative_weights_never_reach_a_total ... ok
+test refusal_variants_are_exhaustive_and_each_explains_itself ... ok
+test non_cpu_profile_carrying_cpu_semantics_is_not_admissible ... ok
+test refused_merge_keeps_both_sides_intact ... ok
+test same_profile_type_is_not_a_blanket_pass ... ok
+test same_unit_different_semantics_is_refused ... ok
+test sample_counts_are_never_reported_as_time ... ok
+test sum_may_sum_with_delegates_to_the_scope_verdict ... ok
+test time_semantics_are_named_by_semantics_not_by_the_unit ... ok
+test undeclared_weight_is_refused_rather_than_guessed ... ok
+test wall_samples_are_refused_inside_a_cpu_aggregation ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests jpa_analysis_cpu
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

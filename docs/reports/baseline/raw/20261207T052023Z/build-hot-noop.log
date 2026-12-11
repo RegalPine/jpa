@@ -1,0 +1,18 @@
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+   Compiling jpa-parser-core v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-core)
+warning: jpa-agent-jvmti@0.5.0: JPA_AGENT_JVMTI_HEADER_FROM=/usr/libexec/java_home
+   Compiling jpa-parser-profile v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-profile)
+   Compiling jpa-parser-hprof v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-hprof)
+   Compiling jpa-parser-otel v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-otel)
+   Compiling jpa-parser-gc-log v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-gc-log)
+   Compiling jpa-parser-jfr v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-jfr)
+   Compiling jpa-parser-thread-dump v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-thread-dump)
+   Compiling jpa-data-format v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/data-format)
+   Compiling jpa-data-access v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/data-access)
+   Compiling jpa-query v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/query)
+   Compiling jpa-application v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/application)
+   Compiling jpa-app-desktop v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/app-desktop)
+   Compiling jpa-app-cli v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/app-cli)
+    Finished `release` profile [optimized + debuginfo] target(s) in 33.90s

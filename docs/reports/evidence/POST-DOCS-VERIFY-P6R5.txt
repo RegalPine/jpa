@@ -1,0 +1,59 @@
+INCREMENT=1（非门禁轮，不作为 DoD 证据；JPA-09-002 §16.3）
+标识：P6R5
+UTC：2026-12-03T14:39:25Z
+HEAD：7936afb
+工具链：rustc 1.99.1 (58cf8f9c3 2026-10-13) / cargo 1.99.1 (5f94df478 2026-08-27) / clippy 0.1.99 (58cf8f9c35 2026-10-13)
+src_digest_start=28295b6935af3130
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+fmt=PASS clippy=PASS(rc=0) test=PASS(rc=0)
+测试总量：2305 passed / 119 个测试目标 / 5 ignored / 0 failed
+src_digest_end=28295b6935af3130
+证据时效=FRESH
+基线对比：基线 docs/reports/evidence/POST-DOCS-VERIFY-P6R4-test.log
+用例总数：基线 2244 → 本次 2305
+全名差异行：61（含模块路径变化，逐条需可归因）
+叶子名差异行：61（0 即用例未增未减，计划 §5 的判据）
+叶子名差异明细（< 仅基线有 / > 仅本次有）：
+  > a_complete_batch_claims_complete_and_carries_no_orphans
+  > a_cross_trace_parent_is_rejected_rather_than_downgraded
+  > a_dangling_parent_is_never_counted_as_a_root
+  > a_dangling_parent_span_starts_no_path
+  > a_lock_event_on_another_thread_is_blocked_not_borrowed
+  > a_missing_end_time_is_reported_instead_of_guessed
+  > a_missing_parent_declared_by_the_source_is_not_repaired
+  > a_parallel_branch_is_not_added_to_the_serial_path
+  > a_parent_attached_to_another_request_is_reported_as_a_leak
+  > a_reused_thread_id_without_lifecycle_cannot_borrow_an_identity
+  > a_root_only_batch_yields_no_relations_but_still_counts_kinds
+  > a_self_parent_does_not_loop_forever
+  > a_single_lock_evidence_is_downgraded_and_disputed
+  > a_span_without_identity_is_counted_not_guessed
+  > a_thread_entity_index_is_the_only_source_of_thread_identity
+  > a_tid_reverse_lookup_stops_at_the_reuse_ceiling
+  > a_two_trace_pool_case_yields_no_cross_request_leak
+  > a_worker_never_proves_request_identity
+  > an_async_handoff_is_marked_as_a_time_gap
+  > an_empty_case_list_does_not_pass_the_gate
+  > an_empty_name_is_not_merged_with_an_uncovered_one
+  > an_exhausted_pair_budget_degrades_to_a_declared_partial_result
+  > an_exhausted_pair_budget_degrades_to_a_declared_partial_result
+  > an_identity_conflict_enters_no_partition
+  > an_uncovered_name_is_not_read_as_thread_nonexistence
+  > an_unidentified_thread_pair_is_not_read_as_a_thread_change
+  > an_unset_budget_refuses_the_linking
+  > an_unset_budget_refuses_the_traversal
+  > c1_inferred_rows_are_exactly_the_golden_six
+  > c1_partitions_match_the_golden_buckets
+  > c2_overlap_is_counted_but_never_becomes_an_edge
+  > c3_pool_reuse_yields_no_cross_request_misattribution
+  > c4_async_chains_partition_without_losing_the_gaps
+  > c5_missing_parents_are_neither_filled_nor_roots
+  > carrier_choice_prefers_the_executing_pool
+  > chains_stop_at_the_gap_instead_of_inventing_a_root
+  > children_are_listed_only_for_attached_edges
+  > cross_trace_parentage_resolves_by_the_parent_trace_key
+  > every_relation_carries_method_confidence_and_endpoints
+  > every_row_states_its_method_basis_and_confidence
+集合等价判定=DRIFT —— 必须逐条归因后才可继续

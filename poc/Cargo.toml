@@ -1,0 +1,37 @@
+[workspace]
+resolver = "2"
+members = [
+    "poc-01-execution-model",
+    "poc-02-jvm-environment",
+    "poc-03-jfr",
+    "poc-04-hprof",
+    "poc-05-profile",
+    "poc-06-unified-event",
+    "poc-07-storage",
+    "poc-08-scale",
+    "poc-09-objectgraph",
+    "poc-10-flame",
+    "poc-11-analysis",
+    "poc-12-trace",
+    "poc-13-jvm-online",
+    "poc-14-diag-safety",
+    "poc-15-egui",
+    # P8 Stage 0.2（POC-17 诊断取证）。必须进 members，否则 `06-poc-fmt` /
+    # `07-poc-clippy` / `08-poc-test` 三条 poc 臂不会覆盖它（PD-29 的同一失守形态，
+    # 登记为 P8 入口文档 PD-86）。对照：`poc-18-cross-platform` 未进 members，
+    # 靠门禁 `29-poc-18` 直跑脚本，故 `members` 条数与 summary 的「poc 成员」口径差 1。
+    "poc-17-diagnosis",
+    # P9 Stage 0（POC-16 CLI 与 Agent Skill 集成验证）。同 PD-86 口径：必须进
+    # members，否则 poc fmt/clippy/test 三臂不覆盖它。对照：`poc-18-cross-platform`
+    # 未进 members，靠门禁 `29-poc-18` 直跑脚本——members 条数与「poc 成员」
+    # 汇总口径差 1 的说明在 P8 入口文档，P9 起为差 2（poc-17、poc-16 同形）。
+    "poc-16-cli-skill",
+]
+
+# PoC 专用 Workspace（JPA-09-005 §4.1）：
+# 不建立正式产品 Crate；PoC 结论固化后迁移到 crates/ 目标结构。
+
+# 保留行号信息：release 下跑 POC-07 主基准时需要可读的回溯。
+# 只能写在 workspace 根——成员 crate 的 profile 会被 cargo 忽略并产生警告。
+[profile.release]
+debug = 1

@@ -1,0 +1,8 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+warning: jpa-agent-jvmti@2.0.0: JPA_AGENT_JVMTI_HEADER_FROM=/usr/libexec/java_home
+    Checking jpa-app-cli v2.0.0 ($HOME/Documents/JPA/crates/app-cli)
+    Checking jpa-agent-skill v2.0.0 ($HOME/Documents/JPA/crates/agent-skill)
+    Checking jpa-analysis-anomaly v2.0.0 ($HOME/Documents/JPA/crates/analysis-anomaly)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.59s

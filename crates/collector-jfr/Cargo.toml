@@ -1,0 +1,28 @@
+[package]
+name = "jpa-collector-jfr"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "在线 JFR Recording 生命周期（start/check/dump/stop）、策略模板与预算闸门、Heap Dump 四段流程（JPA-03-003 §5/§8、JPA-05-001 §8.4；WP-P7-008 / WP-P7-010）"
+
+# 依赖面（P7 计划 §Stage 1 依赖表的允许组合）：collector-core + kernel + domain。
+#
+# 硬禁边（本 crate 最重要的一条）：
+# · **不得依赖 `jpa-parser-jfr`**——计划 §Stage 1 表格原文：「只产录制文件与生命周期状态，
+#   解析由 `application` 组合根编排（JPA-09-003 §4.4.3 原文）」。同理不得依赖
+#   `jpa-parser-hprof`：Heap Dump 产物也只在登记后交给解析层；
+# · 不得碰 storage / data-access / query / application / app-* / analysis-*；
+# · 不得依赖 collector 兄弟包（JMX / Attach / OTel）：JFR 需要 attach 通道时由组合根传参。
+#
+# ADR-005 §5 D3/D4 的两条铁律（type id 与 metadataId 是**录制内**编号、扫魔数只用于
+# 诊断不用于前进）在 Stage 6 的 `recording.rs` 注释里逐字回指，本 crate 不复制实现。
+[dependencies]
+jpa-kernel = { workspace = true }
+jpa-domain = { workspace = true }
+jpa-collector-core = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

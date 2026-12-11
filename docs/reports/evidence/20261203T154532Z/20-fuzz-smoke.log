@@ -1,0 +1,48 @@
+会话目录：fuzz/sessions/20261204-000714（入库种子不变）
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+   Compiling jpa-kernel v0.5.0 ($HOME/Documents/JPA/crates/kernel)
+   Compiling jpa-parser-core v0.5.0 ($HOME/Documents/JPA/crates/parser-core)
+   Compiling jpa-parser-thread-dump v0.5.0 ($HOME/Documents/JPA/crates/parser-thread-dump)
+   Compiling jpa-parser-otel v0.5.0 ($HOME/Documents/JPA/crates/parser-otel)
+   Compiling jpa-parser-hprof v0.5.0 ($HOME/Documents/JPA/crates/parser-hprof)
+   Compiling jpa-parser-jfr v0.5.0 ($HOME/Documents/JPA/crates/parser-jfr)
+   Compiling jpa-parser-gc-log v0.5.0 ($HOME/Documents/JPA/crates/parser-gc-log)
+   Compiling jpa-parser-profile v0.5.0 ($HOME/Documents/JPA/crates/parser-profile)
+   Compiling jpa-fuzz v0.0.0 ($HOME/Documents/JPA/fuzz)
+    Finished `release` profile [optimized + debuginfo] target(s) in 25.44s
+▶ fuzz parse_jfr：-max_total_time=30
+  "\377\377\377\377\377\377\377\377" # Uses: 3
+  ###### End of recommended dictionary. ######
+  Done 332 runs in 31 second(s)
+  ✓ parse_jfr 实跑 32 s（时限触发退出）
+▶ fuzz parse_gc_log：-max_total_time=30
+  "\377\377\377\377\377\377\377)" # Uses: 0
+  ###### End of recommended dictionary. ######
+  Done 911 runs in 31 second(s)
+  ✓ parse_gc_log 实跑 32 s（时限触发退出）
+▶ fuzz parse_thread_dump：-max_total_time=30
+  "\377\377\377\007" # Uses: 0
+  ###### End of recommended dictionary. ######
+  Done 5274 runs in 31 second(s)
+  ✓ parse_thread_dump 实跑 31 s（时限触发退出）
+▶ fuzz parse_profile：-max_total_time=30
+  ";\000" # Uses: 1
+  ###### End of recommended dictionary. ######
+  Done 3166 runs in 31 second(s)
+  ✓ parse_profile 实跑 32 s（时限触发退出）
+▶ fuzz parse_hprof：-max_total_time=30
+  "\015\000" # Uses: 6
+  ###### End of recommended dictionary. ######
+  Done 16277 runs in 31 second(s)
+  ✓ parse_hprof 实跑 32 s（时限触发退出）
+▶ fuzz parse_otel：-max_total_time=30
+  "\377\377\377\016" # Uses: 0
+  ###### End of recommended dictionary. ######
+  Done 16873 runs in 31 second(s)
+  ✓ parse_otel 实跑 32 s（时限触发退出）
+Done: 124 个入库种子喂全部目标各 30 s（时限由 -max_total_time 触发），新增崩溃 0 个

@@ -1,0 +1,78 @@
+# 质量门禁（JPA-09-003 §10.2、JPA-09-005 §4.2 WP-P1-001）。
+#
+# 注意：本仓库当前 `git remote -v` 为空，该 workflow 不会被触发。
+# 因此同一套命令序列同时落在 `scripts/quality-gate.sh` 里，由本地执行并归档原始输出，
+# 保证门禁「真实跑过」在本轮可证明。差异登记在 docs/reports/JPA-P1-首轮交付物清单.md §偏差。
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  workspace:
+    name: ${{ matrix.os }} / stable
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: .
+
+      - name: 格式
+        run: cargo fmt --all -- --check
+
+      - name: 编译检查
+        run: cargo check --workspace --all-targets
+
+      - name: Clippy（告警即失败）
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+
+      - name: 测试
+        run: cargo test --workspace --all-features
+
+      - name: 发布构建
+        run: cargo build --workspace --release
+
+  poc:
+    name: PoC 独立 workspace
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: poc
+
+      # poc/ 自带 [workspace]（根 Cargo.toml 注释说明），必须用 --manifest-path 单独跑。
+      - name: POC-01 执行模型
+        run: cargo test --manifest-path poc/Cargo.toml -p poc-01-execution-model
+
+      - name: POC-02 JVM 运行环境识别
+        run: cargo run --release --manifest-path poc/Cargo.toml -p poc-02-jvm-environment
+
+      - name: POC-06 统一事件模型
+        run: cargo run --release --manifest-path poc/Cargo.toml -p poc-06-unified-event

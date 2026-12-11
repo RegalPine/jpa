@@ -1,0 +1,6 @@
+pool-1-thread-1;com.acme.Worker.run;com.acme.Task.process 14
+pool-1-thread-1;com.acme.Worker.run;com.acme.Task.serialize 7
+pool-2-thread-1;com.acme.Worker.run;com.acme.Task.process 12
+pool-2-thread-1;com.acme.Worker.run;com.acme.Task.process 12
+Thread-3;com.acme.Cache.load 4
+main;java.lang.Thread.run 1

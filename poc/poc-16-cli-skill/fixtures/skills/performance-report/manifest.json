@@ -1,0 +1,48 @@
+{
+  "skill": {
+    "id": "jpa.performance-report",
+    "name": "Performance Report",
+    "version": "1.0.0",
+    "description": "Generate, export and inspect analysis reports (06-003 §3.2.7).",
+    "category": "reporting",
+    "compatibility": {
+      "product": {
+        "min_version": "2.0.0"
+      }
+    },
+    "capabilities": [
+      "report.generate",
+      "report.export"
+    ],
+    "permissions": [
+      "dataset.read",
+      "report.create",
+      "report.export"
+    ],
+    "risk_level": "L0",
+    "inputs": [
+      {
+        "name": "dataset_id",
+        "type": "string",
+        "required": true
+      }
+    ],
+    "outputs": [
+      {
+        "name": "report_document",
+        "type": "report_document"
+      }
+    ],
+    "execution": {
+      "mode": "request_response",
+      "timeout_seconds": 60
+    },
+    "resources": {
+      "max_memory_mb": 256,
+      "max_cpu_percent": 50
+    },
+    "audit": {
+      "enabled": true
+    }
+  }
+}

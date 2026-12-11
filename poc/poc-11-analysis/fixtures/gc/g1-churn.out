@@ -1,0 +1,1 @@
+WORKLOAD mode=churn batches=559808 allocated_bytes=146750308352 kept=0 heap_mb=192 free_mb=189

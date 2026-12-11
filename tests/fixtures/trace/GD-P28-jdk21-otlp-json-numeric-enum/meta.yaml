@@ -1,0 +1,106 @@
+# GD-P28 —— OTLP/JSON 数值枚举臂（与 GD-P25 同世界，验枚举名↔整数双向无损）
+# 字段依据：JPA-09-003 §10.3（7 项）+ JPA-08-004 §5.2（10 项）。
+# 由 poc/poc-12-trace/tools/install-fixtures.py 落库；expected 的数字是**写死的字面量**，
+# 不在运行时回读任何解码器（R-23 / PD-24：登记不得用算出它的工具自证）。
+
+id: GD-P28
+version: 1
+type: DS-TRACE
+scenario: otlp-json-numeric-enum
+used_by: [POC-12, WP-P6-009, P6 验收]
+
+source: self-generated
+source_program: poc/poc-12-trace/java/TraceWorkload.java + Otel.java（相对仓库根）
+source_upstream: null
+generated_at: "2026-12-03T13:21:14+08:00"   # 取产物文件 mtime（stat 实测），非手填
+jdk_version: "21.0.13.1"                    # meta.txt: openjdk version "21.0.13.1" 2026-11-17 LTS
+jdk_distribution: Temurin
+jvm_impl: HotSpot
+jvm_bits: 64
+release: 21
+os_name: "Darwin"
+os_version: "26.7.3"                        # 入账当次 sw_vers；meta.txt 只落了内核 host=Darwin 25.6.0（=uname -r）
+os_arch: aarch64
+cpu_model: "Apple M1"                        # sysctl machdep.cpu.brand_string 实测
+physical_cores: 8                            # meta.txt cpus=8 = hw.physicalcpu
+container: false
+collector: self-exported-otlp
+collector_version: "OTLP-1.1（opentelemetry-proto v1 字段号）"
+collect_command: |
+  # 完整采集脚本（真实 JVM、真实线程名、真实时间戳；零第三方依赖）：
+  bash poc/poc-12-trace/java/collect.sh --rounds 6
+  # 应用启动行（JFR 用从 profile.jfc 派生、锁事件阈值压到 0 的 poc-12.jfc）：
+  java -Xmx192m \
+    -XX:StartFlightRecording=settings=poc-12.jfc,filename=poc-12.jfr,name=poc12 \
+    -Xlog:gc*,safepoint:file=gc.log:time,uptime,level,tags \
+    -cp classes TraceWorkload <otlp 输出目录> 6
+jvm_args: [-Xmx192m, -XX:StartFlightRecording, -Xlog:gc*,safepoint]
+sampling_settings: "poc-12.jfc（derived-from profile.jfc，阈值归零项 39）"
+duration_s: 6
+compression: none
+external: false
+location: null
+license: self-generated
+license_text: 由本项目自研负载与自研导出器产生，权利归本项目。
+sanitised: true
+sanitise_rules:
+  - "不含用户名/主目录/token/IP：`grep -c '/Users/'` 实测 0；文件内字符串全为项目自拟（com.acme.* / poc-12-trace-app / jpa-poc-12-instance）"
+  - "Resource 的 process.pid 是采集当次的真实 pid（环境事实，非个人信息）；消费方不得据其断言任何跨轮稳定性"
+  - "线程名（http-worker-N / biz-pool-N / virtual-thread-task-N / aqs-holder-N …）由负载程序自拟，非真实业务命名"
+contains_personal_data: false
+redistributable: true
+reviewed: false
+
+# --- 文件事实 ---------------------------------------------------------
+file: raw/otlp-trace-numeric.json
+size_bytes: 142810
+sha256: "5425bdaf2f3516305477bc5c817474cbf381dabaaa83d78defc3485c41ba5837"
+record_count: 180
+format: "OTLP/JSON 1.1（枚举用整数、64 位整数用字符串的变体）"
+structure_features:
+  - "span.kind 用整数（1..5）而非枚举名"
+  - "start/end UnixNano 用字符串形式的 64 位整数"
+  - "与 GD-P25 集合摘要同为 4cad6d4a85118f4a"
+  - "span 三元组集合摘要（census span_id_set_sha）= %s" % DIGEST
+  - "未知字段数 = %d（与 GD-P29 的 722 形成 0/722 对照）" % unknown
+
+# --- 数据质量 ---------------------------------------------------------
+quality: VERIFIED            # 脚本断言全通过（A 类由 otlp-census.py 独立算出），但未经第二人复核 ⇒ 不标 GOLDEN
+verified_by: scripts/verify.sh + scripts/otlp-census.py
+reviewed: false
+
+# --- 预期结果（每条都是文件内在事实，单文件即可算出）------------------
+expected:
+  - "span_count == 180"   # 导出 Span 总数（应用自述 exported=180，真值 total=186 − dropped=6）
+  - "trace_id_count == 96"   # 不同 traceId 数，与 console §15.3 第 1 行「180 Span / 96 Trace」同值
+  - "unique_span_id_count == 180"   # spanId 全局唯一 —— 与 duplicate 互补，两行一起才封住「重号被当两条」
+  - "duplicate_span_id_count == 0"   # 无重复 spanId（重复会让 Trace 树出现同 id 双节点）
+  - "root_span_count == 90"   # 根 Span 数：非根 90 = 可直连 84 + 悬空 6，与 S1 分母闭合式同一条
+  - "orphan_parent_span_count == 6"   # 父 Span 被真值侧故意丢弃后呈悬空父的条数 —— C5「缺失不伪造」的载体
+  - "self_parent_span_count == 0"   # 无自环父（parentSpanId == spanId）
+  - "span_without_thread_name_count == 6"   # 无 jpa.thread 属性的 Span 数（S2「名字属性缺失」同一批）
+  - "span_without_thread_id_count == 0"   # jpa.tid 全量存在：缺名字但带 tid 的 6 条正是 S2 的 tid 反查臂
+  - "span_event_count == 12"   # Span Event 总数（12 条插桩事件分布在 6 个 Span 上，S3 证据 A 的分母）
+  - "explicit_link_count == 6"   # OTLP Span.links[] 显式链接数（= span_link_count，同值两名）
+  - "missing_required_field_span_count == 0"   # traceId/spanId 无一缺失：主件必须整份可读
+  - "invalid_id_length_span_count == 0"   # id 长度全合法（16 B / 8 B）
+  - "zero_start_time_span_count == 0"   # 无零起始时间：真实时间戳，不是没写
+  - "end_before_start_span_count == 0"   # 无区间倒置
+  - "unsupported_span_kind_span_count == 0"   # kind 全在 1..5 内（未识别值不得回落零值）
+  - "status_error_span_count == 0"   # 主件无 ERROR 状态位（负样本件才有语义）
+  - "resource_spans_count == 1"   # 单 resourceSpans —— 一份 OTLP 只对应一台 JVM
+  - "scope_spans_count == 1"   # 单 instrumentationScope（jpa-poc-12）
+  - "resource_has_jvm_instance_id == false"   # Resource 只有 service.instance.id，没有 jvm.instance.id ⇒ GD-P20 的同名断言必须在真件上继续成立
+  - "base64_style_id_span_count == 180"   # 规范 JSON 映射：traceId/spanId 是 base64 字符串
+  - "hex_style_id_span_count == 0"   # GD-P20 用的是 hex 风格（8 条全 hex）；真件走规范 base64，两形必须分开计
+  - "bytes_style_id_span_count == 0"   # JSON 臂不存在 bytes 分支
+  - "unknown_field_count == 0"   # 主件无未知字段 ⇒ 读出的全是已定义字段，与 GD-P29 的 722 成对
+  - "span_id_set_sha == '4cad6d4a85118f4a'"   # 三件主臂 + GD-P29 共 4 件同值：编码/变体/未知字段注入都没改变 Span 集合
+
+notes: |
+  为何单独一件：proto3 JSON 允许枚举写名字也允许写整数，64 位整数必须写字符串。
+  只有一臂的话，「枚举名解析」与「整数解析」哪条坏了都看不出来。本件与 GD-P25 的
+  Span 集合摘要同为 `4cad6d4a85118f4a`，两件事一起成立才算无损：
+  ① 同一条 Span 在两个臂上得到同一组 (traceId, spanId, parentSpanId)；
+  ② 整数值没有被当成字符串、字符串时间戳没有被截成 32 位。
+

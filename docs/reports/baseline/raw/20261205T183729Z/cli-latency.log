@@ -1,0 +1,24 @@
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+   Compiling jpa-task v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/task)
+   Compiling num-traits v0.2.19
+   Compiling jpa-storage v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/storage)
+   Compiling predicates-core v1.0.10
+   Compiling jpa-visualization v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/visualization)
+   Compiling jpa-analysis-memory v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-memory)
+   Compiling jpa-analysis-anomaly v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-anomaly)
+   Compiling termtree v0.5.1
+   Compiling normalize-line-endings v0.3.0
+   Compiling difflib v0.4.0
+   Compiling assert_cmd v2.2.2
+   Compiling predicates-tree v1.0.13
+   Compiling bstr v1.14.0
+   Compiling jpa-collector-core v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/collector-core)
+   Compiling float-cmp v0.10.0
+   Compiling predicates v3.1.4
+error: could not compile `jpa-task` (lib)
+
+Caused by:
+  process didn't exit successfully: `/Users/wangqingsong/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc --crate-name jpa_task --edition=2021 crates/task/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C opt-level=3 -C embed-bitcode=no -C debuginfo=1 -C split-debuginfo=unpacked --cfg 'feature="default"' --cfg 'feature="sqlite"' --check-cfg 'cfg(docsrs,test)' --check-cfg 'cfg(feature, values("default", "sqlite", "testkit"))' -C metadata=830b2a557ea9dcf0 -C extra-filename=-2cf7f51858892b76 --out-dir /Users/wangqingsong/Documents/JPA/target/release/deps -L dependency=/Users/wangqingsong/Documents/JPA/target/release/deps --extern jpa_contracts=/Users/wangqingsong/Documents/JPA/target/release/deps/libjpa_contracts-bb8db2e372ce3afa.rmeta --extern jpa_domain=/Users/wangqingsong/Documents/JPA/target/release/deps/libjpa_domain-ae053399188eb720.rmeta --extern jpa_kernel=/Users/wangqingsong/Documents/JPA/target/release/deps/libjpa_kernel-b295f36145717e94.rmeta --extern rusqlite=/Users/wangqingsong/Documents/JPA/target/release/deps/librusqlite-3723a32145d919c4.rmeta --extern serde=/Users/wangqingsong/Documents/JPA/target/release/deps/libserde-dbf4458665a9ac10.rmeta --extern serde_json=/Users/wangqingsong/Documents/JPA/target/release/deps/libserde_json-cdbf4d5a5b451e36.rmeta --extern thiserror=/Users/wangqingsong/Documents/JPA/target/release/deps/libthiserror-74a6dcfab289a574.rmeta --extern tokio=/Users/wangqingsong/Documents/JPA/target/release/deps/libtokio-e438c05ce6c17bb0.rmeta --extern tracing=/Users/wangqingsong/Documents/JPA/target/release/deps/libtracing-32b6f97ce8abdff5.rmeta --extern uuid=/Users/wangqingsong/Documents/JPA/target/release/deps/libuuid-b5162179cac53046.rmeta -L native=/Users/wangqingsong/Documents/JPA/target/release/build/libsqlite3-sys-cdd8e5d48e8834de/out` (signal: 9, SIGKILL: kill)
+warning: build failed, waiting for other jobs to finish...

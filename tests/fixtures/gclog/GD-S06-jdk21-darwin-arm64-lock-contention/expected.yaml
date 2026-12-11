@@ -1,0 +1,25 @@
+# 本文件由 scripts/collect-scenarios.sh 从 workload/MvpWorkload.expected.yaml
+# **原样拆出**（仅整体左移 4 空格），勿单独编辑副本——改口径请改主表后重新采集。
+# 拆分目的：让每个样本目录自带判定依据（JPA-09-002 §16.3）。
+scenario: GD-S06
+mode: lock-contention
+duration_seconds: 45
+workers: 4
+intent: 两类锁各造一个「1 个持有者睡 1.2 s + N 个竞争者」的形态。
+structure:
+  monitor_lock: workload-monitor-holder
+  sync_lock: workload-sync-holder
+  contender_prefixes: [workload-monitor-contender-, workload-sync-contender-]
+  holder_sleep_ms: 1200
+lower_bound:
+  blocked_threads_in_dump: 1          # monitor 侧才会 BLOCKED
+  waiting_threads_total: 2            # AQS 侧表现为 WAITING (parking)
+analysis_must:
+  - "必须能区分 monitor 竞争（BLOCKED + waiting for monitor entry）与 AQS 竞争（WAITING parking + ownable synchronizer）"
+  - "持锁者必须被指认为 workload-monitor-holder / workload-sync-holder，且持有时间与等待者数量一起给出"
+  - "锁等待时长与竞争次数用**两次以上 dump** 对齐，不得只用一次快照下结论"
+analysis_must_not:
+  - "不得把 AQS 等待者报成 BLOCKED（状态机不同，误报会改变结论）"
+  - "单次 dump 不得断言「长期阻塞」，只能出候选（JPA-09-001 §18）"
+evidence_channel: "持锁链依赖 jstack -l 的 `Locked ownable synchronizers`；`jcmd Thread.print` 不输出该段（实测 0 处 vs jstack -l 18 处）"
+verified: "2026-12-01 实测：threads_alive=14、竞争者 4+4 与持有者 2 全部可见"

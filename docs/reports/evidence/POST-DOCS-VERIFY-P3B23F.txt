@@ -1,0 +1,59 @@
+INCREMENT=1（非门禁轮，不作为 DoD 证据；JPA-09-002 §16.3）
+标识：P3B23F
+UTC：2026-12-01T03:54:41Z
+HEAD：25ce913
+工具链：rustc 1.99.1 (58cf8f9c3 2026-10-13) / cargo 1.99.1 (5f94df478 2026-08-27) / clippy 0.1.99 (58cf8f9c35 2026-10-13)
+src_digest_start=fe6ca68f9ea34304
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+fmt=PASS clippy=PASS(rc=0) test=PASS(rc=0)
+测试总量：1190 passed / 66 个测试目标 / 3 ignored / 0 failed
+src_digest_end=fe6ca68f9ea34304
+证据时效=FRESH
+基线对比：基线 docs/reports/evidence/POST-DOCS-VERIFY-P3B1-test.log
+用例总数：基线 1145 → 本次 1190
+全名差异行：45（含模块路径变化，逐条需可归因）
+叶子名差异行：45（0 即用例未增未减，计划 §5 的判据）
+叶子名差异明细（< 仅基线有 / > 仅本次有）：
+  > a_budget_below_the_input_exits_ten_before_any_copy
+  > a_budget_smaller_than_the_input_is_refused_before_any_write
+  > a_cancelled_parse_task_refuses_late_progress
+  > a_magic_not_at_offset_zero_is_refused
+  > a_missing_path_exits_two_and_names_the_path
+  > a_nonzero_extension_disagreement_is_reported_without_being_followed
+  > a_parse_task_is_resumable_and_defaults_to_checkpoint_recovery
+  > a_parse_task_with_unknown_total_does_not_fabricate_a_percentage
+  > a_partial_task_does_not_enter_the_retry_pool
+  > a_read_only_input_still_imports_while_an_unreadable_one_is_refused
+  > a_rejected_file_leaves_no_asset_or_dataset_behind
+  > a_task_without_a_checkpoint_is_restarted_not_fabricated
+  > a_terminal_parse_task_is_not_rescanned_by_recovery
+  > a_type_and_dataset_combination_is_refused_before_any_write
+  > a_type_with_dataset_is_refused_as_a_contradiction
+  > an_extension_disagreeing_with_content_is_reported_not_followed
+  > an_import_receipt_carries_the_dataset_version_and_fingerprint
+  > an_imported_dataset_can_be_inspected_by_id_with_the_same_conclusion
+  > an_unknown_dataset_id_exits_four_not_two
+  > an_unknown_type_label_lists_the_allowed_values
+  > an_unreachable_path_is_refused_with_its_reason
+  > an_unreadable_input_exits_seven_rather_than_zero_records
+  > an_unrecognized_jfr_is_refused_with_the_same_code_as_inspect
+  > an_unrecoverable_task_is_abandoned_and_marked_failed
+  > an_unregistered_dataset_id_exits_as_target_not_found
+  > an_unsupported_sample_is_refused_without_touching_storage
+  > appending_to_a_dataset_bumps_its_version_and_keeps_the_old_one
+  > cancelling_reaches_the_worker_through_the_shared_flag
+  > concurrent_imports_never_leave_a_half_written_dataset
+  > ephemeral_mode_refuses_data_import_with_an_actionable_reason
+  > importing_into_an_existing_dataset_bumps_the_version_and_keeps_v1
+  > inspecting_a_sample_reports_format_capabilities_and_traceability
+  > partial_results_are_reported_as_partial_and_survive_persistence
+  > progress_of_a_parse_task_reaches_the_sink_in_order
+  > recovery_requeues_from_checkpoint_and_records_the_interrupt_chain
+  > text_carriers_are_locatable_by_line_binary_ones_are_not
+  > text_carriers_have_no_magic_and_are_judged_by_content_evidence
+  > the_command_level_budget_is_reported_as_exhaustion_not_a_contradiction
+  > the_data_command_group_is_advertised_with_both_subcommands
+  > the_dataset_report_and_the_import_receipt_agree_on_partial
+集合等价判定=DRIFT —— 必须逐条归因后才可继续

@@ -1,0 +1,18 @@
+[package]
+name = "jpa-analysis-method"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "方法级分析：身份裁决 / 调用图 / 版本与基线差分（JPA-04-008、JPA-02-003 §12）"
+
+# 依赖面（计划 §Stage 4）：kernel + domain。以 domain 对象为输入参数接收 profile
+# 数据，绝不 `use jpa_analysis_cpu::`（JPA-09-003 §5.3 禁 Analysis A→B 私有实现）。
+[dependencies]
+jpa-kernel = { workspace = true }
+jpa-domain = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

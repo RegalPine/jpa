@@ -1,0 +1,2 @@
+WORKLOAD-READY|pid=26247|mode=h2
+WORKLOAD|mode=h2|pid=26247|app_objects=949620|app_edges=1919730|array_bytes=66909600|unreachable_objects=400000|chain=500000|tree_nodes=29524|tree_internal=9841|tree_fanout=3|tree_depth=9|parents=100000|leaves=10000|cycle=50000|dom_levels=100|object_array_slots=1000000|prim_arrays=8|strings=50000|ref_holders=30000|class_loaders=8|threads=4

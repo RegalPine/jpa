@@ -1,0 +1,22 @@
+会话目录：fuzz/sessions/20261207-111916（入库种子不变）
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+   Compiling jpa-kernel v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/kernel)
+   Compiling jpa-parser-core v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-core)
+   Compiling jpa-domain v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/domain)
+   Compiling jpa-parser-gc-log v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-gc-log)
+   Compiling jpa-parser-jfr v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-jfr)
+   Compiling jpa-parser-thread-dump v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-thread-dump)
+   Compiling jpa-parser-profile v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-profile)
+   Compiling jpa-parser-hprof v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-hprof)
+   Compiling jpa-parser-otel v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-otel)
+   Compiling jpa-contracts v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/contracts)
+   Compiling jpa-analysis-anomaly v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-anomaly)
+   Compiling jpa-task v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/task)
+   Compiling jpa-collector-core v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/collector-core)
+   Compiling jpa-fuzz v0.0.0 (/Users/wangqingsong/Documents/JPA/fuzz)
+    Finished `release` profile [optimized + debuginfo] target(s) in 43.35s

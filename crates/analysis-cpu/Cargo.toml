@@ -1,0 +1,21 @@
+[package]
+name = "jpa-analysis-cpu"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "CPU 采样分析：栈聚合 / Self-Total / 热点 / 质量检测（JPA-02-003 §13、§18）"
+
+# 依赖面（JPA-09-003 §5.1、计划 §Stage 3）：只有 kernel + domain + serde。
+# **不得**依赖 parser-*（架构守护 `parser_crates_do_not_reach_each_other_or_the_storage_layer`
+# 规则 5）、不得依赖 analysis-method（JPA-09-003 §5.3 禁 Analysis A→B）、
+# 不得依赖入口 crate（`parser_and_analysis_crates_may_not_reach_the_entry_points`）。
+[dependencies]
+jpa-kernel = { workspace = true }
+jpa-domain = { workspace = true }
+serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

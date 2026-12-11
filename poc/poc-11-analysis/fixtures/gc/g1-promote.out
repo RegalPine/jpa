@@ -1,0 +1,1 @@
+WORKLOAD mode=promote batches=1378125 allocated_bytes=90316800000 kept=7 heap_mb=192 free_mb=55

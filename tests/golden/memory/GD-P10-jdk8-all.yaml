@@ -1,0 +1,164 @@
+# 由 tests/fixtures/scripts/gen-hprof-golden.py 生成，请勿手改。
+# 数字来源：tests/fixtures/hprof/facts.tsv + hprof-census.py + jcmd GC.class_histogram + dominator_ref.py
+# 度量名 = verify.sh 的 compute_metrics(DS-HPROF) 词表，改词表必须同步本表。
+id: GD-P10
+scale_tier: h0
+jdk_label: jdk8
+dump_variant: all
+type: DS-HPROF
+scenario: baseline
+hprof_file: fixtures/hprof/GD-P10-jdk21-macos-aarch64-small/raw/heap-jdk8-all.hprof
+committed: true
+regenerate: 已入库（本文件随仓库版本化）
+size_bytes: 12285547
+sha256: 4586bfb510808e23a530f3f94654fe7bffa80b2e0609fc3ca7e597f397558138
+identifier_size: 8
+four_dimensions:
+  object_count: 38090
+  reference_edge_count: 72968
+  file_size_bytes: 12285547
+  gc_root_record_count: 523
+structure:
+  instances: 23842
+  object_arrays: 1416
+  primitive_arrays: 12315
+  class_dumps: 517
+  unique_classes: 517
+  class_loaders: 1
+  heap_dump_segments: 0
+  dangling_references: 0
+  unknown_records: 7
+  malformed_records: 7
+  degraded: 1
+roots_by_type:
+  unknown: 0
+  jni_global: 45
+  jni_local: 0
+  java_frame: 25
+  native_stack: 0
+  sticky_class: 441
+  thread_block: 0
+  monitor_used: 3
+  thread_object: 9
+  interned_string: 0
+  finalizing: 0
+  debugger: 0
+  reference_cleanup: 0
+  vm_internal: 0
+  jni_monitor: 0
+edges_by_origin:
+  instance_field: 26333
+  object_array_element: 45439
+  class_static_field: 646
+  class_link: 550
+shallow_bytes:
+  payload_only: 10829321
+  hotspot_including_header: 11428968
+  by_kind:
+    instance: 825336
+    object_array: 421632
+    primitive_array: 10173728
+    class_dump: 8272
+  accounting_caveat: "两口径不等价：payload 只算字段/元素字节，hotspot 另加 align8(12|16 + payload)。报告必须标注用了哪一臂。"
+workload_declared:
+  mode: h0
+  pid: 24800
+  app_objects: 14446
+  app_edges: 30722
+  array_bytes: 8505120
+  unreachable_objects: 10000
+  chain: 1000
+  tree_nodes: 4681
+  tree_internal: 585
+  tree_fanout: 8
+  tree_depth: 4
+  parents: 500
+  leaves: 100
+  cycle: 500
+  dom_levels: 20
+  object_array_slots: 20000
+  prim_arrays: 8
+  strings: 1000
+  ref_holders: 1000
+  class_loaders: 3
+  threads: 4
+workload_declared_caveat: "app_objects/app_edges/unreachable_objects 是 MemoryWorkload 自报的**应用侧**构造量；解析得到的 object_count 含 JVM 内部对象，两者之差是运行时噪声，不是解析缺陷。"
+top_classes:
+- class: "[C"
+  instances: 6393
+  bytes: 740776
+- class: "[B"
+  instances: 5367
+  bytes: 2257304
+- class: MemoryWorkload$GarbageNode
+  instances: 5000
+  bytes: 160000
+- class: MemoryWorkload$TreeNode
+  instances: 4681
+  bytes: 149792
+- class: java/lang/String
+  instances: 3799
+  bytes: 91176
+- class: java/lang/StringBuilder
+  instances: 1197
+  bytes: 28728
+- class: MemoryWorkload$SharedLeaf
+  instances: 1100
+  bytes: 26400
+- class: java/lang/ref/SoftReference
+  instances: 1098
+  bytes: 61488
+- class: MemoryWorkload$ChainNode
+  instances: 1000
+  bytes: 32000
+- class: MemoryWorkload$RefHolder
+  instances: 1000
+  bytes: 48000
+- class: java/lang/ref/PhantomReference
+  instances: 1000
+  bytes: 48000
+- class: java/lang/ref/WeakReference
+  instances: 1000
+  bytes: 48000
+- class: "[Ljava/lang/Object;"
+  instances: 624
+  bytes: 349144
+- class: "[LMemoryWorkload$TreeNode;"
+  instances: 585
+  bytes: 46800
+- class: "[I"
+  instances: 508
+  bytes: 4872240
+arm2_python_reference:
+  tool: poc/poc-09-objectgraph/reference/dominator_ref.py
+  object_count: 38090
+  reference_edge_count: 72968
+  root_record_count: 523
+  reachable_object_count: 19391
+  unreachable_object_count: 18699
+  total_shallow_bytes: 11428968
+  retained_bytes_super_root: 9573048
+  dominator_tree_edges: 19391
+  invariants_ok: true
+  lt_vs_bruteforce: "SKIPPED reachable=19392 > --brute-max=4000"
+  peak_rss_bytes: 74924032
+  agrees_with_arm1: true
+per_node_truth:
+  available: false
+  reason: "真实 heap_dump 无外部 oracle 给出逐对象 idom/retained；本机无 Eclipse MAT / jhat（jhat 自 JDK 9 移除）。逐节点期望值见 tests/golden/memory/synthetic-h0-id{4,8}.expected.yaml（第 ① 臂按定义算，第 ② 臂 Python LT 逐数字对账通过）。"
+  cross_arm_check: arm2_python_reference 的四维 + shallow + retained 一致性
+expected:   # 由 verify.sh DS-HPROF 分支逐条求值；一条不满足即 FAIL
+  - "hprof_object_count == 38090"
+  - "hprof_instance_dump_count == 23842"
+  - "hprof_object_array_dump_count == 1416"
+  - "hprof_primitive_array_dump_count == 12315"
+  - "hprof_class_dump_count == 517"
+  - "hprof_unique_class_count == 517"
+  - "hprof_root_count == 523"
+  - "hprof_reference_edge_count == 72968"
+  - "hprof_reachable_object_count == 19391"
+  - "hprof_unreachable_object_count == 18699"
+  - "hprof_identifier_size == 8"
+  - "hprof_size_bytes == 12285547"
+  - "hprof_malformed_subrecord_count == 0"
+  - "hprof_unreachable_object_count >= 10000"

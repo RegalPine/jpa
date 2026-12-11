@@ -1,0 +1,359 @@
+# 文档定稿后复验（P2 首轮）
+# 目的：确认 §12 文档交付物写入后，代码基线仍与唯一最终门禁轮 `20261129T153953Z` 一致。
+# 纪律：按 `P2_数据基础设施计划` §11，本轮之后只写文档，**不重跑 PoC 主程序**（否则会覆盖
+#       `poc/reports/data/` 的选型证据）。此处只跑 fmt / clippy / test 三项复验。
+#
+# 时间(UTC)  : 2026-11-29T22:51:29Z（本地日期 2026-11-30，文档内一律按本地日期署名）
+# Git HEAD   : 7b52afaff2f2a5c10a23722e72ef3215b107e679 (main)
+# 未提交路径 : 336（`git status --porcelain` 行数）⇒ 见风险登记表 R-30，仅凭 HEAD 无法复原本轮代码状态
+# 工具链     : rustc 1.99.1 (58cf8f9c3 2026-10-13) / cargo 1.99.1 (5f94df478 2026-08-27) / clippy 0.1.99
+# 平台       : Darwin arm64（单平台实测 ⇒ R-26）
+
+## 1. cargo fmt --all --check
+fmt_exit=0
+（仅一条与本仓库无关的告警：`~/.cargo/config` 已弃用，建议改名为 `config.toml`）
+
+## 2. cargo clippy --offline --workspace --all-targets --all-features -- -D warnings
+clippy_exit=0
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.62s
+⇒ 14 个 crate（app-cli app-desktop application audit contracts data-access data-format domain
+   kernel query security storage task）零告警，与门禁轮 `03-clippy.log` 一致。
+
+## 3. cargo test --offline --workspace --all-features
+test_exit=0
+passed=1123  failed=0  ignored=0（54 条 `test result:` 行 / 42 个测试目标）
+【更正，见 §9.2】此处 `ignored=0` 是错的：对同一份原始输出
+（`20261129T153953Z/04-test.log`）用 `awk '/^test result:/{s+=$8}'` 实算为 **3**，
+五轮归档口径一致；passed / failed 两个数字本身无误。
+⇒ 与唯一最终门禁轮 `docs/reports/evidence/20261129T153953Z/04-test.log` 的 **1123 passed / 0 failed**
+   逐项相同，说明本轮的文档改动没有触碰代码基线。
+
+### 3.1 必须记录的一次性异常（已登记 R-29）
+同一条命令的**第一次**执行在跑到 `jpa-data-access --test wp_p2_010` 时被杀：
+
+    error: test failed, to rerun pass `-p jpa-data-access --test wp_p2_010`
+    Caused by:
+      process didn't exit successfully:
+      `.../target/debug/deps/wp_p2_010-4329f7b57ba12d8a` (signal: 9, SIGKILL: kill)
+    test_exit=101
+
+处置与结论（未放宽判定，先定位再复验）：
+1. 单独重跑该目标：`cargo test --offline -p jpa-data-access --test wp_p2_010 --all-features`
+   ⇒ **11 passed / 0 failed**（含 `dataset_state_machine_walks_the_seven_states` 等全部 11 项）。
+2. 全库重跑：⇒ **1123 passed / 0 failed / exit 0**（即 §3 的数字）。
+3. 判定：**环境性击杀而非逻辑回归**，但两次采样一次命中说明全库并行执行存在假红风险，
+   已登记 **R-29**；处置要求写进风险表：门禁失败必须先单独重跑定位目标，再决定是否算回归。
+
+## 4. cargo test --offline --manifest-path poc/Cargo.toml --workspace
+poc_exit=0
+poc_passed=56  poc_failed=0
+⇒ 只跑 PoC 的**单元/自洽测试**，不执行任何 PoC 的 `-- run` 子命令，因此不产生新证据文件。
+   核实：`poc/reports/data/` 全部文件 mtime 仍为门禁轮的 `Nov 30 01:57:52 2026`
+   （含 `POC-07-1000000rows.json` / `POC-07-console.txt`），`docs/reports/evidence/20261129T153953Z/`
+   同样未变 ⇒ **选型证据未被本轮复验覆盖**。
+
+## 5. 本文件相对上一版（P1 轮，2026-11-28T23:45:52Z / Git 37b6c806）的差异
+- 版本口径 0.2.0 → **0.3.0**；测试总量 196 passed → **1123 passed**（新增 storage / data-format /
+  data-access / query 四个 crate 与 13 个 WP-P2 的用例）。
+- 新增 §3.1 的 SIGKILL 异常记录与 R-29（P1 版无此项）。
+- 新增 §4 的「PoC 证据未被覆盖」mtime 核实（P1 版只声明未核实）。
+- P1 版未记录未提交路径数；本版记录 336 并指向 R-30。
+
+## 6. 复验范围之外（明确声明，避免被当作已验）
+- **未重跑 POC-07 主基准**：因此 `POC-07-实验报告.md` §9.5 里 B-hybrid concurrent-read 的超门槛数值（p50 202.56 ms >
+  181.91 ms）**仍是 `20261129T153953Z` 那一轮的观测值**，本文件不构成复测证据 ⇒ R-28 仍开放。
+- **未跑三平台矩阵**（Linux/Windows）⇒ R-26 仍开放；Windows 侧仅 `cargo check --target
+  x86_64-pc-windows-msvc -p jpa-kernel` 曾通过。
+- **未新增任何 `git commit`**；工作树状态与本文件开头一致。
+- 本文件只覆盖 fmt/clippy/test 三项；D-10（列式写侧未接入导入流水线）**不是复验能消除的项**，
+  必须由代码改动 + 新增对账用例关闭，仍列在 `JPA-P2-首轮交付物清单.md` §8 P3 待办第 1 项。
+  【状态更新：该条写于 P2 首轮，**D-10 已在下面的增补轮关闭**；保留原文以维持该轮的记录原貌，
+  当前判定见本文件末段《文档定稿后复验（P2 增补轮：D-10 关闭后）》。】
+
+---
+
+# 文档定稿后复验（P2 增补轮：D-10 关闭后）
+# 目的：确认「列式写路径实装 + 文档回填」这批改动之后，代码基线仍与增补门禁轮
+#       `docs/reports/evidence/20261130T010659Z` 一致，且选型证据未被覆盖。
+# 纪律：按 `P2_数据基础设施计划` §11，只跑 fmt / clippy / 两套 test 四项复验，
+#       **不重跑 PoC 主程序**（`--no-poc` 的同一条理由：会覆盖 `poc/reports/data/`）。
+#
+# 时间(UTC)  : 2026-11-30T01:28:17Z（本地 2026-11-30；文档内一律按本地日期署名）
+# Git HEAD   : 7b52afaff2f2a5c10a23722e72ef3215b107e679 (main)
+# 未提交路径 : 351（`git status --porcelain` 行数；增补门禁轮记录的是 340，差值全部来自
+#              该轮之后的文档回填）⇒ R-30 的依据，仅凭 HEAD 无法复原代码状态
+# 工具链     : rustc 1.99.1 (58cf8f9c3 2026-10-13) / cargo 1.99.1 (5f94df478 2026-08-27) / clippy 0.1.99
+# 平台       : Darwin arm64（单平台实测 ⇒ R-26）
+
+## 1. cargo fmt --all -- --check
+fmt_exit=0
+（仍只有那条与本仓库无关的 `~/.cargo/config` 弃用告警）
+
+## 2. cargo clippy --offline --workspace --all-targets --all-features -- -D warnings
+clippy_exit=0，`^error` 命中 0 条
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.11s
+⇒ 本轮为关闭 D-10 改过的文件全部零告警：契约与实现
+   `crates/storage/src/traits.rs`（`BatchStore::commit` 新增 `complete`）、
+   `crates/storage/src/sqlite/repository.rs`、`crates/storage/src/lifecycle/recovery.rs`、
+   `crates/data-access/src/{columnar_export.rs,import_transaction.rs,lifecycle_service.rs}`。
+
+## 3. cargo test --offline --workspace --all-features
+test_exit=0
+passed=1140  failed=0  ignored=0（55 个测试目标；`test result: FAILED` 命中 0 行）
+【更正，同 P2 首轮块 §3】此处 `ignored=0` 错，实为 **3**（口径与取证过程见 §9.2）。
+⇒ 与增补门禁轮 `20261130T010659Z/04-test.log` 的 **1140 passed / 0 failed** 完全一致。
+   相对上一版复验的 1123，增量 **+17** 已按两轮归档日志的**用例名集合差集**逐条核对（不是估算）：
+   `--test columnar_export`（新文件）9 项 + `jpa-data-access` lib 内 `columnar_export::tests::*` 6 项
+   （`the_accumulator_is_order_free_but_counts_rows`、`reconciliation_needs_both_rows_and_digest_to_agree`、
+   `null_and_absent_mean_the_same_row`、`the_digest_ignores_rowid_but_keeps_every_data_column`、
+   `part_paths_are_relative_and_do_not_collide_across_versions`、`an_empty_plan_is_not_exportable`）
+   + `crash_recovery` 1 项（`completing_a_commit_does_not_upgrade_a_partial_dataset`）
+   + `import_e2e` 1 项（`imported_events_get_a_columnar_copy_that_reconciles_row_by_row`）= 17；
+   **无用例被删除或改名**（差集 old−new 为空）。
+### 3.1 R-29（全库并行一次性 SIGKILL）本轮未复现
+同一条命令一次跑通，未出现 signal 9；风险条目保持**开放（已复现一次）**，
+不因本轮干净就降级——样本只有两次（一次命中 / 一次未命中），不足以判定已消失。
+
+## 4. cargo test --offline --manifest-path poc/Cargo.toml --workspace
+poc_exit=0
+poc_passed=56  poc_failed=0
+⇒ 与增补门禁轮 `08-poc-test.log` 的 56 passed 一致；只跑 PoC 的单元/自洽测试，
+   未执行任何 `-- run` 子命令，因此不产生新证据文件。
+   核实（mtime 均为门禁轮的 `Nov 30 01:57`，早于本次复验）：
+   `POC-07-1000000rows.json` 20 093 B、`POC-07-console.txt` 7 345 B、
+   `POC-06-console.txt`、`POC-02-console.txt`、`POC-07-1000000rows.txt` 同样未变；
+   `docs/reports/evidence/20261129T153953Z/` 内文件时间亦未变
+   ⇒ **POC-07 选型证据未被本轮复验覆盖**，报告 §8/§9 引用的逐轮数值仍然成立。
+
+## 5. 与上一版（P2 首轮，2026-11-29T22:51:29Z / HEAD 同为 7b52afaf）的差异
+- 测试总量 1123 → **1140**；PoC 56 → 56（不变，PoC 侧零改动）。
+- 未提交路径 336 → 340（门禁轮）→ **351**（文档回填后）。
+- 上一版 §6 把 D-10 列为「复验不能消除、必须代码关闭」的未闭环项；
+  **本版该条已失效**：D-10 由代码改动 + 逐行对账用例关闭（见 `JPA-P2-首轮交付物清单.md` §6/§9.1），
+  本复验只是证明关闭之后基线仍绿，不构成关闭本身。
+- 上一版记录过一次 SIGKILL（R-29）；本版记录「本轮未复现」，条目仍开放。
+
+## 6. 复验范围之外（明确声明，避免被当作已验）
+- **未重跑 POC-07 主基准** ⇒ R-28（B concurrent-read p50 202.56 ms > 门槛 181.91 ms）仍是
+  `20261129T153953Z` 那一轮的观测值，本文件不构成复测证据；M2 判定保持 **M2-CONDITIONAL**。
+- **未跑三平台矩阵**（Linux/Windows）⇒ R-26 仍开放。
+- **未新增任何 `git commit`**（用户裁定：提交需明确要求）；工作树状态见开头 351。
+- **未做随机字节 fuzz**（计划 §11 已排期 P3），列式负例只覆盖自研 `JCOL` v1 的 CRC 布局。
+- 本文件四项复验覆盖的是「编译/静态检查/测试全绿」，不覆盖性能门槛、跨平台与互操作性。
+
+## 7. 本次复验之后的改动范围（文档定稿阶段的取证）
+
+复验落盘之后继续做了文档回填（D-15 登记、口径更正、WP README 两轮数字对齐），
+需证明这些改动**不会**使本文件 §1–§4 的数字失效：
+
+- `find crates poc scripts -name '*.rs' -newer docs/reports/evidence/POST-DOCS-VERIFY.txt`
+  → **空输出**（2026-11-30 本地 09:29:23 之后无任何 Rust 源文件被改动）
+- `scripts/quality-gate.sh` mtime = 本地 09:12:42，早于本文件 → 门禁脚本也不在复验之后变动
+- `Cargo.toml` / `Cargo.lock` 最新 mtime = 本地 06:15:05（`crates/storage`、`crates/data-format`），
+  同样早于本文件 → 依赖图未变，架构守护与 clippy 结论仍适用
+- 因此 §1–§4 的 exit 码与 passed 计数对**当时的工作树**有效；本节的 `find -newer`
+  取证在 §8 的代码改动之后已不再成立，仅作为当时状态记录保留（【状态更新】见 §8）。
+
+---
+
+# §24.2 溯源字段补全后的复验（P2 收尾）
+
+# 背景：完成审计发现计划 §0 承诺的 JPA-02-012 §24.2 溯源五字段在 domain 里不存在
+#       （`ProvenanceExt` 只补了 §8.6 证据链字段），因此发生了一次真正的代码改动。
+#       本轮不重跑门禁归档，只跑计划 §11 允许的四项复验（同样不重跑 PoC）。
+# 时间(UTC)  ：2026-11-30T01:48:11Z 后
+# Git HEAD   ：7b52afaff2f2a5c10a23722e72ef3215b107e679 (main)，本轮仍未执行任何 commit
+# 未提交路径 ：351（与 §7 一致，本轮只改了已跟踪文件）
+
+## 8.1 本轮代码改动清单
+
+- `crates/domain/src/finding.rs`：`ProvenanceExt` 新增五字段 `asset_id` /
+  `raw_record_id` / `parser_version` / `transformation_version` / `parent_references`
+  （均带 `#[serde(default)]`），新增 `source_id()`（从 `base.source.id` 读，不重复存字段）、
+  `record_traceability_is_complete()`、`push_parent()`（上游引用去重）与模块内
+  `fn filled()`（空串/全空格按未填算）；新增两个单元用例
+  `provenance_ext_carries_section_24_2_fields`、`blank_text_does_not_count_as_traced`。
+- `crates/domain/tests/serde_contract.rs`：新增契约守护用例
+  `wp_p2_006_provenance_ext_carries_section_24_2_fields`，除往返等价外还断言
+  **只含 `base` 的历史 JSON 仍可读回**（防止加字段打破已有数据）。
+- 落库侧无需改动：`Evidence.provenance` 经 `entity_store.rs` 的 `source_refs_json`
+  整段序列化，新字段自动随行（已登记 WP-P2-006 §7-5 的写入路径差异）。
+
+## 8.2 四项复验结果
+
+1. `cargo fmt --all -- --check` → **exit 0**
+2. `cargo clippy --offline --workspace --all-targets --all-features -- -D warnings`
+   → **exit 0**，`^error` 命中 **0** 条（中途出现过 1 条 `clone_on_copy`：
+   `DataSourceId` 是 `Copy`，已删 `.clone()` 后复清）
+3. `cargo test --offline --workspace --all-features` → **exit 0**、
+   **1 143 passed / 0 failed**、55 个测试目标各自 `test result: ok`、ignored 0、无 SIGKILL
+   【更正，见 §9.2】此处 `ignored 0` 是错的：`awk '/^test result:/{s+=$8}'` 对
+   `POST-DOCS-VERIFY-24_2-test.log` 实测为 **3**（三项均按设计 `#[ignore]`）。
+   同处另一问题是本行的 1 143 只代表**当时**的工作树——§9.1 的 mtime 取证说明
+   `crates/domain` 有两处改动晚于该轮归档，因此该数字不是最终交付态。
+4. `cargo test --offline --manifest-path poc/Cargo.toml --workspace` → 未重跑：
+   `grep -rn "jpa-domain" poc/*/Cargo.toml` 为空 ⇒ poc workspace 不依赖 `jpa-domain`，
+   §4 的 **56 passed** 结论仍成立
+
+## 8.3 与上一段（1 140）的差集
+
++3 = `jpa-domain` 库内 179 → **181**（两个新单元用例）+ `tests/serde_contract.rs`
+13 → **14**（一个新契约守护用例）；`tests/enum_cardinality.rs` 保持 19；
+无用例被删除或改名。逐目标数字取自 `docs/reports/evidence/POST-DOCS-VERIFY-24_2-test.log` 与
+`docs/reports/evidence/20261130T010659Z/04-test.log` 的对比。
+
+## 8.4 未覆盖项（沿用 §6）
+
+性能门槛（R-28）、三平台矩阵（R-26）、Parquet 互操作（R-25）、随机字节 fuzz 均未因
+本轮而改变；M2 判定保持 **M2-CONDITIONAL**，DoD-4 唯一未过项仍是 **R-28**。
+
+---
+
+# 时限分支修复后的复验（P2 收尾）
+
+# 触发原因：写 §8 的 mtime 自检时发现「归档日志早于最后两处代码改动」，
+#           据此判定 §8 的 1 143 不代表最终代码态，于是在当前树重跑并顺带修掉
+#           重跑暴露出的 `drain()` 真缺陷（登记为交付物清单 D-17）。
+# 时间(UTC)  ：采集 2026-11-30T02:12:24Z（复现轮 02:17:10Z）
+# Git HEAD   ：7b52afaff2f2a5c10a23722e72ef3215b107e679 (main)，本轮仍未执行任何 commit
+# 未提交路径 ：采集时 356；本节另追加了归档日志（清单见 §9.4），路径数只增不减，**不再在本节回填绝对值**（口径以交付物清单 §1 的 Git 行为唯一权威）
+
+## 9.1 证据时效取证（为什么 §8 那一轮不能用）
+
+`stat -f '%N %Sm' -t '%Y-%m-%dT%H:%M:%SZ'`（换算为 UTC 后列出）：
+
+| 文件 | mtime | 说明 |
+|---|---|---|
+| `docs/reports/evidence/POST-DOCS-VERIFY-24_2-test.log` | 01:51:46 | §8 归档的原始输出 |
+| `docs/reports/evidence/POST-DOCS-VERIFY-24_2-clippy.log` | 01:51:46 | 同上 |
+| `crates/domain/src/finding.rs` | **01:52:57** | 晚 71 秒 |
+| `crates/domain/tests/serde_contract.rs` | **01:52:58** | 晚 72 秒 |
+
+晚于归档的两个文件恰好就是 §8.1 声称「本轮代码改动」的两个文件，也就是说
+§8 的 1 143 采自改动落盘**之前**的那棵树，不能用于交付。计划 §11 要求文档定稿后
+只复验、不重跑 PoC，但没有规定「复验必须晚于最后一次代码改动」——这是流程漏洞，
+已写进交付物清单 §8 第 6 项（建议 `summary.txt` 增记 `latest_code_mtime` vs
+`archive_started`）。本轮自检：最晚代码改动 `crates/query/tests/limits.rs`
+= 02:09:50，归档开始 02:12:24，**晚 154 秒**，证据有效。
+
+## 9.2 四项复验结果（最终代码态）
+
+1. `cargo fmt --all -- --check` → **exit 0**
+2. `cargo clippy --offline --workspace --all-targets --all-features -- -D warnings`
+   → **exit 0**、`^error` 命中 **0** 条（修复过程中出现过 1 条 `unused_assignments`，
+   见 §9.3 第三段，已改初始化值后复清）。该轮只重查了 `jpa-query`（640 B），
+   为避免「拿缓存当前置结论」，另用**空 target 目录**重跑了一遍全量：
+   `CARGO_TARGET_DIR=/tmp/full-clippy-target cargo clippy --offline --workspace
+   --all-targets --all-features -- -D warnings` → **exit 0**、26.96 s、
+   13 个 `jpa-*` 成员全部 `Checking`、`^error` **0** 条，仅有的 2 条 `warning:`
+   是环境级的 `~/.cargo/config` 弃用提示（不是 lint）。归档为
+   `POST-DOCS-VERIFY-LIMITS-clippy-full.log`
+3. `cargo test --offline --workspace --all-features --no-fail-fast` → **exit 0**、
+   **1 144 passed / 0 failed**、**55** 个测试目标各自 `test result: ok`、**ignored 3**
+   （`app-cli/tests/perf_baseline.rs` 的 `cli_end_to_end_latency_matches_the_recorded_baseline`、
+   `kernel/tests/bench_types.rs` 的 `kernel_type_operations_are_measured_and_written_to_csv`
+   两项带 `#[ignore]`，由 `scripts/baseline.sh` 用 `-- --ignored` 显式跑；第三项是
+   `crates/kernel/src/procres.rs:231` 的 ` ```ignore ` doctest，属于有意不执行的示例代码）。
+   【口径修正】本文上面两个块的 §3（1 123 与 1 140）以及交付物清单旧版写的
+   「ignored 0」都是错的，
+   五轮归档（定稿轮 / 增补轮 / 24_2 / LIMITS / 复现轮）用同一 awk 口径实算均为 **3**。
+   加 `--no-fail-fast` 是为了让 §9.3 那次失败也能产出全部 55 个目标的结果，
+   而不是遇错即停导致口径不可比
+4. `cargo test --offline --manifest-path poc/Cargo.toml --workspace` → **exit 0**、
+   **56 passed / 0 failed / 6 个目标 / ignored 0**（§8.2 第 4 项当时是「按依赖推断未重跑」，
+   本轮改为实跑取证，数字与 §4 一致）
+
+**可复现性**（不是只看计数）：把复现轮 `/tmp/rv3-test.log` 与归档的
+`POST-DOCS-VERIFY-LIMITS-test.log` 各自的 `^test ... ok$` 行取测试名排序后 `diff`
+→ **输出为空、exit 0**，即两轮**用例名集合完全相同**（1 144 = 1 143 + 1，
+新增的是 §9.3 的那个用例），无随机增减、无漏跑。复现轮已归档为
+`POST-DOCS-VERIFY-LIMITS-rerun-test.log`（见 §9.4）。
+
+## 9.3 重跑暴露的真缺陷（`QueryService::drain()` 丢弃已取回的页）
+
+失败原文（`POST-DOCS-VERIFY-LIMITS-failing-test.log` 第 1026–1027、1036 行）：
+
+```
+thread 'elapsed_budget_stops_a_long_drain_instead_of_running_it_out' panicked at
+crates/query/tests/limits.rs:588:5:
+assertion `left == right` failed: 已完成 2 次往返却交付 1 行：已取回的部分不得整批丢弃
+test result: FAILED. 15 passed; 1 failed; 0 ignored; ...
+```
+
+这条断言是**结构不变式**（页宽 1 ⇒ 交付行数必须等于已完成的往返数），不依赖墙钟
+采样，因此不是环境抖动。根因链：
+
+1. `Budget::admit_records()`（`crates/query/src/limits.rs`）先做
+   `check_time()?` → `check_cancel()?`，**再**算配额；
+2. `drain()`（`crates/query/src/service.rs`）拿到 `Err(hit)` 后直接 `break`，
+   没有执行 `rows.extend`——**整页已取回却被丢弃**，且游标不推进，
+   这些行再也不会被任何一页交付；
+3. 这与 `admit_records()` 自己的文档注释（`limits.rs:517-518`）直接矛盾：
+   「返回**实际允许**的行数（可能少于请求值），让调用方能把这一批截到预算内
+   而不是整批丢弃——丢弃会让『拿到 999 条中的 995 条』变成『一条都没有』」——
+   即定义错误返回的那个函数已经明确要求调用方不得丢页，而唯一的调用方丢了；
+   也即 WP-P2-011 §12.5 的部分交付语义在首轮验收时被写成了相反的实现。
+
+修复（`crates/query/src/service.rs` + `crates/query/src/limits.rs`）：
+
+- `Err` 分支按命中类型分流：只有 `LimitKind::Records` 必须留空（交付它会突破
+  `max_records`），其余命中交付 `min(want, max_records - usage.records)` 行；
+- 新增 `Budget::account_records(taken)` 直接记账，保证
+  `usage.records == rows.len()`（否则调用方看不到真实开销）；
+- 交付整页时才推进游标，遵守「游标不得推进过未交付的行」——宁可下一页重复也不能漏读；
+- 同族漏读一并修掉：`has_more` 原先在「首轮开头就撞截止检查」时返回从未被存储
+  回答过的 `false`，会把截断伪装成「查完了」。改为**保守起步**
+  `let mut has_more = true;`（每轮再用实际页覆写）。第一版写成在分支内赋值
+  `has_more = true;`，被 clippy 判 `unused_assignments`（`-D warnings` 下 exit 101），
+  故改初始化值本身；
+- `query()` 单发路径早已有 `status.is_limited() ⇒ has_more = true` 的口径
+  （`service.rs`），本轮让 `drain()` 与之对齐。
+
+新增确定性用例 `a_deadline_hit_after_a_completed_fetch_still_delivers_that_page`
+（30 ms 预算：5 000 行、单行翻页需数百毫秒，而单行往返是微秒级 ⇒ 稳定落进
+「页已取回、记账时才超时」这条分支），断言
+`status == Limited(Elapsed)`、`round_trips >= 1`、`!rows.is_empty()`、
+`rows.len() == round_trips`、`usage.records == rows.len()`、`rows.len() < 5_000`、
+`has_more`。`crates/query/tests/limits.rs` 由 16 → **17** 项。
+
+## 9.4 本轮归档（原始输出全部落盘，不引用 /tmp）
+
+| 文件 | 字节 | 内容 |
+|---|---|---|
+| `POST-DOCS-VERIFY-LIMITS-fmt.log` | 282 | `cargo fmt --all -- --check`（stdout+stderr 合采，exit 0） |
+| `POST-DOCS-VERIFY-LIMITS-clippy.log` | 640 | 增量 clippy（只重查 `jpa-query`，exit 0） |
+| `POST-DOCS-VERIFY-LIMITS-clippy-full.log` | 8 007 | **空 target 目录全量 clippy**，13 成员、exit 0、0 error |
+| `POST-DOCS-VERIFY-LIMITS-test.log` | 91 149 | 最终树全库测试（1 144 / 55 / ignored 3） |
+| `POST-DOCS-VERIFY-LIMITS-rerun-test.log` | 91 175 | 复现轮，用例名集合与上一行完全相同 |
+| `POST-DOCS-VERIFY-LIMITS-rerun2-test.log` | 91 863 | 第三轮（mtime 异常后重跑，头部带 sha256，见 §9.6） |
+| `POST-DOCS-VERIFY-LIMITS-failing-test.log` | 92 383 | **修复前的红**（§9.3 失败原文，留存反证） |
+| `POST-DOCS-VERIFY-LIMITS-poc-test.log` | 5 085 | poc workspace 实跑（56 / 6 目标） |
+
+## 9.5 未覆盖项与判定
+
+未重跑门禁 15 步（计划 §11 规定文档定稿后只做四项复验），因此 POC-07 数值仍引自
+定稿轮 `20261129T153953Z`；本轮改动集中在 `crates/query`，不影响 §8.1 之外的存储、
+导入、领域层结论。性能门槛（R-28）、三平台矩阵（R-26）、Parquet 互操作（R-25）、
+随机字节 fuzz 均未因本轮而改变；M2 判定保持 **M2-CONDITIONAL**，DoD-4 唯一未过项
+仍是 **R-28**，R-30（未提交路径不可由 hash 复原）计数改为 **360**。
+
+## 9.6 追加：mtime 异常与内容指纹（三轮计数一致）
+
+归档后又发现 `crates/query/{src/service.rs,src/limits.rs,tests/limits.rs}` 的 mtime 为
+本地 10:18:27/28（UTC 02:18:27/28），**晚于** §9.2 那轮的归档起点 02:12:24 与复现轮的
+结束 02:17:10。按 §9.1 立的规矩，这足以让本轮证据再次失效——但这次先查内容再重跑：
+
+- `git diff --numstat crates/query` → **空**（三个文件状态为 `A `，无未暂存差异）
+  ⇒ 工作树与索引字节一致，mtime 变化未改内容（疑似编辑器重存同内容）
+- 为不让结论依赖推断，仍在异常之后重跑了第三轮：
+  `cargo test --offline --workspace --all-features --no-fail-fast` → **exit 0**、
+  **1 144 passed / 0 failed / 55 目标 / ignored 3**；三轮（02:12 / 02:17 / 02:29）
+  的 `^test ... ok$` 用例名集合两两 `diff` **均为空**
+- 归档 `POST-DOCS-VERIFY-LIMITS-rerun2-test.log`（91 863 B），文件头带三个被测源文件的
+  **sha256**（`6107c57b…` / `0cd4feca…` / `7af49e55…`）
+
+**口径升级（写进 §9.1 的自检建议）**：判定证据是否覆盖当前代码，**内容哈希优先于 mtime**——
+mtime 会被无害重存触发（本轮即如此），而 `git diff` 为空 + 归档头部哈希可直接比对。
+门禁轮 `summary.txt` 建议同时落两行：`latest_code_mtime` vs `archive_started`（粗筛），
+以及关键改动文件的 `sha256`（精确判定）。M2 判定不变：**M2-CONDITIONAL**，
+DoD-4 唯一未过项仍是 **R-28**。

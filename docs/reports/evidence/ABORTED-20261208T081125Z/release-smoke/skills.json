@@ -1,0 +1,232 @@
+{
+  "ok": true,
+  "data": {
+    "count": 10,
+    "skills": [
+      {
+        "id": "jpa.cpu-analysis",
+        "name": "CPU Analysis",
+        "version": "1.0.0",
+        "category": "profiling",
+        "risk_level": "L1",
+        "capabilities": [
+          "profile.inspect",
+          "profile.cpu",
+          "profile.compare"
+        ],
+        "permissions": [
+          "dataset.read",
+          "profile.analyze"
+        ],
+        "inputs": [
+          "dataset_id",
+          "top",
+          "profile_type"
+        ],
+        "manifest_hash": "sha256:8782826e463a93ba6c99873617203d79b4c0d52c89432747521a68d125ce83b2"
+      },
+      {
+        "id": "jpa.gc-analysis",
+        "name": "GC Analysis",
+        "version": "1.0.0",
+        "category": "diagnosis",
+        "risk_level": "L1",
+        "capabilities": [
+          "analysis.gc"
+        ],
+        "permissions": [
+          "dataset.read",
+          "metrics.read"
+        ],
+        "inputs": [
+          "dataset_id",
+          "collector"
+        ],
+        "manifest_hash": "sha256:a4733e09a75b7cc1a7f7969a80d41d9effb9ff27f507a75ee13a958c66e57262"
+      },
+      {
+        "id": "jpa.jvm-inspection",
+        "name": "JVM Inspection",
+        "version": "1.0.0",
+        "category": "environment",
+        "risk_level": "L1",
+        "capabilities": [
+          "environment.inspect",
+          "jvm.inspect",
+          "jvm.compatibility"
+        ],
+        "permissions": [
+          "jvm.read",
+          "dataset.read"
+        ],
+        "inputs": [
+          "jvm_instance_id",
+          "pid",
+          "host",
+          "deployment",
+          "application"
+        ],
+        "manifest_hash": "sha256:5711119480040261da6a5c0ac3eaf685550aaff393eb80e2d76c1193193c23b5"
+      },
+      {
+        "id": "jpa.lock-diagnosis",
+        "name": "Lock Diagnosis",
+        "version": "1.0.0",
+        "category": "diagnosis",
+        "risk_level": "L1",
+        "capabilities": [
+          "diagnostic.lock"
+        ],
+        "permissions": [
+          "dataset.read",
+          "metrics.read"
+        ],
+        "inputs": [
+          "dataset_id",
+          "top"
+        ],
+        "manifest_hash": "sha256:e4af48e1386f802b6cd55bd63bc43bb3ac1a33b65af2a13cfa6d2481a35af231"
+      },
+      {
+        "id": "jpa.memory-analysis",
+        "name": "Memory Analysis",
+        "version": "1.0.0",
+        "category": "diagnosis",
+        "risk_level": "L1",
+        "capabilities": [
+          "analysis.memory"
+        ],
+        "permissions": [
+          "dataset.read",
+          "dump.read"
+        ],
+        "inputs": [
+          "dataset_id",
+          "top"
+        ],
+        "manifest_hash": "sha256:853cccb815159e5feaa713af261ce33dfc9d609f00a1e8b4a91b8022aeebea9d"
+      },
+      {
+        "id": "jpa.performance-regression",
+        "name": "Performance Regression",
+        "version": "1.0.0",
+        "category": "testing",
+        "risk_level": "L1",
+        "capabilities": [
+          "test.inspect",
+          "test.compare",
+          "analysis.exception"
+        ],
+        "permissions": [
+          "dataset.read",
+          "metrics.read"
+        ],
+        "inputs": [
+          "dataset_id_a",
+          "dataset_id_b",
+          "target_id",
+          "target_type",
+          "comparability",
+          "incomparable_because",
+          "window_start_ms",
+          "window_end_ms",
+          "impact_share",
+          "freshness_budget_ms"
+        ],
+        "manifest_hash": "sha256:68e521da1aff7cfd5e4b2283b8af71b78f89a3a9915d9535cf219e59f669b2bc"
+      },
+      {
+        "id": "jpa.performance-report",
+        "name": "Performance Report",
+        "version": "1.0.0",
+        "category": "reporting",
+        "risk_level": "L0",
+        "capabilities": [
+          "report.generate",
+          "report.export"
+        ],
+        "permissions": [
+          "dataset.read",
+          "report.create",
+          "report.export"
+        ],
+        "inputs": [
+          "dataset_id",
+          "format"
+        ],
+        "manifest_hash": "sha256:b5ea5229820851b552612b41341a6c1fea9da7b55bd18773da20ce72fd6a766d"
+      },
+      {
+        "id": "jpa.root-cause-investigation",
+        "name": "Root Cause Investigation",
+        "version": "1.0.0",
+        "category": "investigation",
+        "risk_level": "L1",
+        "capabilities": [
+          "analysis.exception",
+          "analysis.root_cause",
+          "investigation.create",
+          "investigation.extend"
+        ],
+        "permissions": [
+          "dataset.read",
+          "metrics.read"
+        ],
+        "inputs": [
+          "dataset_id",
+          "comparability",
+          "incomparable_because",
+          "impact_share",
+          "freshness_budget_ms",
+          "dataset_id_b",
+          "window_start_ms",
+          "window_end_ms",
+          "target_type",
+          "target_id",
+          "problem_statement",
+          "symptom",
+          "scope",
+          "data_quality",
+          "session_id"
+        ],
+        "manifest_hash": "sha256:11de66ae7f6877f24a1a387a05dd8486b3cccb8be94934de62ffe4d8c5084e50"
+      },
+      {
+        "id": "jpa.thread-diagnosis",
+        "name": "Thread Diagnosis",
+        "version": "1.0.0",
+        "category": "diagnosis",
+        "risk_level": "L1",
+        "capabilities": [
+          "diagnostic.thread"
+        ],
+        "permissions": [
+          "dataset.read",
+          "metrics.read"
+        ],
+        "inputs": [
+          "dataset_id"
+        ],
+        "manifest_hash": "sha256:2aa1c63f7afe5ca5e6baa17f4173b9a216dcb454d48dc8c35e4b5be8d3b2692c"
+      },
+      {
+        "id": "jpa.trace-analysis",
+        "name": "Trace Analysis",
+        "version": "1.0.0",
+        "category": "analysis",
+        "risk_level": "L1",
+        "capabilities": [
+          "analysis.trace"
+        ],
+        "permissions": [
+          "dataset.read"
+        ],
+        "inputs": [
+          "dataset_id",
+          "focus"
+        ],
+        "manifest_hash": "sha256:1f4ec77d44a9ca01e561fdb78b2b1da788831e4fb6a201383053db43f8711c14"
+      }
+    ]
+  }
+}

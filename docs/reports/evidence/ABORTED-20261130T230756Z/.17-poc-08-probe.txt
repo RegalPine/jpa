@@ -1,0 +1,6 @@
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+   Compiling poc-08-scale v0.1.0 (/Users/wangqingsong/Documents/JPA/poc/poc-08-scale)
+    Finished `release` profile [optimized + debuginfo] target(s) in 2.50s
+     Running `poc/target/release/poc-08-scale run --levels S0,S1,S2,S3,S4 --dir /var/folders/x4/jc5rn39j5jd8kj80p99nnpvw0000gn/T//poc-08-gate --json poc/reports/data/POC-08-scale.json --console poc/reports/data/POC-08-console.txt`

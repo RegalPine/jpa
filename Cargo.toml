@@ -1,0 +1,225 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+exclude = ["fuzz"]
+
+# 正式产品 Workspace（JPA-09-003 §3 仓库总体结构）。
+# poc/ 是独立 workspace（poc/Cargo.toml 自带 [workspace]），不在此处纳入成员，
+# 以免 PoC 临时工程与正式 Crate 混用依赖版本（JPA-09-005 §4.1「PoC 不建正式 Crate」）。
+# fuzz/ 同理（P3 计划 §10）：它只在 nightly + sanitizer 下构建，写进 exclude 是为了
+# 让「不属于主 workspace」这件事在 Cargo.toml 里就能看出来，而不靠约定。
+
+[workspace.package]
+version = "2.0.0"          # JPA-09-005 §4.3 / 计划 **O2**：P9 / M9 收口版本 0.5.0 → 2.0.0（单跳，不存中间版本跳，口径见入口文档 **C5**）。
+                           # bump 是**跨语言**的：两个 Java 桥的 `BRIDGE_VERSION` 必须同步，否则
+                           # `collector-jmx/src/bridge.rs` 与 `collector-attach/src/attach.rs` 的同名用例会红。
+edition = "2021"
+rust-version = "1.85"
+publish = false
+authors = ["JPA Team"]
+license = "UNLICENSED"
+
+[workspace.dependencies]
+# —— 内部 Crate（JPA-09-003 §4）——
+jpa-kernel = { path = "crates/kernel" }
+jpa-domain = { path = "crates/domain" }
+jpa-contracts = { path = "crates/contracts" }
+jpa-task = { path = "crates/task" }
+jpa-security = { path = "crates/security" }
+jpa-audit = { path = "crates/audit" }
+jpa-application = { path = "crates/application" }
+jpa-storage = { path = "crates/storage" }
+jpa-data-format = { path = "crates/data-format" }
+jpa-data-access = { path = "crates/data-access" }
+jpa-query = { path = "crates/query" }
+# P3 Stage B-1（计划 §5、JPA-09-003 §4.5）：解析层从 data-format 拆出四 crate。
+# data-format 对旧路径保留 re-export 兼容层，登记 0.6.0 移除。
+jpa-parser-core = { path = "crates/parser-core" }
+jpa-parser-jfr = { path = "crates/parser-jfr" }
+jpa-parser-gc-log = { path = "crates/parser-gc-log" }
+jpa-parser-thread-dump = { path = "crates/parser-thread-dump" }
+# P4 Stage 1（计划 §Stage 1、JPA-09-003 §4.6）：CPU Profiling 与方法分析四个 crate。
+# parser-profile 与三个既有解析器同层（只认 kernel + parser-core）；三个 analysis /
+# visualization crate 只认 kernel + domain，**零 egui**（JPA-09-003 §4.7）。
+jpa-parser-profile = { path = "crates/parser-profile" }
+jpa-analysis-cpu = { path = "crates/analysis-cpu" }
+jpa-analysis-method = { path = "crates/analysis-method" }
+jpa-visualization = { path = "crates/visualization" }
+# P5 Stage 1（计划 §Stage 1、JPA-09-003 §4.5/§4.6）：HPROF 解析 + 内存对象图 + GC 深度分析。
+# parser-hprof 与四个既有解析器同层（只认 kernel + parser-core）；两个 analysis crate
+# 只认 kernel + domain，**互不引用**（JPA-09-003 §5.3 禁 Analysis A→B）。
+# analysis-gc 的存在本身是 P5 入口文档 **D-79** 的落点：JPA-09-004 §4.6 把该 crate 排在
+# M5 门禁之后，本轮按裁定的 §4.6 字面偏离书面化后前置建档。
+jpa-parser-hprof = { path = "crates/parser-hprof" }
+jpa-analysis-memory = { path = "crates/analysis-memory" }
+jpa-analysis-gc = { path = "crates/analysis-gc" }
+# P6 Stage 1（计划 §Stage 1、JPA-09-003 §4.5/§4.6）：OTLP 离线接入 + 线程/锁/Trace 分析。
+# parser-otel 与六个既有解析器同层（只认 kernel + parser-core + serde/serde_json）；
+# 三个 analysis crate 只认 kernel + domain，**互不引用**（JPA-09-003 §5.3 禁 Analysis A→B）。
+# 层位与禁边依据：
+# · jpa-parser-otel —— 禁 domain/storage/data-access/query（解析器只交批次）；禁兄弟
+#   parser（含不得复用 parser-thread-dump 的 detector，否则 R-58 的反喂负例变同义反复）；
+#   不产 build.rs、不引 prost/opentelemetry-proto（口径 **O3**，偏离 JPA-03-009 §18.2 的
+#   「建议代码生成」已登记 **D-93**；而 **D-92** 是口径 O4「不建 collector-otel」）。
+# · jpa-analysis-thread —— 同时是 **WP-P3-010 / WP-P3-011 的补交落点**（口径 **O2**）。
+# · jpa-analysis-lock —— 与 thread 共享 `domain::WaitForGraph`，不建 crate 间边。
+# · jpa-analysis-trace —— 关联三元组复用 `domain::relation` + `kernel::confidence`，
+#   不依赖 jpa-query（query 在更上层）、不建第二套 verdict（**R-61**）。
+# 编号池落点：本 Stage 不开新 D/PD/R 号（偏差集中在 Stage 0 的 D-91~D-98 /
+# PD-20~PD-26 / R-56~R-63，见 `JPA-P6-入口门禁判定与合规偏差.md`）。
+jpa-parser-otel = { path = "crates/parser-otel" }
+jpa-analysis-thread = { path = "crates/analysis-thread" }
+jpa-analysis-lock = { path = "crates/analysis-lock" }
+jpa-analysis-trace = { path = "crates/analysis-trace" }
+# P7 Stage 1（计划 §Stage 1、JPA-09-003 §4.4/§4.8）：在线监控与运行时诊断七个 crate。
+# 层位与禁边依据（逐条写在各 crate 的 Cargo.toml 里，由架构守护
+# `collectors_do_not_reach_the_downstream_layers` / `collector_crates_do_not_reach_each_other`
+# / `agent_jvmti_is_not_linked_into_any_rlib` 三条新规则钉住）：
+# · jpa-collector-core —— 采集层地基（Collector 契约 / JSON Lines 协议 / Bridge 监督 /
+#   在线预算 / 会话生命周期）。允许 serde/serde_json/tokio；**唯一**可被 diagnostics 看见的
+#   collector（依赖倒置，计划 §Stage 1 表格原文）。
+# · jpa-collector-jmx / -attach / -jfr / -otel —— 四个适配器，**互不可见**（与 parser 族
+#   同构）。三条最关键的硬禁边：jmx 不得直连 attach；jfr 不得依赖 parser-jfr；
+#   otel 不得依赖 parser-otel（只收字节不解码，解析由 application 组合根编排）。
+#   包名采 `JPA-09-003 §4.4` 的 `jpa-collector-*` 分 crate 而非 `JPA-07-001:408/451` 的
+#   单一 `jpa-collector`（计划 §0.2 冲突 2 裁定，P5 **D-78** 同法）。
+# · jpa-diagnostics —— 存在本身是计划 §0.2 冲突 1 的裁定落点：`JPA-09-003:1226` 把
+#   diagnostics 排 P8，而 `JPA-09-005 §4.8` 排 P7；采 09-005（P7 建、P8 充实），
+#   09-003 的该行走规范回写。只认 trait、不认具体 collector。
+# · jpa-agent-jvmti —— cdylib 产物，零 jpa-\* 依赖、不被任何 rlib 依赖（否则会把 C 代码
+#   链进主程序）；只由 attach 侧以文件路径装载。计划 §风险表 **R-66** 的降级路径。
+# 编号池落点：本 Stage 不开新 D/PD/R 号（偏差集中在 Stage 0 的 D-104~D-113 /
+# PD-31~PD-33 / R-66~R-73，见 `JPA-P7-入口门禁判定与合规偏差.md` §5~§7）。
+jpa-collector-core = { path = "crates/collector-core" }
+jpa-collector-jmx = { path = "crates/collector-jmx" }
+jpa-collector-attach = { path = "crates/collector-attach" }
+jpa-collector-jfr = { path = "crates/collector-jfr" }
+jpa-collector-otel = { path = "crates/collector-otel" }
+jpa-diagnostics = { path = "crates/diagnostics" }
+jpa-agent-jvmti = { path = "crates/agent-jvmti" }
+# P8 Stage 1（计划 §Stage 1、JPA-09-003 §4.6/§5.3）：性能异常检测与根因分析两个 crate。
+# 层位与禁边依据（逐条写在各 crate 的 Cargo.toml 与 lib.rs 头部）：
+# · jpa-analysis-anomaly —— 只认 kernel + domain + serde。§25.1 的 19 组按能力归组为
+#   8 个模块（入口文档 **D-267**），未落项在 lib.rs 表里逐条标注「显式 Unsupported」，
+#   不留空模块假装已定稿。
+# · jpa-analysis-root-cause —— **绝不依赖 jpa-analysis-anomaly**。这是 P8 入口文档 **C2**
+#   的落点：`JPA-09-003 §5.3` 禁 Analysis A→B，而 P8 第一次出现两个天然想串联的分析引擎
+#   （异常输出即根因输入）。裁定是把 `PerformanceAnomaly` / `AnomalyCandidate` /
+#   `Baseline` / `ThresholdPolicy` 落 `domain::anomaly`，指纹落 `domain::fingerprint`，
+#   假设与结论落 `domain::root_cause`，两个 crate 各自只认 kernel + domain —— 与 P6
+#   `analysis-thread` / `analysis-lock` 共享 `domain::WaitForGraph` 完全同法。
+#   架构守护的 analysis 遍历列表由七包增到九包，使该规则对本轮不再恒真。
+jpa-analysis-anomaly = { path = "crates/analysis-anomaly" }
+jpa-analysis-root-cause = { path = "crates/analysis-root-cause" }
+# P9 Stage 1（计划 §Stage 1、JPA-09-003 §4.8）：Agent 核心与 Skill 框架两个 crate。
+# 层位与禁边依据（逐条写在各 crate 的 Cargo.toml 与 lib.rs 头部，守护规则
+# `agent_crates_never_reach_storage` 同步新增）：
+# · jpa-agent-skill —— Skill 契约面：manifest 双格式同源（C1/**D-305**，serde_yaml_ng
+#   解唯一源 manifest.yaml，exporter 产 manifest.json）、registry/loader/invocation/
+#   exporter。只认 kernel + contracts + domain；**不依赖 application**（C4/**D-308**）。
+# · jpa-agent-core —— Agent 本体：context/planner/tools/guard/evidence 五模块
+#   （WP-P9-001~005）。**唯一允许依赖 jpa-application 的非入口 crate**（router 调
+#   service 真出口）；agent-* → storage/data-access 为禁边（计划原文「Agent → 私有
+#   数据库实现」禁边的可执行化）；审批永不自执行（O9）、SecurityGate 单一入口（O10）。
+# 编号池落点：偏差集中在入口文档 D-305~D-316 / PD-104~PD-105 / R-83~R-87。
+jpa-agent-core = { path = "crates/agent-core" }
+jpa-agent-skill = { path = "crates/agent-skill" }
+# P9 Stage 8（计划 §Stage 8 / C10，入口文档 **D-338**）：交付物渲染层拆出。
+# `application/src/report/` 11 域 + 报告 DTO 迁为 `crates/report`（jpa-report）；
+# 依赖面 kernel + domain + visualization + 八个 analysis crate，**不依赖 storage**
+# （C10 硬要求）；application 反向依本 crate 并以 `pub use` 保留旧路径。
+jpa-report = { path = "crates/report" }
+
+# —— 外部依赖（JPA-09-003 §11.1/§11.2 统一版本管理）——
+serde = { version = "1", features = ["derive"] }
+# **D-283**（POC-17 正式臂首跑撞出）：`serde_json` 默认的十进制→`f64` 解析**不保证
+# 正确舍入**，对需要 17 位有效数字的短表示（`0.00012764999999999999` 这类）会舍到
+# 相邻可表示数。本仓库把领域对象整体走 `metadata_json` 往返，于是「一次正常的写入
+# 静默改值 1 ULP」——列里是原值、读回的对象是邻值，`EntityStore` 的列/对象对账随即
+# 把这条数据判成漂移，表现是「写得进、读不出」。
+# `float_roundtrip` 只作用于解析侧（`de.rs`），**输出文本一字节不变**，因此不影响
+# 任何 JSON 形状对账；代价是长小数的解析走多精度路径。OTLP JSON 的指标值同受其益。
+serde_json = { version = "1", features = ["float_roundtrip"] }
+# Skill manifest 的 YAML 解析（JPA-06-003 §4.2，P9 **O7** 白名单第 1 个新依赖）。
+# 离线可用性已实测：`cargo add --dry-run --offline` 通过——serde_yaml_ng 0.10.0
+# 及其传递依赖 unsafe-libyaml 0.2.11（零 unsafe 依赖外的纯 Rust YAML 发射器）均在
+# 本机 cargo 缓存内。C1/**D-305**：YAML 是 manifest 的唯一源格式，JSON 面由同一
+# 结构体经 serde_json 序列化产出（双格式同源），不允许两套模型。
+serde_yaml_ng = "0.10"
+# PDF 导出（P9 **O7** 白名单第 2 个也是最后一个新依赖）：`report::export::pdf` 用。
+# 离线可用性已实测：`pdf-writer-0.15.0.crate` 在 `~/.cargo/registry/cache` 内，且
+# 该 crate 零传递依赖 ⇒ lockfile 只多这一条。计划 §Stage 8 / C10 写明“图表以
+# 文本摘要呈现”的限制需登记风险主行；计划 §5 把 R-86 已给「Desktop 12 页体量与
+# egui 大数据渲染」，故本限制另占下一空号 **R-88**（入口文档 **D-339** 写明该编号
+# 冲突的裁定），不假装能矢量出图。
+pdf-writer = "0.15"
+uuid = { version = "1", features = ["v7", "serde"] }
+thiserror = "2"
+tokio = { version = "1", features = [
+  "rt-multi-thread",
+  "time",
+  "sync",
+  "fs",
+  "macros",
+  "io-util",
+  # P7 Stage 1（计划 §Stage 1「tokio features 门槛」）：Bridge 进程监督需要
+  # `tokio::process::Command`（collector-core）。判定方式是过编译门：本轮
+  # `cargo check --offline --workspace` 若因新 feature 拉不到传递依赖 ⇒ 按计划的退回
+  # 路径改 `std::process` + 专用阻塞线程 + `tokio::task::spawn_blocking`，并把该退回
+  # 写进 Stage 3 的偏差记录（**D-112** 的改判在此）。
+  # 刻意**不开 "net"**：OTLP/HTTP 接收走 `std::net::TcpListener` + 独立 OS 线程 +
+  # 有界 `sync_channel`，不赌 socket2 闭包（计划 §Stage 1 原文、§Stage 8）。
+  "process",
+] }
+rusqlite = { version = "0.43", features = ["bundled", "backup"] }
+# 配置文件 TOML 支持（JPA-07-007 §18.1 建议 TOML 或 JSON，本仓库两者都收）。
+# 离线可用性已核实：toml 0.9.12 及其传递依赖（toml_datetime/toml_edit/winnow/indexmap）
+# 均在本机 cargo 缓存内。
+# 必须写成单行内联表：TOML 1.0 不允许内联表跨行，cargo-fuzz 0.13.1 用的是严格执行
+# 该规则的旧 toml 解析器（cargo 自己容错，所以 `cargo test` 一直是绿的，`cargo fuzz
+# build` 却在 line 57 报 "expected a table key, found a newline"）。
+toml = { version = "0.9", default-features = false, features = ["parse", "display", "serde", "std"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+tracing-appender = "0.2"
+# 日志脱敏的「正则形态」规则（JPA-07-001 §13.2、WP-P1-005）。
+# regex 1.13.2 已是 tracing-subscriber/env-filter 的传递依赖，故离线可解析。
+regex = "1"
+# 进程资源实测（getrusage / statvfs / getrlimit，JPA-07-008 §18.4、WP-P1-007）。
+# 离线可用性已核实：libc 0.2.191 在本机 registry 缓存内（多个上游 crate 的传递依赖）。
+libc = "0.2"
+# 审计哈希链与审批令牌的摘要算法（JPA-05-008 §15.3 EventHash、§6.6 令牌不得明文保存）。
+# 离线可用性已核实：sha2 0.11.2 与 digest 0.11.3 / crypto-common 0.2.2 /
+# block-buffer 0.12.1 / typenum 1.20.1 / version_check 0.9.5 均在本机 cargo 缓存内。
+sha2 = "0.11"
+# —— 自研分块列式存储的四个依赖（JPA-ADR-004 决策，替代不可得的 Arrow/Parquet）——
+# 离线可用性已逐个核实（find ~/.cargo/registry/cache -name '<crate>-*.crate'）：
+# memmap2 0.9.12 / flate2 1.1.11 / crc32fast 1.5.5 / byteorder 1.5.0。
+# flate2 关默认 feature 只留 rust_backend → miniz_oxide，不触发 C 编译（R-22 约束）。
+memmap2 = "0.9"
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+crc32fast = "1"
+byteorder = "1"
+# JPA-07-004 §4.4 的 `ParserInput::Memory { data: bytes::Bytes }` 逐字要求。
+# 离线可用性已核实：bytes 1.12.2 在本机 registry 缓存内（tokio 的传递依赖）。
+bytes = "1"
+clap = { version = "4", features = ["derive"] }
+# eframe 0.37 + glow：骨架阶段避开 wgpu 重依赖（POC-15 再定渲染策略，JPA-09-004 §18）
+eframe = { version = "0.37", default-features = false, features = [
+  "glow",
+  "default_fonts",
+] }
+egui = "0.37"
+
+# —— 仅测试用依赖（不进入产品二进制）——
+tempfile = "3"
+assert_cmd = "2"
+predicates = "3"
+
+[profile.release]
+opt-level = 3
+debug = 1 # 保留符号以便线上火焰图/栈回溯
+# 不设置 panic = "abort"：会让 cargo test --release 无法构建（JPA-09-003 §10 要求测试与发布共用 profile 基线）
+
+[profile.bench]
+debug = true

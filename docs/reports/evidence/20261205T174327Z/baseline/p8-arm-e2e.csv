@@ -1,0 +1,10 @@
+captured_at_utc,arm,runs,median_ms,min_ms,max_ms,note
+2026-12-05T16:35:41Z,prototype-arm,3,41,40,41,原型臂：既有 Finding + 静态阈值，P8 前的基线形态
+2026-12-05T16:35:42Z,formal-arm-engine,3,131,128,134,正式臂：analysis-anomaly 检测 + analysis-root-cause 引擎，只出事实不判分
+2026-12-05T16:35:42Z,formal-arm-eval,3,39,38,40,正式臂评测：poc 侧按 §20.4 出判定（口径住在 poc 侧，非 P8 引擎开销）
+2026-12-05T17:19:03Z,prototype-arm,3,50,48,52,原型臂：既有 Finding + 静态阈值，P8 前的基线形态
+2026-12-05T17:19:04Z,formal-arm-engine,3,202,192,204,正式臂：analysis-anomaly 检测 + analysis-root-cause 引擎，只出事实不判分
+2026-12-05T17:19:04Z,formal-arm-eval,3,53,53,53,正式臂评测：poc 侧按 §20.4 出判定（口径住在 poc 侧，非 P8 引擎开销）
+2026-12-05T18:43:45Z,prototype-arm,3,0,0,0,原型臂：既有 Finding + 静态阈值，P8 前的基线形态
+2026-12-05T18:43:47Z,formal-arm-engine,3,0,0,0,正式臂：analysis-anomaly 检测 + analysis-root-cause 引擎，只出事实不判分
+2026-12-05T18:43:47Z,formal-arm-eval,3,0,0,0,正式臂评测：poc 侧按 §20.4 出判定（口径住在 poc 侧，非 P8 引擎开销）

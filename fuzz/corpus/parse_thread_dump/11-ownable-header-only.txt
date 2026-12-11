@@ -1,0 +1,22 @@
+2026-12-01 10:44:27
+Full thread dump OpenJDK 64-Bit Server VM (21.0.13.1+2-LTS mixed mode, sharing)
+                 JDK version: OpenJDK Runtime Environment Temurin-21.0.13.1+2 (21.0.13.1+2) (build 21.0.13.1+2-LTS)
+
+Threads class SMR info:
+_java_thread_list=0x00000009a23c40a0, length=24, elements={
+0x00000001054a01a0, 0x00000009a2da8000, 0x00000009a2da8700, 0x00000009a2da8e00,
+0x00000009a2da9500, 0x00000009a2da9c00, 0x00000009a2d64000, 0x00000009a2d64800,
+0x00000009a2daa300, 0x00000009a244c000, 0x00000009a246aa00, 0x00000009a2bf8000,
+0x00000009a2bf8700, 0x00000009a2bf8e00, 0x00000009a2bf9500, 0x00000009a2bf9c00,
+0x00000009a2bfa300, 0x00000009a2bfaa00, 0x00000009a2bfb100, 0x00000009a2bfb800,
+0x00000009a246b800, 0x00000009a239c000, 0x00000009a239c700, 0x00000009a239d500
+}
+
+"main" #1 [8963] prio=5 os_prio=31 cpu=287.36ms elapsed=18.32s tid=0x00000001054a01a0 nid=8963 waiting on condition  [0x000000016b3ce000]
+   java.lang.Thread.State: TIMED_WAITING (sleeping)
+	at java.lang.Thread.sleep0(java.base@21.0.13.1/Native Method)
+	at java.lang.Thread.sleep(java.base@21.0.13.1/Thread.java:509)
+	at MvpWorkload.sleepQuietly(MvpWorkload.java:795)
+	at MvpWorkload.main(MvpWorkload.java:177)
+
+   Locked ownable synchronizers:

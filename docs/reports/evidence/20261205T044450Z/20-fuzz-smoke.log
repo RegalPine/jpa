@@ -1,0 +1,57 @@
+会话目录：fuzz/sessions/20261205-130914（入库种子不变）
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+   Compiling jpa-kernel v0.5.0 ($HOME/Documents/JPA/crates/kernel)
+   Compiling jpa-parser-core v0.5.0 ($HOME/Documents/JPA/crates/parser-core)
+   Compiling jpa-domain v0.5.0 ($HOME/Documents/JPA/crates/domain)
+   Compiling jpa-parser-hprof v0.5.0 ($HOME/Documents/JPA/crates/parser-hprof)
+   Compiling jpa-parser-gc-log v0.5.0 ($HOME/Documents/JPA/crates/parser-gc-log)
+   Compiling jpa-parser-thread-dump v0.5.0 ($HOME/Documents/JPA/crates/parser-thread-dump)
+   Compiling jpa-parser-profile v0.5.0 ($HOME/Documents/JPA/crates/parser-profile)
+   Compiling jpa-parser-jfr v0.5.0 ($HOME/Documents/JPA/crates/parser-jfr)
+   Compiling jpa-parser-otel v0.5.0 ($HOME/Documents/JPA/crates/parser-otel)
+   Compiling jpa-contracts v0.5.0 ($HOME/Documents/JPA/crates/contracts)
+   Compiling jpa-task v0.5.0 ($HOME/Documents/JPA/crates/task)
+   Compiling jpa-collector-core v0.5.0 ($HOME/Documents/JPA/crates/collector-core)
+   Compiling jpa-fuzz v0.0.0 ($HOME/Documents/JPA/fuzz)
+    Finished `release` profile [optimized + debuginfo] target(s) in 53.21s
+▶ fuzz parse_jfr：-max_total_time=30
+  "\003\000\000\000\000\000\000\000" # Uses: 0
+  ###### End of recommended dictionary. ######
+  Done 291 runs in 31 second(s)
+  ✓ parse_jfr 实跑 32 s（时限触发退出）
+▶ fuzz parse_gc_log：-max_total_time=30
+  "\000\000\000\000\000\000\000\025" # Uses: 0
+  ###### End of recommended dictionary. ######
+  Done 669 runs in 31 second(s)
+  ✓ parse_gc_log 实跑 32 s（时限触发退出）
+▶ fuzz parse_thread_dump：-max_total_time=30
+  "\001\011" # Uses: 0
+  ###### End of recommended dictionary. ######
+  Done 4449 runs in 31 second(s)
+  ✓ parse_thread_dump 实跑 32 s（时限触发退出）
+▶ fuzz parse_profile：-max_total_time=30
+  "o\000" # Uses: 0
+  ###### End of recommended dictionary. ######
+  Done 2832 runs in 31 second(s)
+  ✓ parse_profile 实跑 32 s（时限触发退出）
+▶ fuzz parse_hprof：-max_total_time=30
+  "j\211\345\374\302\000\000\000" # Uses: 4
+  ###### End of recommended dictionary. ######
+  Done 16280 runs in 31 second(s)
+  ✓ parse_hprof 实跑 31 s（时限触发退出）
+▶ fuzz parse_otel：-max_total_time=30
+  "\376\377\377\377\377\377\377\377" # Uses: 0
+  ###### End of recommended dictionary. ######
+  Done 12611 runs in 31 second(s)
+  ✓ parse_otel 实跑 32 s（时限触发退出）
+▶ fuzz parse_bridge_frame：-max_total_time=30
+  "\022\000\000\000" # Uses: 0
+  ###### End of recommended dictionary. ######
+  Done 111930 runs in 31 second(s)
+  ✓ parse_bridge_frame 实跑 32 s（时限触发退出）
+Done: 150 个入库种子喂全部目标各 30 s（时限由 -max_total_time 触发），新增崩溃 0 个

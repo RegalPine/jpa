@@ -1,0 +1,15 @@
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+   Compiling accesskit v0.25.2
+   Compiling tracing-subscriber v0.3.23
+   Compiling jpa-task v0.2.0 (/Users/wangqingsong/Documents/JPA/crates/task)
+   Compiling egui v0.37.0
+   Compiling tracing-appender v0.2.5
+   Compiling jpa-application v0.2.0 (/Users/wangqingsong/Documents/JPA/crates/application)
+   Compiling egui_glow v0.37.0
+   Compiling egui-winit v0.37.0
+   Compiling eframe v0.37.0
+   Compiling jpa-app-desktop v0.2.0 (/Users/wangqingsong/Documents/JPA/crates/app-desktop)
+   Compiling jpa-app-cli v0.2.0 (/Users/wangqingsong/Documents/JPA/crates/app-cli)
+    Finished `release` profile [optimized + debuginfo] target(s) in 18.02s

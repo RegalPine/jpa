@@ -1,0 +1,19 @@
+captured_at_utc,mode,target_dir,seconds,exit,status,artifact_bytes,rustc,host,cores,mem_bytes
+2026-11-29T03:01:33Z,hot-noop,target,18,0,PASS,1468964864,rustc 1.99.1 (58cf8f9c3 2026-10-13),Darwin 25.6.0 arm64,8,17179869184
+2026-11-29T03:01:46Z,hot-touched-kernel,target,12,0,PASS,1474981888,rustc 1.99.1 (58cf8f9c3 2026-10-13),Darwin 25.6.0 arm64,8,17179869184
+2026-11-29T03:03:40Z,cold-full,/var/folders/x4/jc5rn39j5jd8kj80p99nnpvw0000gn/T//jpa-cold-target.CouT2v,114,0,PASS,1124216832,rustc 1.99.1 (58cf8f9c3 2026-10-13),Darwin 25.6.0 arm64,8,17179869184
+2026-11-29T03:06:45Z,hot-noop,target,0,0,PASS,1475112960,rustc 1.99.1 (58cf8f9c3 2026-10-13),Darwin 25.6.0 arm64,8,17179869184
+2026-11-29T03:06:56Z,hot-touched-kernel,target,11,0,PASS,1474379776,rustc 1.99.1 (58cf8f9c3 2026-10-13),Darwin 25.6.0 arm64,8,17179869184
+2026-11-29T03:06:56Z,cold-full,未采集,,,SKIPPED,,,,
+2026-11-29T15:02:26Z,hot-noop,target,0,0,PASS,1281028096,rustc 1.99.1 (58cf8f9c3 2026-10-13),Darwin 25.6.0 arm64,8,17179869184
+2026-11-29T15:02:52Z,hot-touched-kernel,target,26,0,PASS,1292996608,rustc 1.99.1 (58cf8f9c3 2026-10-13),Darwin 25.6.0 arm64,8,17179869184
+2026-11-29T15:02:52Z,cold-full,未采集,,,SKIPPED,,,,
+2026-11-29T15:10:13Z,hot-noop,target,0,0,PASS,1537007616,rustc 1.99.1 (58cf8f9c3 2026-10-13),Darwin 25.6.0 arm64,8,17179869184
+2026-11-29T15:10:34Z,hot-touched-kernel,target,21,0,PASS,1535229952,rustc 1.99.1 (58cf8f9c3 2026-10-13),Darwin 25.6.0 arm64,8,17179869184
+2026-11-29T15:10:34Z,cold-full,未采集,,,SKIPPED,,,,
+2026-12-03T16:04:36Z,hot-noop,target,0,0,PASS,1569464320,rustc 1.99.1 (58cf8f9c3 2026-10-13),Darwin 25.6.0 arm64,8,17179869184
+2026-12-03T16:05:45Z,hot-touched-kernel,target,0,0,PASS,1589977088,rustc 1.99.1 (58cf8f9c3 2026-10-13),Darwin 25.6.0 arm64,8,17179869184
+2026-12-03T16:05:45Z,cold-full,未采集,,,SKIPPED,,,,
+2026-12-03T16:27:31Z,hot-noop,target,0,0,PASS,1943527424,rustc 1.99.1 (58cf8f9c3 2026-10-13),Darwin 25.6.0 arm64,8,17179869184
+2026-12-03T16:28:34Z,hot-touched-kernel,target,62,0,PASS,1945595904,rustc 1.99.1 (58cf8f9c3 2026-10-13),Darwin 25.6.0 arm64,8,17179869184
+2026-12-03T16:28:34Z,cold-full,未采集,,,SKIPPED,,,,

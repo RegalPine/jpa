@@ -1,0 +1,57 @@
+binary 行 93 条，passed 合计 2330
+analysis-cpu           bins= 5 passed= 114  lib=61
+    lib 内联=61 + tests/golden_aggregation.rs=9 + tests/quality_profile.rs=20 + tests/resource_budget.rs=4 + tests/semantics.rs=20
+analysis-gc            bins= 1 passed=  15  lib=15
+    lib 内联=15
+analysis-lock          bins= 1 passed=  32  lib=32
+    lib 内联=32
+analysis-memory        bins= 1 passed=  33  lib=33
+    lib 内联=33
+analysis-method        bins= 5 passed=  61  lib=26
+    lib 内联=26 + tests/callgraph.rs=13 + tests/diff.rs=10 + tests/identity.rs=8 + tests/real_format.rs=4
+analysis-thread        bins= 3 passed=  63  lib=37
+    lib 内联=37 + tests/deadlock.rs=14 + tests/guardrails.rs=12
+analysis-trace         bins= 2 passed=  61  lib=48
+    lib 内联=48 + tests/golden_trace.rs=13
+app-cli                bins= 8 passed=  60  lib=-
+    unittests=0 + tests/cpu_analyze.rs=16 + tests/data_commands.rs=13 + tests/memory_gc.rs=8 + tests/parity.rs=4 + tests/perf_baseline.rs=0 + tests/report_cpu.rs=6 + tests/thread_lock_trace.rs=13
+app-desktop            bins= 5 passed=  35  lib=19
+    lib 内联=19 + unittests=0 + tests/isolation.rs=2 + tests/offscreen.rs=12 + tests/parity.rs=2
+application            bins= 5 passed= 139  lib=93
+    lib 内联=93 + tests/architecture_guard.rs=11 + tests/import_e2e.rs=9 + tests/import_service.rs=21 + tests/task_lifecycle.rs=5
+audit                  bins= 2 passed=  55  lib=40
+    lib 内联=40 + tests/integrity.rs=15
+contracts              bins= 1 passed=   3  lib=3
+    lib 内联=3
+data-access            bins= 8 passed= 153  lib=59
+    lib 内联=59 + tests/columnar_export.rs=9 + tests/entity_store.rs=23 + tests/gc_log_normalization.rs=14 + tests/import_pipeline.rs=19 + tests/jfr_normalization.rs=9 + tests/task_repository.rs=9 + tests/wp_p2_010.rs=11
+data-format            bins= 4 passed=  32  lib=12
+    lib 内联=12 + tests/columnar_backend.rs=8 + tests/facade.rs=3 + tests/fixtures_real.rs=9
+domain                 bins= 3 passed= 311  lib=266
+    lib 内联=266 + tests/enum_cardinality.rs=26 + tests/serde_contract.rs=19
+kernel                 bins= 3 passed=  99  lib=96
+    lib 内联=96 + tests/bench_types.rs=0 + tests/unsafe_boundary.rs=3
+parser-core            bins= 2 passed=  73  lib=68
+    lib 内联=68 + tests/fuzz_regressions.rs=5
+parser-gc-log          bins= 1 passed=  28  lib=28
+    lib 内联=28
+parser-hprof           bins= 2 passed=  28  lib=22
+    lib 内联=22 + tests/real_dump.rs=6
+parser-jfr             bins= 2 passed= 175  lib=172
+    lib 内联=172 + tests/fuzz_regressions.rs=3
+parser-otel            bins= 4 passed= 104  lib=83
+    lib 内联=83 + tests/fuzz_regressions.rs=7 + tests/gd_p20_regression.rs=7 + tests/real_dump.rs=7
+parser-profile         bins= 1 passed=  63  lib=63
+    lib 内联=63
+parser-thread-dump     bins= 4 passed=  50  lib=25
+    lib 内联=25 + tests/foreign_format.rs=5 + tests/fuzz_regressions.rs=5 + tests/lock_evidence.rs=15
+query                  bins= 4 passed=  80  lib=41
+    lib 内联=41 + tests/cross_source.rs=16 + tests/limits.rs=17 + tests/timeline.rs=6
+security               bins= 1 passed=  30  lib=30
+    lib 内联=30
+storage                bins= 5 passed= 228  lib=199
+    lib 内联=199 + tests/columnar_roundtrip.rs=8 + tests/crash_recovery.rs=9 + tests/migration.rs=5 + tests/raw_immutable.rs=7
+task                   bins= 5 passed=  94  lib=67
+    lib 内联=67 + tests/isolation.rs=3 + tests/parse_task.rs=11 + tests/resource_budget.rs=7 + tests/transition_history.rs=6
+visualization          bins= 5 passed= 111  lib=61
+    lib 内联=61 + tests/diff.rs=17 + tests/layout.rs=11 + tests/tree.rs=12 + tests/weights.rs=10

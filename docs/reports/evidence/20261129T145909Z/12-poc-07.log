@@ -1,0 +1,9 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.03s
+     Running `poc/target/release/poc-07-storage`
+用法：
+  poc-07-storage run [--rows N] [--repeats N] [--block-rows N] [--out DIR] [--arms a,b,c] [--kill-ms N] [--stem NAME]
+  poc-07-storage selftest [--out DIR]
+  poc-07-storage crash-child --arm NAME --dir PATH --rows N --block-rows N

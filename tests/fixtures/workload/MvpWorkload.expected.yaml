@@ -1,0 +1,272 @@
+# MvpWorkload 已知答案表（GD-S01~GD-S10）
+#
+# 为什么必须有这个文件：`JPA-09-002` §16.3 规定「仅验证可解析不得 ACCEPTED」。
+# 没有已知答案的样本只能证明解析器不崩，证明不了它会**发现问题并解释问题**。
+# 本表把每个场景「我们故意制造了什么、期望分析引擎得出什么结论」写成可对账的字段。
+#
+# 用法：`tests/fixtures/scripts/collect-scenarios.sh` 采集时按 mode 把本表的对应段
+# 原样拆到 `tests/fixtures/{jfr,gclog,threaddump}/GD-S<nn>-*/expected.yaml`，
+# 于是每个样本目录自带判定依据（不是只留一份数字给人看），`verify.sh` 据此断言。
+#
+# 字段口径：
+#   intent            本场景故意制造的现象（一句话）
+#   structure         **确定性**期望：与宿主性能无关，违反即样本或代码有 bug
+#   lower_bound       与宿主相关的量（暂停数、分配速率），只写下界，采集后把实测值写进 meta.yaml
+#   analysis_must     分析引擎必须得出的结论（验收断言的直接来源）
+#   analysis_must_not 分析引擎**不得**得出的结论（负样本，防误报）
+#   evidence_channel  该结论依赖哪个采集通道（R-31：ownable 持锁链只有带 `-l` 的采集有，
+#                     与用 jcmd 还是 jstack 无关；缺段不得读成「无锁持有」）
+#
+# 采集参数（三件套同源，一次进程内完成）：默认 `-Xmx192m -XX:+UseG1GC
+# -XX:MaxGCPauseMillis=50`，JFR `settings=profile`，`-Xlog:gc*,safepoint`，
+# Thread Dump 同时取 `jcmd Thread.print -l` 与 `jstack -l` 两份（互校，见采集脚本头）。
+#
+# 逐场景例外（2026-12-01 实跑校准，原因写在采集脚本头的「JFR settings 实测」段）：
+#   GD-S03/S04  `settings=default` 且关掉 GC phase 事件树（否则 60 s 体积 8.5~12.6 MB，
+#               超 README §5 的 5 120 KiB 单文件上限）
+#   GD-S09      额外 `jdk.ClassLoad#enabled=true,jdk.ClassDefine#enabled=true`（两个在
+#               default/profile 里都默认关，且 `defineClass` **只**进 ClassDefine）
+#   GD-S10      `settings=default` + 关采样/分配逐事件 + `maxsize=4m`，GC 日志只取
+#               `gc,safepoint` 两个标签
+
+version: 1
+source: self-generated
+license: BSD-3-Clause
+workload_class: MvpWorkload
+sanitised: true
+
+scenarios:
+  GD-S01:
+    mode: baseline
+    duration_seconds: 30
+    workers: 2
+    intent: 控制组——低强度确定性生活，既不触发频繁 GC 也不产生竞争。
+    structure:
+      thread_names: [workload-baseline]
+      summary_fields_present: [iterations, checksum, threads_alive, deadlock_pairs]
+      deadlock_pairs: 0
+    lower_bound:
+      workload_ticks: 25            # 每秒一行 TICK，30 s 场景至少 25 行
+      jfr_chunk_count: 1
+    analysis_must:
+      - "JVM 概览的线程数与 SUMMARY 的 threads_alive 同量级（±JVM 内部线程）"
+      - "GC 事件数极少：本场景是「无异常」的参照，用于验误报率"
+    analysis_must_not:
+      - "不得报出任何死锁、锁竞争热点或内存泄漏趋势"
+      - "不得把 WAITING 线程判为异常（baseline 无长等待线程，但 JVM 内部线程天生 WAITING）"
+    verified: "2026-12-01 烟测 duration=3：rc=0、iterations=14、threads_alive=7、deadlock_pairs=0"
+
+  GD-S02:
+    mode: cpu
+    duration_seconds: 30
+    workers: 4
+    intent: 纯计算热点、**零分配**，栈形状固定为 hotRoot→hotMid→hotLeaf。
+    structure:
+      hot_method_names: [hotRoot, hotMid, hotLeaf]
+      allocation_expected_bytes: 0   # 体内无 new，JFR 分配事件应接近 0
+      # 实测：JIT 会把 hotMid/hotLeaf 内联，`jcmd Thread.print` 只剩 `MvpWorkload.hotRoot`
+      # 一帧⇒ Thread Dump 侧的热点判定口径是 hot(Root|Mid|Leaf)，不是死看 hotLeaf；
+      # 三层栈形状只能从 JFR 的 jdk.ExecutionSample 调用栈得到（WP-P3-002/009 依此分工）。
+      dump_stack_note: "Thread Dump 可见 hotRoot；完整三层栈只在 JFR 采样里"
+    lower_bound:
+      cpu_samples: 20                # settings=profile @10 ms 采样，30 s × 4 worker
+      jfr_execution_sample_count: 20
+    analysis_must:
+      - "CPU 火焰图的 self-time 顶端方法名 ∈ {hotRoot, hotMid, hotLeaf}，且 hotLeaf 的 self 占比显著高于 hotRoot"
+      - "hotRoot→hotMid→hotLeaf 的父子边必须存在（调用关系不得倒置）"
+      - "总分配速率显著低于 GD-S03/S05（这是「CPU 热但不分配」的对照）"
+    analysis_must_not:
+      - "不得把 RUNNABLE 直接叙述为「正在使用 CPU」而不看采样占比（JPA-09-001 §18）"
+      - "不得报出 GC 压力类结论（本场景无分配）"
+    verified: "2026-12-01 烟测 duration=3：rc=0、iterations=1.27e9、bytes=0（零分配成立）"
+
+  GD-S03:
+    mode: young-gc
+    duration_seconds: 60
+    workers: 4
+    intent: 高频短命分配（每轮 16 × 128 KiB 后即弃）⇒ 大量 Young GC。
+    structure:
+      allocation_per_iteration_bytes: 2097152   # 16 × 128 KiB，代码写死
+      jfr_settings: "default + GC phase 事件关闭（控体积；phase 明细由 GD-S01/02/05 覆盖）"
+    lower_bound:
+      young_gc_count: 20
+      allocation_bytes: 1000000000              # 烟测 3 s 已 2.59 GB
+      alloc_bytes_per_s: 100000000
+    analysis_must:
+      - "GC 事件的 cause 分布以 young/Allocation Failure 为主，且**不得**出现 Full GC 占多数"
+      - "分配事件计数与字节数落在同一数量级（记录数与总量不得互相矛盾）"
+      - "年轻代暂停次数 ≥ 上表 lower_bound，且与 GC Log 的 pause 计数**跨源一致**（JFR vs GC Log）"
+    analysis_must_not:
+      - "不得把高分配速率直接写成内存泄漏（本场景驻留不涨：分配 ≠ 泄漏）"
+    verified: "2026-12-01 烟测 duration=3：rc=0、alloc_bytes_per_s=8.64e8（下界取得很宽，采集后按实测收紧）"
+
+  GD-S04:
+    mode: full-gc
+    duration_seconds: 60
+    workers: 4
+    jvm_args_extra: [-Xmx192m]
+    intent: 强引用堆积到预算 + 每 3 轮释放一半并显式 System.gc() ⇒ Full GC / 长暂停 + 堆先降后升。
+    structure:
+      retention_chunk_bytes: 65536
+      explicit_gc_period_rounds: 3
+      jfr_settings: "default + GC phase 事件关闭（实测 profile 60 s = 12 661 327 B，超入库上限）"
+    lower_bound:
+      full_gc_or_pause_count: 2
+      max_pause_ms: 1                     # 只要求「出现可测暂停」，具体值随宿主
+    analysis_must:
+      - "GC 时间线里必须看到堆使用量的**锯齿**（堆积→显式 GC→下降→再堆积）"
+      - "长暂停事件的类型标注为 Full/explicit 而非 Young"
+      - "能指出驻留上界的量级与 Retained 列表相关（对象图/支配树侧对账）"
+    analysis_must_not:
+      - "不得把显式 System.gc() 造成的暂停报成「应用内存不足」"
+      - "单次观测不得断言泄漏速率（需要 GD-S10 的长时间窗）"
+    verified: "2026-12-01 烟测 duration=3：rc=0、bytes=8.45e8、RETAINED 预算生效（min(maxMemory-24MiB)×0.55, 64MiB）"
+
+  GD-S05:
+    mode: alloc-big
+    duration_seconds: 60
+    workers: 4
+    intent: 大块（2 MiB）即分即弃 ⇒ 分配速率高、驻留几乎不涨。
+    structure:
+      chunk_bytes: 2097152
+    lower_bound:
+      alloc_bytes_per_s: 50000000
+      allocation_events: 20
+    analysis_must:
+      - "分配速率排名必须高于驻留排名（与 GD-S04 构成「分配 vs 驻留」的正反例）"
+      - "对象大小分布里必须出现 2 MiB 量级的分配点"
+    analysis_must_not:
+      - "不得因为分配速率高就报内存泄漏（RSS/堆驻留曲线基本平坦）"
+    verified: "2026-12-01 烟测 duration=3：rc=0、alloc_bytes_per_s=2.36e8、iterations=338"
+
+  GD-S06:
+    mode: lock-contention
+    duration_seconds: 45
+    workers: 4
+    intent: 两类锁各造一个「1 个持有者睡 1.2 s + N 个竞争者」的形态。
+    structure:
+      monitor_lock: workload-monitor-holder
+      sync_lock: workload-sync-holder
+      contender_prefixes: [workload-monitor-contender-, workload-sync-contender-]
+      holder_sleep_ms: 1200
+    lower_bound:
+      blocked_threads_in_dump: 1          # monitor 侧才会 BLOCKED
+      waiting_threads_total: 2            # AQS 侧表现为 WAITING (parking)
+    analysis_must:
+      - "必须能区分 monitor 竞争（BLOCKED + waiting for monitor entry）与 AQS 竞争（WAITING parking + ownable synchronizer）"
+      - "持锁者必须被指认为 workload-monitor-holder / workload-sync-holder，且持有时间与等待者数量一起给出"
+      - "锁等待时长与竞争次数用**两次以上 dump** 对齐，不得只用一次快照下结论"
+    analysis_must_not:
+      - "不得把 AQS 等待者报成 BLOCKED（状态机不同，误报会改变结论）"
+      - "单次 dump 不得断言「长期阻塞」，只能出候选（JPA-09-001 §18）"
+    evidence_channel: "ownable 段由 -l 决定而非由工具决定：同进程实测 `jcmd Thread.print` / `jstack` 各 0 处，带 `-l` 各 13 处。本夹具两份都是 -l 采集且 ownable 头数一致（24 处，非 None 1），持锁链取任一份都能得到"
+    verified: "2026-12-01 实测：threads_alive=14、竞争者 4+4 与持有者 2 全部可见"
+
+  GD-S07:
+    mode: deadlock
+    duration_seconds: 45
+    workers: 2
+    intent: 两个独立死锁环（monitor 环、ReentrantLock 环）+ 两个不成环反例（有序取锁、同锁重入）。
+    structure:
+      deadlock_pairs: 2
+      ring_monitor_threads: [workload-deadlock-m-1, workload-deadlock-m-2]
+      ring_sync_threads: [workload-deadlock-s-1, workload-deadlock-s-2]
+      negative_control_threads: [workload-ordered-1, workload-ordered-2, workload-reentrant]
+      dedicated_locks: "死锁环与反例使用彼此独立的锁对象（DEADLOCK_* vs ORDER_*/REENTRANT_SELF），否则反例被永久饿死"
+    lower_bound:
+      blocked_or_waiting_pairs: 2
+    analysis_must:
+      - "必须重建出 2 个环：monitor 环从 `- waiting to lock <0x…>` / `- locked <0x…>` 行推得；AQS 环从 `parking to wait for <0x…>(ReentrantLock$FairSync)` + 每线程 ownable 持有清单推得"
+      - "死锁报告里的线程对必须与 SUMMARY 的 deadlock_pairs=2 一致；不一致时报「来源冲突」而不是取其一"
+      - "环上线程的栈顶必须落在 MvpWorkload 的业务帧，不能只报 JDK 帧"
+    analysis_must_not:
+      - "不得把 workload-ordered-1/2（有序取锁，同一顺序）报进死锁候选"
+      - "不得把 workload-reentrant（同一线程重入同一 monitor）报成自死锁"
+      - "不得宣称「已定位根因」而不给出成环的两把锁与两个线程名作为证据"
+    evidence_channel: "两份 -l 采集互校：实测 `jcmd Thread.print -l` 给出两处 `Found one Java-level deadlock`（第二处为 `waiting for ownable synchronizer … held by`），并同样给出每线程 ownable 段 ⇒ 逐线程持锁清单两份都能提供，但缺段时不得读成无锁持有"
+    verified: "2026-12-01 实测（Temurin 21.0.13.1 / macOS arm64）：BLOCKED=2、jcmd 死锁段 2 处（`Found 2 deadlocks.`）、ownable 头 jcmd 与 jstack 两份各 21 处且非 None 各 2 条（s-1/s-2 各持一把）"
+
+  GD-S08:
+    mode: pool-exhaust
+    duration_seconds: 60
+    workers: 3
+    intent: 固定 3 线程池 + 每任务睡 3 s + 一次性投 36 个任务 ⇒ 活跃数达到池上限、队列显著堆积。
+    structure:
+      pool_core_size: 3
+      task_sleep_ms: 3000
+      submitted_tasks: 36
+      queue_capacity: 60
+      # 池在 36 s 就排空（36 任务 ÷ 3 线程 × 3 s），而场景跑 60 s ⇒ SUMMARY 的
+      # 瞬时 pool_active/pool_queue 必为 0。首轮采集就是拿它当断言而自校验 FAIL。
+      # 因此已知答案落在**峰值**上：负载在每条 TICK 采样并累计（实测首轮 active=3/queue=33）。
+      pool_drain_seconds: 36
+    lower_bound:
+      pool_active_peak: 3
+      pool_queue_peak: 10                       # 36 个任务一次性入队，消费 3 个
+      threads_alive: 3
+    analysis_must:
+      - "线程池指标必须给出 active / queue / completed 三个量，且 active ≤ 池上限；队列从峰值单调下降可见（峰值由 WORKLOAD-SUMMARY 的 pool_*_peak 提供）"
+      - "必须能把「池饱和」与「单个方法慢」区分开：根因指向 slowTask 的 3 s 睡眠而不是 CPU"
+      - "任务吞吐（completed/s）与队列堆积速率同向对账"
+    analysis_must_not:
+      - "不得因为活跃线程数=池大小就报 CPU 瓶颈（本场景线程几乎全在 TIMED_WAITING）"
+    verified: "2026-12-01 烟测 duration=3：rc=0、pool_active=3、queue 非空（TICK 行 queue 字段可读）"
+
+  GD-S09:
+    mode: classload
+    duration_seconds: 60
+    workers: 2
+    intent: 运行时手写 class 文件字节，**300 个从磁盘经 URLClassLoader 加载 + 300 个纯
+      defineClass**，共 600 个类到独立类加载器 ⇒ 已加载类数增量确定可见，且
+      jdk.ClassLoad / jdk.ClassDefine 两个事件同时有正例。
+    structure:
+      classes_defined: 600
+      classes_disk_loaded: 300            # jpa.diskgen.Load######（发 ClassLoad + ClassDefine）
+      classes_define_only: 300            # jpa.generated.Gen######（只发 ClassDefine）
+      class_name_pattern: "jpa.generated.Gen###### / jpa.diskgen.Load######"
+      loader_class: MvpWorkload$GeneratedLoader
+      disk_loader_class: java.net.URLClassLoader
+      # 实测推翻的假设（Temurin 21.0.13.1/arm64）：`defineClass` **不**发 jdk.ClassLoad，
+      # 只发 jdk.ClassDefine；首轮因此得到 63 条全为 `jdk.jfr.internal.*` 的噪声。
+      jfr_settings: "profile + jdk.ClassLoad#enabled=true + jdk.ClassDefine#enabled=true"
+      class_file_major: 52                 # Java 8 目标，JDK 8~21 均可加载
+    lower_bound:
+      loaded_class_delta: 500
+      jfr_class_load_count: 100            # 磁盘那 300 个会进 ClassLoad（实测 12s 负例：156）
+      jfr_class_define_count: 300          # defineClass 那 300 个只进 ClassDefine
+    analysis_must:
+      - "已加载类数在时间轴上呈台阶式增长，增长起点与 classload worker 启动时刻对齐（跨源时间关联）"
+      - "类加载器链必须可见 `MvpWorkload$GeneratedLoader`，不得把生成类归到 AppClassLoader"
+      - "磁盘那批必须归到 `URLClassLoader`，与 defineClass 那批是两个不同的 defining loader"
+      - "类计数以 `(loader, name)` 维度统计，重复加载同一名字不得重复计数"
+      - "归一化必须同时吃 ClassLoad 与 ClassDefine：只归一个会漏掉一半真实场景"
+    analysis_must_not:
+      - "不得把类加载增长报成内存泄漏（堆驻留平坦：600 个空类，元数据不是堆）"
+      - "不得把 `jdk.jfr.internal.*` 的 bootstrap 加载当作本负载产生的类增长"
+    verified: "2026-12-01 实测：旧单路径负载 classes=600 但 jdk.ClassLoad=63 且 0 条 jpa.generated；
+      双路径后 defineClass/URLClassLoader 分开计数才能同时钉住两个事件"
+
+  GD-S10:
+    mode: longrun
+    duration_seconds: 600
+    workers: 3
+    intent: 10 分钟低强度稳态（分配 + CPU + 一个长期 PARKING 线程），作趋势与误报对照。
+    structure:
+      thread_names: [workload-longrun-churn, workload-longrun-cpu, workload-longrun-idle]
+      duration_default_note: "不带 --duration 时程序自身取 600 s（P3 计划 §5 的时长偏差，D-25）"
+      # JDK 21 **没有**内置 continuous settings（只有 default / profile / minimum），
+      # 首轮传 settings=continuous 得到「Could not find file 'continuous'」且 VM
+      # 初始化失败 ⇒ 清单 D-25 原先的处置作废，改用下面的长窗口专用裁剪。
+      jfr_settings: "default + 关 phase 树/采样逐事件分配 + maxsize=4m（ring 满则丢最旧 chunk）"
+      gc_log_tags: "gc,safepoint（实测 600 s 下 gc* 明细会到 4.2 MB，逼近上限）"
+    lower_bound:
+      workload_ticks: 500
+      gc_events: 10
+    analysis_must:
+      - "稳态判定必须基于 ≥ 5 分钟窗口；窗口不足时必须输出「样本不足」而不是结论"
+      - "必须给出堆使用量的**趋势区间**（含置信描述），而不是单点最大值"
+      - "workload-longrun-idle 的 WAITING 必须有明确解释（等待 latch，非卡死）"
+    analysis_must_not:
+      - "不得用单点峰值断言内存泄漏（GD-S04 的锯齿证明峰值可以来自显式 GC 前夜）"
+      - "不得把长期 WAITING 直接判为死锁候选（无持锁关系）"
+    verified: "2026-12-01 烟测 duration=3：rc=0、threads_alive=7、三类线程齐；600 s 全量采证留待采集轮执行"

@@ -1,0 +1,13 @@
+[env] 17-poc-08：8 核，主门 busy% ≤ 25、兜底 load(1m) ≤ 4，等待预算 15 分钟
+[env] 起测前实测 busy=11% load(1m)=2.23 → 允许判门槛
+[env]    %CPU COMM
+[env]    42.0 launchd
+[env]    34.8 Activity Monitor
+[env]    18.7 mdworker_shared
+[env]    12.9 WindowServer
+[env]     5.3 whisper-cli
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.03s
+     Running `poc/target/release/poc-08-scale run --levels S0,S1,S2,S3,S4 --dir /var/folders/x4/jc5rn39j5jd8kj80p99nnpvw0000gn/T//poc-08-gate --json poc/reports/data/POC-08-scale.json --console poc/reports/data/POC-08-console.txt`

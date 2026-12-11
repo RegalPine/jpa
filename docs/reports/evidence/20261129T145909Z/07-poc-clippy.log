@@ -1,0 +1,27 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Checking foldhash v0.2.0
+    Checking simd-adler32 v0.3.10
+    Checking adler2 v2.0.1
+    Checking smallvec v1.16.6
+    Checking crc32fast v1.5.6
+    Checking libsqlite3-sys v0.40.0
+    Checking fallible-streaming-iterator v0.1.9
+    Checking fallible-iterator v0.3.0
+    Checking bitflags v2.13.2
+    Checking hashbrown v0.17.2
+    Checking memmap2 v0.9.12
+    Checking miniz_oxide v0.9.1
+    Checking byteorder v1.5.0
+    Checking poc-01-execution-model v0.1.0 ($HOME/Documents/JPA/poc/poc-01-execution-model)
+    Checking poc-06-unified-event v0.1.0 ($HOME/Documents/JPA/poc/poc-06-unified-event)
+    Checking poc-02-jvm-environment v0.1.0 ($HOME/Documents/JPA/poc/poc-02-jvm-environment)
+    Checking hashlink v0.12.2
+    Checking rusqlite v0.43.0
+    Checking flate2 v1.1.11
+    Checking poc-07-storage v0.1.0 ($HOME/Documents/JPA/poc/poc-07-storage)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.98s

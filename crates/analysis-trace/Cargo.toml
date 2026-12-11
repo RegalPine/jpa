@@ -1,0 +1,33 @@
+[package]
+name = "jpa-analysis-trace"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "Trace 分析：异步上下文关联、逻辑调用关系、Trace 树与 Critical Path、跨域证据关联（JPA-04-009、JPA-04-007 §13）"
+
+# 依赖面（P6 计划 §Stage 1 的允许组合）：只有 kernel + domain + serde。
+#
+# 「单一数据契约」如何在**不依赖 jpa-query** 的前提下成立（这是 P6 计划 §3 原则 3
+# 与 §Stage 1 依赖表唯一的张力点，落地方式在此钉死）：关联三元组的类型本来就住在
+# 下层——`CorrelationMethod` / `CorrelationType` / `CorrelationMetadata` 在
+# `crates/domain/src/relation.rs:276`，置信度 `ConfidenceLevel` 在
+# `crates/kernel/src/confidence.rs:26`；`crates/query/src/correlation.rs` 只是在它们
+# 之上加 `CorrelationOrigin` 与关联门。因此本 crate 复用三元组**不需要**、也**不允许**
+# 一条 analysis → query 的 crate 间边（query 在更上层，反向引用会破坏
+# `JPA-09-003 §5.1` 分层与 `p2_infrastructure_crates_stay_below_the_application_layer`）。
+# 差分入口同理复用 `domain::profile::ComparabilityVerdict`。
+#
+# 禁边由两道守护：① 架构守护 `analysis_crates_do_not_reach_each_other_or_the_parser_layer`
+# 覆盖本包与另两个 P6 分析包（P6 计划 §Stage 1 第 3 条——从此该规则真的管到
+# 线程/锁/Trace 三包，不再只在四个老包上恒真）；② R-61 要求的 domain 内 grep 断言，
+# 防「第二套 verdict/confidence」在 Stage 2/5 各自长出来。
+[dependencies]
+jpa-kernel = { workspace = true }
+jpa-domain = { workspace = true }
+serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

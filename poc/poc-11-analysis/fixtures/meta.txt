@@ -1,0 +1,31 @@
+java21=openjdk version "21.0.13.1" 2026-11-17 LTS
+javac21=ok
+javac8=ok
+gclog g1-churn lines=22260 bytes=2573825 sha=4211681442372cf7 java_rc=0 oom=0 cmd=[java -Xmx192m -XX:+UseG1GC -XX:MaxGCPauseMillis=20 -Xlog:gc*,gc+age=trace,gc+cpu=debug,safepoint GcWorkload churn 4]
+gclog g1-promote lines=17719 bytes=2040279 sha=6c1c37dfbd833cb1 java_rc=0 oom=0 cmd=[java -Xmx192m -XX:G1HeapRegionSize=1m -XX:+UseG1GC -XX:MaxTenuringThreshold=1 -Xlog:gc*,gc+age=trace,gc+cpu=debug,safepoint GcWorkload promote 4]
+gclog g1-full lines=349 bytes=37599 sha=e1f4ff4c85701f58 java_rc=1 oom=1 cmd=[java -Xmx96m -XX:+UseG1GC -XX:MaxTenuringThreshold=1 -Xlog:gc*,gc+age=trace,gc+cpu=debug,safepoint GcWorkload full 4]
+gclog g1-hum lines=45043 bytes=5105836 sha=55f40d1921cd5ad2 java_rc=0 oom=0 cmd=[java -Xmx256m -XX:G1HeapRegionSize=2m -XX:+UseG1GC -Xlog:gc*,gc+age=trace,gc+cpu=debug,safepoint GcWorkload humongous 4]
+gclog g1-mixed lines=24269 bytes=2793559 sha=01d9e4d0cf58cd29 java_rc=0 oom=0 cmd=[java -Xmx256m -XX:+UseG1GC -XX:G1HeapRegionSize=2m -XX:InitiatingHeapOccupancyPercent=15 -XX:G1MixedGCCountTarget=1 -XX:G1HeapWastePercent=1 -XX:MaxTenuringThreshold=2 -Xlog:gc*,gc+age=trace,gc+cpu=debug,safepoint GcWorkload promote 4]
+gclog serial-churn lines=41757 bytes=5704514 sha=027474559b2d8ab7 java_rc=0 oom=0 cmd=[java -Xmx128m -XX:+UseSerialGC -Xlog:gc*,gc+age=trace,gc+cpu=debug,safepoint GcWorkload churn 4]
+gclog parallel-churn lines=27482 bytes=3923765 sha=d24cf58ad6bd6e34 java_rc=0 oom=0 cmd=[java -Xmx128m -XX:+UseParallelGC -Xlog:gc*,gc+age=trace,gc+cpu=debug,safepoint GcWorkload churn 4]
+gclog parallel-pro lines=13605 bytes=1754318 sha=7095cd04128fc436 java_rc=0 oom=0 cmd=[java -Xmx128m -XX:+UseParallelGC -Xlog:gc*,gc+age=trace,gc+cpu=debug,safepoint GcWorkload promote 4]
+gclog zgc-churn lines=18466 bytes=2412696 sha=8e8f7db722f6c644 java_rc=0 oom=0 cmd=[java -Xmx256m -XX:+UseZGC -Xlog:gc*,gc+age=trace,gc+cpu=debug,safepoint GcWorkload churn 4]
+gclog jdk8-serial lines=1796 bytes=407804 sha=c99d8b941e2879a5 cmd=[java8 -Xloggc -XX:+PrintGCDetails -XX:+PrintGCTimeStamps -XX:+PrintGCDateStamps -XX:+PrintGCCause GcWorkload churn 4]
+dump deadlock mode=deadlock pid=20247 lines=138 bytes=7824 sha=9a22466b8ed99317 jvm_deadlock=2
+dump deadlock jvm_verdict=Found one Java-level deadlock:|Found 1 deadlock.|
+dump threeway mode=threeway pid=20271 lines=158 bytes=8889 sha=ee32168ab5bf3f41 jvm_deadlock=2
+dump threeway jvm_verdict=Found one Java-level deadlock:|Found 1 deadlock.|
+dump notdeadlock mode=notdeadlock pid=20294 lines=110 bytes=6772 sha=b5dbbd7cf12c07ae jvm_deadlock=0
+dump notdeadlock jvm_verdict=
+dump selflock mode=selflock pid=20317 lines=102 bytes=6304 sha=778701eaa4ac5ea2 jvm_deadlock=0
+dump selflock jvm_verdict=
+dump monitor mode=monitor pid=20340 lines=142 bytes=8805 sha=eaa7162a7e264889 jvm_deadlock=0
+dump monitor jvm_verdict=
+dump io mode=io pid=20364 lines=104 bytes=6597 sha=a60fc7ab530ab134 jvm_deadlock=0
+dump io jvm_verdict=
+dump lifecycle mode=lifecycle pid=20390 lines=178 bytes=11057 sha=5cd5663a2985495e jvm_deadlock=0
+dump lifecycle jvm_verdict=
+dump deadlock-l mode=deadlock pid=20413 lines=176 bytes=8363 sha=1d9fbdda67c00a05 ownable=13
+dump monitor-l mode=monitor pid=20433 lines=189 bytes=9542 sha=8a6ababce267bbcf ownable=16
+lifecycle snapshots 1=178lines 2=123lines
+vthread json bytes=13247 sha=ca286066d3b40d4a vt_names=4 vt_run_frames=4 carriers=4 mounted=2 pinned=1

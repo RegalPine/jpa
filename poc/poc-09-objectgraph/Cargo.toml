@@ -1,0 +1,15 @@
+[package]
+name = "poc-09-objectgraph"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+description = "POC-09: 对象图与支配树验证（JPA-09-004 §12：八项算法 / 三臂交叉 / 16 GiB 资源上界专项）"
+
+# PoC 阶段不引 jpa-* Crate（JPA-09-005 §4.1）。允许依赖 poc-04-hprof：那是**同一个
+# 第 ③ 臂**（Rust）内部的分层复用——POC-04 证的是解析面，POC-09 证的是图算法面；
+# 真正的独立性来自第 ② 臂 reference/dominator_ref.py（它不得复用 hprof-census.py）。
+[dependencies]
+poc-04-hprof = { path = "../poc-04-hprof" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

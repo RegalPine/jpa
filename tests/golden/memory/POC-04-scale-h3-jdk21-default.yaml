@@ -1,0 +1,172 @@
+# 由 tests/fixtures/scripts/gen-hprof-golden.py 生成，请勿手改。
+# 数字来源：tests/fixtures/hprof/facts.tsv + hprof-census.py + jcmd GC.class_histogram + dominator_ref.py
+# 度量名 = verify.sh 的 compute_metrics(DS-HPROF) 词表，改词表必须同步本表。
+id: POC-04-scale-h3
+scale_tier: h3
+jdk_label: jdk21
+dump_variant: default
+type: DS-HPROF
+scenario: scale
+hprof_file: fixtures/hprof/POC-04-scale-h3/raw/heap-jdk21-default.hprof
+committed: false
+regenerate: tests/fixtures/scripts/collect-hprof.sh h3
+size_bytes: 674058566
+sha256: c508ee2db100e658c6157a818c6ef209808cbb33aa8cd09842f2464d4c8a50eb
+identifier_size: 8
+four_dimensions:
+  object_count: 11094134
+  reference_edge_count: 19518981
+  file_size_bytes: 674058566
+  gc_root_record_count: 988
+structure:
+  instances: 10614968
+  object_arrays: 267967
+  primitive_arrays: 210185
+  class_dumps: 1014
+  unique_classes: 1014
+  class_loaders: 1
+  heap_dump_segments: 492
+  dangling_references: 0
+  unknown_records: 7
+  malformed_records: 7
+  degraded: 1
+roots_by_type:
+  unknown: 0
+  jni_global: 55
+  jni_local: 0
+  java_frame: 68
+  native_stack: 0
+  sticky_class: 854
+  thread_block: 0
+  monitor_used: 0
+  thread_object: 11
+  interned_string: 0
+  finalizing: 0
+  debugger: 0
+  reference_cleanup: 0
+  vm_internal: 0
+  jni_monitor: 0
+edges_by_origin:
+  instance_field: 13191991
+  object_array_element: 6324449
+  class_static_field: 1494
+  class_link: 1047
+shallow_bytes:
+  payload_only: 395980044
+  hotspot_including_header: 574439376
+  by_kind:
+    instance: 374166976
+    object_array: 55057832
+    primitive_array: 145198344
+    class_dump: 16224
+  accounting_caveat: "两口径不等价：payload 只算字段/元素字节，hotspot 另加 align8(12|16 + payload)。报告必须标注用了哪一臂。"
+workload_declared:
+  mode: h3
+  pid: 26654
+  app_objects: 11063360
+  app_edges: 15697575
+  array_bytes: 133776800
+  unreachable_objects: 2000000
+  chain: 6000000
+  tree_nodes: 797161
+  tree_internal: 265720
+  tree_fanout: 3
+  tree_depth: 12
+  parents: 1000000
+  leaves: 100000
+  cycle: 1000000
+  dom_levels: 200
+  object_array_slots: 4000000
+  prim_arrays: 8
+  strings: 200000
+  ref_holders: 300000
+  class_loaders: 16
+  threads: 4
+workload_declared_caveat: "app_objects/app_edges/unreachable_objects 是 MemoryWorkload 自报的**应用侧**构造量；解析得到的 object_count 含 JVM 内部对象，两者之差是运行时噪声，不是解析缺陷。"
+top_classes:
+- class: MemoryWorkload$ChainNode
+  instances: 6000000
+  bytes: 192000000
+- class: MemoryWorkload$CycleNode
+  instances: 1000000
+  bytes: 40000000
+- class: MemoryWorkload$ParentNode
+  instances: 1000000
+  bytes: 40000000
+- class: MemoryWorkload$TreeNode
+  instances: 797161
+  bytes: 25509152
+- class: MemoryWorkload$SharedLeaf
+  instances: 400000
+  bytes: 9600000
+- class: java/lang/ref/SoftReference
+  instances: 300082
+  bytes: 16804592
+- class: java/lang/ref/WeakReference
+  instances: 300002
+  bytes: 14400096
+- class: MemoryWorkload$RefHolder
+  instances: 300000
+  bytes: 14400000
+- class: java/lang/ref/PhantomReference
+  instances: 300000
+  bytes: 14400000
+- class: "[LMemoryWorkload$TreeNode;"
+  instances: 265720
+  bytes: 10628800
+- class: "[B"
+  instances: 208247
+  bytes: 73967440
+- class: java/lang/String
+  instances: 208161
+  bytes: 6661152
+- class: "[I"
+  instances: 1907
+  bytes: 68695416
+- class: java/util/concurrent/ConcurrentHashMap$Node
+  instances: 1509
+  bytes: 60360
+- class: "[Ljava/lang/Object;"
+  instances: 1287
+  bytes: 44260192
+live_oracle:
+  oracle: jcmd GC.class_histogram (HotSpot 自带, 厂商级实现)
+  compared_classes: 60
+  matched_instances: 57
+  mismatched_instances: 1
+  not_in_census_topn: 2
+  details:
+  - class: "[I"
+    jcmd_instances: 1314
+    census_instances: 1907
+  byte_columns_comparable: false
+  byte_caveat: "jcmd 的 #bytes 用真实 Klass 实例大小，census 用 align8(头 + payload) 估计口径；两者不等价，本表只断言实例数（裁定 §2 第 ③ 臂的边界）。"
+live_oracle_attribution:
+  affected_class: "[I"
+  conclusion: "不是解析缺陷：差异来自 CDS 归档堆。GC.heap_dump 会把 archive region 的对象一并写入 HPROF，而 GC.class_histogram 的堆遍历不计归档对象，所以两者在 int[] 上必然不等。"
+  evidence:
+  - "同 JVM 同序对照：census(-all 文件) [I 2943 vs jcmd GC.class_histogram -all 2928（差 15，命令间隔抖动）；census(default 文件) 1915 vs jcmd live 1134（差 781）"
+  - "逐对象拆分：GD-P10 default 文件的 [I 共 1915 个、id 全部唯一，其中文件根可达546 / 根不可达 1369 —— 1134 既不等于 1915 也不等于 546，故『可达性口径』解释不了"
+  - "判据实验：同一负载加 -Xshare:off 重跑，[I 由 1915 降到 202，且 census 根可达 198== jcmd live 198（精确相等）；对象总数 45264 → 31407"
+  rule: "以后凡用 jcmd 直方图做活体对照，两侧必须同 CDS 设置（-Xshare:off）或把基本类型数组行排除在逐数字断言之外；不得把该差异记成 parser 缺陷。"
+  artifacts:
+  - tests/fixtures/hprof/probe-histogram-pair/raw/
+  - tests/fixtures/hprof/probe-histogram-cds/raw/
+  - tests/fixtures/scripts/probe-histogram-pair.sh
+  - tests/fixtures/scripts/probe-histogram-cds.sh
+per_node_truth:
+  available: false
+  reason: "真实 heap_dump 无外部 oracle 给出逐对象 idom/retained；本机无 Eclipse MAT / jhat（jhat 自 JDK 9 移除）。逐节点期望值见 tests/golden/memory/synthetic-h0-id{4,8}.expected.yaml（第 ① 臂按定义算，第 ② 臂 Python LT 逐数字对账通过）。"
+  cross_arm_check: arm2_python_reference 的四维 + shallow + retained 一致性
+expected:   # 由 verify.sh DS-HPROF 分支逐条求值；一条不满足即 FAIL
+  - "hprof_object_count == 11094134"
+  - "hprof_instance_dump_count == 10614968"
+  - "hprof_object_array_dump_count == 267967"
+  - "hprof_primitive_array_dump_count == 210185"
+  - "hprof_class_dump_count == 1014"
+  - "hprof_unique_class_count == 1014"
+  - "hprof_root_count == 988"
+  - "hprof_reference_edge_count == 19518981"
+  - "hprof_identifier_size == 8"
+  - "hprof_size_bytes == 674058566"
+  - "hprof_malformed_subrecord_count == 0"

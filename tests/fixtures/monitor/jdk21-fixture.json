@@ -1,0 +1,48 @@
+{
+  "info": {
+    "bridge_major": 21,
+    "bridge_version": "0.5.0",
+    "protocol_version": "1.0",
+    "target_jvm_version": "21.0.13+11",
+    "target_pid": 99999,
+    "target_started_at_ms": 1700000000000
+  },
+  "objects": {
+    "java.lang:type=Runtime": {
+      "Uptime": 123456,
+      "Name": "99999@jpa-ci-host"
+    },
+    "java.lang:type=OperatingSystem": {
+      "ProcessCpuTime": 2500000000,
+      "ProcessCpuLoad": 0.25,
+      "SystemCpuLoad": 0.5,
+      "AvailableProcessors": 8,
+      "SystemLoadAverage": 1.75
+    },
+    "java.lang:type=Memory": {
+      "HeapMemoryUsage": {
+        "init": 134217728,
+        "used": 268435456,
+        "committed": 536870912,
+        "max": 1073741824
+      },
+      "NonHeapMemoryUsage": {
+        "init": 0,
+        "used": 67108864,
+        "committed": 134217728,
+        "max": -1
+      },
+      "ObjectPendingFinalizationCount": 0
+    },
+    "java.lang:type=Threading": {
+      "ThreadCount": 42,
+      "PeakThreadCount": 60,
+      "DaemonThreadCount": 30
+    },
+    "java.lang:type=ClassLoading": {
+      "LoadedClassCount": 5120,
+      "TotalLoadedClassCount": 6000,
+      "UnloadedClassCount": 880
+    }
+  }
+}

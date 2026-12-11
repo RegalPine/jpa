@@ -1,0 +1,76 @@
+# POC-11 的 11 份死锁/竞争 Thread Dump —— 死锁候选与 JVM 自述的 11/11 对账表
+# 消费者：crates/analysis-thread/tests/deadlock.rs（Stage 4 验收：「死锁候选与 JVM 自述
+# 保持 11/11 一致」这条判定就是本表）
+# 权威来源：tests/fixtures/scripts/waitgraph-census.py（独立实现）+ 逐份 `grep -c
+# "Found one Java-level deadlock"`（JVM 自述，外部对照通道）
+# 目录：poc/poc-11-analysis/fixtures/threaddump/（Stage 0 只读不重采）
+id: POC-11-deadlock-modes-11-dumps
+type: DS-THREAD
+quality: VERIFIED
+dump_count: 11
+
+# --- 口径纠正（必须留在表里）--------------------------------------------------
+mode_count_discrepancy: |
+  POC-11-实验报告.md:64 写「`Deadlock`（6 种 mode）」，而 `poc/poc-11-analysis/java/Deadlock.java`
+  的 switch 实际有 **7 个分支**：deadlock / threeway / notdeadlock / selflock / monitor / io /
+  lifecycle（文件头注释只列了 5 个，io 与 lifecycle 是后加的、注释未同步）。
+  本表以**代码分支**为准记 7 mode / 11 份快照（lifecycle 采 3 份、deadlock 与 monitor 各有
+  `-l` 对照件）。对账口径写错会让 Stage 4 的「11/11」看起来过了但其实只校了 10 份。
+  已回改报告该行（P6 Stage 0.5）。
+
+# --- 逐份实测（cycles = deadlock_candidate_cycles）----------------------------
+dumps:
+  - { file: deadlock.txt,    mode: deadlock,    threads: 20, edges: 2, monitor_waits: 2, aqs_waits: 1, cycles: 1, cycle_threads: 2, jvm_declared_sections: 1, jvm_declared_pairs: 2, agree: true }
+  - { file: deadlock-l.txt,  mode: deadlock,    threads: 20, edges: 2, monitor_waits: 2, aqs_waits: 1, cycles: 1, cycle_threads: 2, jvm_declared_sections: 1, jvm_declared_pairs: 2, agree: true, note: "jstack -l 对照件" }
+  - { file: threeway.txt,    mode: threeway,    threads: 21, edges: 3, monitor_waits: 3, aqs_waits: 1, cycles: 1, cycle_threads: 3, jvm_declared_sections: 1, jvm_declared_pairs: 3, agree: true, note: "三元环，验证不只支持二元环" }
+  - { file: monitor.txt,     mode: monitor,     threads: 23, edges: 1, monitor_waits: 1, aqs_waits: 2, cycles: 0, cycle_threads: 0, jvm_declared_sections: 0, jvm_declared_pairs: 0, agree: true, note: "只有 BLOCKED 竞争，不得误判成死锁" }
+  - { file: monitor-l.txt,   mode: monitor,     threads: 23, edges: 1, monitor_waits: 1, aqs_waits: 2, cycles: 0, cycle_threads: 0, jvm_declared_sections: 0, jvm_declared_pairs: 0, agree: true }
+  - { file: io.txt,          mode: io,          threads: 19, edges: 0, monitor_waits: 0, aqs_waits: 1, cycles: 0, cycle_threads: 0, jvm_declared_sections: 0, jvm_declared_pairs: 0, agree: true, note: "IO 等待无 monitor 边" }
+  - { file: selflock.txt,    mode: selflock,    threads: 19, edges: 0, monitor_waits: 0, aqs_waits: 1, cycles: 0, cycle_threads: 0, jvm_declared_sections: 0, jvm_declared_pairs: 0, agree: true, note: "重入自环反例：把 owner==waiter 当环的实现会在这里误报" }
+  - { file: notdeadlock.txt, mode: notdeadlock, threads: 20, edges: 1, monitor_waits: 1, aqs_waits: 1, cycles: 0, cycle_threads: 0, jvm_declared_sections: 0, jvm_declared_pairs: 0, agree: true, note: "同序取锁反例：长等待 ≠ 死锁" }
+  - { file: lifecycle.txt,   mode: lifecycle,   threads: 27, edges: 0, monitor_waits: 0, aqs_waits: 1, cycles: 0, cycle_threads: 0, jvm_declared_sections: 0, jvm_declared_pairs: 0, agree: true, note: "WP-P6-001 双快照 lifecycle 夹具" }
+  - { file: lifecycle-1.txt, mode: lifecycle,   threads: 27, edges: 0, monitor_waits: 0, aqs_waits: 1, cycles: 0, cycle_threads: 0, jvm_declared_sections: 0, jvm_declared_pairs: 0, agree: true }
+  - { file: lifecycle-2.txt, mode: lifecycle,   threads: 21, edges: 0, monitor_waits: 0, aqs_waits: 1, cycles: 0, cycle_threads: 0, jvm_declared_sections: 0, jvm_declared_pairs: 0, agree: true, note: "第三份快照：线程数 27→21，是 lifecycle 迁移的差分依据" }
+
+acceptance:
+  agreement_with_jvm_self_report: "11/11"     # 有环的 3 份 JVM 都自述，无环的 8 份 JVM 都不自述
+  false_positive_dumps: [notdeadlock.txt, selflock.txt, monitor.txt, monitor-l.txt]
+  rule: |
+    「JVM 自述Found one Java-level deadlock」与「自研等待图找到环」必须逐份同真同假。
+    只在有环件上对账（3/3）**不算**通过——反例件才是接住「把长等待误判成死锁」的那一层。
+
+# --- 有环件的逐跳锚点（thread → lock → owner + 行号）--------------------------
+cycles_detail:
+  deadlock.txt:
+    hops:
+      - { waiter: dl-1, edge: monitor, lock: "0x00000005aa5182d0", owner: dl-2, wait_line: 75, owner_hold_line: 85 }
+      - { waiter: dl-2, edge: monitor, lock: "0x00000005aa5182c0", owner: dl-1, wait_line: 84, owner_hold_line: 76 }
+    closes_back_to: dl-1
+  threeway.txt:
+    hops:
+      - { waiter: dl-3a, edge: monitor, lock: "0x0000000354d182d0", owner: dl-3b, wait_line: 75, owner_hold_line: 85 }
+      - { waiter: dl-3b, edge: monitor, lock: "0x0000000354d182e0", owner: dl-3c, wait_line: 84, owner_hold_line: 94 }
+      - { waiter: dl-3c, edge: monitor, lock: "0x0000000354d182c0", owner: dl-3a, wait_line: 93, owner_hold_line: 76 }
+    closes_back_to: dl-3a
+  deadlock-l.txt:
+    hops:
+      - { waiter: dl-1, edge: monitor, lock: "0x0000000354d182d0", owner: dl-2, wait_line: 104, owner_hold_line: 117 }
+      - { waiter: dl-2, edge: monitor, lock: "0x0000000354d182c0", owner: dl-1, wait_line: 116, owner_hold_line: 105 }
+    closes_back_to: dl-1
+    note: |
+      **环同、号码与地址不同**：deadlock.txt 首行多一行 `20247:`（jcmd 带的 pid 前缀），
+      而 deadlock-l.txt（jstack -l）没有；两者又是不同进程，锁地址从 `0x5aa518…` 变成
+      `0x354d18…`。因此行号**不是**简单平移（75/84 → 104/116）。这条事实直接决定
+      Stage 4 的证据定位必须按内容（线程名 + 锁地址 + 边序）而不是按行号常量。
+
+# --- 与 GD-S07 的区别（防止把两套行号混用）------------------------------------
+line_number_discipline: |
+  GD-S07-deadlock-wait-graph.yaml 里 thread-dump-l.txt 相对主件是「行号整体 −1」，
+  因为那是**同一进程的两次采样**、只差一个头部行；本表的 deadlock.txt / deadlock-l.txt
+  是**不同进程**，行号与锁地址都不同。两侧不得汇成一条「jstack -l 就是 −1」的规则。
+
+notes: |
+  本表与 GD-S07-deadlock-wait-graph.yaml 的分工：GD-S07 是**入库夹具**（tests/fixtures 下，
+  受 verify.sh A/B 两类校验），本表覆盖的是 **POC 侧原始 11 份快照**（poc/poc-11-analysis/
+  fixtures/，按 --no-poc 纪律只读不重采）。Stage 4 的验收要同时过两侧，只过一侧不足以
+  支撑「11/11 一致」这句话。

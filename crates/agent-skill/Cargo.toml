@@ -1,0 +1,37 @@
+[package]
+name = "jpa-agent-skill"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "Agent Skill 框架：manifest 双格式同源解析、注册表、装载、校验、调用生命周期与 Skill Package 导出（JPA-06-003 §4/§12，JPA-09-005 WP-P9-006）"
+
+# 依赖面（P9 计划 §Stage 1、入口文档 C4/**D-308**）：只认 kernel + contracts + domain。
+#
+# 硬禁边，由 `crates/application/tests/architecture_guard.rs` 钉住：
+# 1. **不依赖 `jpa-application`**——C4 裁定：Skill 是契约面（manifest/registry/调用
+#    生命周期），能力实现的路由住 `agent-core`，application 组合根对 Skill 面不可见。
+# 2. **agent-skill → storage / data-access 是禁边**（守护
+#    `agent_crates_never_reach_storage`）：计划原文把「Agent → 私有数据库实现」列为
+#    禁边（JPA-09-003 §5.2/§5.3）；Skill 面的持久化走 storage 已公开的实体通道。
+#
+# 外部依赖只有一个新增项（O7 白名单第 1 个，`cargo add --dry-run --offline` 实测
+# serde_yaml_ng 0.10.0 + unsafe-libyaml 0.2.11）：`serde_yaml_ng` 解 `manifest.yaml`
+# ——C1/**D-305** 双格式同源：YAML 是唯一源，`manifest.json` 由同一 `SkillManifest`
+# 结构体序列化产出（Stage 5 exporter），配 YAML↔JSON 语义对账测试防双源漂移。
+[dependencies]
+jpa-kernel = { workspace = true }
+jpa-domain = { workspace = true }
+jpa-contracts = { workspace = true }
+serde = { workspace = true }
+serde_yaml_ng = { workspace = true }
+# D-318：以下两项都是 workspace 依赖表既有项（实测 30 个 crate 声明 serde_json、
+# 13 个声明 sha2，Cargo.lock 里两个包早已存在），提到本 crate 直接依赖不新增
+# lockfile 条目 ⇒ 不触 O7（O7 只管 serde_yaml_ng 与 pdf-writer 两项）。
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+
+# 无 dev-dependencies：测试夹具（临时目录、坏样本）全部用 std 自造，见
+# `src/exporter.rs` 的 `TempDir` 与 `tests/frozen_reconciliation.rs`。

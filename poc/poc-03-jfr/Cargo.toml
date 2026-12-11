@@ -1,0 +1,18 @@
+[package]
+name = "poc-03-jfr"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+description = "POC-03: JFR record 级自研解码与四层交叉验证（JPA-09-004 §6；JPA-07-004 §5）"
+
+# 本 crate 是 `poc/Cargo.toml` workspace 的成员，因此
+# `cargo test --manifest-path poc/Cargo.toml --workspace` 与 quality-gate 的
+# `-p poc-03-jfr` 都能覆盖它；release profile 统一在 workspace 根声明。
+#
+# PoC 阶段不引 jpa-* Crate（JPA-09-005 §4.1）。依赖的离线可得性已核：
+#   serde 1.0.229 / serde_json 1.0.154（~/.cargo/registry/cache）
+# 解码全程零拷贝读 `&[u8]`，不引 byteorder（大端读取手写 8 行，避免多依赖）。
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

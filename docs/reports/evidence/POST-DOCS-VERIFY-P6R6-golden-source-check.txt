@@ -1,0 +1,23 @@
+golden 总数 20（标准 loader 全部可解析为前置条件）
+来源命令重跑完成：逐键比对 291 项，不一致 0 项，非来源通道块 19 项
+POC-11 agree 对账份数：11/11
+--- 以下块不由两条来源通道产出（如实列出，不冒充已复算）---
+  SKIP GD-P25.correlation_inputs + strategies + invariants（B 臂 = POC-12 console，由门禁步 25-poc-12 重跑对账，不由 census 复算）
+  SKIP cross-arm.GD-P26.field_table（号码表由 poc-12-trace/tests/otlp_field_table.rs 钉）
+  SKIP cross-arm.GD-P28.field_table（号码表由 poc-12-trace/tests/otlp_field_table.rs 钉）
+  SKIP cross-arm.GD-P29.field_table（号码表由 poc-12-trace/tests/otlp_field_table.rs 钉）
+  SKIP GD-P27.decode_view + malformed_input_behaviors（解码面属 Rust 实现侧，由 parser-otel/tests 与门禁步 25-poc-12 承担）
+  SKIP GD-P20.cross_source.unresolvable_thread_name_count（真值取决于 GD-003 第二夹具，由 analysis-thread 跨来源测试消费）
+  SKIP GD-S07.variants[raw/thread-dump-2.txt].reason（成因说明为人工标注）
+  SKIP GD-S07.variants[raw/thread-dump-l.txt].reason（成因说明为人工标注）
+  SKIP POC-11.deadlock.txt.mode/note（人工标注的场景归属，无来源命令）
+  SKIP POC-11.deadlock-l.txt.mode/note（人工标注的场景归属，无来源命令）
+  SKIP POC-11.threeway.txt.mode/note（人工标注的场景归属，无来源命令）
+  SKIP POC-11.monitor.txt.mode/note（人工标注的场景归属，无来源命令）
+  SKIP POC-11.monitor-l.txt.mode/note（人工标注的场景归属，无来源命令）
+  SKIP POC-11.io.txt.mode/note（人工标注的场景归属，无来源命令）
+  SKIP POC-11.selflock.txt.mode/note（人工标注的场景归属，无来源命令）
+  SKIP POC-11.notdeadlock.txt.mode/note（人工标注的场景归属，无来源命令）
+  SKIP POC-11.lifecycle.txt.mode/note（人工标注的场景归属，无来源命令）
+  SKIP POC-11.lifecycle-1.txt.mode/note（人工标注的场景归属，无来源命令）
+  SKIP POC-11.lifecycle-2.txt.mode/note（人工标注的场景归属，无来源命令）

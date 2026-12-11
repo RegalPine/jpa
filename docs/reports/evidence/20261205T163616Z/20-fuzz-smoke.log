@@ -1,0 +1,64 @@
+会话目录：fuzz/sessions/20261206-012249（入库种子不变）
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+   Compiling serde_json v1.0.154
+   Compiling jpa-kernel v0.5.0 ($HOME/Documents/JPA/crates/kernel)
+   Compiling jpa-parser-core v0.5.0 ($HOME/Documents/JPA/crates/parser-core)
+   Compiling jpa-domain v0.5.0 ($HOME/Documents/JPA/crates/domain)
+   Compiling jpa-parser-hprof v0.5.0 ($HOME/Documents/JPA/crates/parser-hprof)
+   Compiling jpa-parser-jfr v0.5.0 ($HOME/Documents/JPA/crates/parser-jfr)
+   Compiling jpa-parser-otel v0.5.0 ($HOME/Documents/JPA/crates/parser-otel)
+   Compiling jpa-parser-gc-log v0.5.0 ($HOME/Documents/JPA/crates/parser-gc-log)
+   Compiling jpa-parser-profile v0.5.0 ($HOME/Documents/JPA/crates/parser-profile)
+   Compiling jpa-parser-thread-dump v0.5.0 ($HOME/Documents/JPA/crates/parser-thread-dump)
+   Compiling jpa-contracts v0.5.0 ($HOME/Documents/JPA/crates/contracts)
+   Compiling jpa-analysis-anomaly v0.5.0 ($HOME/Documents/JPA/crates/analysis-anomaly)
+   Compiling jpa-task v0.5.0 ($HOME/Documents/JPA/crates/task)
+   Compiling jpa-collector-core v0.5.0 ($HOME/Documents/JPA/crates/collector-core)
+   Compiling jpa-fuzz v0.0.0 ($HOME/Documents/JPA/fuzz)
+    Finished `release` profile [optimized + debuginfo] target(s) in 2m 31s
+▶ fuzz parse_jfr：-max_total_time=120
+  "j\000\000\000" # Uses: 0
+  ###### End of recommended dictionary. ######
+  Done 279 runs in 122 second(s)
+  ✓ parse_jfr 实跑 125 s（时限触发退出）
+▶ fuzz parse_gc_log：-max_total_time=120
+  "\000\000\000\205" # Uses: 0
+  ###### End of recommended dictionary. ######
+  Done 932 runs in 122 second(s)
+  ✓ parse_gc_log 实跑 125 s（时限触发退出）
+▶ fuzz parse_thread_dump：-max_total_time=120
+  "\000\000\000\000\000\000\000\010" # Uses: 0
+  ###### End of recommended dictionary. ######
+  Done 4181 runs in 121 second(s)
+  ✓ parse_thread_dump 实跑 125 s（时限触发退出）
+▶ fuzz parse_profile：-max_total_time=120
+  "\377\377\377\377\377\377\377\005" # Uses: 0
+  ###### End of recommended dictionary. ######
+  Done 2966 runs in 121 second(s)
+  ✓ parse_profile 实跑 125 s（时限触发退出）
+▶ fuzz parse_hprof：-max_total_time=120
+  "\002\000\000\000\000\000\000\000" # Uses: 1
+  ###### End of recommended dictionary. ######
+  Done 23691 runs in 121 second(s)
+  ✓ parse_hprof 实跑 125 s（时限触发退出）
+▶ fuzz parse_otel：-max_total_time=120
+  "\377\377\377\377\377\377\377\004" # Uses: 2
+  ###### End of recommended dictionary. ######
+  Done 9741 runs in 121 second(s)
+  ✓ parse_otel 实跑 126 s（时限触发退出）
+▶ fuzz parse_bridge_frame：-max_total_time=120
+  "\377\377\377\377\377\377\377\032" # Uses: 0
+  ###### End of recommended dictionary. ######
+  Done 67557 runs in 121 second(s)
+  ✓ parse_bridge_frame 实跑 126 s（时限触发退出）
+▶ fuzz detect_anomaly：-max_total_time=120
+  "z\017\000\000" # Uses: 1
+  ###### End of recommended dictionary. ######
+  Done 125615 runs in 121 second(s)
+  ✓ detect_anomaly 实跑 123 s（时限触发退出）
+Done: 175 个入库种子喂全部目标各 120 s（时限由 -max_total_time 触发），新增崩溃 0 个

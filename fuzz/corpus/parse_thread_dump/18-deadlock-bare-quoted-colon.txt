@@ -1,0 +1,9 @@
+93140:
+2026-12-01 00:44:27
+Full thread dump OpenJDK 64-Bit Server VM (21.0.13.1+2-LTS mixed mode, sharing)
+Found one Java-level deadlock:
+":
+"Thread-2":
+waiting to lock <0x000000076ab62248> (a java.lang.Object)
+which is held by "Thread-1"
+Found 1 deadlock.

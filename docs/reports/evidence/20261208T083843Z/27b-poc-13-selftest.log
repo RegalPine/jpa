@@ -1,0 +1,186 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+   Compiling jpa-collector-attach v2.0.0 ($HOME/Documents/JPA/crates/collector-attach)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.08s
+     Running unittests src/lib.rs (target/debug/deps/jpa_collector_attach-07cfc006767e0ecc)
+
+running 156 tests
+test attach::tests::a_contradictory_frame_is_rejected_before_its_payload ... ok
+test attach::tests::a_fully_verified_artifact_reports_no_gaps ... ok
+test attach::tests::a_gone_target_is_not_read_as_attach_disabled ... ok
+test attach::tests::a_get_info_without_attach_available_is_none_not_false ... ok
+test attach::tests::a_detach_failure_lands_detach_failed_with_an_error ... ok
+test attach::tests::a_mismatched_request_id_is_never_read_as_the_answer ... ok
+test attach::tests::a_denial_that_reaches_the_bridge_lands_the_matching_session_state ... ok
+test attach::tests::a_jre_only_host_reports_attach_available_false_and_that_is_a_real_answer ... ok
+test attach::tests::a_bridge_reporting_another_pid_is_never_silently_adopted ... ok
+test attach::tests::a_list_jvms_row_without_pid_fails_the_whole_call ... ok
+test attach::tests::a_negative_target_pid_is_corruption_not_a_reusable_number ... ok
+test attach::tests::a_missing_attach_provider_is_not_supported_on_this_arm ... ok
+test attach::tests::a_missing_identity_field_is_not_filled_with_a_default ... ok
+test attach::tests::a_session_with_no_pid_cannot_be_begun ... ok
+test attach::tests::a_second_begin_cannot_replace_an_active_session ... ok
+test attach::tests::a_success_without_result_is_an_empty_result_not_an_empty_answer ... ok
+test attach::tests::a_target_that_needs_reselection_sends_no_frame ... ok
+test attach::tests::a_transport_failure_terminates_the_session_as_failed ... ok
+test attach::tests::a_terminal_session_accepts_no_further_transition ... ok
+test attach::tests::a_zero_timeout_forbids_the_operation_instead_of_making_it_unbounded ... ok
+test attach::tests::agent_options_reject_separator_bearing_keys ... ok
+test attach::tests::an_operation_outside_the_whitelist_is_refused_without_sending_a_frame ... ok
+test attach::tests::an_unverified_agent_artifact_is_never_sent ... ok
+test attach::tests::an_unverified_artifact_lists_every_gap_instead_of_a_bare_no ... ok
+test attach::tests::attach_requires_a_confirmed_session_first ... ok
+test attach::tests::detaching_before_attach_is_recorded_as_not_attached ... ok
+test attach::tests::detaching_a_detached_bridge_does_not_send_a_second_frame ... ok
+test attach::tests::disable_attach_mechanism_maps_to_disabled_by_target_verbatim ... ok
+test attach::tests::every_sent_operation_records_start_and_end ... ok
+test attach::tests::evidence_driven_denials_reach_the_session_and_the_error_together ... ok
+test attach::tests::info_and_list_jvms_do_not_require_attach_but_refuse_a_finished_session ... ok
+test attach::tests::list_jvms_accepts_a_numeric_pid_without_dropping_the_row ... ok
+test attach::tests::list_jvms_keeps_a_blank_display_name_but_still_needs_the_pid ... ok
+test attach::tests::measured_texts_classify_correctly_without_any_evidence ... ok
+test attach::tests::out_of_band_evidence_splits_the_ambiguous_socket_file_text ... ok
+test attach::tests::starting_the_local_agent_is_reported_as_target_impact ... ok
+test attach::tests::permission_denied_requires_a_real_eacces ... ok
+test attach::tests::the_shared_json_codec_is_still_the_same_bytes_in_both_bridges ... ok
+test attach::tests::the_local_connector_key_is_the_same_string_the_jmx_bridge_writes ... ok
+test attach::tests::the_happy_path_reaches_completed_through_detaching ... ok
+test capabilities::tests::a_missing_jcmd_path_leaves_attach_dependent_items_unprobed ... ok
+test capabilities::tests::a_local_connector_command_is_observed_but_never_started ... ok
+test capabilities::tests::a_commercial_feature_gate_is_disabled_by_target_not_unsupported ... ok
+test attach::tests::operation_names_match_the_java_dispatch_table ... ok
+test capabilities::tests::a_system_properties_probe_that_returns_nothing_is_a_probe_failure ... ok
+test capabilities::tests::a_pid_only_target_still_yields_a_profile_without_an_identity ... ok
+test capabilities::tests::an_unknown_diagnostic_command_is_structurally_unsupported_with_the_real_string ... ok
+test capabilities::tests::an_unprobed_capability_is_never_read_as_unsupported ... ok
+test capabilities::tests::every_probe_declares_the_channel_it_actually_used ... ok
+test capabilities::tests::gc_log_is_disabled_by_target_without_gc_flags ... ok
+test capabilities::tests::blocked_entries_still_record_that_the_probe_ran_while_alive ... ok
+test capabilities::tests::every_one_of_the_sixteen_capabilities_gets_an_entry ... ok
+test capabilities::tests::gc_log_is_observed_when_the_command_line_enables_it ... ok
+test capabilities::tests::container_awareness_is_service_not_running_when_docker_is_absent ... ok
+test attach::tests::the_dispatch_table_offers_none_of_the_forbidden_capabilities ... ok
+test capabilities::tests::help_parsing_keeps_only_command_names ... ok
+test capabilities::tests::heap_dump_is_observed_from_the_command_table_and_never_triggered ... ok
+test capabilities::tests::injected_jmx_evidence_is_used_verbatim ... ok
+test capabilities::tests::host_cpu_capacity_does_not_depend_on_the_target_pid ... ok
+test capabilities::tests::permission_denied_requires_a_real_permission_error ... ok
+test capabilities::tests::the_excerpt_never_blows_up_the_evidence ... ok
+test capabilities::tests::the_command_count_is_evidence_not_a_bare_bool ... ok
+test capabilities::tests::the_fake_proc_fs_implements_the_whole_trait_surface ... ok
+test capabilities::tests::proc_fs_absence_is_a_platform_fact_not_a_jvm_verdict ... ok
+test capabilities::tests::jmx_capabilities_are_inferred_when_no_evidence_is_injected ... ok
+test capabilities::tests::the_jvm_version_probe_is_actually_issued ... ok
+test capabilities::tests::the_jvmti_entry_records_both_agent_paths ... ok
+test capabilities::tests::injected_jmx_evidence_switches_the_channel_but_not_the_others ... ok
+test capabilities::tests::the_probe_never_issues_a_side_effecting_command ... ok
+test capabilities::tests::the_profile_expands_into_one_row_per_probed_capability ... ok
+test capabilities::tests::uptime_probe_records_the_roundtrip_half_width ... ok
+test discovery::tests::a_dash_d_option_alone_is_not_a_jvm_marker ... ok
+test capabilities::tests::the_poc02_baseline_has_no_gap_once_all_sixteen_are_probed ... ok
+test capabilities::tests::thread_inspection_requires_a_real_dump_header ... ok
+test discovery::tests::a_different_owner_is_unknown_not_permission_denied ... ok
+test discovery::tests::a_conflicting_conclusion_is_reported_as_conflicted ... ok
+test discovery::tests::a_failing_jcmd_never_downgrades_a_java_named_process_to_rejected ... ok
+test discovery::tests::a_failing_ps_arm_does_not_stop_the_other_arms ... ok
+test discovery::tests::a_jcmd_hit_missing_from_ps_is_disclosed ... ok
+test discovery::tests::a_present_proc_fs_contributes_its_own_hits ... ok
+test discovery::tests::a_name_that_merely_contains_java_is_never_confirmed ... ok
+test discovery::tests::an_absent_jcmd_makes_the_attach_arm_unprobed_not_unavailable ... ok
+test discovery::tests::a_ps_hit_missing_from_the_attach_list_is_disclosed_not_merged_away ... ok
+test discovery::tests::a_non_java_process_without_markers_is_rejected ... ok
+test discovery::tests::java_launcher_detection_is_on_the_basename ... ok
+test discovery::tests::an_absent_proc_fs_is_unavailable_not_unsupported ... ok
+test discovery::tests::jcmd_list_parses_pid_and_description ... ok
+test discovery::tests::every_source_leaves_a_trace_even_when_it_fails ... ok
+test discovery::tests::jvm_option_markers_upgrade_a_candidate_without_attach ... ok
+test discovery::tests::ps_rows_keep_paths_with_spaces ... ok
+test discovery::tests::the_command_line_is_truncated_before_it_reaches_a_log ... ok
+test discovery::tests::the_attach_api_list_upgrades_a_candidate_to_confirmed ... ok
+test discovery::tests::the_command_line_probe_is_actually_issued ... ok
+test identity::tests::a_dead_process_fails_the_first_check ... ok
+test discovery::tests::the_same_owner_is_permitted ... ok
+test identity::tests::a_different_host_is_a_different_instance ... ok
+test identity::tests::a_different_pid_is_never_the_same_instance_even_in_one_session ... ok
+test identity::tests::a_different_second_level_start_is_a_different_instance ... ok
+test identity::tests::a_gap_beyond_the_half_width_is_a_different_instance ... ok
+test identity::tests::a_gap_inside_the_half_width_stays_two_instances ... ok
+test identity::tests::a_missing_millisecond_evidence_is_indeterminate ... ok
+test identity::tests::a_missing_second_level_start_is_indeterminate_not_a_guess ... ok
+test identity::tests::a_pid_only_identity_is_rejected ... ok
+test identity::tests::a_process_name_containing_java_is_not_a_jvm_characteristic ... ok
+test identity::tests::a_real_eacces_is_a_rejection_with_the_actual_error ... ok
+test identity::tests::a_reused_pid_across_sessions_is_never_merged ... ok
+test identity::tests::a_reused_pid_is_rejected_before_attach ... ok
+test identity::tests::all_six_checks_passing_confirms_the_target ... ok
+test identity::tests::an_equal_millisecond_fingerprint_is_never_the_same_instance ... ok
+test identity::tests::an_identity_probed_after_exit_is_rejected ... ok
+test identity::tests::an_indeterminate_identity_asks_the_user_to_reselect ... ok
+test identity::tests::an_unavailable_host_id_must_not_be_read_as_a_different_host ... ok
+test identity::tests::an_unprobed_operation_is_unknown_not_supported ... ok
+test identity::tests::an_untested_permission_is_never_read_as_denied ... ok
+test identity::tests::the_fingerprint_never_fakes_a_component_it_did_not_probe ... ok
+test identity::tests::the_same_session_and_pid_is_the_same_instance ... ok
+test identity::tests::the_six_checks_keep_the_spec_order ... ok
+test thread_dump::tests::a_carrier_helper_mention_is_not_a_visible_virtual_thread ... ok
+test thread_dump::tests::a_bare_channel_makes_the_pair_not_comparable_rather_than_diverged ... ok
+test thread_dump::tests::a_disabled_attach_target_is_not_read_as_an_exited_process ... ok
+test thread_dump::tests::a_dead_target_is_a_gap_that_still_leaves_the_other_channel_reported ... ok
+test thread_dump::tests::a_dump_without_virtual_markers_is_absent_not_zero ... ok
+test thread_dump::tests::a_missing_tool_path_is_a_dependency_gap_not_a_failure ... ok
+test thread_dump::tests::a_dead_target_leaves_the_pair_not_comparable ... ok
+test thread_dump::tests::a_thread_block_marked_virtual_is_counted_as_visible ... ok
+test thread_dump::tests::a_timeout_from_the_runner_becomes_a_typed_gap ... ok
+test thread_dump::tests::a_nonzero_status_fails_even_when_stdout_holds_a_full_dump ... ok
+test thread_dump::tests::an_absent_thread_and_an_idle_thread_are_different_facts ... ok
+test thread_dump::tests::an_unsupported_flag_combination_is_not_even_sent ... ok
+test thread_dump::tests::a_flag_missing_absence_is_not_reported_as_no_locks_held ... ok
+test thread_dump::tests::gap_errors_name_the_module_and_the_tool ... ok
+test thread_dump::tests::jcmd_puts_the_pid_before_the_command_and_jstack_puts_it_last ... ok
+test thread_dump::tests::asking_for_long_listing_on_an_unsupporting_jvm_is_a_different_absence ... ok
+test thread_dump::tests::nothing_captured_is_nothing_not_partial ... ok
+test thread_dump::tests::exception_text_in_the_body_does_not_make_a_dump_fail ... ok
+test thread_dump::tests::empty_sections_with_long_listing_mean_nothing_held ... ok
+test thread_dump::tests::divergent_thread_counts_are_reported_not_reconciled ... ok
+test thread_dump::tests::the_default_pair_always_declares_long_listing ... ok
+test thread_dump::tests::the_deadlock_section_absence_is_not_read_as_no_deadlock ... ok
+test thread_dump::tests::held_rows_are_attributed_to_the_thread_that_claims_them ... ok
+test thread_dump::tests::the_document_keeps_the_body_byte_identical_and_names_the_source_command ... ok
+test thread_dump::tests::the_report_carries_no_parsed_thread_or_lock_identity ... ok
+test thread_dump::tests::the_vm_version_line_survives_for_the_identity_layer ... ok
+test thread_dump::tests::section_headers_are_counted_not_averaged_against_thread_blocks ... ok
+test thread_dump::tests::the_series_cost_accumulates_only_successful_rounds ... ok
+test thread_dump::tests::the_long_listed_flag_decides_ownable_not_the_tool ... ok
+test thread_dump::tests::two_long_listed_channels_agree_and_the_line_delta_is_the_pid_header ... ok
+test transport::tests::a_command_line_pid_is_refused_before_the_process_starts ... ok
+test transport::tests::leaked_readers_are_reported_not_swallowed ... ok
+test transport::tests::a_request_without_timeout_ms_falls_back_to_the_operation_budget ... ok
+test transport::tests::a_canned_response_line_round_trips_through_the_transport ... ok
+test transport::tests::killing_the_child_unblocks_the_reader ... ok
+test transport::tests::a_broken_pipe_reports_the_stderr_tail ... ok
+test thread_dump::tests::an_overlong_body_is_truncated_and_flagged_not_dropped ... ok
+test transport::tests::an_echoed_request_is_never_mistaken_for_a_response ... ok
+test transport::tests::a_blank_echoed_line_is_skipped_instead_of_judged_a_frame_error ... ok
+
+test result: ok. 156 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+
+     Running tests/thread_dump_live.rs (target/debug/deps/thread_dump_live-5d3a5cffdbb7b4d1)
+
+running 7 tests
+test the_default_plan_is_not_numerically_comparable_on_a_real_jvm ... ok
+test a_pid_that_is_not_an_attachable_jvm_is_a_gap_not_a_dump ... ok
+test two_long_listed_channels_agree_apart_from_the_pid_line ... ok
+test the_held_locks_the_target_claims_are_countable ... ok
+test repeated_snapshots_have_a_measurable_cost ... ok
+test the_long_listed_flag_decides_ownable_on_a_real_jvm ... ok
+test an_unavailable_tool_is_a_partial_result_with_a_dependency_gap ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests jpa_collector_attach
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -1,0 +1,37 @@
+[package]
+name = "jpa-storage"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "存储层：Storage Core 契约 + SQLite 元数据（43 表）+ 自研分块列式 + Raw 不可变层 + 索引/缓存/生命周期（JPA-07-005、WP-P2-007~010）"
+
+[dependencies]
+jpa-kernel = { workspace = true }
+# 不依赖 jpa-domain：存储层只认 `EntityRow`/列式块，领域对象的落库映射
+# 统一住在 `jpa-data-access::entity_store`（JPA-09-003 §5.1 分层）。
+# 此前的声明从未被使用，属于死耦合，已由架构守护测试拦住。
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }
+tracing = { workspace = true }
+# SQLite 元数据层（JPA-07-005 §5.1）。bundled 特征避免系统库版本漂移（JPA-07-007 §6）。
+rusqlite = { workspace = true }
+# Raw 层 SHA-256 指纹与列式块 CRC32（JPA-07-005 §17.1、§8.4）。
+sha2 = { workspace = true }
+crc32fast = { workspace = true }
+# 自研分块列式文件的零拷贝读与块压缩（JPA-ADR-004 决策）。
+memmap2 = { workspace = true }
+flate2 = { workspace = true }
+byteorder = { workspace = true }
+# 磁盘水位与文件权限位实测（JPA-07-005 §18.4、§19.1）**不需要 `libc`**：本 crate
+# `#![forbid(unsafe_code)]`，`statvfs` 走不了，改用写探针文件的 `space_probe_fallback`
+# 与 `std::os::unix::fs::PermissionsExt`（属 std）。原先无条件声明 `libc` 是给一个
+# 从未存在的 `unsafe` 臂预留的，WP-P9-011 的 cfg 审查把它当成「Windows 臂多一个
+# 原生依赖面」误计（入口文档 D-343），故删。
+
+[dev-dependencies]
+tempfile = { workspace = true }
+# 集成测试需要直接改 `PRAGMA user_version` 来构造「库版本领先于程序」的降级场景（§21.2）。
+rusqlite = { workspace = true }

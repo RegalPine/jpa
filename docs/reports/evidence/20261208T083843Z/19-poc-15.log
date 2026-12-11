@@ -1,0 +1,87 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.10s
+     Running `poc/target/release/poc-15-egui run --json poc/reports/data/POC-15-egui.json --console poc/reports/data/POC-15-console.txt`
+构建 10万（100000 行）索引耗时 0.7 ms，RSS 6 MB
+构建 50万（500000 行）索引耗时 7.6 ms，RSS 27 MB
+构建 100万（1000000 行）索引耗时 11.8 ms，RSS 61 MB
+POC-15 egui 大数据可视化验证 · egui 0.37.0 · 屏幕 1440x900 · 行高 20 · 视口 600
+环境：Darwin 25.6.0 arm64 · macos · 8 核
+帧时口径：Context::run_ui 的 CPU 墙钟（不含 GPU 光栅化与呈现）
+
+── §18.2/§18.3 四页 × 三规模 ──
+JVM Overview     10万 · 数据    100000 行 · 帧数 12 · 中位   0.028 ms · 最差   0.047 ms · 图元     61 · 每帧读行    0.0/预算 68 · 每帧分析  0.0 · RSS 8 MB
+Timeline         10万 · 数据    100000 行 · 帧数 12 · 中位   0.211 ms · 最差   0.258 ms · 图元   2416 · 每帧读行 2400.0/预算 68 · 每帧分析  0.0 · RSS 9 MB
+Thread List      10万 · 数据    100000 行 · 帧数 12 · 中位   0.147 ms · 最差   0.173 ms · 图元     55 · 每帧读行   28.0/预算 68 · 每帧分析  0.0 · RSS 10 MB
+GC               10万 · 数据    100000 行 · 帧数 12 · 中位   0.132 ms · 最差   0.157 ms · 图元     49 · 每帧读行   28.0/预算 68 · 每帧分析  0.0 · RSS 10 MB
+JVM Overview     50万 · 数据    500000 行 · 帧数 12 · 中位   0.063 ms · 最差   0.076 ms · 图元     61 · 每帧读行    0.0/预算 68 · 每帧分析  0.0 · RSS 27 MB
+Timeline         50万 · 数据    500000 行 · 帧数 12 · 中位   0.159 ms · 最差   0.178 ms · 图元   2416 · 每帧读行 2400.0/预算 68 · 每帧分析  0.0 · RSS 28 MB
+Thread List      50万 · 数据    500000 行 · 帧数 12 · 中位   0.101 ms · 最差   0.113 ms · 图元     55 · 每帧读行   28.0/预算 68 · 每帧分析  0.0 · RSS 28 MB
+GC               50万 · 数据    500000 行 · 帧数 12 · 中位   0.092 ms · 最差   0.102 ms · 图元     49 · 每帧读行   28.0/预算 68 · 每帧分析  0.0 · RSS 28 MB
+JVM Overview    100万 · 数据   1000000 行 · 帧数 12 · 中位   0.048 ms · 最差   0.057 ms · 图元     61 · 每帧读行    0.0/预算 68 · 每帧分析  0.0 · RSS 62 MB
+Timeline        100万 · 数据   1000000 行 · 帧数 12 · 中位   0.126 ms · 最差   0.142 ms · 图元   2416 · 每帧读行 2400.0/预算 68 · 每帧分析  0.0 · RSS 62 MB
+Thread List     100万 · 数据   1000000 行 · 帧数 12 · 中位   0.088 ms · 最差   0.100 ms · 图元     55 · 每帧读行   28.0/预算 68 · 每帧分析  0.0 · RSS 62 MB
+GC              100万 · 数据   1000000 行 · 帧数 12 · 中位   0.072 ms · 最差   0.080 ms · 图元     49 · 每帧读行   28.0/预算 68 · 每帧分析  0.0 · RSS 62 MB
+
+── 后台并发（§18.4 Background Computation / §18.5 第 3 条）──
+Timeline       独占中位 0.112 ms → 并发中位 0.099 ms · 劣化 0.89× · 帧内同步阻塞 0 次 · 后台结果送达 3 批
+Thread List    独占中位 0.070 ms → 并发中位 0.071 ms · 劣化 1.00× · 帧内同步阻塞 0 次 · 后台结果送达 3 批
+
+── §18.4 关键技术（九项）──
+[  CONDITIONAL] #1 Virtualization
+               Thread List 每帧读行 ≤ 28.0（预算 68），三档规模（10 万/50 万/100 万）下**近似恒定**证明窗口不随总量放大；未验 egui 自身滚动条拖拽的物理手感
+[  CONDITIONAL] #2 Viewport Filtering
+               Timeline 每帧最多取 2400 条（= 视口高度 × 4 的硬上限），全量事件从不整体进帧；未验缩放平移的手感与像素级裁剪精度
+[      NOT_RUN] #3 Lazy Loading
+               本轮数据是一次性构造的内存数据集，没有真实懒加载源（属 WP-P3-001 的导入链路）
+[      NOT_RUN] #4 Incremental Rendering
+               未做「只重绘脏区」的验证：离屏路径每帧都产出全量图元，无法度量增量
+[  CONDITIONAL] #5 Background Computation
+               后台跑全量桶聚合/排序时，Timeline 中位帧时 0.112 → 0.099 ms（劣化 0.89×），帧内**零次**同步阻塞取数；未验多任务抢占与优先级
+[         PASS] #6 Selection Model
+               选择按稳定 id 记录，过滤后行序变化仍指向同一实体；扩选按当前可见顺序计算（state.rs 三条断言）
+[      NOT_RUN] #7 Interaction State
+               离屏路径不产生真实指针/键盘序列，hover 与按下态未跨帧验证
+[      NOT_RUN] #8 Graph Layout
+               对象图/火焰图布局属 P4/P5 页面，本轮未实现
+[      NOT_RUN] #9 Cache
+               未实现图元缓存/位图缓存，本轮不评
+
+── §18.2 页面覆盖（八页）──
+[         PASS] #1 JVM Overview
+               已验：卡片数组固定长度，与数据规模无关
+[         PASS] #2 Timeline
+               已验：视口过滤 + 截断标注 + 空态
+[         PASS] #3 Thread List
+               已验：ScrollArea::show_rows 真虚拟化
+[         PASS] #4 GC
+               已验：窗口取行 + 统计交给后台
+[      NOT_RUN] #5 Flame Graph
+               属 P4/P5 页面，本轮未实现，不做通过声明
+[      NOT_RUN] #6 Trace Waterfall
+               属 P4/P5 页面
+[      NOT_RUN] #7 Object Graph
+               属 P4/P5 页面（依赖 POC-09/12 的对象图数据）
+[      NOT_RUN] #8 Dominator Tree
+               属 P4/P5 页面
+
+── §18.5 通过条件（五条）──
+[         PASS] #1 大数据不要求一次性渲染全部节点
+               100 万行数据集上，Thread List 每帧读/画 ≤ 28 行（预算 68）、时间线每帧取 2400 条（视口高度 × 4 硬上限），两者都不随 10 万→100 万增长
+[         PASS] #2 UI 不执行大型分析算法
+               运行时调用图探针：144 次帧渲染中，帧内进入 analyse_*（全量排序/桶聚合/GC 统计）的次数为 **0**；一旦页面改成现算就会红
+[         PASS] #3 后台任务不会长期阻塞界面
+               后台持续全量聚合时，帧时劣化 0.89×（0.112 → 0.099 ms），且帧内**没有一次**同步等待（只 try_recv）；反面样本证明同步 recv 会把等待计入 blocking 计数
+[         PASS] #4 数据查询与视图状态分离
+               ViewState 不含任何数据字段（可整体 serde 往返，且序列化里不出现数据行）；同一份状态可直接套 10 万/100 万两套数据，页面通过 Store 窗口接口取数
+[         PASS] #5 页面能够处理部分结果和加载失败
+               Loading/Partial/Ready/Failed 四态都有可见标注且保留已到手数据；渲染路径按 state.load 分支，失败不白屏
+
+整体结论：PASS
+  - 限制：帧时只覆盖 `Context::run_ui` 的 CPU 段（排版 + 图元产出），不含 GPU 光栅化与呈现；真实窗口下总帧时会更长
+  - 限制：数据是合成的确定性事件（10 万/50 万/100 万三档），非真实 JFR 派生视图；单帧行数上限由视口像素决定，与数据规模无关这一结论不受合成数据影响
+  - 限制：§18.2 八页只验四页，§18.4 九项技术只验四项：其余标 NOT_RUN，不并入 PASS 计数
+  - 限制：未验 4K/高分屏与 DPI 缩放、未验长文本换行对行高的影响（show_rows 假定等高行）
+  - 限制：本机 Apple M1 8 核；并发劣化倍数与内存数字换机需重跑
+  - 限制：egui 0.37 与产品 Cargo.lock 同版本；升级 egui 时 `Panel::left`/`Response.rect` 等 API 变更会同时影响本 PoC 与 app-desktop

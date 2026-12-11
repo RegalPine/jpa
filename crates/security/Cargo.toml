@@ -1,0 +1,19 @@
+[package]
+name = "jpa-security"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "安全与授权基础设施：Permission / Authorization / Capability / Approval / Policy（JPA-05-007、WP-P1-008）"
+
+[dependencies]
+jpa-kernel = { workspace = true }
+serde = { workspace = true }
+# 审批记录需要独立落盘（JPA-05-007 §21.3），持久化格式用 JSON
+serde_json = { workspace = true }
+# 审批令牌只落 SHA-256 摘要（JPA-05-007 §6.6 凭证保护）
+sha2 = { workspace = true }
+
+[dev-dependencies]
+# 审批持久化的落盘往返测试
+tempfile = { workspace = true }

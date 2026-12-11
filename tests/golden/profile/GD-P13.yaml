@@ -1,0 +1,38 @@
+# GD-P13 Wall-clock Profile —— 火焰图聚合权威期望表
+# 消费者：poc/poc-10-flame、crates/analysis-cpu/tests/golden_aggregation.rs
+# 口径同 GD-P12.yaml（按名 inclusive、每栈计一次、ΣSelf==total_weight）。
+id: GD-P13
+profile_type: WALL_CLOCK
+unit: ms
+total_weight: 2350
+stack_count: 7
+depth_max: 3
+frames:
+  io-1:       { self: 0,    total: 650 }
+  io-2:       { self: 0,    total: 500 }
+  handle:     { self: 0,    total: 240 }
+  block:      { self: 0,    total: 1910 }
+  main:       { self: 0,    total: 1200 }
+  read:       { self: 210,  total: 210 }
+  parse:      { self: 30,   total: 30 }
+  lock_wait:  { self: 500,  total: 500 }
+  pool_queue: { self: 410,  total: 410 }
+  runloop:    { self: 200,  total: 200 }
+  sleep:      { self: 1000, total: 1000 }
+notes: |
+  block Total=1910、main Total=1200 体现「墙钟里被阻塞/睡眠吃掉的时间」，
+  与 GD-P12（CPU）对照即 wall ≠ cpu。两份文件除 `main` 外帧名空间不相交；
+  `main` 在 CPU 侧 Total=37、在 wall 侧 Total=1200，同名而权差即为「跨类型不得混算」的直接证据。
+
+# --- 差分可比性期望（供 WP-P4-009 / WP-P4-012 的「可比性校验前置」负例）---------
+differential_verdicts:
+  # 跨 profile_type / 跨 unit：必须判不可比，不得产出任何 Δ 数字（JPA-09-005 §4.5 语义约束）。
+  - baseline: GD-P13
+    target: GD-P12
+    verdict: NOT_COMPARABLE
+    reasons: [profile_type, weight_unit]
+  # 自身对自身：完全可比，Δ 全 0。
+  - baseline: GD-P13
+    target: GD-P13
+    verdict: COMPARABLE
+    delta_total: 0

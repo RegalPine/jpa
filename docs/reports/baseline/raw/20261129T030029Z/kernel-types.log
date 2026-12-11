@@ -1,0 +1,35 @@
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+   Compiling jpa-kernel v0.2.0 (/Users/wangqingsong/Documents/JPA/crates/kernel)
+    Finished `release` profile [optimized + debuginfo] target(s) in 1.61s
+     Running tests/bench_types.rs (target/release/deps/bench_types-ed72f9a055159fdb)
+
+running 1 test
+[bench:release] id.uuid_v7_new: 200000 iters → 995.4 ns/op（哨兵 5000 ns）
+[bench:release] id.parse_valid: 500000 iters → 9.8 ns/op（哨兵 200 ns）
+[bench:release] id.parse_invalid: 200000 iters → 780.2 ns/op（哨兵 4000 ns）
+[bench:release] id.display_string: 500000 iters → 49.9 ns/op（哨兵 300 ns）
+[bench:release] id.serde_to_string: 200000 iters → 50.2 ns/op（哨兵 300 ns）
+[bench:release] id.serde_from_str: 200000 iters → 35.8 ns/op（哨兵 300 ns）
+[bench:release] timestamp.now: 200000 iters → 49.9 ns/op（哨兵 500 ns）
+[bench:release] timestamp.unix_millis: 1000000 iters → 1.0 ns/op（哨兵 50 ns）
+[bench:release] timestamp.with_uncertainty: 500000 iters → 49.4 ns/op（哨兵 300 ns）
+[bench:release] timestamp.compare: 1000000 iters → 6.4 ns/op（哨兵 100 ns）
+[bench:release] timestamp.clock_domain_probe: 1000000 iters → 0.7 ns/op（哨兵 50 ns）
+[bench:release] duration.from_unit_and_as_millis: 1000000 iters → 0.3 ns/op（哨兵 50 ns）
+[bench:release] duration.human: 200000 iters → 72.6 ns/op（哨兵 500 ns）
+[bench:release] datasize.as_unit: 1000000 iters → 0.4 ns/op（哨兵 50 ns）
+[bench:release] severity.label_and_parse: 1000000 iters → 24.2 ns/op（哨兵 200 ns）
+[bench:release] error.construct_with_context: 200000 iters → 715.5 ns/op（哨兵 4000 ns）
+[bench:release] error.exit_code_mapping: 1000000 iters → 26.5 ns/op（哨兵 200 ns）
+[bench:release] sanitize.len_256: 20000 iters → 2332.6 ns/op（哨兵 4000 ns）
+[bench:release] sanitize.len_1024: 10000 iters → 7157.1 ns/op（哨兵 15000 ns）
+[bench:release] sanitize.len_4096: 5000 iters → 26847.1 ns/op（哨兵 60000 ns）
+[bench:release] paging.new_and_offset: 1000000 iters → 0.6 ns/op（哨兵 50 ns）
+[bench:release] version.parse: 200000 iters → 117.0 ns/op（哨兵 800 ns）
+已写出 22 行测量到 docs/reports/baseline/kernel-types.csv
+test kernel_type_operations_are_measured_and_written_to_csv ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.10s
+

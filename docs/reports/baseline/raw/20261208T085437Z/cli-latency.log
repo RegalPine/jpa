@@ -1,0 +1,27 @@
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+   Compiling jpa-task v2.0.0 (/Users/wangqingsong/Documents/JPA/crates/task)
+   Compiling jpa-storage v2.0.0 (/Users/wangqingsong/Documents/JPA/crates/storage)
+   Compiling jpa-collector-core v2.0.0 (/Users/wangqingsong/Documents/JPA/crates/collector-core)
+   Compiling jpa-diagnostics v2.0.0 (/Users/wangqingsong/Documents/JPA/crates/diagnostics)
+   Compiling jpa-collector-attach v2.0.0 (/Users/wangqingsong/Documents/JPA/crates/collector-attach)
+   Compiling jpa-collector-jmx v2.0.0 (/Users/wangqingsong/Documents/JPA/crates/collector-jmx)
+   Compiling jpa-data-format v2.0.0 (/Users/wangqingsong/Documents/JPA/crates/data-format)
+   Compiling jpa-data-access v2.0.0 (/Users/wangqingsong/Documents/JPA/crates/data-access)
+   Compiling jpa-query v2.0.0 (/Users/wangqingsong/Documents/JPA/crates/query)
+   Compiling jpa-application v2.0.0 (/Users/wangqingsong/Documents/JPA/crates/application)
+   Compiling jpa-agent-core v2.0.0 (/Users/wangqingsong/Documents/JPA/crates/agent-core)
+   Compiling jpa-app-cli v2.0.0 (/Users/wangqingsong/Documents/JPA/crates/app-cli)
+    Finished `release` profile [optimized + debuginfo] target(s) in 46.73s
+     Running tests/perf_baseline.rs (target/release/deps/perf_baseline-e4eeb54ce328e868)
+
+running 1 test
+[perf:version] 样本 [796, 8, 6, 7, 5, 7, 6] ms → 中位 7 ms（最小 5 / 最大 796），门槛 20 ms
+[perf:doctor] 样本 [6, 5, 4, 4, 5, 4, 3] ms → 中位 4 ms（最小 3 / 最大 6），门槛 20 ms
+[perf:task-submit-demo] 样本 [34, 35, 36, 34, 36, 36, 37] ms → 中位 36 ms（最小 34 / 最大 37），门槛 46 ms
+已写出 3 场景测量到 /Users/wangqingsong/Documents/JPA/docs/reports/baseline/cli-latency.csv
+test cli_end_to_end_latency_matches_the_recorded_baseline ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.13s
+

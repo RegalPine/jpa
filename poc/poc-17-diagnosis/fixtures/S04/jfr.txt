@@ -1,0 +1,14 @@
+jdk.ExecutionSample {
+  startTime = 17:36:44.524 (2026-12-05)
+  sampledThread = "main" (javaThreadId = 1)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    jdk.internal.event.ThreadSleepEvent.commit()
+    java.lang.Thread.afterSleep(ThreadSleepEvent) line: 474
+    java.lang.Thread.sleep(long) line: 512
+    FaultApp.contendLock(long) line: 175
+    FaultApp.run(String, long) line: 92
+    ...
+  ]
+}
+

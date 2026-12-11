@@ -1,0 +1,12 @@
+INCREMENT=1（非门禁轮，不作为 DoD 证据；JPA-09-002 §16.3）
+标识：P3B1-MOVE —— 计划 §5 的「纯搬迁」增量复验
+被测代码状态：四 parser crate 拆分 + data-format 兼容门面完成后、architecture_guard 扩展之前
+（该状态无独立 commit，故以本日志 + 用例名清单固化；后续 P3B1 记录覆盖含守护扩展的最终态）
+命令：cargo test --offline --workspace --all-features（退出码 0）
+工具链：rustc 1.99.1 (58cf8f9c3 2026-10-13) / cargo 1.99.1 (5f94df478 2026-08-27)
+测试总量：1144 passed / 63 个测试目标 / 3 ignored / 0 failed
+基线：docs/reports/evidence/POST-DOCS-VERIFY-P3A-3-test.log（Stage A 交付态，1 144 passed / 55 目标 / 3 ignored）
+用例总数：基线 1144 → 本次 1144
+全名差异行：172（= 86 对，逐条归因见清单 §5.1 与 D-29）
+叶子名差异行：0
+集合等价判定=EQUIVALENT（叶子名多重集相同且总数相同 ⇒ 纯搬迁无行为变化）

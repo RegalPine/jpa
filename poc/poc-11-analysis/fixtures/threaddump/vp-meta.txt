@@ -1,0 +1,17 @@
+host=Darwin 25.6.0 arm64 cpus=8
+java21=openjdk version "21.0.13.1" 2026-11-17 LTS
+app launched shell_pid=48722 jvm_pid=48722
+VT_BORN_ID=32
+PIN_SECS=12
+FLAPPER_ID=20 VIRTUAL=true
+PINNED_ID=23 VIRTUAL=true
+CALLER_RUNS_ID=34
+vp-1 at=1s rc=0 bytes=15603 sha=c72d39ec650f502e dump_time=2026-12-03T03:58:47.795236Z
+vp-2 at=3s rc=0 bytes=15603 sha=9df89fd957446946 dump_time=2026-12-03T03:58:50.975450Z
+vp-3 at=5s rc=0 bytes=15603 sha=8ed1e738232f321e dump_time=2026-12-03T03:58:56.114300Z
+vp-4 at=20s rc=0 bytes=12553 sha=fb5d5c8a1a61644b dump_time=2026-12-03T03:59:16.244943Z
+app exit rc=0
+-rw-r--r--@ 1 wangqingsong  staff  15603 Dec  3 11:58 fixtures/threaddump/vp-1.json
+-rw-r--r--@ 1 wangqingsong  staff  15603 Dec  3 11:58 fixtures/threaddump/vp-2.json
+-rw-r--r--@ 1 wangqingsong  staff  15603 Dec  3 11:58 fixtures/threaddump/vp-3.json
+-rw-r--r--@ 1 wangqingsong  staff  12553 Dec  3 11:59 fixtures/threaddump/vp-4.json

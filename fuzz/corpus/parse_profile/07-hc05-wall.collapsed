@@ -1,0 +1,7 @@
+io-1;com.acme.Handler.handle;com.acme.IO.read 120
+io-1;com.acme.Handler.handle;com.acme.IO.parse 30
+io-1;com.acme.Handler.block;com.acme.Lock.lock_wait 500
+io-2;com.acme.Handler.handle;com.acme.IO.read 90
+io-2;com.acme.Handler.block;com.acme.Pool.pool_queue 410
+main;com.acme.App.runloop 200
+main;com.acme.App.block;com.acme.Thread.sleep 1000

@@ -1,0 +1,4 @@
+# build-matrix.sh 的 B 类（运行期平台专有路径）命中基线。
+# 格式：`相对路径<TAB>标记名<TAB>条数`。新增命中会判红；基线里的条目消失也判红。
+# 重算：scripts/release/build-matrix.sh --bless
+crates/collector-attach/src/discovery.rs	POSIX 绝对路径	2

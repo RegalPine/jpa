@@ -1,0 +1,68 @@
+Java HotSpot(TM) 64-Bit Server VM (25.202-b08) for bsd-amd64 JRE (1.8.0_202-b08), built on Dec 15 2018 20:16:16 by "java_re" with gcc 4.2.1 (Based on Apple Inc. build 5658) (LLVM build 2336.11.00)
+Memory: 4k page, physical 16777216k(61608k free)
+
+/proc/meminfo:
+
+CommandLine flags: -XX:InitialHeapSize=268435456 -XX:MaxHeapSize=268435456 -XX:+PrintGC -XX:+PrintGCCause -XX:+PrintGCDetails -XX:+PrintGCTimeStamps -XX:+UseCompressedClassPointers -XX:+UseCompressedOops -XX:+UseParallelGC 
+0.146: [GC (Allocation Failure) [PSYoungGen: 65471K->544K(76288K)] 65471K->544K(251392K), 0.0071591 secs] [Times: user=0.00 sys=0.00, real=0.01 secs] 
+0.201: [GC (Allocation Failure) [PSYoungGen: 65957K->416K(76288K)] 65957K->424K(251392K), 0.0006947 secs] [Times: user=0.00 sys=0.00, real=0.01 secs] 
+0.249: [GC (Allocation Failure) [PSYoungGen: 65858K->544K(76288K)] 65866K->552K(251392K), 0.0009105 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+0.297: [GC (Allocation Failure) [PSYoungGen: 65964K->384K(76288K)] 65972K->392K(251392K), 0.0007633 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+0.341: [GC (Allocation Failure) [PSYoungGen: 65841K->416K(66048K)] 65849K->424K(241152K), 0.0007455 secs] [Times: user=0.00 sys=0.00, real=0.01 secs] 
+0.394: [GC (Allocation Failure) [PSYoungGen: 65947K->368K(75776K)] 65955K->376K(250880K), 0.0010732 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+0.449: [GC (Allocation Failure) [PSYoungGen: 75084K->0K(75776K)] 75092K->324K(250880K), 0.0008660 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+0.506: [GC (Allocation Failure) [PSYoungGen: 74626K->0K(86016K)] 74950K->324K(261120K), 0.0004665 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+0.573: [GC (Allocation Failure) [PSYoungGen: 84901K->384K(86016K)] 85225K->708K(261120K), 0.0004134 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+0.636: [GC (Allocation Failure) [PSYoungGen: 85369K->128K(86016K)] 85693K->452K(261120K), 0.0004467 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+0.698: [GC (Allocation Failure) [PSYoungGen: 85085K->0K(83456K)] 85409K->324K(258560K), 0.0005036 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+0.760: [GC (Allocation Failure) [PSYoungGen: 82849K->0K(81408K)] 83173K->324K(256512K), 0.0005086 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+0.819: [GC (Allocation Failure) [PSYoungGen: 80876K->0K(79872K)] 81200K->324K(254976K), 0.0004216 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+0.877: [GC (Allocation Failure) [PSYoungGen: 78803K->0K(77312K)] 79127K->324K(252416K), 0.0007545 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+0.933: [GC (Allocation Failure) [PSYoungGen: 76800K->0K(75776K)] 77124K->324K(250880K), 0.0004596 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+0.989: [GC (Allocation Failure) [PSYoungGen: 74729K->0K(73728K)] 75053K->324K(248832K), 0.0005569 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+1.042: [GC (Allocation Failure) [PSYoungGen: 73149K->0K(72704K)] 73474K->324K(247808K), 0.0004997 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+1.095: [GC (Allocation Failure) [PSYoungGen: 71581K->0K(70656K)] 71905K->324K(245760K), 0.0008400 secs] [Times: user=0.00 sys=0.01, real=0.00 secs] 
+1.149: [GC (Allocation Failure) [PSYoungGen: 70074K->64K(69632K)] 70398K->388K(244736K), 0.0004454 secs] [Times: user=0.01 sys=0.00, real=0.00 secs] 
+1.195: [GC (Allocation Failure) [PSYoungGen: 68633K->0K(67584K)] 68957K->348K(242688K), 0.0005378 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+1.242: [GC (Allocation Failure) [PSYoungGen: 67004K->0K(66560K)] 67352K->348K(241664K), 0.0002995 secs] [Times: user=0.00 sys=0.00, real=0.01 secs] 
+1.291: [GC (Allocation Failure) [PSYoungGen: 65438K->0K(64512K)] 65786K->348K(239616K), 0.0003405 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+1.339: [GC (Allocation Failure) [PSYoungGen: 63872K->0K(63488K)] 64220K->348K(238592K), 0.0004429 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+1.380: [GC (Allocation Failure) [PSYoungGen: 62434K->0K(61952K)] 62782K->348K(237056K), 0.0004983 secs] [Times: user=0.01 sys=0.00, real=0.00 secs] 
+1.427: [GC (Allo[2026-12-01T10:40:04.084+0800][0.003s][info][gc,init] CardTable entry size: 512
+[2026-12-01T10:40:04.084+0800][0.003s][info][gc     ] Using G1
+[2026-12-01T10:40:04.084+0800][0.004s][info][gc,init] Version: 21.0.13.1+2-LTS (release)
+[2026-12-01T10:40:04.084+0800][0.004s][info][gc,init] CPUs: 8 total, 8 available
+[2026-12-01T10:40:04.084+0800][0.004s][info][gc,init] Memory: 16384M
+[2026-12-01T10:40:04.084+0800][0.004s][info][gc,init] Large Page Support: Disabled
+[2026-12-01T10:40:04.084+0800][0.004s][info][gc,init] NUMA Support: Disabled
+[2026-12-01T10:40:04.084+0800][0.004s][info][gc,init] Compressed Oops: Enabled (Zero based)
+[2026-12-01T10:40:04.084+0800][0.004s][info][gc,init] Heap Region Size: 1M
+[2026-12-01T10:40:04.084+0800][0.004s][info][gc,init] Heap Min Capacity: 8M
+[2026-12-01T10:40:04.084+0800][0.004s][info][gc,init] Heap Initial Capacity: 192M
+[2026-12-01T10:40:04.084+0800][0.004s][info][gc,init] Heap Max Capacity: 192M
+[2026-12-01T10:40:04.084+0800][0.004s][info][gc,init] Pre-touch: Disabled
+[2026-12-01T10:40:04.084+0800][0.004s][info][gc,init] Parallel Workers: 8
+[2026-12-01T10:40:04.084+0800][0.004s][info][gc,init] Concurrent Workers: 2
+[2026-12-01T10:40:04.084+0800][0.004s][info][gc,init] Concurrent Refinement Workers: 8
+[2026-12-01T10:40:04.084+0800][0.004s][info][gc,init] Periodic GC: Disabled
+[2026-12-01T10:40:04.088+0800][0.007s][info][gc,metaspace] CDS archive(s) mapped at: [0x0000008800000000-0x0000008800c98000-0x0000008800c98000), size 13205504, SharedBaseAddress: 0x0000008800000000, ArchiveRelocationMode: 1.
+[2026-12-01T10:40:04.088+0800][0.007s][info][gc,metaspace] Compressed class space mapped at: 0x0000008801000000-0x0000008841000000, reserved size: 1073741824
+[2026-12-01T10:40:04.088+0800][0.007s][info][gc,metaspace] Narrow klass base: 0x0000008800000000, Narrow klass shift: 0, Narrow klass range: 0x100000000
+[2026-12-01T10:40:04.147+0800][0.067s][info][safepoint   ] Safepoint "SetNotifyJvmtiEventsMode", Time since last: 57686041 ns, Reaching safepoint: 2084 ns, Cleanup: 27166 ns, At safepoint: 1084 ns, Leaving safepoint: 208 ns, Total: 30542 ns
+[2026-12-01T10:40:04.196+0800][0.115s][info][gc,start    ] GC(0) Pause Young (Normal) (G1 Evacuation Pause)
+[2026-12-01T10:40:04.196+0800][0.115s][info][gc,task     ] GC(0) Using 4 workers of 8 for evacuation
+[2026-12-01T10:40:04.197+0800][0.116s][info][gc,phases   ] GC(0)   Pre Evacuate Collection Set: 0.08ms
+[2026-12-01T10:40:04.197+0800][0.116s][info][gc,phases   ] GC(0)   Merge Heap Roots: 0.02ms
+[2026-12-01T10:40:04.197+0800][0.116s][info][gc,phases   ] GC(0)   Evacuate Collection Set: 0.78ms
+[2026-12-01T10:40:04.197+0800][0.116s][info][gc,phases   ] GC(0)   Post Evacuate Collection Set: 0.10ms
+[2026-12-01T10:40:04.197+0800][0.116s][info][gc,phases   ] GC(0)   Other: 0.14ms
+[2026-12-01T10:40:04.197+0800][0.116s][info][gc,heap     ] GC(0) Eden regions: 9->0(7)
+[2026-12-01T10:40:04.197+0800][0.116s][info][gc,heap     ] GC(0) Survivor regions: 0->2(2)
+[2026-12-01T10:40:04.197+0800][0.116s][info][gc,heap     ] GC(0) Old regions: 2->2
+[2026-12-01T10:40:04.197+0800][0.116s][info][gc,heap     ] GC(0) Humongous regions: 0->0
+[2026-12-01T10:40:04.197+0800][0.116s][info][gc,metaspace] GC(0) Metaspace: 2804K(2944K)->2804K(2944K) NonClass: 2506K(2560K)->2506K(2560K) Class: 297K(384K)->297K(384K)
+[2026-12-01T10:40:04.197+0800][0.116s][info][gc          ] GC(0) Pause Young (Normal) (G1 Evacuation Pause) 10M->2M(192M) 1.278ms
+[2026-12-01T10:40:04.197+0800][0.116s][info][gc,cpu      ] GC(0) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-01T10:40:04.197+0800][0.116s][info][safepoint   ] Safepoint "G1CollectForAllocation", Time since last: 48173250 ns, Reaching safepoint: 1792 ns, Cleanup: 42958 ns, At safepoint: 1299875 ns, Leaving safepoint: 2125 ns, Total: 1346750 ns
+[2026-12-01T10:40:04.230+0800][0.149s][info][safepoint   ] Safepoint "ICBufferFull", Time since last: 32535667 ns, Reaching safepoint: 22791 ns, Cleanup: 79500 ns, At safepoint: 459 ns, Leaving safepoint: 1750 ns, Total: 104500 ns
+[2026-12-01T10:40:04.248+0800][0.168s][info][gc,start    ] GC(1) Pause Young

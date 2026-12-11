@@ -1,0 +1,216 @@
+# golden 层 (4)：JFR 格式语义的字节级期望（计划 §2、JPA-09-004 §6.4）
+#
+# 本文件的每一个期望值都是**按格式规则手工算出来的**，不来自自研解码器的输出，
+# 也不来自 `jfr` 命令行 / `jdk.jfr.consumer`（层 (2)(3) 与自研同源，对「格式理解
+# 错误」不敏感，唯有这里能红）。varint 规则取自 JFR 规范的非标准 LEB128：
+# 低 7 位按 7 位递增移位，最高位为 continuation，第 9 字节整字节入位 56..63。
+version: 1
+
+varint:
+  # value = Σ (byte_i & 0x7f) << (7i)，i = 0..7；byte_8 & 0xff << 56
+  - name: 单字节 5
+    bytes: [0x05]
+    value: 5
+    consumed: 1
+  - name: 单字节上界 127
+    bytes: [0x7f]
+    value: 127
+    consumed: 1
+  - name: 双字节下界 128
+    bytes: [0x80, 0x01]
+    value: 128
+    consumed: 2
+  - name: 双字节最大 255
+    # (0xff & 0x7f) = 127，再 | (0x01 << 7) = 128 ⇒ 255
+    bytes: [0xff, 0x01]
+    value: 255
+    consumed: 2
+  - name: 非连续位组合 257
+    # 0x81 → 1，0x02 → 2 << 7 = 256 ⇒ 257
+    bytes: [0x81, 0x02]
+    value: 257
+    consumed: 2
+  - name: 三字节 16384
+    bytes: [0x80, 0x80, 0x01]
+    value: 16384
+    consumed: 3
+  - name: 五字节跨越 32 位边界
+    # 0x08 << 28 = 2147483648（int 溢出、long 正常，故 size/length 必须按 long 读）
+    hex: "8080808008"
+    value: 2147483648
+    consumed: 5
+  - name: 九字节 1<<56
+    hex: "808080808080808001"
+    value: 72057594037927936
+    consumed: 9
+  - name: 九字节非规范形态即 -2^56
+    # 第 9 字节 0xff 整字节入位：0xff << 56 = 0xff00000000000000 ⇒ 符号位为 1
+    hex: "8080808080808080ff"
+    value: -72057594037927936
+    consumed: 9
+  - name: 负一的非规范九字节形态
+    # 8 个 0xff 填满 bit 0..55，末字节 0xff 填 bit 56..63 ⇒ 全 1 ⇒ -1
+    hex: "ffffffffffffffffff"
+    value: -1
+    consumed: 9
+  - name: 零
+    bytes: [0x00]
+    value: 0
+    consumed: 1
+
+header:
+  # 逐字段偏移取自 JFR chunk header：magic 4 | major 2 | minor 2 | 6×u64 | 状态字 4
+  - name: GD-001 真实头（JDK 21 / darwin-arm64）
+    hex: "464c520000020001000000000009f171000000000009f112000000000000204518ec3bd46866794800000006fcccd0c8000000001090abfb000000003b9aca0000000001"
+    fields:
+      major: 2
+      minor: 1
+      chunkSize: 651633
+      constantPoolOffset: 651538
+      metadataOffset: 8261
+      startNanos: 1795876134884637000
+      durationNanos: 30011085000
+      startTicks: 277916667
+      ticksPerSecond: 1000000000
+      fileState: 0
+      flagByte: 1
+      finished: 1
+      finalChunk: 0
+  - name: 写入中的头（fileState=255、flagByte bit1）
+    # 状态字四个字节：byte64 fileState、byte67 flagByte（bit1 = finalChunk）
+    hex: "464c5200 0002 0000 0000000000001000 0000000000000100 0000000000000080 000000003b9aca00 000000001dcd6500 0000000000003039 0000000000000064 ff000002"
+    fields:
+      major: 2
+      minor: 0
+      chunkSize: 4096
+      constantPoolOffset: 256
+      metadataOffset: 128
+      startNanos: 1000000000
+      durationNanos: 500000000
+      startTicks: 12345
+      ticksPerSecond: 100
+      fileState: 255
+      flagByte: 2
+      finished: 0
+      finalChunk: 1
+
+strings:
+  # 串编码首字节：0 null、1 空串、2 常量池引用、3 UTF-8 字节数组、4 char 数组、5 Latin-1
+  - name: null
+    bytes: [0]
+    value: null
+    encoding: null
+  - name: 空串（长度 0，不是 null）
+    bytes: [1]
+    value: ""
+    encoding: empty
+  - name: 常量池引用 key=0 即 null
+    bytes: [2, 0]
+    value: null
+    encoding: constantPool
+  - name: UTF-8 字节数组
+    bytes: [3, 4, 0x61, 0x62, 0x63, 0x64]
+    value: "abcd"
+    encoding: utf8
+  - name: char 数组按 varint 而非定宽 2 字节
+    # é = U+00E9 = 233 ⇒ varint [0xe9, 0x01]（若误按 UTF-16BE 定宽会读出 0x00e9 之外的错值）
+    bytes: [4, 1, 0xe9, 0x01]
+    value: "é"
+    encoding: charArray
+  - name: Latin-1 字节值即码位
+    bytes: [5, 2, 0xff, 0x41]
+    value: "ÿA"
+    encoding: latin1
+
+pool:
+  # 一条完整的 checkpoint 记录（含 size/typeId 前缀），字节逐字段手算：
+  #   0f            size = 15（覆盖 size varint + typeId varint + 后续全部字段）
+  #   01            typeId = 1（checkpoint / flush 记录）
+  #   96 01         timestamp = 150
+  #   00            duration = 0
+  #   00            delta = 0（链在此终止，不再回溯更旧的块）
+  #   01            flush = true
+  #   01            poolCount = 1
+  #   01            poolTypeId = 1（metadata 里声明为 long）
+  #   02            本池 2 项
+  #   05 64         key 5   → long 100
+  #   c8 01 7f      key 200 → long 127（key 本身也是 varint：0xc8,0x01 = 200）
+  - name: 单块 long 池的索引解引用
+    hex: "0f 01 96 01 00 00 01 01 01 02 05 64 c8 01 7f"
+    blocks: 1
+    expect:
+      - [1, 5, 100]
+      - [1, 200, 127]
+    deref:
+      - [5, 100]
+      - [200, 127]
+    derefUnresolved:
+      - 6
+  # JDK `ConstantMap.get()` 只在「表里没有这个键」时才把 id 0 当 null（源码注释
+  # unless id is 0 which is used to represent null）。枚举池就是从键 0 开始的
+  # （GD-001 jdk.types.FlagValueOrigin 键 [0,8]，0 => "Default"），所以必须先查表。
+  # 本例是层 (3) 发现的那个真 bug 的字节级锚点。
+  - name: 池里存在键 0 时解引用必须取池值
+    hex: "0e 01 96 01 00 00 01 01 01 02 00 2a 01 07"
+    blocks: 1
+    expect:
+      - [1, 0, 42]
+      - [1, 1, 7]
+    deref:
+      - [0, 42]
+      - [1, 7]
+  - name: 池里没有键 0 时解引用才是显式 null
+    hex: "0c 01 96 01 00 00 01 01 01 01 01 07"
+    blocks: 1
+    expect:
+      - [1, 1, 7]
+    derefNull:
+      - 0
+    derefUnresolved:
+      - 3
+
+timestamp:
+  # 换算基准取自 JDK TimeConverter：divisor = ticksPerSecond / 1e9（整除后作 double）
+  - name: 1e9 tick/s 时恒等换算
+    startNanos: 1000
+    startTicks: 5
+    ticksPerSecond: 1000000000
+    tick: 8
+    expectNanos: 1003
+    quality: ok
+  - name: 3e9 tick/s 时按 divisor=3 截断
+    startNanos: 1000
+    startTicks: 0
+    ticksPerSecond: 3000000000
+    tick: 7
+    expectNanos: 1002
+    quality: ok
+  - name: tick 早于 chunk 起始 tick
+    startNanos: 1000
+    startTicks: 100
+    ticksPerSecond: 1000000000
+    tick: 50
+    expectNanos: 950
+    quality: beforeChunkStart
+  - name: divisor 为 0 且 delta 为正 ⇒ 饱和到 i64::MAX
+    # ticksPerSecond=100 ⇒ divisor = 100/1e9 = 0；Java 侧 (long)(1/0.0) = Long.MAX_VALUE
+    startNanos: 0
+    startTicks: 5
+    ticksPerSecond: 100
+    tick: 6
+    expectNanos: 9223372036854775807
+    quality: zeroDivisor
+  - name: divisor 为 0 且 delta 为 0 ⇒ 原值不动
+    startNanos: 1000
+    startTicks: 5
+    ticksPerSecond: 0
+    tick: 5
+    expectNanos: 1000
+    quality: zeroDivisor
+  - name: 换算结果溢出 i64
+    startNanos: 9223372036854775807
+    startTicks: 0
+    ticksPerSecond: 1000000000
+    tick: 1
+    expectNanos: -9223372036854775808
+    quality: overflow

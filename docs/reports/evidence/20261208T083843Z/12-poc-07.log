@@ -1,0 +1,107 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.04s
+     Running `poc/target/release/poc-07-storage run`
+▶ A-sqlite：1000000 行 × 3 次
+  完成：1000000 行，157400888 字节，索引 2008.87 ms，完整性 一致
+▶ B-hybrid：1000000 行 × 3 次
+  完成：1000000 行，18971575 字节，索引 47.43 ms，完整性 一致
+▶ C-memory：1000000 行 × 3 次
+  完成：1000000 行，0 字节，索引 86.47 ms，完整性 一致
+POC-07 存储选型实验　规模 1000000 行　重复 3 次　块 65536 行
+环境 Darwin 25.6.0 arm64 / rustc 1.99.1 (58cf8f9c3 2026-10-13) / 8 核
+
+八指标（§10.5）
+指标        A-sqlite              B-hybrid              C-memory              
+----------------------------------------------------------------------------
+写入吞吐      1231176 行/秒           367334 行/秒            32396009 行/秒          
+查询延迟      最差 84.9 ms / 均值 24.9… 最差 195.4 ms / 均值 130… 最差 5.1 ms / 均值 2.9 ms 
+文件大小      150.1 MiB             18.1 MiB              0 B                   
+内存峰值      120.7 MiB             14.1 MiB              83.9 MiB              
+CPU       3.51 核秒               3.99 核秒               0.18 核秒               
+索引构建      2009 ms               47 ms                 86 ms                 
+恢复时间      680 ms（恢复 1000000 行）  17 ms（恢复 0 行）         21 ms（恢复 0 行）         
+数据完整性     一致（5dded20ab5ece312）  一致（5dded20ab5ece312）  一致（5dded20ab5ece312）  
+
+十场景明细（§10.4）
+
+[A-sqlite] 数据集 150.1 MiB　索引/提交点 2009 ms；完整性 通过；臂结束时进程高水位 416 MiB（上界，不可用来比臂）
+  small-batch-insert   p50      32.65 ms  行     30000        918817 行/秒  OK
+  bulk-write           p50     812.23 ms  行   1000000       1231176 行/秒  OK
+  time-range           p50      34.36 ms  行    100000       2910068 行/秒  OK　命中 100000 行
+  thread-filter        p50       4.95 ms  行      4208        850373 行/秒  OK　命中 4208 行
+  method-filter        p50      84.88 ms  行     83228        980542 行/秒  OK　命中 83228 行
+  trace-lookup         p50       0.03 ms  行         3        105727 行/秒  OK　命中 3 行
+  multi-condition      p50       0.21 ms  行       425       2044901 行/秒  OK　命中 425 行
+  concurrent-read      p50       9.02 ms  行     16697       1851340 行/秒  OK　4 线程并行，指标为整体墙钟
+  write-read-parallel  p50      63.18 ms  行    166667       2637927 行/秒  OK　后台写入并行进行
+  crash-recovery       p50     679.68 ms  行   1000000       1471278 行/秒  OK　pid 99856 被 SIGKILL；读回 1000000 行，逐行与生成器一致（无撕裂行）；前缀 checksum 0x5dded20ab5ece312
+
+[B-hybrid] 数据集 18.1 MiB　索引/提交点 47 ms；完整性 通过；臂结束时进程高水位 784 MiB（上界，不可用来比臂）；下推（后 10% 时间窗）：读块 3，跳块 13
+  small-batch-insert   p50      11.86 ms  行     30000       2530195 行/秒  OK
+  bulk-write           p50    2722.32 ms  行   1000000        367334 行/秒  OK
+  time-range           p50      34.49 ms  行    100000       2899696 行/秒  OK　命中 100000 行
+  thread-filter        p50     194.30 ms  行      4208         21658 行/秒  OK　命中 4208 行
+  method-filter        p50     194.77 ms  行     83228        427306 行/秒  OK　命中 83228 行
+  trace-lookup         p50     195.45 ms  行         3            15 行/秒  OK　命中 3 行
+  multi-condition      p50      31.19 ms  行       425         13627 行/秒  OK　命中 425 行
+  concurrent-read      p50     120.59 ms  行     16697        138459 行/秒  OK　4 线程并行，指标为整体墙钟
+  write-read-parallel  p50      33.62 ms  行    166667       4958083 行/秒  OK　后台写入并行进行
+  crash-recovery       p50      16.90 ms  行         0             0 行/秒  OK　pid 99932 被 SIGKILL；提交点未到达，数据集不可见（No such file or directory (os error 2)）；part 文件残留 part-0000.col
+
+[C-memory] 数据集 0 B　索引/提交点 86 ms；完整性 通过；臂结束时进程高水位 947 MiB（上界，不可用来比臂）
+  small-batch-insert   p50       1.66 ms  行     30000      18051899 行/秒  OK
+  bulk-write           p50      30.87 ms  行   1000000      32396009 行/秒  OK
+  time-range           p50       4.62 ms  行    100000      21641700 行/秒  OK　命中 100000 行
+  thread-filter        p50       1.63 ms  行      4208       2574817 行/秒  OK　命中 4208 行
+  method-filter        p50       5.14 ms  行     83228      16200624 行/秒  OK　命中 83228 行
+  trace-lookup         p50       1.46 ms  行         3          2058 行/秒  OK　命中 3 行
+  multi-condition      p50       1.45 ms  行       425        294075 行/秒  OK　命中 425 行
+  concurrent-read      p50       2.38 ms  行     16697       7008676 行/秒  OK　4 线程并行，指标为整体墙钟
+  write-read-parallel  p50      11.22 ms  行    166667      14860141 行/秒  OK　后台写入并行进行
+  crash-recovery       p50      20.97 ms  行         0             0 行/秒  OK　pid 99933 被 SIGKILL；NOT_APPLICABLE：内存后端不持久，进程被杀即无数据可恢复
+
+§9.2 DoD-4 门槛判定（D-11：超门槛直接非零退出）
+判定口径：p95 由 3~3 样本近似（n=3 时等于 max，未达 §12 第 3 条的 ≥ 20 样本）　汇总：FAIL
+臂         场景                 门槛                          基线           实测  判定
+A-sqlite  bulk-write         ≥ 1024272 行/秒     1 463 245 行…   1231176.00  ✓ 中位 812.23 ms → 吞吐；p50/min/max 812.23 / 806.41 / 859.65；✓ 余量…
+A-sqlite  time-range         ≤ 50.36 ms        36.64 ms（ma…        34.47  ✓ p95 34.47 ms（样本 3，min 34.12）；✓ 余量 31.6%
+A-sqlite  thread-filter      ≤ 7.29 ms         5.56 ms（max…         5.32  ✓ p95 5.32 ms（样本 3，min 4.93）；✓ 余量 27.0%
+A-sqlite  method-filter      ≤ 96.27 ms        73.56 ms（ma…        85.66  ✓ p95 85.66 ms（样本 3，min 84.18）；✓ 余量 11.0%
+A-sqlite  trace-lookup       ≤ 0.12 ms         0.02 ms（max…         0.09  ✓ p95 0.09 ms（样本 3，min 0.02）；分布未定（max/min 差 > 30%，不得据此调参）；✓ 余…
+A-sqlite  multi-condition    ≤ 0.81 ms         0.21 ms（max…         0.65  ✓ p95 0.65 ms（样本 3，min 0.20）；分布未定（max/min 差 > 30%，不得据此调参）；✓ 余…
+A-sqlite  concurrent-read    ≤ 22.10 ms        14.65 ms（ma…        10.98  ✓ p95 10.98 ms（样本 3，min 8.81）；✓ 余量 50.3%
+B-hybrid  bulk-write         ≥ 255322 行/秒       364 746 行/秒    367334.00  ✓ 中位 2722.32 ms → 吞吐；p50/min/max 2722.32 / 2711.75 / 2757.42；…
+B-hybrid  time-range         ≤ 29.54 ms        22.52 ms（ma…        34.72  ✗ p95 34.72 ms（样本 3，min 34.23）；✗ 超门槛 17.5%
+B-hybrid  thread-filter      ≤ 148.58 ms       114.25 ms（m…       194.49  ✗ p95 194.49 ms（样本 3，min 194.08）；✗ 超门槛 30.9%
+B-hybrid  method-filter      ≤ 232.71 ms       170.13 ms（m…       200.98  ✓ p95 200.98 ms（样本 3，min 193.30）；✓ 余量 13.6%
+B-hybrid  trace-lookup       ≤ 161.69 ms       120.84 ms（m…       196.96  ✗ p95 196.96 ms（样本 3，min 195.08）；✗ 超门槛 21.8%
+B-hybrid  multi-condition    ≤ 25.79 ms        19.61 ms（ma…        31.36  ✗ p95 31.36 ms（样本 3，min 30.94）；✗ 超门槛 21.6%
+B-hybrid  concurrent-read    ≤ 181.91 ms       133.61 ms（m…       121.44  ✓ p95 121.44 ms（样本 3，min 120.43）；✓ 余量 33.2%
+C-memory  bulk-write         ≥ 16684079 行/秒    23 834 399 …  32396009.00  — 中位 30.87 ms → 吞吐；p50/min/max 30.87 / 30.65 / 33.23；仅参考（§9.3…
+未通过 4 项；未采集 0 项；分布未定 2 项
+
+结论（自动草稿，含 §10.6 六项分类）
+- 写入吞吐最优：C-memory（32396009）
+- 查询延迟最优（最差场景 p50 最小）：C-memory（5）
+- 1) 入 SQLite：元数据与关系对象（Dataset/Part 清单/Provenance/Finding/Evidence/Task）。旁证：A 臂建索引 2009 ms，而 B 臂提交点 47 ms——关系层的固定成本量级低且可接受。
+- 2) 入列式：高频观测（CPU 样本/GC 事件/分配事件）。旁证：B 臂批量写 367334 行/秒 vs A 臂 1231176 行/秒。
+- 3) 入专用文件：原始 artifact（JFR/HPROF/GC log/Thread dump）不落任何数据库，只进 raw/ 存指纹与 checksum（WP-P2-008）。
+- 4) 走 SQLite 的查询：点查与强关系查询（Trace 下钻、按 dataset/jvm 过滤、Finding 关联）。实测 Trace 查询：A 0 ms，B 195 ms。
+- 5) 走列式扫描的查询：时间范围/低基数过滤/聚合。实测时间范围：A 34 ms vs B 34 ms；method 过滤：A 85 ms vs B 195 ms。
+- 6) 跨存储一致性：以 Manifest 为提交点，先写 part 后提交清单，元数据表只缓存已提交版本；未提交的 part 可重放或删除（§11.5）。
+- A-sqlite：1000000 行 / 157400888 字节 / 索引 2008.87 ms / 恢复 679.68 ms / 完整性 一致（内存下界写入 32396009 行/秒）
+- B-hybrid：1000000 行 / 18971575 字节 / 索引 47.43 ms / 恢复 16.9 ms / 完整性 一致（内存下界写入 32396009 行/秒）
+- C-memory：1000000 行 / 0 字节 / 索引 86.47 ms / 恢复 20.97 ms / 完整性 一致（内存下界写入 32396009 行/秒）
+
+已写出：$HOME/Documents/JPA/poc/reports/data/POC-07-1000000rows.json
+已写出：$HOME/Documents/JPA/poc/reports/data/POC-07-1000000rows.txt
+§9.2 DoD-4 门槛未过：4 项超门槛 → 退出码 3
+[guard] 已确认主基准真的执行（非仅打印用法）
+[protocol] 超门槛项全为延迟类（B-hybrid/multi-condition B-hybrid/thread-filter B-hybrid/time-range B-hybrid/trace-lookup ）→ 逐项改跑单臂隔离 20 样本复测（POC-07 §9.6 / §12 第 13 条）
+[protocol] B-hybrid/multi-condition 隔离协议 p95 达标（rc=0）
+[protocol] B-hybrid/thread-filter 隔离协议 p95 达标（rc=0）
+[protocol] B-hybrid/time-range 隔离协议 p95 达标（rc=0）
+[protocol] B-hybrid/trace-lookup 隔离协议 p95 达标（rc=0）
+[protocol] 延迟类逐项均过隔离协议 → 12-poc-07 判通过（三臂轮数字保留为干扰证据）

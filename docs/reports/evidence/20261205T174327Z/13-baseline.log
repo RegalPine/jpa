@@ -1,0 +1,192 @@
+环境：rustc 1.99.1 (58cf8f9c3 2026-10-13) / cargo 1.99.1 (5f94df478 2026-08-27) / Darwin 25.6.0 arm64 / 8 核 / 16 GiB
+输出：$HOME/Documents/JPA/docs/reports/baseline（原始日志：$HOME/Documents/JPA/docs/reports/baseline/raw/20261205T183729Z）
+▶ build/hot-noop：cargo build --offline --workspace --release
+Fatal Python error: init_sys_streams: can't initialize sys standard streams
+Python runtime state: core initialized
+OSError: [Errno 9] Bad file descriptor
+
+Current thread 0x00000001f15ae240 (most recent call first):
+  <no Python frame>
+Fatal Python error: init_sys_streams: can't initialize sys standard streams
+Python runtime state: core initialized
+OSError: [Errno 9] Bad file descriptor
+
+Current thread 0x00000001f15ae240 (most recent call first):
+  <no Python frame>
+  hot-noop = 0 s（PASS，退出码 0，产物 2297196544 字节）
+▶ build/hot-touched-kernel：cargo build --offline --workspace --release
+Fatal Python error: init_sys_streams: can't initialize sys standard streams
+Python runtime state: core initialized
+OSError: [Errno 9] Bad file descriptor
+
+Current thread 0x00000001f15ae240 (most recent call first):
+  <no Python frame>
+Fatal Python error: init_sys_streams: can't initialize sys standard streams
+Python runtime state: core initialized
+OSError: [Errno 9] Bad file descriptor
+
+Current thread 0x00000001f15ae240 (most recent call first):
+  <no Python frame>
+  hot-touched-kernel = 0 s（FAIL，退出码 101，产物 2308030464 字节）
+       Compiling jpa-data-format v0.5.0 ($HOME/Documents/JPA/crates/data-format)
+       Compiling jpa-contracts v0.5.0 ($HOME/Documents/JPA/crates/contracts)
+       Compiling jpa-analysis-thread v0.5.0 ($HOME/Documents/JPA/crates/analysis-thread)
+       Compiling jpa-analysis-lock v0.5.0 ($HOME/Documents/JPA/crates/analysis-lock)
+       Compiling jpa-task v0.5.0 ($HOME/Documents/JPA/crates/task)
+       Compiling jpa-analysis-root-cause v0.5.0 ($HOME/Documents/JPA/crates/analysis-root-cause)
+       Compiling jpa-analysis-gc v0.5.0 ($HOME/Documents/JPA/crates/analysis-gc)
+       Compiling jpa-visualization v0.5.0 ($HOME/Documents/JPA/crates/visualization)
+       Compiling jpa-analysis-cpu v0.5.0 ($HOME/Documents/JPA/crates/analysis-cpu)
+       Compiling jpa-analysis-trace v0.5.0 ($HOME/Documents/JPA/crates/analysis-trace)
+    error: could not compile `jpa-visualization` (lib)
+    
+    Caused by:
+      process didn't exit successfully: `$HOME/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc --crate-name jpa_visualization --edition=2021 crates/visualization/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C opt-level=3 -C embed-bitcode=no -C debuginfo=1 -C split-debuginfo=unpacked --check-cfg 'cfg(docsrs,test)' --check-cfg 'cfg(feature, values())' -C metadata=5cc1825b1a06741f -C extra-filename=-83e14aaf26808e27 --out-dir $HOME/Documents/JPA/target/release/deps -L dependency=$HOME/Documents/JPA/target/release/deps --extern jpa_domain=$HOME/Documents/JPA/target/release/deps/libjpa_domain-ae053399188eb720.rmeta --extern jpa_kernel=$HOME/Documents/JPA/target/release/deps/libjpa_kernel-b295f36145717e94.rmeta --extern serde=$HOME/Documents/JPA/target/release/deps/libserde-dbf4458665a9ac10.rmeta` (signal: 9, SIGKILL: kill)
+    warning: build failed, waiting for other jobs to finish...
+○ 跳过冷构建（加 --cold 开启）
+▶ cli/端到端延迟
+▶ kernel/类型微基准
+  采集条数: 22
+▶ task/RSS 双源实测校准
+  [WP-P1-007 实测校准] 缓冲 128 MiB → RSS 增量 128 MiB / 计数增量 127 MiB / 增量偏差 1.00x / 页大小 16384
+▶ analysis-cpu/键基数成本与预算上界（release）
+  release 档: test result: ok. 61 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+  release 档: test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  release 档: test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  release 档: test result: ok. 4 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.01s
+  release 档: test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+  release 档: test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+▶ p8/检测与根因开销（release）
+  检测侧采集条数: 22
+  [linearity] aggregate.mean：×10 长度 → ×13.9 耗时（上界 ×15.0）
+  [linearity] percentile.p50：×10 长度 → ×16.0 耗时（上界 ×20.0）
+  [linearity] threshold：×10 长度 → ×11.7 耗时（上界 ×15.0）
+  [linearity] trend：×10 长度 → ×10.4 耗时（上界 ×15.0）
+  [linearity] change_point：×10 长度 → ×10.7 耗时（上界 ×15.0）
+  [linearity] burst：×10 长度 → ×8.9 耗时（上界 ×15.0）
+  [linearity] group：×10 长度 → ×9.2 耗时（上界 ×15.0）
+  根因侧采集条数: 12
+  [linearity] assess：证据 ×4 → ×5.2 耗时（上界 ×6.0）
+  [linearity] rank：×10 规模 → ×11.4 耗时（上界 ×20.0）
+  [linearity] conclude_with：×10 规模 → ×16.8 耗时（上界 ×18.0）
+  [quadratic] conflicts：×10 假设 → ×70.8 耗时（全对枚举预期 ×100，上限 ×130）
+  [shape] 闸门全开 ⇒ PROBABLE；闸门全关 ⇒ POSSIBLE（D-276 的降级面成立）
+Fatal Python error: init_sys_streams: can't initialize sys standard streams
+Python runtime state: core initialized
+OSError: [Errno 9] Bad file descriptor
+
+Current thread 0x00000001f15ae240 (most recent call first):
+  <no Python frame>
+Fatal Python error: init_sys_streams: can't initialize sys standard streams
+Python runtime state: core initialized
+OSError: [Errno 9] Bad file descriptor
+
+Current thread 0x00000001f15ae240 (most recent call first):
+  <no Python frame>
+Fatal Python error: init_sys_streams: can't initialize sys standard streams
+Python runtime state: core initialized
+OSError: [Errno 9] Bad file descriptor
+
+Current thread 0x00000001f15ae240 (most recent call first):
+  <no Python frame>
+Fatal Python error: init_sys_streams: can't initialize sys standard streams
+Python runtime state: core initialized
+OSError: [Errno 9] Bad file descriptor
+
+Current thread 0x00000001f15ae240 (most recent call first):
+  <no Python frame>
+Fatal Python error: init_sys_streams: can't initialize sys standard streams
+Python runtime state: core initialized
+OSError: [Errno 9] Bad file descriptor
+
+Current thread 0x00000001f15ae240 (most recent call first):
+  <no Python frame>
+Fatal Python error: init_sys_streams: can't initialize sys standard streams
+Python runtime state: core initialized
+OSError: [Errno 9] Bad file descriptor
+
+Current thread 0x00000001f15ae240 (most recent call first):
+  <no Python frame>
+  prototype-arm = 0 ms（3 次 0/0/0）
+Fatal Python error: init_sys_streams: can't initialize sys standard streams
+Python runtime state: core initialized
+OSError: [Errno 9] Bad file descriptor
+
+Current thread 0x00000001f15ae240 (most recent call first):
+  <no Python frame>
+Fatal Python error: init_sys_streams: can't initialize sys standard streams
+Python runtime state: core initialized
+OSError: [Errno 9] Bad file descriptor
+
+Current thread 0x00000001f15ae240 (most recent call first):
+  <no Python frame>
+Fatal Python error: init_sys_streams: can't initialize sys standard streams
+Python runtime state: core initialized
+OSError: [Errno 9] Bad file descriptor
+
+Current thread 0x00000001f15ae240 (most recent call first):
+  <no Python frame>
+Fatal Python error: init_sys_streams: can't initialize sys standard streams
+Python runtime state: core initialized
+OSError: [Errno 9] Bad file descriptor
+
+Current thread 0x00000001f15ae240 (most recent call first):
+  <no Python frame>
+Fatal Python error: init_sys_streams: can't initialize sys standard streams
+Python runtime state: core initialized
+OSError: [Errno 9] Bad file descriptor
+
+Current thread 0x00000001f15ae240 (most recent call first):
+  <no Python frame>
+Fatal Python error: init_sys_streams: can't initialize sys standard streams
+Python runtime state: core initialized
+OSError: [Errno 9] Bad file descriptor
+
+Current thread 0x00000001f15ae240 (most recent call first):
+  <no Python frame>
+  formal-arm-engine = 0 ms（3 次 0/0/0）
+Fatal Python error: init_sys_streams: can't initialize sys standard streams
+Python runtime state: core initialized
+OSError: [Errno 9] Bad file descriptor
+
+Current thread 0x00000001f15ae240 (most recent call first):
+  <no Python frame>
+Fatal Python error: init_sys_streams: can't initialize sys standard streams
+Python runtime state: core initialized
+OSError: [Errno 9] Bad file descriptor
+
+Current thread 0x00000001f15ae240 (most recent call first):
+  <no Python frame>
+Fatal Python error: init_sys_streams: can't initialize sys standard streams
+Python runtime state: core initialized
+OSError: [Errno 9] Bad file descriptor
+
+Current thread 0x00000001f15ae240 (most recent call first):
+  <no Python frame>
+Fatal Python error: init_sys_streams: can't initialize sys standard streams
+Python runtime state: core initialized
+OSError: [Errno 9] Bad file descriptor
+
+Current thread 0x00000001f15ae240 (most recent call first):
+  <no Python frame>
+Fatal Python error: init_sys_streams: can't initialize sys standard streams
+Python runtime state: core initialized
+OSError: [Errno 9] Bad file descriptor
+
+Current thread 0x00000001f15ae240 (most recent call first):
+  <no Python frame>
+Fatal Python error: init_sys_streams: can't initialize sys standard streams
+Python runtime state: core initialized
+OSError: [Errno 9] Bad file descriptor
+
+Current thread 0x00000001f15ae240 (most recent call first):
+  <no Python frame>
+  formal-arm-eval = 0 ms（3 次 0/0/0）
+────────────────────────────
+基线采集：存在失败步骤（原始日志见 $HOME/Documents/JPA/docs/reports/baseline/raw/20261205T183729Z）
+  CSV: build-time.csv
+  CSV: cli-latency.csv
+  CSV: kernel-types.csv
+  CSV: p8-arm-e2e.csv
+  CSV: p8-detect.csv
+  CSV: p8-root-cause.csv

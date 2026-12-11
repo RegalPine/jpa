@@ -1,0 +1,8 @@
+src_digest=cedcfd2b9f69969f
+git_head=c6b74785d2e6eb9838961e761d5f56321cf6a795
+toolchain=rustc 1.99.1 (58cf8f9c3 2026-10-13)
+command: cargo fmt --all -- --check
+---
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`

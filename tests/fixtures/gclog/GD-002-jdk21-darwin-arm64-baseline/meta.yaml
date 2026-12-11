@@ -1,0 +1,63 @@
+id: GD-002
+type: DS-GCLOG
+scenario: baseline
+used_by: [POC-05]
+collector: jdk-unified-logging
+collector_version: "21.0.2"
+collect_command: |
+  -Xlog:gc*,gc+age=trace,safepoint:file=raw/gc.log:time,uptime,level,tags
+jvm_args: [-Xmx192m, -XX:+UseG1GC, -XX:MaxGCPauseMillis=50, -Duser.name=jpa-fixture, -Duser.home=/home/jpa-fixture,]
+sampling_settings: null
+file: raw/gc.log
+size_bytes: 38403
+sha256: "6b4b532181c2a7f15d985d6f790acd0aa4df820b73a1884434d5b493177e6cee"
+record_count: 327
+format: JDK 9+ unified GC log (-Xlog:gc*)
+structure_features:
+  - "Pause 行数: 26"
+  - "safepoint 行数: 31"
+  - "带 time/uptime decor 的行数: 327"
+  - "G1 Young/Remark/Cleanup 混合"
+  - "decors: time,uptime,level,tags"
+expected:
+  - "gc_pause_count >= 3"
+  - "log_line_count >= 50"
+  - "safepoint_line_count >= 1"
+  - "has_unified_decor >= 1"
+notes: |
+  预期依据：unified log 每行以 [ISO 时间戳] 或 [uptime] decor 开头（区别于 JDK 8 的 -Xloggc 传统格式）；
+  30s / 约 1s 一次 Young GC。人工核对方式：grep -c 'Pause Young' raw/gc.log。
+version: 1
+source: self-generated
+jdk_distribution: "Homebrew OpenJDK"
+source_program: workload/FixedWorkload.java
+source_upstream: null
+generated_at: "2026-11-28T14:28:54Z"
+jdk_version: "21.0.2"
+jvm_impl: HotSpot
+jvm_bits: 64
+release: 21
+os_name: "Darwin"
+os_version: "26.6.2"
+os_arch: "arm64"
+cpu_model: "Apple M1"
+physical_cores: 8
+container: false
+duration_s: 30
+compression: none
+external: false
+location: null
+quality: VERIFIED
+verified_by: scripts/verify.sh
+reviewed: false
+license: self-generated
+license_text: 由本项目自研负载 FixedWorkload 产生，权利归本项目。
+sanitised: true
+sanitise_rules:
+  - "文本样本：用户主目录 -> <HOME>，主机名 -> <HOST>，采集目录 -> <COLLECT>"
+  - "JFR 二进制不重写（会破坏 chunk 结构）：在 /tmp 下以相对路径采集， 只注入中性环境变量，并关闭 jdk.SystemProcess（全系统进程列表会带入其他进程的用户路径）"
+  - "入库前执行个人信息扫描（用户名 / $HOME / 主机名 / /Users/）"
+  - "已知代价：jdk.SystemProcess 事件被禁用，样本不覆盖该事件类型"
+personal_data_scan: PASS
+contains_personal_data: false
+redistributable: true

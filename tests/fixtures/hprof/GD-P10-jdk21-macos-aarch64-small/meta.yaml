@@ -1,0 +1,126 @@
+id: GD-P10
+version: 1
+type: DS-HPROF
+scenario: baseline
+used_by:
+- POC-04
+- POC-09
+- WP-P5-001
+- WP-P5-002
+- WP-P5-005
+- WP-P5-007
+- WP-P5-008
+source: self-generated
+source_program: workload/MemoryWorkload.java + scripts/collect-hprof.sh (jcmd GC.heap_dump)
+source_upstream: null
+generated_at: "2026-12-02T20:00:39+08:00"
+jdk_version: 21.0.13.1+2
+jdk_distribution: Temurin
+collector_version: 21.0.13.1
+jvm_impl: HotSpot
+jvm_bits: 64
+release: 21
+os_name: macOS
+os_version: 26.7.3
+os_arch: aarch64
+cpu_model: Apple M1
+physical_cores: 8
+container: false
+collector: jdk.JCommand GC.heap_dump
+collect_command: "  java -Xmx<memory> -Xms64m -cp classes MemoryWorkload <mode> <release-file>
+  jcmd <pid> GC.heap_dump -all raw/heap-jdk21-all.hprof
+  jcmd <pid> GC.heap_dump raw/heap-jdk21-default.hprof
+  jcmd <pid> GC.class_histogram > raw/class-histogram-jdk21.txt
+"
+jvm_args:
+- -Xmx384m
+- -Xms64m
+- "-XX:+HeapDumpOnOutOfMemoryError"
+sampling_settings: null
+duration_s: 0
+file: raw/heap-jdk21-all.hprof
+size_bytes: 17646243
+sha256: 4f68f134e0d297e4b4910b84595b23142fabbe1b27bf0ddcda4d4b8261a90850
+record_count: 72037
+format: HPROF binary (JAVA PROFILE 1.0.x, identifier_size=8)
+structure_features:
+- 对象 72037 个 / 引用边 136277 条 / GC Root 记录 989 条 / GC Root 不可达对象 28460 个
+- 单链 ChainNode（深度可控）+ 多叉 TreeNode 树 + ParentNode→SharedLeaf 多父汇聚
+- CycleNode 自环与双节点环（支配树与路径查询的环负例）
+- DominatorLevel 多级支配链（Retained Size 可人工核对）
+- "超大 int[]/byte[]/Object[] 三类数组"
+- WeakReference / SoftReference / PhantomReference 三类引用持有者
+- 多 ClassLoader（ByteArrayLoader 实例数见 workload_declared）
+- -all 变体含 GC Root 不可达对象；default 变体是 full GC 之后的存活集
+compression: none
+external: false
+location: null
+variants:
+- file: raw/heap-jdk21-all.hprof
+  jdk: jdk21
+  dump: all
+  size_bytes: 17646243
+  sha256: 4f68f134e0d297e4b4910b84595b23142fabbe1b27bf0ddcda4d4b8261a90850
+  identifier_size: 8
+  objects: 72037
+  reference_edges: 136277
+  gc_roots: 989
+  unreachable: 28460
+  committed: true
+  status: COLLECTED
+- file: raw/heap-jdk21-default.hprof
+  jdk: jdk21
+  dump: default
+  size_bytes: 13773529
+  sha256: be0ae7103fbc253cd003d7babb0af9e95c340ee7d7b70769e5be21c28ff4afd0
+  identifier_size: 8
+  objects: 45264
+  reference_edges: 96239
+  gc_roots: 988
+  unreachable: 1804
+  committed: false
+  status: COLLECTED
+- file: raw/heap-jdk8-all.hprof
+  jdk: jdk8
+  dump: all
+  size_bytes: 12285547
+  sha256: 4586bfb510808e23a530f3f94654fe7bffa80b2e0609fc3ca7e597f397558138
+  identifier_size: 8
+  objects: 38090
+  reference_edges: 72968
+  gc_roots: 523
+  unreachable: 18699
+  committed: false
+  status: COLLECTED
+- file: raw/heap-jdk8-default.hprof
+  jdk: jdk8
+  dump: default
+  size_bytes: 10359591
+  sha256: e87e09f9222972a0ad8f5d8c259663e4207eba32b7bccc345b4477550bfc748c
+  identifier_size: 8
+  objects: 19871
+  reference_edges: 48896
+  gc_roots: 523
+  unreachable: 480
+  committed: false
+  status: COLLECTED
+quality: VERIFIED
+verified_by: tests/fixtures/scripts/verify.sh (DS-HPROF → hprof-census.py)
+reviewed: false
+expected:
+- record_count == 72037
+- hprof_object_count == 72037
+- hprof_reference_edge_count == 136277
+- hprof_root_count == 989
+- hprof_identifier_size == 8
+- hprof_malformed_subrecord_count == 0
+- "hprof_object_count >= hprof_reachable_object_count"
+notes: "  identifier_size 双臂实测：JDK 21 aarch64 与 JDK 8 x86_64 产出的 dump **都是 8**；
+  32 位 id 臂由 tests/fixtures/hprof/synthetic/synthetic-h0-id4.hprof（gen-synthetic-hprof.py
+  --idsize 4）覆盖 —— 真实 dump 在本机上拿不到 idsize=4，这不是缺口而是环境事实，
+  写报告时不得用合成臂冒充真实臂。
+  臂序是实测结论：jcmd help GC.heap_dump 原文 \"Request a full GC unless the '-all'
+  option is specified.\"，且 GC.class_histogram 同样触发 full GC，所以固定序为
+  all → default → class_histogram；换序会把「GC Root 不可达对象」这一面抹掉。
+  本样本不用于断言泄漏或历史分配次数（POC-04 §7.6 禁令）。
+"

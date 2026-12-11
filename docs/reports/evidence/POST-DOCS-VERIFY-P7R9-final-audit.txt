@@ -1,0 +1,97 @@
+# P7 逐条完成度终审计（Stage 9.8，只读）
+生成 UTC   : 2026-12-05T05:26:51Z
+HEAD       : 8194a7f (8194a7f11630336d180f9d9a4debb34af19cee01)
+权威门禁轮 : docs/reports/evidence/20261205T044450Z/ (src_digest=cf56fedfbc16aad7, 结论=PASS, 证据时效=FRESH)
+生成件     : .scratch/p7-final-audit.sh
+──────── 原始输出 ────────
+──────── Stage 0 ────────
+PASS | 0.1 GAP-2 规范在位 | yes
+PASS | 0.1 JPA-07-009 六节定稿 + 三节占位（Rust 模块设计/CI 矩阵/历史迁移标占位） | 3
+PASS | 0.2 入口文档 §0~§7 八节齐 | yes
+PASS | 0.2 D-104 起登记在位 | yes
+PASS | 0.2 ADR-008 在线能力与证据状态口径在位 | yes
+PASS | 0.3 台账 12 行 WP-P7 | 12
+──────── Stage 1 ────────
+PASS | 1 七 crate 全在位（collector-core/jmx/attach/jfr/otel/diagnostics/agent-jvmti） | 7
+PASS | 1 workspace crate 总数 = 35 | 35
+PASS | 1 arch roster = 35 | yes
+PASS | 1 DOMAIN_TABLES 49 → 53 | yes
+PASS | 1 fuzz 目标数 = 7 | 7
+PASS | 1 FUZZ_TARGETS 清单含 parse_bridge_frame | yes
+──────── Stage 2 ────────
+PASS | 2 domain metric.rs 在位 | yes
+PASS | 2 domain diagnostic.rs 在位 | yes
+PASS | 2 SupportGrade 枚举在位 | yes
+PASS | 2 enum_cardinality 登记 P7 基数 | yes
+PASS | 2 serde_contract schema_version | yes
+──────── Stage 3 ────────
+PASS | 3 collector-core 五模块（contract/protocol/bridge/budget/lifecycle） | 5
+PASS | 3 fuzz parse_bridge_frame 不调 drive()（有独立 fuzz_target 体） | yes
+PASS | 3 bridge.rs 进程监督（impl Drop for + reap + force_kill） | yes
+PASS | 3 lifecycle.rs 会话状态机 | yes
+PASS | 3 CancelReason 七值（六径 + Unknown） | yes
+PASS | 3 跨线程计数反证 tests/counters.rs | yes
+──────── Stage 4 ────────
+PASS | 4 JmxBridge.java 在位 | yes
+PASS | 4 collector-jmx 八模块 | 8
+PASS | 4 sampling.rs RetentionPolicy 值生产 | yes
+PASS | 4 STALE 语义（§13.4 窗口内续展） | yes
+PASS | 4 POC-14 报告建档 | yes
+──────── Stage 5 ────────
+PASS | 5 AttachBridge.java 在位 | yes
+PASS | 5 discovery.rs 多路枚举 | yes
+PASS | 5 identity.rs 五分量组 | yes
+PASS | 5 capabilities.rs 16 项探测 | yes
+PASS | 5 thread_dump.rs 双通道 | yes
+PASS | 5 capability_profile 落库（probe_source） | yes
+PASS | 5 POC-13 crate 建档 | yes
+──────── Stage 6 ────────
+PASS | 6 collector-jfr recording.rs 四操作 | yes
+PASS | 6 policy_templates.rs 三档模板 | yes
+PASS | 6 heap_dump.rs 四段（HPROF_HEAD_BYTES=32） | yes
+PASS | 6 DumpModePolicy 三态权限 | yes
+PASS | 6 command.rs 注入面护栏 | yes
+──────── Stage 7 ────────
+PASS | 7 agent-jvmti build.rs + jvmti_agent.c | yes
+PASS | 7 diagnostics policy/{authorization,security} | yes
+PASS | 7 diagnostics audit/probe_audit.rs | yes
+PASS | 7 八要素 §17.5 反证 tests/safety_experiments.rs | yes
+PASS | 7 C 源↔receiver 逐字节对账 tests/agent_protocol.rs | yes
+PASS | 7 CtlCommand::StopProbe 接线（D-198） | yes
+PASS | 7 POC-14 D/E 臂 crate | yes
+──────── Stage 8 ────────
+PASS | 8 collector-otel 六模块（adapter/artifact/config/http/receiver/signals） | 6
+PASS | 8 OTLP/HTTP 接收（receiver.rs） | yes
+PASS | 8 跨 crate 字面量对账 tests/otlp_surface.rs | yes
+PASS | 8 不建 gRPC/TLS（无 opentelemetry-proto/tonic 依赖） | yes
+──────── Stage 9 ────────
+PASS | 9.1 CLI jvm/monitor/diagnose 三组 | 3
+PASS | 9.1 黑盒 tests/online.rs | yes
+PASS | 9.2 report monitoring.rs + diagnostics.rs | 2
+PASS | 9.2 组合根 monitor_service.rs + diagnostic_service.rs | 2
+PASS | 9.3 POC-18 脚本 + 报告 + matrix.log | yes
+PASS | 9.3 matrix.log macOS 两臂 RESULT 均 CHECK-PASS 且全表无 CHECK-FAIL | yes
+PASS | 9.3 matrix.log Windows CHECK-BLOCKED | yes
+PASS | 9.3 matrix.log 两 Linux UNVERIFIED | yes
+PASS | 9.3 matrix.log Windows 不得 PASS | yes
+PASS | 9.3 POC-18 报告无 R-74 误写 | yes
+PASS | 9.4 fuzz 基线七目标全 rc=0 deadly=0 | yes
+PASS | 9.7 风险表 R-66~R-73 八行进主行 | 8
+PASS | 9.7 追溯矩阵 §3.8 新开 | yes
+PASS | 9.5 门禁脚本 = 37 步 | 37
+──────── 权威门禁轮（自动探测最新归档 docs/reports/evidence/20261205T044450Z/）────────
+PASS | 9.5 归档目录存在且结论=PASS | yes
+PASS | 9.5 无 FAIL/ERROR 步 | 0
+PASS | 9.5 15-redact-scan=PASS | yes
+PASS | 9.5 证据时效 FRESH | yes
+PASS | 9.5 P7 在线步 26~30 已跑（非 FAIL） | yes
+──────── Assumptions / 明确不做（不得被读成已做）────────
+PASS | 版本停 0.5.0（未 bump） | 0.5.0
+PASS | nav View 仍三项（Monitor/Diagnostics 未翻转为可点） | 3
+PASS | 零新增外部依赖（无 prost/tonic/opentelemetry/axum/hyper） | yes
+PASS | collector-profiler 未建（O6） | yes
+PASS | report 未独立成 crate（仍 application 子模块） | yes
+PASS | 台账 WP-P7 全部转 DONE/ACCEPTED（含 CONDITIONAL） | yes
+──────── 汇总 ────────
+PASS=76 FAIL=0
+判定行: FAIL=0 => PASS (逐条完成度审计通过)

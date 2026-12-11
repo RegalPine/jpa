@@ -1,0 +1,42 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+Diff in $HOME/Documents/JPA/poc/poc-12-trace/tests/otlp_field_table.rs:120:
+         "Span.attributes 必须落在字段号 9（首轮误写 14）：{s:?}",
+     );
+     // events = 11，且 Event.time_unix_nano = 1 / name = 2
+[31m-    assert_eq!(s.events.len(), 1, "Span.events 必须落在字段号 11（首轮误写 9）");
+(B[m[32m+    assert_eq!(
+(B[m[32m+        s.events.len(),
+(B[m[32m+        1,
+(B[m[32m+        "Span.events 必须落在字段号 11（首轮误写 9）"
+(B[m[32m+    );
+(B[m     assert_eq!(s.events[0].name, "probe-event");
+     assert_eq!(
+         s.events[0].time_unix_ns,
+Diff in $HOME/Documents/JPA/poc/poc-12-trace/tests/otlp_field_table.rs:129:
+     );
+     assert!(s.events[0].attributes.contains_key("ev.key"));
+     // links = 13
+[31m-    assert_eq!(s.links.len(), 1, "Span.links 必须落在字段号 13（首轮误写 11）");
+(B[m[32m+    assert_eq!(
+(B[m[32m+        s.links.len(),
+(B[m[32m+        1,
+(B[m[32m+        "Span.links 必须落在字段号 13（首轮误写 11）"
+(B[m[32m+    );
+(B[m     assert!(s.links[0].attributes.contains_key("lk.key"));
+     // status = 15，Status.code = 3
+     assert_eq!(
+Diff in $HOME/Documents/JPA/poc/poc-12-trace/tests/otlp_field_table.rs:170:
+     let s = traces[0].spans()[0];
+     assert_eq!(s.unknown_field_count, 0, "camelCase 成员名漏项：{s:?}");
+     assert!(s.attributes.contains_key("probe.key"));
+[31m-    assert_eq!(s.status_code, Some(2), "枚举名 STATUS_CODE_ERROR 必须等价于 2");
+(B[m[32m+    assert_eq!(
+(B[m[32m+        s.status_code,
+(B[m[32m+        Some(2),
+(B[m[32m+        "枚举名 STATUS_CODE_ERROR 必须等价于 2"
+(B[m[32m+    );
+(B[m     assert_eq!(s.kind, poc_12_trace::otlp::SpanKind::Server);
+ }
+ 

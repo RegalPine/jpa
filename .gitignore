@@ -1,0 +1,130 @@
+# Rust
+target/
+**/target/
+# 根 Workspace 产出可执行二进制（jpa / jpa-desktop），依赖锁文件必须版本化
+# 以保证可复现构建（JPA-09-003 §11.2 统一版本管理）
+Cargo.lock
+!/Cargo.lock
+!poc/Cargo.lock
+# fuzz 依赖锁同样版本化：无它则下一轮 fuzz 不是同一套 libfuzzer-sys/arbitrary。
+!fuzz/Cargo.lock
+
+# IDE / OS
+.DS_Store
+.idea/
+.vscode/
+
+# 运行期日志
+*.log
+# 例外：tests/fixtures 下的 *.log 是 Golden Dataset 测试数据（GD-002 unified GC Log），必须入库
+!tests/fixtures/**/*.log
+# 例外：fuzz/corpus 下的 *.log 是 GC Log fuzz 目标的语言种子（从 GD-S*/GD-V* 真实
+# 样本派生）。不入库则新机器上 `cargo fuzz run parse_gc_log` 只能从空语料起步，
+# 前几分钟全在重 discovering 文件头（P3 计划 §10「语料入库」）。
+!fuzz/corpus/**/*.log
+# 例外：PoC fixtures 下的 *.log 是 POC-11 真实采集的 GC 日志样本（10 份），
+# 是 §14.1 九项结论的唯一原始证据，必须入库（JPA-09-004 §22.3）
+# POC-17 追加：JDK 8 可控子集臂住 `fixtures-jdk8/`，目录名不等于 `fixtures` 因而匹配不上
+# 原白名单，16 份 gc.log / app.log 会被上面的 `*.log` 静默吃掉——收尾 commit 后仓库里的
+# POC-17 数据集残缺而门禁照样绿（门禁检的是工作树）。故放宽到 `fixtures*`（⇒ D-298）。
+!poc/**/fixtures*/**/*.log
+# 例外：性能画像的原始采集输出（baseline CSV 与画像每行数字的出处）必须入库，否则
+# 「画像可对账」只对当轮机器成立。历史上 raw 目录只进 .json/.txt，112 份 bench 原始 .log
+# 被上面的全局 *.log 吃掉（合计仅 536 KB），P8 收口按 D-301 撤销该排除。
+!docs/reports/baseline/raw/**/*.log
+# 例外：质量门禁归档的逐步原始输出就是交付证据本身（JPA-09-003 §10.2）。
+# 只加 summary.txt 的话，“归档已入库”是假的——没人能从中读出哪步红、红在哪行。
+!docs/reports/evidence/**/*.log
+
+# Golden Dataset 大文件：HPROF 与超阈值 JFR 走外部存储/LFS（见 tests/fixtures/README.md §5）
+tests/fixtures/**/raw/*.hprof
+# P5 裁定 §3：**先改本表再落盘夹具**，否则「夹具已入库」是假话（P4 PD-14 的教训）。
+# H0 档的主臂（GD-P10 / jdk21 / -all，17.6 MB）与两份合成件必须版本化：HPROF 解析
+# 与支配树回归不能只靠现场再生 —— JDK 小版本升级会改变基线对象集，golden 数字会
+# 跟着漂且无法归因。其余真实 dump（H0 另外三臂 + H1~H4）一律现场再生，
+# 由 tests/fixtures/scripts/collect-hprof.sh 产出并按 meta.yaml 的 sha256 校验。
+!tests/fixtures/hprof/GD-P10-*/raw/heap-jdk21-all.hprof
+!tests/fixtures/hprof/synthetic/*.hprof
+tests/fixtures/**/raw/*-large.jfr
+# 首批最小真实样本（≤ 5 MB）需要版本化管理，显式撤销上面的 JFR 排除
+!tests/fixtures/**/raw/recording.jfr
+# 采集过程的临时输出
+tests/fixtures/**/tmp/
+tests/fixtures/.collect/
+tests/fixtures/workload/classes/
+# 正式工程侧的 Java 桥编译产出：`javac -d java/classes` 是手工验证时的临时落点
+# （冒烟脚本一律写 `target/`），本轮一份 `AttachBridge.class` 被 `git add` 捎带进
+# 了 index。字节码可由两臂 `javac` 完整重建，不是交付物。
+crates/**/java/classes/
+# POC-14 E 臂证据目录里的夹具编译产出（偏差 D-222）：`javac` 可由两臂完整重建，
+# 入库只会让一件二进制冒充「证据」。门禁的 `scan_archive` 也按 `! -name '*.class'` 跳过它们。
+poc/reports/data/**/*.class
+# 上面三条 `.class` 规则都是**按路径逐个补**的，P9 定稿后复算 `git ls-files '*.class'` 仍有
+# 19 件漏网（与 **D-355**「口径只写在注释里、本表无对应条 ⇒ blanket `git add -A` 捎带入库」同形）：
+# `docs/reports/evidence/<STAMP>/POC-14-E-arm-lite/classes-{g,nog}/` 的 **8** 件是门禁 step 28 现跑
+# `javac` 落的产物（`poc/poc-14-diag-safety/src/main.rs:142-143` 按 `--out` 建目录），
+# `poc/poc-11-analysis/classes-vp/` 的 **1** 件与 `poc/poc-12-trace/fixtures/classes/` 的 **10** 件
+# 分别由 `collect-vp.sh:11` 与 POC-12 报告「① javac 编译 java/ → fixtures/classes」再生——
+# 四组源件 `.java` 全部在库（`poc/poc-14-diag-safety/java/TraceTarget.java` 等）。
+# Java 字节码在本仓永不是源件，故改成**全局一条** `*.class` 堵住按路径补的缝；已入库的 19 件
+# 随之 `git rm --cached` 剔除（盘上件保留，下次门禁重生成）。无需 `!` 撤销：剔除后复算为 0。
+*.class
+# 手工跑 `jpa --data-dir .tmp-monitor ...` 会被 bootstrap 建出完整运行期目录树
+# （workspace.db / audit.jsonl / archive / cache / …），不是交付物（偏差 PD-81）。
+.tmp-monitor/
+# 同一份运行期 workspace 树也会被 `34-release-smoke` 步骤复制进 evidence 归档
+# （`docs/reports/evidence/<STAMP>/release-smoke/data/`），口径与 PD-81 一致。原本
+# 只靠 `*.db` 挡 SQLite 不够——同层 `workspace.id`、`audit.jsonl` 以及未来 workspace
+# 内部任何新增件都会漏进 index（⇒ D-355/`.class` 同形：按后缀逐个补必漏）。
+# 该步骤真正的取证件（`shasum-check.txt` / `version.json` / `skills.json`）都在
+# `release-smoke/` 顶层，不受本条影响。
+**/release-smoke/data/
+# 门禁 step 28 修复前把 POC-14 E-arm-lite 副产物散到了这棵 poc 侧新树（偏差 PD-85），
+# 且带 `.class`；canonical E 臂数据在 `poc/reports/data/POC-14-E-arm{,-jdk8}/`，本路径不入库。
+poc/docs/
+
+# PoC 运行期产生的临时数据目录
+poc/**/tmp/
+poc/**/*.jfr
+
+# Fuzz 运行期产物：artifacts/ 里是崩溃现场（按 §10「发现崩溃一律修 parser」，
+# 修完要把它转写成 crates/*/tests/ 的回归用例，而不是原封入库），sessions/
+# 是每轮探索的中间语料（体积随轮数增长且不可复现结论）。
+fuzz/artifacts/
+fuzz/sessions/
+# 依赖锁已在上方统一撤销排除（`!fuzz/Cargo.lock`）。
+
+# 发布工程产出：`.app` / `.dmg` / 离线包全部由 scripts/release/ 三脚本可重建（含
+# SHA256SUMS），不是源件。门禁 `34-release-smoke` 验的是工作树，不靠 index；而
+# 「发布产物不入库」这句口径此前只写在 quality-gate.sh 的注释里、本表无对应条，
+# 故 `git add -A` 会把 175 MB 的 dist/ 捎带入库（⇒ **D-355**）。
+# 不撤销 `*.log`：dist/ 下不应有任何需入库的取证输出，那些落 docs/reports/evidence/。
+dist/
+
+# 正式工程运行期输出（集成测试临时 SQLite / 审计日志 / 日志轮转目录）
+crates/**/tmp/
+**/jpa-data/
+*.db
+*.db-journal
+*.sqlite
+*.db-wal
+*.db-shm
+# 子进程启动脚本落下的一次性 PID/端口文件（如 `poc/poc-12-trace/fixtures/app.pid`
+# 内容为 `PID=12407 PORT=50408`），夹具采集结束后不再被任何回归消费。走全局一条
+# 而非按路径补，避免下一个 PoC 的 `*.pid` 从别的目录跟进 index。
+*.pid
+
+# PoC 实验的可再生 bulk 产物：百万行级的列式 part 文件与分区 manifest。
+# 入库的证据只有 `POC-07-*.json` / `.txt`（八指标与结论），数据目录随时可由
+# `cargo run --release --manifest-path poc/Cargo.toml -p poc-07-storage -- run --rows N`
+# 重建（JPA-08-004 §5.4「不要提交大文件」）。
+poc/reports/data/*rows/
+
+# AI 结对过程的备份与补丁脚本，不属于交付物
+.scratch/
+# 会话内取证的临时件目录。只靠 `*.log` 挡不住非 .log 后缀的工作件——本轮一份
+# 121 KB 的 target 清单被 `git add -A` 捎带进了 index（⇒ P4 清单 PD-14）。
+.qoder-tmp/
+# 上面那些 scripts/dev/*.py 跑出来的字节码缓存同样不是交付物
+__pycache__/
+*.pyc

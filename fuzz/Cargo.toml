@@ -1,0 +1,131 @@
+# Fuzz 基线（P3 计划 §10 三目标 + P4 计划 §6.3 第 4 目标 + P6 计划 §Stage 3 第 6 目标
+# + P7 计划 §Stage 3 第 7 目标 + P8 计划 §Stage 9 第 8 目标，JPA-08-001 §12 健壮性）
+#
+# 独立 workspace，与正式工程 `crates/*` 分开：fuzz 目标只在 nightly + sanitizer
+# 下构建（libfuzzer-sys 需要 `-Z sanitizer`），混进主 workspace 会让
+# `cargo test --workspace` 在没有 nightly 的机器上直接红（风险 R-34 的根因）。
+# 这与 poc/ 的处理同构（根 Cargo.toml §5 注释）。
+[workspace]
+members = ["."]
+resolver = "2"
+
+[package]
+name = "jpa-fuzz"
+version = "0.0.0"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+
+# cargo-fuzz 0.13.1 靠这个标记识别「这是一个 fuzz workspace」，否则
+# `cargo fuzz build` 直接拒绝读清单。
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+# 每个目标绑一个解析 crate：目标名即被测面，出问题能直接指到 crate。
+# 走具体 crate 而不是 data-format 门面，是为了不测注册表分派（那有自己的单测）。
+jpa-parser-core = { path = "../crates/parser-core" }
+jpa-parser-jfr = { path = "../crates/parser-jfr" }
+jpa-parser-gc-log = { path = "../crates/parser-gc-log" }
+jpa-parser-thread-dump = { path = "../crates/parser-thread-dump" }
+jpa-parser-profile = { path = "../crates/parser-profile" }
+jpa-parser-hprof = { path = "../crates/parser-hprof" }
+# P6 计划 §Stage 3 第 6 目标：OTLP 是自研 wire 解码（不引 prost / protoc，O3 ⇒ D-93），
+# 越界读、超大 length、递归深度全靠本 crate 自己的护栏，正是最该 fuzz 的一面。
+jpa-parser-otel = { path = "../crates/parser-otel" }
+# P7 计划 §Stage 3 第 7 目标：Bridge 帧是全 workspace 唯一一段吃「另一个 JVM 进程 stdout」
+# 的代码，四兄弟 collector 共用同一份解码 ⇒ 一个越界就是四个采集器同时中。递归深度护栏
+# （MAX_DEPTH = 64）的典型失守形态是栈溢出而不是 panic，只有 fuzz 抓得到。
+# 目标名即被测面（与本文件其余六条同纪律）：被测的是协议模块本身，不是它的复导出。
+jpa-collector-core = { path = "../crates/collector-core" }
+# P8 计划 §Stage 9 第 8 目标（入口文档 **D-264**）：P8 不新建 parser，但它把「不可信字节」
+# 的边界从解析层挪到了**库里的 JSON 列**（`signals_json` / `policy_json` / `quality_json` /
+# `lifecycle_json` / `baseline_json`，见 `crates/data-access/src/entity_store/diagnosis.rs`）——
+# 旧版本写下的行、别的机器导出的库、手工改过的 sqlite 文件都在这一面之后。这是**首个跨出
+# parser 层的 fuzz 目标**，理由与护栏逐条写在 `fuzz_targets/detect_anomaly.rs` 模块头。
+jpa-analysis-anomaly = { path = "../crates/analysis-anomaly" }
+# 上面那个 crate 只给 API，类型本体在下两个：`MetricSeries` 住 analysis-anomaly，
+# 但 `ThresholdPolicy` / `AnomalyState` / `Presence` / `CoverageRatio` 按 **C2** 必须
+# 落 `domain`，`Timestamp` / `Severity` / `QualityState` 复用 kernel（不建第二套）。
+jpa-domain = { path = "../crates/domain" }
+jpa-kernel = { path = "../crates/kernel" }
+# 本目标吃的是 JSON 文本列，而 `drive()` 的三段协议（detect/validate/parse）不适用。
+serde_json = "1"
+# P9 计划 §Stage 9 第 9 目标（裁定 **C7**）：统一 Tool / Skill 输入模型是本轮新开的
+# 不可信面。绑这两个 crate 而不是 `jpa-agent-core`——后者的 router 要调 `jpa-application`
+# 真出口，会把存储层与整套下游拖进 sanitizer 图，而判定本体（`undeclared_parameters` /
+# `exceeded_budget_dimensions` / `effective_timeout` / `unattested_evidence` /
+# `to_result_status`）全部住在契约层。逐条理由写在 `fuzz_targets/tool_call_input.rs`。
+# `jpa-agent-skill` 只依赖 kernel/domain/contracts + serde 系（实测其 Cargo.toml），
+# 因此不会把 application 拉进来；`jpa-domain` / `serde_json` 已在上方声明。
+jpa-contracts = { path = "../crates/contracts" }
+jpa-agent-skill = { path = "../crates/agent-skill" }
+
+[[bin]]
+name = "parse_jfr"
+path = "fuzz_targets/parse_jfr.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "parse_gc_log"
+path = "fuzz_targets/parse_gc_log.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "parse_thread_dump"
+path = "fuzz_targets/parse_thread_dump.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "parse_profile"
+path = "fuzz_targets/parse_profile.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "parse_hprof"
+path = "fuzz_targets/parse_hprof.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "parse_otel"
+path = "fuzz_targets/parse_otel.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "parse_bridge_frame"
+path = "fuzz_targets/parse_bridge_frame.rs"
+test = false
+doc = false
+bench = false
+
+# P8 第八目标。不叫 `parse_*` 是刻意的：本目标越过了解析层，测的是「反序列化之后的
+# 输入约束与统计核」（入口文档 **D-264**），名字里的 `detect` 才是被测面。
+[[bin]]
+name = "detect_anomaly"
+path = "fuzz_targets/detect_anomaly.rs"
+test = false
+doc = false
+bench = false
+
+# P9 第九目标（**C7**）。同样不叫 `parse_*`：被测的是契约层的三条安全语义
+# （§6.2 未声明参数整单拒、§6.2 预算不得抬高、§6.5 证据必须平台签发）与
+# Skill 面的双臂同源（**C1**），不是字节到结构体的解码本身。
+[[bin]]
+name = "tool_call_input"
+path = "fuzz_targets/tool_call_input.rs"
+test = false
+doc = false
+bench = false

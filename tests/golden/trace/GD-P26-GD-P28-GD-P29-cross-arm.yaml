@@ -1,0 +1,91 @@
+# GD-P26 / GD-P28 / GD-P29 —— 与 GD-P25 同一批 Span 的另外三臂逐数锚点
+# 消费者：crates/parser-otel/tests/real_dump.rs（Stage 3，两编码 + 变体逐数对账）
+# 本表存在的唯一理由：**计数相等证不了是同一批 Span**。GD-P25/26/28/29 四件的
+# span_count / trace_id_count / root / orphan 全都相同，若只看这些数，一个「属性整片
+# 丢失但父链正确」的解码器也能全绿 —— 首轮 POC-12 就是这样假绿的（⇒ D-98 / PD-24 / R-63）。
+# 因此本表的承重项是 `span_id_set_sha`（逐条 (traceId,spanId,parentSpanId) 三元组摘要）
+# 与 `spans_with_attrs`（带属性的 Span 数）两行，缺任一即跨编码一致性不成立。
+id: GD-P26-GD-P28-GD-P29-cross-arm
+type: DS-TRACE
+baseline: tests/golden/trace/GD-P25-jdk21-otlp-json-spans.yaml
+shared_set_digest: 4cad6d4a85118f4a    # 四件同值；由 otlp-census.py 独立算出
+quality: VERIFIED
+
+arms:
+  GD-P26:
+    fixture: tests/fixtures/trace/GD-P26-jdk21-otlp-pb-spans/raw/otlp-trace.pb
+    size_bytes: 44812
+    sha256: e443a89856a0f0fe7a5c1f3224d77c9aa825fad71c131affa64cf0b2ba3d60d7
+    encoding: OTLP/Protobuf 1.1
+    span_id_set_sha: 4cad6d4a85118f4a
+    structure:
+      span_count: 180
+      trace_id_count: 96
+      root_span_count: 90
+      orphan_parent_span_count: 6
+      span_without_thread_name_count: 6
+      span_event_count: 12
+      explicit_link_count: 6
+      unknown_field_count: 0
+      resource_has_jvm_instance_id: false
+      id_style: { bytes: 180, hex: 0, base64: 0 }
+    field_table:            # trace.proto v1 权威号码；Stage 3 的 messages.rs 只能有这一处定义
+      Span: { trace_id: 1, span_id: 2, trace_state: 3, parent_span_id: 4, name: 5,
+              kind: 6, start_time_unix_nano: 7, end_time_unix_nano: 8, attributes: 9,
+              dropped_attributes_count: 10, events: 11, dropped_events_count: 12,
+              links: 13, dropped_links_count: 14, status: 15, flags: 16 }
+      Status: { message: 2, code: 3 }
+      first_round_defect: "attributes 14 / events 9 / links 11 / status 13（code 写 2）——非规范，已修并重采"
+    anchor_test: poc/poc-12-trace/tests/otlp_field_table.rs   # 手工拼字节钉 9/11/13/15，并断言旧号 14/13 必判 unknown
+
+  GD-P28:
+    fixture: tests/fixtures/trace/GD-P28-jdk21-otlp-json-numeric-enum/raw/otlp-trace-numeric.json
+    size_bytes: 142810
+    sha256: 5425bdaf2f3516305477bc5c817474cbf381dabaaa83d78defc3485c41ba5837
+    encoding: OTLP/JSON 1.1（枚举写整数、64 位整数写字符串）
+    span_id_set_sha: 4cad6d4a85118f4a
+    purpose: |
+      与 GD-P25 唯一差别是枚举与整数的写法。两臂的集合摘要同值才算「枚举名↔整数」
+      与「字符串化 64 位整数」双向无损：只有一臂时，枚举整数被当成字符串丢掉、
+      或 UnixNano 被截成 32 位，都不会有症状。
+    structure:
+      span_count: 180
+      trace_id_count: 96
+      root_span_count: 90
+      orphan_parent_span_count: 6
+      span_event_count: 12
+      explicit_link_count: 6
+      unknown_field_count: 0
+      id_style: { base64: 180, hex: 0, bytes: 0 }
+
+  GD-P29:
+    fixture: tests/fixtures/trace/GD-P29-jdk21-otlp-pb-unknown-fields/raw/otlp-trace-unknown.pb
+    size_bytes: 50578
+    sha256: e846ea8fc156273083932d0e170fc8d56ba8272746898d2da3c10a0e35d05ee3
+    encoding: OTLP/Protobuf 1.1（注入未知字段）
+    span_id_set_sha: 4cad6d4a85118f4a
+    unknown_fields:
+      total: 722
+      span_level: 720          # 180 × 4（字段号 200/201/202/203）
+      container_level: 2       # resourceSpans / scopeSpans 各一个字段号 100
+      # 三条独立通道同值（不是三处同源）：
+      #   ① tests/fixtures/scripts/otlp-census.py（纯文件读）
+      #   ② protoc 35.1 --decode_raw 逐字段计数（无 schema，只证线型自洽）
+      #   ③ poc/poc-12-trace 的 Rust 解码器
+      evidence:
+        - tests/fixtures/scripts/otlp-census.py
+        - poc/reports/data/POC-12-cross-decode.txt
+        - poc/reports/data/POC-12-console.txt
+    structure:
+      span_count: 180
+      trace_id_count: 96
+      root_span_count: 90
+      orphan_parent_span_count: 6
+      span_event_count: 12
+      explicit_link_count: 6
+      resource_has_jvm_instance_id: false
+      id_style: { bytes: 180, hex: 0, base64: 0 }
+    discipline: |
+      未知字段既不得被误读成零值，也不得让任何规范字段丢失——所以除 unknown_field_count
+      之外，本件全部锚点与 GD-P26 **逐字相同**。若实现选择「跳过未知字段并清零」或
+      「遇未知字段整份失败」，本表都会立刻判红。

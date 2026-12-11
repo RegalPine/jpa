@@ -1,0 +1,22 @@
+{
+  "gc_pause_total_ms": 13.886000000000001,
+  "gc_count": 7,
+  "window_seconds": 20.0,
+  "gc_time_ratio": null,
+  "heap_valley_bytes_per_second": null,
+  "safepoint_starved_ms": 6.524749999999998,
+  "blocked_thread_ratio": 0.0,
+  "thread_peak": 31,
+  "parked_worker_count": 6,
+  "cpu_sample_count": 3426,
+  "top_method_self_share": 0.4953298307063631,
+  "top_method": "FaultApp$4.run",
+  "monitor_enter_count": null,
+  "allocation_bytes_per_second": null,
+  "dominant_class_share": null,
+  "p99_latency_ms": null,
+  "downstream_share": null,
+  "completed_requests": 0,
+  "jvm_major": 21,
+  "os_arch": "aarch64"
+}

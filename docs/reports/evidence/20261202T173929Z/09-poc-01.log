@@ -1,0 +1,24 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running unittests src/main.rs (poc/target/debug/deps/poc_01_execution_model-b2c45f8ba31fbf50)
+
+running 14 tests
+test cancel::tests::cancel_flips_once_and_is_visible_in_clones ... ok
+test metrics::tests::human_bytes_formats_expected_units ... ok
+test cancel::tests::cancelled_returns_immediately_when_already_cancelled ... ok
+test metrics::tests::lcg_is_deterministic_for_same_seed ... ok
+test cpu_pool::tests::rejects_when_queue_is_full ... ok
+test metrics::tests::lcg_range_respects_bounds ... ok
+test metrics::tests::percentile_handles_unsorted_and_empty ... ok
+test metrics::tests::lcg_float_stays_in_unit_range ... ok
+test metrics::tests::percentile_matches_known_dataset ... ok
+test metrics::tests::resource_sample_is_plausible ... ok
+test metrics::tests::heavy_work_is_reproducible_and_cancellable ... ok
+test cpu_pool::tests::executes_and_returns_checksums ... ok
+test cpu_pool::tests::queued_jobs_are_dropped_when_cancelled ... ok
+test cancel::tests::cancelled_completes_when_signalled ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+

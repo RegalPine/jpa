@@ -1,0 +1,116 @@
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+   Compiling serde_core v1.0.229
+   Compiling typenum v1.20.1
+   Compiling syn v3.0.10
+   Compiling once_cell v1.21.4
+   Compiling const-oid v0.10.3
+   Compiling bytes v1.12.2
+   Compiling cpufeatures v0.3.1
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.16
+   Compiling syn v2.0.119
+   Compiling tracing-core v0.1.36
+   Compiling cc v1.12.0
+   Compiling vcpkg v0.2.15
+   Compiling pkg-config v0.3.34
+   Compiling hybrid-array v0.4.15
+   Compiling pin-project-lite v0.2.18
+   Compiling bitflags v2.13.2
+   Compiling foldhash v0.2.0
+   Compiling smallvec v1.16.6
+   Compiling hashbrown v0.17.2
+   Compiling errno v0.3.15
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling fallible-iterator v0.3.0
+   Compiling signal-hook-registry v1.4.8
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling libsqlite3-sys v0.40.0
+   Compiling mio v1.2.5
+   Compiling crc32fast v1.5.6
+   Compiling hashlink v0.12.2
+   Compiling simd-adler32 v0.3.10
+   Compiling digest v0.11.3
+   Compiling sha2 v0.11.2
+   Compiling uuid v1.29.3
+   Compiling serde_json v1.0.154
+   Compiling adler2 v2.0.1
+   Compiling miniz_oxide v0.9.1
+   Compiling aho-corasick v1.1.5
+   Compiling serde_derive v1.0.229
+   Compiling thiserror-impl v2.0.21
+   Compiling tokio-macros v2.7.2
+   Compiling thiserror v2.0.21
+   Compiling tracing-attributes v0.1.31
+   Compiling tokio v1.54.1
+   Compiling tracing v0.1.44
+   Compiling byteorder v1.5.0
+   Compiling regex-syntax v0.8.12
+   Compiling flate2 v1.1.11
+   Compiling memmap2 v0.9.12
+   Compiling crossbeam-utils v0.8.23
+   Compiling serde v1.0.229
+   Compiling log v0.4.35
+   Compiling lazy_static v1.5.1
+   Compiling sharded-slab v0.1.7
+   Compiling tracing-log v0.2.0
+   Compiling thread_local v1.1.10
+   Compiling rustix v1.1.6
+   Compiling regex-automata v0.4.19
+   Compiling nu-ansi-term v0.50.3
+   Compiling powerfmt v0.2.1
+   Compiling deranged v0.5.9
+   Compiling jpa-kernel v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/kernel)
+   Compiling tracing-serde v0.2.0
+   Compiling time-core v0.1.9
+   Compiling num-conv v0.2.2
+   Compiling winnow v1.0.5
+   Compiling crossbeam-channel v0.5.17
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling time v0.3.55
+   Compiling toml_datetime v0.7.5+spec-1.1.0
+   Compiling jpa-domain v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/domain)
+   Compiling jpa-parser-core v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-core)
+   Compiling jpa-security v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/security)
+   Compiling jpa-parser-thread-dump v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-thread-dump)
+   Compiling jpa-parser-otel v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-otel)
+   Compiling jpa-parser-gc-log v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-gc-log)
+   Compiling jpa-parser-profile v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-profile)
+   Compiling jpa-parser-jfr v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-jfr)
+   Compiling jpa-parser-hprof v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-hprof)
+   Compiling matchers v0.2.0
+   Compiling tracing-subscriber v0.3.23
+   Compiling jpa-audit v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/audit)
+   Compiling serde_spanned v1.1.3
+   Compiling winnow v0.7.15
+   Compiling symlink v0.1.0
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling toml v0.9.12+spec-1.1.0
+   Compiling jpa-contracts v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/contracts)
+   Compiling jpa-analysis-thread v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-thread)
+   Compiling jpa-analysis-memory v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-memory)
+   Compiling jpa-analysis-gc v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-gc)
+   Compiling jpa-analysis-anomaly v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-anomaly)
+   Compiling jpa-analysis-trace v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-trace)
+   Compiling jpa-analysis-root-cause v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-root-cause)
+   Compiling jpa-visualization v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/visualization)
+   Compiling jpa-analysis-lock v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-lock)
+   Compiling jpa-analysis-cpu v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-cpu)
+   Compiling tracing-appender v0.2.5
+   Compiling regex v1.13.2
+   Compiling fastrand v2.5.0
+   Compiling tempfile v3.27.0
+   Compiling rusqlite v0.43.0
+   Compiling jpa-task v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/task)
+   Compiling jpa-storage v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/storage)
+   Compiling jpa-collector-core v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/collector-core)
+   Compiling jpa-collector-jmx v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/collector-jmx)
+   Compiling jpa-diagnostics v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/diagnostics)
+   Compiling jpa-collector-attach v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/collector-attach)
+   Compiling jpa-data-format v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/data-format)
+   Compiling jpa-data-access v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/data-access)
+   Compiling jpa-query v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/query)
+   Compiling jpa-application v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/application)
+    Finished `release` profile [optimized + debuginfo] target(s) in 7m 57s

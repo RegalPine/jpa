@@ -1,0 +1,34 @@
+[package]
+name = "jpa-data-access"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "JPA 数据访问层：Repository / 分页 / 索引 / 事务（JPA-07-005 §10、§13；WP-P2-010）"
+
+[features]
+default = ["sqlite"]
+# 遗留任务库（P1 的 `tasks.sqlite3`）的导入需要 `jpa-task` 的 SQLite 实现；
+# 关掉后本 crate 只剩面向正式 storage 的仓储。
+sqlite = ["jpa-task/sqlite"]
+
+[dependencies]
+jpa-kernel = { workspace = true }
+jpa-domain = { workspace = true }
+jpa-storage = { workspace = true }
+jpa-task = { workspace = true }
+# 导入管线需要解析器：写库的 ParseSink 只能落在本层（见 import_pipeline 模块头）
+jpa-data-format = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+# 事件/样本的 ID 由内容派生（幂等重导入），不用随机 UUID（见 entity_store::jfr）
+sha2 = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+# 契约一致性夹具：正式 storage 实现必须跑过与 `SqliteTaskRepository` 逐条相同的断言。
+jpa-task = { workspace = true, features = ["testkit"] }

@@ -1,0 +1,164 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+Diff in $HOME/Documents/JPA/crates/agent-skill/tests/fuzz_seeds.rs:54:
+     ),
+     ("03-input-timeout-u64max.json", &["CapabilityInput"]),
+     ("05-descriptor-full.json", &["ToolDescriptor"]),
+[32m+    ("06-descriptor-empty-properties.json", &["ToolDescriptor"]),
+(B[m     (
+[31m-        "06-descriptor-empty-properties.json",
+(B[m[31m-        &["ToolDescriptor"],
+(B[m[31m-    ),
+(B[m[31m-    (
+(B[m         "07-descriptor-properties-as-array.json",
+         &["ToolDescriptor"],
+     ),
+Diff in $HOME/Documents/JPA/crates/agent-skill/tests/fuzz_seeds.rs:65:
+[31m-    (
+(B[m[31m-        "08-descriptor-schema-is-string.json",
+(B[m[31m-        &["ToolDescriptor"],
+(B[m[31m-    ),
+(B[m[31m-    (
+(B[m[31m-        "10-output-completed-evidence.json",
+(B[m[31m-        &["CapabilityOutput"],
+(B[m[31m-    ),
+(B[m[31m-    (
+(B[m[31m-        "11-output-blank-evidence-id.json",
+(B[m[31m-        &["CapabilityOutput"],
+(B[m[31m-    ),
+(B[m[32m+    ("08-descriptor-schema-is-string.json", &["ToolDescriptor"]),
+(B[m[32m+    ("10-output-completed-evidence.json", &["CapabilityOutput"]),
+(B[m[32m+    ("11-output-blank-evidence-id.json", &["CapabilityOutput"]),
+(B[m     ("12-output-error-timeout.json", &["CapabilityOutput"]),
+     (
+         "13-output-inconsistent-legacy-row.json",
+Diff in $HOME/Documents/JPA/crates/agent-skill/tests/fuzz_seeds.rs:81:
+     ),
+     ("14-manifest-frozen-gc.json", &["SkillManifest"]),
+     ("16-manifest-adversarial.json", &["SkillManifest"]),
+[31m-    (
+(B[m[31m-        "17-manifest-string-edge-cases.json",
+(B[m[31m-        &["SkillManifest"],
+(B[m[31m-    ),
+(B[m[32m+    ("17-manifest-string-edge-cases.json", &["SkillManifest"]),
+(B[m     ("23-evidence-ref-alone.json", &["EvidenceRef"]),
+ ];
+ 
+Diff in $HOME/Documents/JPA/crates/agent-skill/tests/fuzz_seeds.rs:135:
+ }
+ 
+ fn corpus_dir() -> PathBuf {
+[31m-    repo_root().join("fuzz").join("corpus").join("tool_call_input")
+(B[m[32m+    repo_root()
+(B[m[32m+        .join("fuzz")
+(B[m[32m+        .join("corpus")
+(B[m[32m+        .join("tool_call_input")
+(B[m }
+ 
+ fn read_seed(name: &str) -> Vec<u8> {
+Diff in $HOME/Documents/JPA/crates/agent-skill/tests/fuzz_seeds.rs:168:
+ fn seed_names() -> Vec<String> {
+     let mut names: Vec<String> = std::fs::read_dir(corpus_dir())
+         .unwrap_or_else(|error| panic!("语料目录不可读（{error}）：先跑 fuzz/seed-corpus.sh"))
+[31m-        .map(|entry| entry.expect("目录项可读").file_name().to_string_lossy().to_string())
+(B[m[32m+        .map(|entry| {
+(B[m[32m+            entry
+(B[m[32m+                .expect("目录项可读")
+(B[m[32m+                .file_name()
+(B[m[32m+                .to_string_lossy()
+(B[m[32m+                .to_string()
+(B[m[32m+        })
+(B[m         .filter(|name| name != "README.txt")
+         .collect();
+     names.sort();
+Diff in $HOME/Documents/JPA/crates/agent-skill/tests/fuzz_seeds.rs:263:
+ fn the_frozen_manifest_pair_is_one_structure() -> (SkillManifest, SkillManifest) {
+     let json_bytes = read_seed("14-manifest-frozen-gc.json");
+     let yaml_bytes = read_seed("15-manifest-frozen-gc.yaml");
+[31m-    let from_json: SkillManifest = serde_json::from_slice(&json_bytes)
+(B[m[31m-        .expect("14 号种子必须解得开（见本文件的接受集断言）");
+(B[m[32m+    let from_json: SkillManifest =
+(B[m[32m+        serde_json::from_slice(&json_bytes).expect("14 号种子必须解得开（见本文件的接受集断言）");
+(B[m     let yaml_text = String::from_utf8(yaml_bytes).expect("冻结集 YAML 必须是合法 UTF-8");
+     let from_yaml = SkillManifest::from_yaml(&yaml_text)
+         .expect("15 号种子必须按 YAML 臂解得开：C1 说 manifest.yaml 是唯一源");
+Diff in $HOME/Documents/JPA/crates/agent-skill/tests/fuzz_seeds.rs:376:
+     );
+     // 每条失败都得报得出可读信息与契约码（空描述会让审计面写出一行没法定位的记录）。
+     for failure in &failures {
+[31m-        assert!(!failure.disclose().trim().is_empty(), "{failure:?} 的披露为空");
+(B[m[32m+        assert!(
+(B[m[32m+            !failure.disclose().trim().is_empty(),
+(B[m[32m+            "{failure:?} 的披露为空"
+(B[m[32m+        );
+(B[m     }
+ }
+ 
+Diff in $HOME/Documents/JPA/crates/agent-skill/tests/fuzz_seeds.rs:388:
+     // UnknownCapability（最保守姿态），所以「原样过校验」必须把真注册表喂进去。
+     let references = ReferenceIndex::new().with_capabilities(["analysis.gc"]);
+     let failures = SkillValidator::new(references, "2.0.0").validate(&frozen);
+[31m-    assert!(failures.is_empty(), "冻结集必须原样过校验，实测：{failures:?}");
+(B[m[31m-    let tail = frozen
+(B[m[31m-        .expected_dir_name()
+(B[m[31m-        .expect("冻结集 ID 带 jpa. 前缀");
+(B[m     assert!(
+[31m-        !tail.trim().is_empty() && !tail.contains('/') && !tail.contains('\\') && !tail.contains(".."),
+(B[m[32m+        failures.is_empty(),
+(B[m[32m+        "冻结集必须原样过校验，实测：{failures:?}"
+(B[m[32m+    );
+(B[m[32m+    let tail = frozen.expected_dir_name().expect("冻结集 ID 带 jpa. 前缀");
+(B[m[32m+    assert!(
+(B[m[32m+        !tail.trim().is_empty()
+(B[m[32m+            && !tail.contains('/')
+(B[m[32m+            && !tail.contains('\\')
+(B[m[32m+            && !tail.contains(".."),
+(B[m         "校验通过的 manifest 给出了不可用的目录名 {tail:?}"
+     );
+[31m-    assert_eq!(tail, "gc-analysis", "目录名与 §4.1 的 skills/<目录名>/ 布局不符");
+(B[m[32m+    assert_eq!(
+(B[m[32m+        tail, "gc-analysis",
+(B[m[32m+        "目录名与 §4.1 的 skills/<目录名>/ 布局不符"
+(B[m[32m+    );
+(B[m     // 反证：ID 恰好等于前缀本身（16 号种子）时目录名是空串——装载侧会拒收，
+     // 所以它必须留在「校验不过」那一侧，不能被当成合法 Skill。
+     let adversarial: SkillManifest =
+Diff in $HOME/Documents/JPA/crates/agent-skill/tests/fuzz_seeds.rs:443:
+     );
+     let mut sorted = undeclared.clone();
+     sorted.sort();
+[31m-    assert_eq!(sorted, undeclared, "未声明清单必须有序（整单拒绝的报名稳定性）");
+(B[m[32m+    assert_eq!(
+(B[m[32m+        sorted, undeclared,
+(B[m[32m+        "未声明清单必须有序（整单拒绝的报名稳定性）"
+(B[m[32m+    );
+(B[m 
+     // 空声明侧：把描述符换成 06（properties 为空对象）后，01 的那一个参数也必须被报。
+     let empty_schema: ToolDescriptor =
+Diff in $HOME/Documents/JPA/crates/agent-skill/tests/fuzz_seeds.rs:503:
+         } else {
+             jpa_contracts::tool::ToolErrorCode::DataInvalid
+         };
+[31m-        assert_eq!(error, expected, "evidence_id {:?} 的两态报名分叉", reference.evidence_id);
+(B[m[32m+        assert_eq!(
+(B[m[32m+            error, expected,
+(B[m[32m+            "evidence_id {:?} 的两态报名分叉",
+(B[m[32m+            reference.evidence_id
+(B[m[32m+        );
+(B[m     }
+ }
+ 
+Diff in $HOME/Documents/JPA/crates/agent-skill/tests/fuzz_seeds.rs:517:
+         .read_dir()
+         .expect("fuzz 目标目录必须存在")
+         .filter_map(|entry| {
+[31m-            let name = entry.expect("目录项可读").file_name().to_string_lossy().to_string();
+(B[m[32m+            let name = entry
+(B[m[32m+                .expect("目录项可读")
+(B[m[32m+                .file_name()
+(B[m[32m+                .to_string_lossy()
+(B[m[32m+                .to_string();
+(B[m             name.strip_suffix(".rs").map(|stem| stem.to_string())
+         })
+         .collect();

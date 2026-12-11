@@ -1,0 +1,25 @@
+Java HotSpot(TM) 64-Bit Server VM (25.202-b08) for bsd-amd64 JRE (1.8.0_202-b08), built on Dec 15 2018 20:16:16 by "java_re" with gcc 4.2.1 (Based on Apple Inc. build 5658) (LLVM build 2336.11.00)
+Memory: 4k page, physical 16777216k(140952k free)
+
+/proc/meminfo:
+
+CommandLine flags: -XX:InitialHeapSize=268435456 -XX:MaxHeapSize=536870912 -XX:+PrintGC -XX:+PrintGCApplicationStoppedTime -XX:+PrintGCDetails -XX:+PrintGCTimeStamps -XX:+UseCompressedClassPointers -XX:+UseCompressedOops -XX:+UseParallelGC 
+4.106: Total time for which application threads were stopped: 0.0012363 seconds, Stopping threads took: 0.0000237 seconds
+7.481: Total time for which application threads were stopped: 0.0008282 seconds, Stopping threads took: 0.0000112 seconds
+7.481: Total time for which application threads were stopped: 0.0000201 seconds, Stopping threads took: 0.0000046 seconds
+7.481: Total time for which application threads were stopped: 0.0000246 seconds, Stopping threads took: 0.0000063 seconds
+13.766: Total time for which application threads were stopped: 0.0002955 seconds, Stopping threads took: 0.0000092 seconds
+13.766: Total time for which application threads were stopped: 0.0000131 seconds, Stopping threads took: 0.0000035 seconds
+13.766: Total time for which application threads were stopped: 0.0000095 seconds, Stopping threads took: 0.0000020 seconds
+20.055: Total time for which application threads were stopped: 0.0001715 seconds, Stopping threads took: 0.0000106 seconds
+20.055: Total time for which application threads were stopped: 0.0000133 seconds, Stopping threads took: 0.0000036 seconds
+20.055: Total time for which application threads were stopped: 0.0000108 seconds, Stopping threads took: 0.0000030 seconds
+Heap
+ PSYoungGen      total 76288K, used 5243K [0x00000007b5580000, 0x00000007baa80000, 0x00000007c0000000)
+  eden space 65536K, 8% used [0x00000007b5580000,0x00000007b5a9ee98,0x00000007b9580000)
+  from space 10752K, 0% used [0x00000007ba000000,0x00000007ba000000,0x00000007baa80000)
+  to   space 10752K, 0% used [0x00000007b9580000,0x00000007b9580000,0x00000007ba000000)
+ ParOldGen       total 175104K, used 0K [0x00000007a0000000, 0x00000007aab00000, 0x00000007b5580000)
+  object space 175104K, 0% used [0x00000007a0000000,0x00000007a0000000,0x00000007aab00000)
+ Metaspace       used 2783K, capacity 4550K, committed 4864K, reserved 1056768K
+  class space    used 298K, capacity 386K, committed 512K, reserved 1048576K

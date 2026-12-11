@@ -1,0 +1,40 @@
+[package]
+name = "jpa-agent-jvmti"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "JVMTI 探针 agent 的 C 胶水：Agent_OnAttach 装载、Method Entry/Exit 事件开关、环形缓冲、幂等停止（JPA-05-002 §19、口径 O7；WP-P7-011）"
+
+# 这是一个**产物**，不是一个库：`crate-type = ["cdylib"]` 编出
+# `libjpa_agent_jvmti.dylib`，由 attach 侧以**文件路径**交给 JVM 装载
+# （`VirtualMachine.loadAgent` / `-agentpath`）。因此：
+#
+# 1. **零 jpa-\* 依赖**（计划 §Stage 1 表格原文）。一旦依赖任何 rlib，就把整条 Rust
+#    依赖链链进被注入目标 JVM 进程的那份 .dylib，风险与体积都不可接受（**R-66**）；
+# 2. `test = false` / `doctest = false`：cdylib 没有可链接的 rlib 面，单元测试
+#    harness 无从生成；agent 的可验证性走「装载后由 Rust 侧观察事件」的集成面，
+#    用例住在 `crates/diagnostics/tests/`（Stage 7）。这也意味着本 crate **不新增
+#    workspace 测试目标数**，§1.2 固定四式的目标数只按 6 个 rlib 计；
+# 3. `build.rs` 与 `src/jvmti_agent.c` 在 **Stage 7** 交付；`cc` 现在声明但不调用，
+#    为的是让 Stage 1 的 `cargo check --offline --workspace` 就把「C 工具链编译面在
+#    离线环境可解析」这条**假设**验成事实（计划 §Assumptions 写的是「cc 已在
+#    workspace 或 cache」，而 workspace 依赖表里此前并没有 `cc`——实测 `Cargo.lock:260`
+#    有 `cc 1.12.0` 且 registry cache 有 `cc-1.12.0.crate`，故此处直接钉 `1.12`，
+#    不写 `"1"` 以免解析到 cache 里没有的更新版本）。
+#
+# Rust 侧**不手写 `JvmtiEnv` 函数表**（计划 §Stage 7 原文、风险表 **R-66**）：
+# 跨 JDK 版本函数表偏移会静默错位，只经 `include/jvmti.h` 由 C 编译器取真偏移。
+
+[build-dependencies]
+cc = "=1.12.0"
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+[dependencies]
+# 空地刻意留着：任何依赖（含 jpa-kernel）都会把 std 之外的东西带进目标进程。

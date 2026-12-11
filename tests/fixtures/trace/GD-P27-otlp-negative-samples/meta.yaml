@@ -1,0 +1,104 @@
+# GD-P27 —— OTLP 负样本集（解析侧「不伪造、不误读成零值」的载体）
+# 字段依据：JPA-09-003 §10.3（7 项）+ JPA-08-004 §5.2（10 项）。
+# 由 poc/poc-12-trace/tools/install-fixtures.py 落库；expected 的数字是**写死的字面量**，
+# 不在运行时回读任何解码器（R-23 / PD-24：登记不得用算出它的工具自证）。
+
+id: GD-P27
+version: 1
+type: DS-TRACE
+scenario: otlp-negative-samples
+used_by: [POC-12, WP-P6-009, P6 验收]
+
+source: self-generated
+source_program: poc/poc-12-trace/java/TraceWorkload.java + Otel.java（相对仓库根）
+source_upstream: null
+generated_at: "2026-12-03T13:21:14+08:00"   # 取产物文件 mtime（stat 实测），非手填
+jdk_version: "21.0.13.1"                    # meta.txt: openjdk version "21.0.13.1" 2026-11-17 LTS
+jdk_distribution: Temurin
+jvm_impl: HotSpot
+jvm_bits: 64
+release: 21
+os_name: "Darwin"
+os_version: "26.7.3"                        # 入账当次 sw_vers；meta.txt 只落了内核 host=Darwin 25.6.0（=uname -r）
+os_arch: aarch64
+cpu_model: "Apple M1"                        # sysctl machdep.cpu.brand_string 实测
+physical_cores: 8                            # meta.txt cpus=8 = hw.physicalcpu
+container: false
+collector: self-exported-otlp
+collector_version: "OTLP-1.1（opentelemetry-proto v1 字段号）"
+collect_command: |
+  # 完整采集脚本（真实 JVM、真实线程名、真实时间戳；零第三方依赖）：
+  bash poc/poc-12-trace/java/collect.sh --rounds 6
+  # 应用启动行（JFR 用从 profile.jfc 派生、锁事件阈值压到 0 的 poc-12.jfc）：
+  java -Xmx192m \
+    -XX:StartFlightRecording=settings=poc-12.jfc,filename=poc-12.jfr,name=poc12 \
+    -Xlog:gc*,safepoint:file=gc.log:time,uptime,level,tags \
+    -cp classes TraceWorkload <otlp 输出目录> 6
+jvm_args: [-Xmx192m, -XX:StartFlightRecording, -Xlog:gc*,safepoint]
+sampling_settings: "poc-12.jfc（derived-from profile.jfc，阈值归零项 39）"
+duration_s: 6
+compression: none
+external: false
+location: null
+license: self-generated
+license_text: 由本项目自研负载与自研导出器产生，权利归本项目。
+sanitised: true
+sanitise_rules:
+  - "不含用户名/主目录/token/IP：`grep -c '/Users/'` 实测 0；文件内字符串全为项目自拟（com.acme.* / poc-12-trace-app / jpa-poc-12-instance）"
+  - "Resource 的 process.pid 是采集当次的真实 pid（环境事实，非个人信息）；消费方不得据其断言任何跨轮稳定性"
+  - "线程名（http-worker-N / biz-pool-N / virtual-thread-task-N / aqs-holder-N …）由负载程序自拟，非真实业务命名"
+contains_personal_data: false
+redistributable: true
+reviewed: false
+
+# --- 文件事实 ---------------------------------------------------------
+file: raw/otlp-negative.json
+size_bytes: 288
+sha256: "3f079e0a69a5bbca218b3e45bd868fa88a791ce27a88acdf35c757983ece96b7"
+record_count: 3
+format: "OTLP/JSON 1.1（刻意坏样本集：非法 base64 id / 重复 spanId / 缺时间戳 / 未识别枚举）"
+structure_features:
+  - "非法 base64 traceId（1 条）：逐条拒收，其余照常解出"
+  - "重复 spanId（2 条同 id）：duplicate_span_id_count=1"
+  - "缺 startTimeUnixNano / endTimeUnixNano（3 条）：缺失不得默认 0、不得判倒置"
+  - "未识别 Span kind 值（3 条）：必须落 Unknown，禁回落零值"
+  - "未知 JSON 成员 3 处：保留计数而不是静默丢弃"
+  - "负样本不追求业务覆盖：只验证解析侧的四条不伪造纪律"
+
+# --- 数据质量 ---------------------------------------------------------
+quality: VERIFIED            # 脚本断言全通过（A 类由 otlp-census.py 独立算出），但未经第二人复核 ⇒ 不标 GOLDEN
+verified_by: scripts/verify.sh + scripts/otlp-census.py
+reviewed: false
+
+# --- 预期结果（每条都是文件内在事实，单文件即可算出）------------------
+expected:
+  - "span_count == 3"   # 文件里写了 3 条 Span；解码侧拒收 1 条（`#0 bad-trace-id`）后保留 2 条
+  - "trace_id_count == 1"   # 三条共用一个 traceId：坏 id 那条被拒后不影响其余归属
+  - "unique_span_id_count == 1"   # 去重后只剩 1 个 spanId —— 重复是本件的刻意事实，不是缺陷
+  - "duplicate_span_id_count == 1"   # 重复 spanId 条数（与 GD-P25/P26 的 0 形成对照）
+  - "invalid_id_length_span_count == 1"   # 非法 id 长度 1 条：解码侧必须逐条拒收而不是整份失败
+  - "missing_required_field_span_count == 3"   # 三条各有必需字段缺失（时间戳/父链），按内在事实计数
+  - "zero_start_time_span_count == 3"   # 全部没有 startTimeUnixNano —— 「缺失」不得被读成 0
+  - "unsupported_span_kind_span_count == 3"   # kind 取未识别值：必须落 Unknown，禁回落零值
+  - "span_without_thread_name_count == 3"   # 负样本不带线程身份，跨域关联侧必须保持 unlinked
+  - "span_without_thread_id_count == 3"   # 同上，tid 也缺
+  - "root_span_count == 3"   # 无父链信息 → 三条都呈根；不得为凑树形合成父子
+  - "orphan_parent_span_count == 0"   # 本件没有「父存在与否」信息，与 GD-P25 的悬空 6 是两种不同负例
+  - "self_parent_span_count == 0"   # 无自环父 —— 缺父链时不得被填成自己指自己
+  - "end_before_start_span_count == 0"   # 缺时间戳是「缺失」，不得被读成区间倒置
+  - "span_event_count == 0"   # 无 Span Event ⇒ 方法插桩关联臂（S3 证据 A）在本件上必须整体降级
+  - "status_error_span_count == 0"   # 未识别的是 kind 而不是 status；两者不得互相顶替计数
+  - "base64_style_id_span_count == 2"   # 3 条里 2 条 id 是合法 base64，1 条非法（正是被拒的那条）
+  - "hex_style_id_span_count == 0"   # 非法那条不是 hex 风格，而是长度不合法的 base64
+  - "bytes_style_id_span_count == 0"   # JSON 臂无 bytes 分支
+  - "unknown_field_count == 3"   # JSON 侧未知成员 3 处：保留计数而不是丢弃
+  - "resource_spans_count == 1"   # 单 resourceSpans
+  - "scope_spans_count == 1"   # 单 scopeSpans
+  - "resource_has_jvm_instance_id == false"   # Resource 不含 jvm.instance.id，与主件口径一致
+  - "span_id_set_sha == '2087011eaba5a743'"   # 负样本自己的摘要，与主件的 4cad… 必须不同：两批内容不得混为一谈
+
+notes: |
+  负样本集的主要价值是让「不伪造 / 不误读成零值 / 逐条拒收而不是整份失败」
+  三条纪律有可执行的载体，而不是只在真实数据里碰运气。它同时是 §16.4
+  「歧义宁可判不识别」的输入面：把本件喂进 parser-thread-dump 检测器必须仍判不匹配。
+

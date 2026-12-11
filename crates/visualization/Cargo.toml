@@ -1,0 +1,21 @@
+[package]
+name = "jpa-visualization"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "可视化数据模型：火焰图树 / 布局 / 差分着色 / JSON+SVG 导出（零 egui）"
+
+# **零 egui**（JPA-09-003 §4.7「可视化数据模型不直接依赖 egui Widget」）：
+# 这是 CLI 能复用同一棵树模型的前提，egui 绘制只住在 app-desktop。
+# 依赖面同样被 `parser_and_analysis_crates_may_not_reach_the_entry_points`
+# 纳管（该测试的 filter 显式包含 jpa-visualization，否则本门对它会空转）。
+[dependencies]
+jpa-kernel = { workspace = true }
+jpa-domain = { workspace = true }
+serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

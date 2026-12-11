@@ -1,0 +1,13 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Checking jpa-collector-core v0.5.0 ($HOME/Documents/JPA/crates/collector-core)
+    Checking jpa-collector-jmx v0.5.0 ($HOME/Documents/JPA/crates/collector-jmx)
+    Checking jpa-collector-otel v0.5.0 ($HOME/Documents/JPA/crates/collector-otel)
+    Checking jpa-collector-jfr v0.5.0 ($HOME/Documents/JPA/crates/collector-jfr)
+    Checking jpa-collector-attach v0.5.0 ($HOME/Documents/JPA/crates/collector-attach)
+    Checking jpa-diagnostics v0.5.0 ($HOME/Documents/JPA/crates/diagnostics)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.15s

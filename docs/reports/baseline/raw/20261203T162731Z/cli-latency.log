@@ -1,0 +1,21 @@
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+   Compiling jpa-storage v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/storage)
+   Compiling jpa-task v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/task)
+   Compiling jpa-data-format v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/data-format)
+   Compiling jpa-data-access v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/data-access)
+   Compiling jpa-application v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/application)
+   Compiling jpa-app-cli v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/app-cli)
+    Finished `release` profile [optimized + debuginfo] target(s) in 34.76s
+     Running tests/perf_baseline.rs (target/release/deps/perf_baseline-5ef74fda9fd1dabd)
+
+running 1 test
+[perf:version] 样本 [637, 8, 5, 3, 5, 3, 5] ms → 中位 5 ms（最小 3 / 最大 637），门槛 20 ms
+[perf:doctor] 样本 [5, 4, 4, 4, 4, 4, 4] ms → 中位 4 ms（最小 4 / 最大 5），门槛 20 ms
+[perf:task-submit-demo] 样本 [36, 36, 36, 36, 37, 37, 34] ms → 中位 36 ms（最小 34 / 最大 37），门槛 46 ms
+已写出 3 场景测量到 /Users/wangqingsong/Documents/JPA/docs/reports/baseline/cli-latency.csv
+test cli_end_to_end_latency_matches_the_recorded_baseline ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.96s
+

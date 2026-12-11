@@ -1,0 +1,54 @@
+INCREMENT=1（非门禁轮，不作为 DoD 证据；JPA-09-002 §16.3）
+标识：P6R1
+UTC：2026-12-03T06:40:46Z
+HEAD：78c05f1
+工具链：rustc 1.99.1 (58cf8f9c3 2026-10-13) / cargo 1.99.1 (5f94df478 2026-08-27) / clippy 0.1.99 (58cf8f9c35 2026-10-13)
+src_digest_start=d136f8ece4d62dae
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+Diff in $HOME/Documents/JPA/crates/data-format/src/lib.rs:103:
+     hprof_issue, HprofHeaderVersion, HprofParser, HPROF_FORMAT, HPROF_PARSER_ID,
+     HPROF_PARSER_VERSION,
+ };
+[31m-/// OTLP 离线接入（P6 WP-P6-009）。脚手架阶段只透出注册与契约层符号：
+(B[m[31m-/// [`OtelParser`] 进内置清单、[`otlp_issue`] 是唯一问题码模块、
+(B[m[31m-/// [`SCAFFOLD_REJECTION`] 是三条路径共用的拒绝语。wire / messages / json /
+(B[m[31m-/// detector / normalizer 五个模块属 Stage 3，现在不会出现在本 crate 里。
+(B[m[31m-pub use jpa_parser_otel::{
+(B[m[31m-    otlp_issue, OtelParser, OTLP_FORMAT, OTLP_PARSER_ID, OTLP_PARSER_VERSION,
+(B[m[31m-    OTLP_PROTOCOL_VERSION, SCAFFOLD_REJECTION,
+(B[m[31m-};
+(B[m pub use jpa_parser_jfr::record_type as jfr_record_type;
+ pub use jpa_parser_jfr::{
+     classify_event, jfr_issue, parse_metadata, parse_print_json, parse_summary, scan_chunks,
+Diff in $HOME/Documents/JPA/crates/data-format/src/lib.rs:129:
+     FILE_MAGIC, FLAG_BYTE_POSITION, MASK_FINAL_CHUNK, OFF_CHUNK_SIZE, OFF_CONSTANT_POOL_POS,
+     OFF_DURATION_NANOS, OFF_FILE_STATE, OFF_MAJOR, OFF_METADATA_POS, OFF_MINOR, OFF_START_NANOS,
+     OFF_START_TICKS, OFF_TICKS_PER_SECOND, SUPPORTED_MAJOR, UPDATING_CHUNK_HEADER,
+[32m+};
+(B[m[32m+/// OTLP 离线接入（P6 WP-P6-009）。脚手架阶段只透出注册与契约层符号：
+(B[m[32m+/// [`OtelParser`] 进内置清单、[`otlp_issue`] 是唯一问题码模块、
+(B[m[32m+/// [`SCAFFOLD_REJECTION`] 是三条路径共用的拒绝语。wire / messages / json /
+(B[m[32m+/// detector / normalizer 五个模块属 Stage 3，现在不会出现在本 crate 里。
+(B[m[32m+pub use jpa_parser_otel::{
+(B[m[32m+    otlp_issue, OtelParser, OTLP_FORMAT, OTLP_PARSER_ID, OTLP_PARSER_VERSION,
+(B[m[32m+    OTLP_PROTOCOL_VERSION, SCAFFOLD_REJECTION,
+(B[m };
+ /// CPU Profile（P4 WP-P4-001）的记录类型；与 `thread_record_type` 同样取带
+ /// 限定名的别名，避免四个解析器的 `record_type` 在同一作用域下相互遮蔽。
+fmt=FAIL clippy=PASS(rc=0) test=PASS(rc=0)
+测试总量：1992 passed / 112 个测试目标 / 5 ignored / 0 failed
+src_digest_end=d136f8ece4d62dae
+证据时效=FRESH
+基线对比：基线 docs/reports/evidence/POST-DOCS-VERIFY-P6R0-test.log
+用例总数：基线 1991 → 本次 1992
+全名差异行：5（含模块路径变化，逐条需可归因）
+叶子名差异行：5（0 即用例未增未减，计划 §5 的判据）
+叶子名差异明细（< 仅基线有 / > 仅本次有）：
+  < builtin_registry_ships_exactly_the_five_p2_p4_p5_parsers
+  > builtin_registry_ships_exactly_the_six_p2_p4_p5_p6_parsers
+  < domain_tables_cover_the_thirtynine_plus_four_plus_three_union
+  > domain_tables_cover_the_thirtynine_plus_four_plus_three_plus_three_union
+  > scaffold_declares_itself_unsupported_on_every_path
+集合等价判定=DRIFT —— 必须逐条归因后才可继续

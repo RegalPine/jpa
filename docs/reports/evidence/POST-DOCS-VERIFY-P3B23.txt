@@ -1,0 +1,855 @@
+INCREMENT=1（非门禁轮，不作为 DoD 证据；JPA-09-002 §16.3）
+标识：P3B23
+UTC：2026-12-01T03:51:49Z
+HEAD：25ce913
+工具链：rustc 1.99.1 (58cf8f9c3 2026-10-13) / cargo 1.99.1 (5f94df478 2026-08-27) / clippy 0.1.99 (58cf8f9c35 2026-10-13)
+src_digest_start=f53c35af7fe23302
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+Diff in $HOME/Documents/JPA/crates/app-cli/src/main.rs:693:
+                 into_dataset: dataset.clone(),
+                 memory_limit_bytes: *memory_limit,
+             };
+[31m-            let receipt = imports.run_import(&request, service.workspace_id()?, Timestamp::now())?;
+(B[m[32m+            let receipt =
+(B[m[32m+                imports.run_import(&request, service.workspace_id()?, Timestamp::now())?;
+(B[m             // 有已登记缺口时不得退 0：`jpa data import ... && jpa report generate` 这种
+             // 脚本链会把半成品当成完整样本用下去。
+             let code = if receipt.is_partial() {
+Diff in $HOME/Documents/JPA/crates/app-cli/src/main.rs:850:
+         capabilities: BTreeMap::from([
+             ("streaming".to_string(), report.capabilities.streaming),
+             ("incremental".to_string(), report.capabilities.incremental),
+[31m-            ("random_access".to_string(), report.capabilities.random_access),
+(B[m[32m+            (
+(B[m[32m+                "random_access".to_string(),
+(B[m[32m+                report.capabilities.random_access,
+(B[m[32m+            ),
+(B[m             ("parallel".to_string(), report.capabilities.parallel),
+             ("resumable".to_string(), report.capabilities.resumable),
+[31m-            ("partial_result".to_string(), report.capabilities.partial_result),
+(B[m[31m-            ("requires_index".to_string(), report.capabilities.requires_index),
+(B[m[32m+            (
+(B[m[32m+                "partial_result".to_string(),
+(B[m[32m+                report.capabilities.partial_result,
+(B[m[32m+            ),
+(B[m[32m+            (
+(B[m[32m+                "requires_index".to_string(),
+(B[m[32m+                report.capabilities.requires_index,
+(B[m[32m+            ),
+(B[m         ]),
+         validation_ok: report.validation_ok,
+         estimated_records: report.estimated_records,
+Diff in $HOME/Documents/JPA/crates/app-cli/src/main.rs:1029:
+         ),
+         format!(
+             "数据集：{} 第 {} 版，状态 {}",
+[31m-            outcome.dataset_id, receipt.dataset_version, outcome.state.label()
+(B[m[32m+            outcome.dataset_id,
+(B[m[32m+            receipt.dataset_version,
+(B[m[32m+            outcome.state.label()
+(B[m         ),
+         format!("资产：{}，源：{}", outcome.asset_id, outcome.source_id),
+         format!("指纹：{}", outcome.fingerprint),
+Diff in $HOME/Documents/JPA/crates/app-cli/src/main.rs:1068:
+             report.source_count,
+             yn(report.has_manifest)
+         ),
+[31m-        format!("工作区：{}，schema v{}", report.workspace_id, report.schema_version),
+(B[m[32m+        format!(
+(B[m[32m+            "工作区：{}，schema v{}",
+(B[m[32m+            report.workspace_id, report.schema_version
+(B[m[32m+        ),
+(B[m     ];
+     for session in &report.sessions {
+         lines.push(format!(
+Diff in $HOME/Documents/JPA/crates/app-cli/tests/data_commands.rs:81:
+     }
+ 
+     fn error_code(&self) -> i64 {
+[31m-        self.envelope()["error"]["code"].as_i64().expect("错误信封必须带 code")
+(B[m[32m+        self.envelope()["error"]["code"]
+(B[m[32m+            .as_i64()
+(B[m[32m+            .expect("错误信封必须带 code")
+(B[m     }
+ }
+ 
+Diff in $HOME/Documents/JPA/crates/app-cli/tests/data_commands.rs:159:
+         .output()
+         .expect("CLI 必须可执行");
+     let flags = String::from_utf8_lossy(&import_help.stdout).to_string();
+[31m-    assert!(import_help.status.success(), "`jpa data import --help` 必须以 0 结束");
+(B[m[32m+    assert!(
+(B[m[32m+        import_help.status.success(),
+(B[m[32m+        "`jpa data import --help` 必须以 0 结束"
+(B[m[32m+    );
+(B[m     for flag in ["--type", "--dataset", "--memory-limit"] {
+         assert!(
+             flags.contains(flag),
+Diff in $HOME/Documents/JPA/crates/app-cli/tests/data_commands.rs:175:
+ #[test]
+ fn inspecting_a_sample_reports_format_capabilities_and_traceability() {
+     let dir = tempfile::tempdir().expect("临时目录");
+[31m-    let run = jpa(dir.path(), &["data", "inspect", &fixture(GC_LOG).display().to_string()]);
+(B[m[32m+    let run = jpa(
+(B[m[32m+        dir.path(),
+(B[m[32m+        &["data", "inspect", &fixture(GC_LOG).display().to_string()],
+(B[m[32m+    );
+(B[m 
+     assert_eq!(run.code, 0, "合格样本的体检应成功，stderr: {}", run.stderr);
+     let data = run.data();
+Diff in $HOME/Documents/JPA/crates/app-cli/tests/data_commands.rs:206:
+     // 内容是 GC 日志，扩展名却是 .jfr：判定必须跟内容走。
+     let mislabeled = dir.path().join("mislabeled.jfr");
+     std::fs::copy(fixture(GC_LOG), &mislabeled).expect("复制");
+[31m-    let run = jpa(dir.path(), &["data", "inspect", &mislabeled.display().to_string()]);
+(B[m[32m+    let run = jpa(
+(B[m[32m+        dir.path(),
+(B[m[32m+        &["data", "inspect", &mislabeled.display().to_string()],
+(B[m[32m+    );
+(B[m 
+     let data = run.data();
+     assert_eq!(
+Diff in $HOME/Documents/JPA/crates/app-cli/tests/data_commands.rs:228:
+ fn a_missing_path_exits_two_and_names_the_path() {
+     let dir = tempfile::tempdir().expect("临时目录");
+     let missing = dir.path().join("nope.jfr");
+[31m-    let run = jpa(dir.path(), &["data", "inspect", &missing.display().to_string()]);
+(B[m[32m+    let run = jpa(
+(B[m[32m+        dir.path(),
+(B[m[32m+        &["data", "inspect", &missing.display().to_string()],
+(B[m[32m+    );
+(B[m 
+[31m-    assert_eq!(run.code, 2, "路径不存在属用法错，实得 {}\n{}", run.code, run.stdout);
+(B[m[31m-    assert_eq!(run.error_code(), 2, "--json 信封里的 code 必须与进程退出码一致");
+(B[m[32m+    assert_eq!(
+(B[m[32m+        run.code, 2,
+(B[m[32m+        "路径不存在属用法错，实得 {}\n{}",
+(B[m[32m+        run.code, run.stdout
+(B[m[32m+    );
+(B[m[32m+    assert_eq!(
+(B[m[32m+        run.error_code(),
+(B[m[32m+        2,
+(B[m[32m+        "--json 信封里的 code 必须与进程退出码一致"
+(B[m[32m+    );
+(B[m     assert!(
+         run.stderr.contains("不存在"),
+         "stderr 要给出人可读理由，实得 {}",
+Diff in $HOME/Documents/JPA/crates/app-cli/tests/data_commands.rs:254:
+     std::fs::write(&fake, bytes).expect("写伪样本");
+ 
+     // 先探：inspect 不报错，而是把证据逐项摊开（退非零但不丢报告）。
+[31m-    let checked = jpa(dir.path(), &["data", "inspect", &fake.display().to_string()]);
+(B[m[32m+    let checked = jpa(
+(B[m[32m+        dir.path(),
+(B[m[32m+        &["data", "inspect", &fake.display().to_string()],
+(B[m[32m+    );
+(B[m     let probe = checked.data();
+     assert_eq!(probe["ready"], false, "伪样本必须判为不可导入");
+     assert_eq!(
+Diff in $HOME/Documents/JPA/crates/app-cli/tests/data_commands.rs:273:
+         checked.code, run.code
+     );
+     assert_eq!(
+[31m-        run.code,
+(B[m[31m-        6,
+(B[m[32m+        run.code, 6,
+(B[m         "识别不通过属能力不支持（不是 11 的解析失败），实得 {}\n{}",
+[31m-        run.code,
+(B[m[31m-        run.stdout
+(B[m[32m+        run.code, run.stdout
+(B[m     );
+     assert_eq!(run.error_code(), 6, "信封 code 必须与进程退出码一致");
+     assert_eq!(run.envelope()["error"]["kind"], "UNSUPPORTED_FORMAT");
+Diff in $HOME/Documents/JPA/crates/app-cli/tests/data_commands.rs:284:
+     // 五类负例落在五个不同退出码上，否则“必测”等于没测。
+[31m-    assert_ne!(run.code, 2, "与路径不存在同码则无法区分「改参数」与「换文件」");
+(B[m[32m+    assert_ne!(
+(B[m[32m+        run.code, 2,
+(B[m[32m+        "与路径不存在同码则无法区分「改参数」与「换文件」"
+(B[m[32m+    );
+(B[m     assert_eq!(
+         raw_objects(dir.path()),
+         0,
+Diff in $HOME/Documents/JPA/crates/app-cli/tests/data_commands.rs:304:
+         ],
+     );
+     assert_eq!(
+[31m-        run.code,
+(B[m[31m-        10,
+(B[m[32m+        run.code, 10,
+(B[m         "超预算必须退资源限制码（不是 2 的「限额自相矛盾」），实得 {}\n{}",
+[31m-        run.code,
+(B[m[31m-        run.stderr
+(B[m[32m+        run.code, run.stderr
+(B[m     );
+     assert!(
+         run.stderr.contains("超出解析内存预算"),
+Diff in $HOME/Documents/JPA/crates/app-cli/tests/data_commands.rs:315:
+         "理由要说清是哪个预算，实得 {}",
+         run.stderr
+     );
+[31m-    assert_eq!(raw_objects(dir.path()), 0, "预算判定必须发生在读文件与拷贝之前");
+(B[m[32m+    assert_eq!(
+(B[m[32m+        raw_objects(dir.path()),
+(B[m[32m+        0,
+(B[m[32m+        "预算判定必须发生在读文件与拷贝之前"
+(B[m[32m+    );
+(B[m }
+ 
+ #[cfg(unix)]
+Diff in $HOME/Documents/JPA/crates/app-cli/tests/data_commands.rs:328:
+     std::fs::copy(fixture(GC_LOG), &sealed).expect("复制");
+     std::fs::set_permissions(&sealed, std::fs::Permissions::from_mode(0o000)).expect("设权限");
+ 
+[31m-    let run = jpa(dir.path(), &["data", "inspect", &sealed.display().to_string()]);
+(B[m[32m+    let run = jpa(
+(B[m[32m+        dir.path(),
+(B[m[32m+        &["data", "inspect", &sealed.display().to_string()],
+(B[m[32m+    );
+(B[m     // root 下权限位不生效：用同一次 0o000 读取实测能否读通，比猜 uid 更准。
+     // 此时命令会成功，断言必须接受这一现实而不是制造必然的红。
+     if std::fs::read(&sealed).is_ok() {
+Diff in $HOME/Documents/JPA/crates/app-cli/tests/data_commands.rs:335:
+[31m-        assert_eq!(run.code, 0, "0o000 仍可读（root）时属预期，实得 {}", run.code);
+(B[m[32m+        assert_eq!(
+(B[m[32m+            run.code, 0,
+(B[m[32m+            "0o000 仍可读（root）时属预期，实得 {}",
+(B[m[32m+            run.code
+(B[m[32m+        );
+(B[m         return;
+     }
+     assert_eq!(
+Diff in $HOME/Documents/JPA/crates/app-cli/tests/data_commands.rs:339:
+[31m-        run.code,
+(B[m[31m-        7,
+(B[m[32m+        run.code, 7,
+(B[m         "不可读属权限不足（与路径不存在的 2 必须区分），实得 {}\n{}",
+[31m-        run.code,
+(B[m[31m-        run.stderr
+(B[m[32m+        run.code, run.stderr
+(B[m     );
+     assert_eq!(raw_objects(dir.path()), 0);
+ }
+Diff in $HOME/Documents/JPA/crates/app-cli/tests/data_commands.rs:356:
+         .output()
+         .expect("CLI 必须可执行");
+     let stderr = String::from_utf8_lossy(&output.stderr).to_string();
+[31m-    assert_eq!(output.status.code(), Some(2), "内存模式导入应退用法错，stderr: {stderr}");
+(B[m[32m+    assert_eq!(
+(B[m[32m+        output.status.code(),
+(B[m[32m+        Some(2),
+(B[m[32m+        "内存模式导入应退用法错，stderr: {stderr}"
+(B[m[32m+    );
+(B[m     assert!(
+         stderr.contains("内存模式"),
+         "必须说明为什么不行并指向正式数据目录，实得 {stderr}"
+Diff in $HOME/Documents/JPA/crates/app-cli/tests/data_commands.rs:370:
+ #[test]
+ fn an_imported_dataset_can_be_inspected_by_id_with_the_same_conclusion() {
+     let dir = tempfile::tempdir().expect("临时目录");
+[31m-    let imported = jpa(dir.path(), &["data", "import", &fixture(GC_LOG).display().to_string()]);
+(B[m[32m+    let imported = jpa(
+(B[m[32m+        dir.path(),
+(B[m[32m+        &["data", "import", &fixture(GC_LOG).display().to_string()],
+(B[m[32m+    );
+(B[m     assert!(
+         imported.code == 0 || imported.code == 17,
+         "导入只可能是成功或有缺口两种结果，实得 {}\n{}",
+Diff in $HOME/Documents/JPA/crates/app-cli/tests/data_commands.rs:378:
+         imported.stderr
+     );
+     let data = imported.data();
+[31m-    let dataset_id = data["dataset_id"].as_str().expect("回执必须带数据集 id").to_string();
+(B[m[32m+    let dataset_id = data["dataset_id"]
+(B[m[32m+        .as_str()
+(B[m[32m+        .expect("回执必须带数据集 id")
+(B[m[32m+        .to_string();
+(B[m     assert_eq!(
+         data["dataset_version"].as_u64(),
+         Some(1),
+Diff in $HOME/Documents/JPA/crates/app-cli/tests/data_commands.rs:413:
+     );
+ 
+     // 再导一次同样内容：去重应复用副本，但按 §7 缺省是新建数据集（不是覆盖）。
+[31m-    let again = jpa(dir.path(), &["data", "import", &fixture(GC_LOG).display().to_string()]);
+(B[m[32m+    let again = jpa(
+(B[m[32m+        dir.path(),
+(B[m[32m+        &["data", "import", &fixture(GC_LOG).display().to_string()],
+(B[m[32m+    );
+(B[m     assert_eq!(
+[31m-        again.data()["deduplicated"], true,
+(B[m[32m+        again.data()["deduplicated"],
+(B[m[32m+        true,
+(B[m         "内容指纹已存在时必须走副本复用，实得 {}",
+         again.stdout
+     );
+Diff in $HOME/Documents/JPA/crates/app-cli/tests/data_commands.rs:434:
+ #[test]
+ fn appending_to_a_dataset_bumps_its_version_and_keeps_the_old_one() {
+     let dir = tempfile::tempdir().expect("临时目录");
+[31m-    let first = jpa(dir.path(), &["data", "import", &fixture(GC_LOG).display().to_string()]);
+(B[m[32m+    let first = jpa(
+(B[m[32m+        dir.path(),
+(B[m[32m+        &["data", "import", &fixture(GC_LOG).display().to_string()],
+(B[m[32m+    );
+(B[m     let dataset_id = first.data()["dataset_id"].as_str().expect("id").to_string();
+ 
+     let appended = jpa(
+Diff in $HOME/Documents/JPA/crates/app-cli/tests/data_commands.rs:441:
+         dir.path(),
+[31m-        &["data", "import", &fixture(GC_LOG).display().to_string(), "--dataset", &dataset_id],
+(B[m[32m+        &[
+(B[m[32m+            "data",
+(B[m[32m+            "import",
+(B[m[32m+            &fixture(GC_LOG).display().to_string(),
+(B[m[32m+            "--dataset",
+(B[m[32m+            &dataset_id,
+(B[m[32m+        ],
+(B[m     );
+     assert_eq!(
+         appended.data()["dataset_id"].as_str(),
+Diff in $HOME/Documents/JPA/crates/app-cli/tests/data_commands.rs:461:
+ #[test]
+ fn a_type_with_dataset_is_refused_as_a_contradiction() {
+     let dir = tempfile::tempdir().expect("临时目录");
+[31m-    let first = jpa(dir.path(), &["data", "import", &fixture(GC_LOG).display().to_string()]);
+(B[m[32m+    let first = jpa(
+(B[m[32m+        dir.path(),
+(B[m[32m+        &["data", "import", &fixture(GC_LOG).display().to_string()],
+(B[m[32m+    );
+(B[m     let dataset_id = first.data()["dataset_id"].as_str().expect("id").to_string();
+ 
+     let run = jpa(
+Diff in $HOME/Documents/JPA/crates/app-cli/tests/data_commands.rs:468:
+         dir.path(),
+[31m-        &["data", "import", &fixture(GC_LOG).display().to_string(), "--dataset", &dataset_id, "--type", "GC"],
+(B[m[32m+        &[
+(B[m[32m+            "data",
+(B[m[32m+            "import",
+(B[m[32m+            &fixture(GC_LOG).display().to_string(),
+(B[m[32m+            "--dataset",
+(B[m[32m+            &dataset_id,
+(B[m[32m+            "--type",
+(B[m[32m+            "GC",
+(B[m[32m+        ],
+(B[m     );
+     assert_eq!(run.code, 2, "矛盾参数属用法错，实得 {}", run.code);
+     assert!(
+Diff in $HOME/Documents/JPA/crates/app-cli/tests/data_commands.rs:483:
+ fn an_unknown_dataset_id_exits_four_not_two() {
+     let dir = tempfile::tempdir().expect("临时目录");
+     // 先建一个工作区（data import 会顺带完成迁移与身份落盘）。
+[31m-    jpa(dir.path(), &["data", "import", &fixture(GC_LOG).display().to_string()]);
+(B[m[32m+    jpa(
+(B[m[32m+        dir.path(),
+(B[m[32m+        &["data", "import", &fixture(GC_LOG).display().to_string()],
+(B[m[32m+    );
+(B[m     let run = jpa(
+         dir.path(),
+         &["data", "inspect", "019cff00-0000-7000-8000-000000000000"],
+Diff in $HOME/Documents/JPA/crates/app-cli/tests/data_commands.rs:490:
+     );
+     assert_eq!(
+[31m-        run.code,
+(B[m[31m-        4,
+(B[m[32m+        run.code, 4,
+(B[m         "未登记的 id 是「目标不存在」，与写错参数（2）必须可区分，实得 {}\n{}",
+[31m-        run.code,
+(B[m[31m-        run.stderr
+(B[m[32m+        run.code, run.stderr
+(B[m     );
+     assert_eq!(run.error_code(), 4);
+ }
+Diff in $HOME/Documents/JPA/crates/app-cli/tests/data_commands.rs:501:
+ #[test]
+ fn workspace_identity_survives_across_processes() {
+     let dir = tempfile::tempdir().expect("临时目录");
+[31m-    let first = jpa(dir.path(), &["data", "import", &fixture(GC_LOG).display().to_string()]);
+(B[m[32m+    let first = jpa(
+(B[m[32m+        dir.path(),
+(B[m[32m+        &["data", "import", &fixture(GC_LOG).display().to_string()],
+(B[m[32m+    );
+(B[m     let dataset_id = first.data()["dataset_id"].as_str().expect("id").to_string();
+     let workspace = first.data()["dataset_id"].as_str().map(|_| {
+         jpa(dir.path(), &["data", "inspect", &dataset_id]).data()["workspace_id"]
+Diff in $HOME/Documents/JPA/crates/application/src/import_service.rs:117:
+         }
+         let magic = match self.magic_offset {
+             Some(0) => format!("魔数 {}@0", self.magic_label.unwrap_or("?")),
+[31m-            Some(offset) => format!("魔数 {}@{offset}（不在偏移 0）", self.magic_label.unwrap_or("?")),
+(B[m[32m+            Some(offset) => format!(
+(B[m[32m+                "魔数 {}@{offset}（不在偏移 0）",
+(B[m[32m+                self.magic_label.unwrap_or("?")
+(B[m[32m+            ),
+(B[m             None => "无已知魔数".to_string(),
+         };
+         format!(
+Diff in $HOME/Documents/JPA/crates/application/src/import_service.rs:472:
+     pub fn inspect(&self, path: &Path) -> Result<InspectReport, JpaError> {
+         let probe = self.probe(path);
+         if !probe.exists {
+[31m-            return Err(JpaError::invalid_input(format!(
+(B[m[31m-                "输入路径不存在: {}",
+(B[m[31m-                path.display()
+(B[m[31m-            ))
+(B[m[31m-            .with_operation("application.import.inspect")
+(B[m[31m-            .with_module("jpa-application")
+(B[m[31m-            .with_input(&path.to_string_lossy()));
+(B[m[32m+            return Err(
+(B[m[32m+                JpaError::invalid_input(format!("输入路径不存在: {}", path.display()))
+(B[m[32m+                    .with_operation("application.import.inspect")
+(B[m[32m+                    .with_module("jpa-application")
+(B[m[32m+                    .with_input(&path.to_string_lossy()),
+(B[m[32m+            );
+(B[m         }
+         if !probe.readable {
+             return Err(JpaError::permission_denied(format!(
+Diff in $HOME/Documents/JPA/crates/application/src/import_service.rs:497:
+         let confidence = detection.confidence();
+         let chosen = detection.chosen();
+         let format = detection.format();
+[31m-        let extension_agrees = format.map(|resolved| {
+(B[m[31m-            probe.extension_formats.contains(&resolved)
+(B[m[31m-        });
+(B[m[32m+        let extension_agrees = format.map(|resolved| probe.extension_formats.contains(&resolved));
+(B[m         let mut probe = probe;
+         probe.extension_agrees = extension_agrees;
+ 
+Diff in $HOME/Documents/JPA/crates/application/src/import_service.rs:510:
+                 format,
+                 parser_id: chosen.map(|candidate| candidate.parser_id.clone()),
+                 parser_version: None,
+[31m-                format_version: chosen.and_then(|candidate| candidate.version.as_ref().map(|version| version.raw.clone())),
+(B[m[32m+                format_version: chosen.and_then(|candidate| {
+(B[m[32m+                    candidate
+(B[m[32m+                        .version
+(B[m[32m+                        .as_ref()
+(B[m[32m+                        .map(|version| version.raw.clone())
+(B[m[32m+                }),
+(B[m                 version_support: chosen
+                     .map(|candidate| candidate.support)
+                     .unwrap_or(VersionSupport::Unsupported),
+Diff in $HOME/Documents/JPA/crates/application/src/import_service.rs:547:
+             format_version: candidate
+                 .and_then(|candidate| candidate.version.as_ref())
+                 .map(|version| version.raw.clone()),
+[31m-            version_support: candidate.map_or(VersionSupport::Unsupported, |candidate| candidate.support),
+(B[m[32m+            version_support: candidate
+(B[m[32m+                .map_or(VersionSupport::Unsupported, |candidate| candidate.support),
+(B[m             capabilities: inspection.capabilities,
+             confidence,
+             validation_ok: inspection.validation.ok,
+Diff in $HOME/Documents/JPA/crates/application/src/import_service.rs:806:
+             ));
+         }
+         if record.record_count == 0 {
+[31m-            conclusions.push("零记录：会话可能未终结或全部失败，不得据此判定样本内容为空".to_string());
+(B[m[32m+            conclusions
+(B[m[32m+                .push("零记录：会话可能未终结或全部失败，不得据此判定样本内容为空".to_string());
+(B[m         }
+         if sessions.is_empty() {
+             conclusions.push("没有任何解析会话记录：只登记了数据集行，导入未跑过".to_string());
+Diff in $HOME/Documents/JPA/crates/application/src/import_service.rs:904:
+         Ok(file) => file,
+         Err(_) => return Vec::new(),
+     };
+[31m-    let size = file.metadata().map(|meta| meta.len()).unwrap_or(0).min(limit);
+(B[m[32m+    let size = file
+(B[m[32m+        .metadata()
+(B[m[32m+        .map(|meta| meta.len())
+(B[m[32m+        .unwrap_or(0)
+(B[m[32m+        .min(limit);
+(B[m     let mut buffer = vec![0_u8; size as usize];
+     match std::io::Read::read_exact(&mut file, &mut buffer) {
+         Ok(()) => buffer,
+Diff in $HOME/Documents/JPA/crates/application/src/service.rs:1573:
+                 ))
+                 .with_operation("application.workspace_id")
+                 .with_module("jpa-application")
+[31m-                .with_diagnostic("consequence", "该文件丢失或改写后旧数据集将无法按工作区取回")
+(B[m[32m+                .with_diagnostic(
+(B[m[32m+                    "consequence",
+(B[m[32m+                    "该文件丢失或改写后旧数据集将无法按工作区取回",
+(B[m[32m+                )
+(B[m                 .with_cause(error)
+             });
+         }
+Diff in $HOME/Documents/JPA/crates/application/src/service.rs:1585:
+         .open(&file)
+         .map(|mut handle| {
+             use std::io::Write as _;
+[31m-            handle.write_all(format!("{minted}\n").as_bytes()).map(|()| minted)
+(B[m[32m+            handle
+(B[m[32m+                .write_all(format!("{minted}\n").as_bytes())
+(B[m[32m+                .map(|()| minted)
+(B[m         });
+     match created {
+         Ok(Ok(id)) => Ok(id),
+Diff in $HOME/Documents/JPA/crates/application/tests/import_service.rs:107:
+     entries.fold(0usize, |mut acc, entry| {
+         let Ok(entry) = entry else { return acc };
+         let path = entry.path();
+[31m-        acc += if path.is_dir() {
+(B[m[31m-            walk(&path)
+(B[m[31m-        } else {
+(B[m[31m-            1
+(B[m[31m-        };
+(B[m[32m+        acc += if path.is_dir() { walk(&path) } else { 1 };
+(B[m         acc
+     })
+ }
+Diff in $HOME/Documents/JPA/crates/application/tests/import_service.rs:145:
+         "指纹必须是带算法前缀的完整 SHA-256（§17.1 要求可判定算法），实得 {fingerprint}"
+     );
+     assert_eq!(probe.magic_label, Some("JFR"), "JFR 载体的魔数名");
+[31m-    assert!(probe.magic_at_zero(), "魔数必须落在偏移 0，实得 {:?}", probe.magic_offset);
+(B[m     assert!(
+[32m+        probe.magic_at_zero(),
+(B[m[32m+        "魔数必须落在偏移 0，实得 {:?}",
+(B[m[32m+        probe.magic_offset
+(B[m[32m+    );
+(B[m[32m+    assert!(
+(B[m         probe.head_hex.starts_with("464c5200"),
+         "前 4 字节必须是 FLR\\0，实得 {}",
+         probe.head_hex
+Diff in $HOME/Documents/JPA/crates/application/tests/import_service.rs:157:
+         fingerprint.as_str(),
+         "两个字段混用会让去重判定退化成猜"
+     );
+[31m-    assert!(probe.notes.is_empty(), "干净样本不该带备注: {:?}", probe.notes);
+(B[m[32m+    assert!(
+(B[m[32m+        probe.notes.is_empty(),
+(B[m[32m+        "干净样本不该带备注: {:?}",
+(B[m[32m+        probe.notes
+(B[m[32m+    );
+(B[m }
+ 
+ #[test]
+Diff in $HOME/Documents/JPA/crates/application/tests/import_service.rs:211:
+ #[test]
+ fn text_carriers_are_locatable_by_line_binary_ones_are_not() {
+     let harness = Harness::open();
+[31m-    let text = harness.service.inspect(&fixture(THREAD_DUMP)).expect("inspect");
+(B[m[32m+    let text = harness
+(B[m[32m+        .service
+(B[m[32m+        .inspect(&fixture(THREAD_DUMP))
+(B[m[32m+        .expect("inspect");
+(B[m     assert_eq!(text.traceability.carrier, "text");
+     assert!(text.traceability.line_number, "Thread Dump 必须可行号定位");
+     assert!(text.traceability.byte_range && text.traceability.immutable_source);
+Diff in $HOME/Documents/JPA/crates/application/tests/import_service.rs:218:
+ 
+     let binary = harness.service.inspect(&fixture(JFR)).expect("inspect");
+     assert_eq!(binary.traceability.carrier, "binary");
+[31m-    assert!(!binary.traceability.line_number, "二进制载体没有行号，虚报会误导 UI");
+(B[m[31m-    assert!(binary.traceability.byte_range, "chunk + byte range 是 JFR 的追溯单位");
+(B[m[32m+    assert!(
+(B[m[32m+        !binary.traceability.line_number,
+(B[m[32m+        "二进制载体没有行号，虚报会误导 UI"
+(B[m[32m+    );
+(B[m[32m+    assert!(
+(B[m[32m+        binary.traceability.byte_range,
+(B[m[32m+        "chunk + byte range 是 JFR 的追溯单位"
+(B[m[32m+    );
+(B[m }
+ 
+ #[test]
+Diff in $HOME/Documents/JPA/crates/application/tests/import_service.rs:227:
+     // JPA-01-002 §6 的分类口径 + 计划 §7 的 `--type` 缺省推断。
+     assert_eq!(dataset_type_for(DataFormat::Jfr), DatasetType::Event);
+     assert_eq!(dataset_type_for(DataFormat::GcLog), DatasetType::Gc);
+[31m-    assert_eq!(dataset_type_for(DataFormat::ThreadDump), DatasetType::Thread);
+(B[m[32m+    assert_eq!(
+(B[m[32m+        dataset_type_for(DataFormat::ThreadDump),
+(B[m[32m+        DatasetType::Thread
+(B[m[32m+    );
+(B[m     assert_eq!(dataset_type_for(DataFormat::Hprof), DatasetType::Heap);
+[31m-    assert_eq!(dataset_type_for(DataFormat::CpuProfile), DatasetType::Profile);
+(B[m[32m+    assert_eq!(
+(B[m[32m+        dataset_type_for(DataFormat::CpuProfile),
+(B[m[32m+        DatasetType::Profile
+(B[m[32m+    );
+(B[m     assert_eq!(dataset_type_for(DataFormat::Otlp), DatasetType::Trace);
+     // 外部工具产出一次带来多类记录，标 Unknown 会让下游放弃按类取数。
+     assert_eq!(dataset_type_for(DataFormat::External), DatasetType::Mixed);
+Diff in $HOME/Documents/JPA/crates/application/tests/import_service.rs:445:
+ 
+     // 只读是**正常输入**（采集脚本产出的样本就是只读的）：把它当负例拒绝，
+     // 等于让用户没法导入自己的历史数据。
+[31m-    let report = harness.service.inspect(&readonly).expect("只读输入必须可判定");
+(B[m[32m+    let report = harness
+(B[m[32m+        .service
+(B[m[32m+        .inspect(&readonly)
+(B[m[32m+        .expect("只读输入必须可判定");
+(B[m     assert!(report.probe.readable, "{}", report.probe.summary());
+     assert!(report.ready, "只读位不影响读取: {:?}", report.issues);
+ 
+Diff in $HOME/Documents/JPA/crates/application/tests/import_service.rs:547:
+         .collect();
+     let succeeded = results.iter().filter(|outcome| outcome.is_ok()).count();
+     let failed = results.len() - succeeded;
+[31m-    assert_eq!(
+(B[m[31m-        succeeded + failed,
+(B[m[31m-        4,
+(B[m[31m-        "四个并发导入都要有明确结论"
+(B[m[31m-    );
+(B[m[32m+    assert_eq!(succeeded + failed, 4, "四个并发导入都要有明确结论");
+(B[m 
+     for error in results.iter().filter_map(|outcome| outcome.as_ref().err()) {
+         assert!(
+Diff in $HOME/Documents/JPA/crates/application/tests/import_service.rs:829:
+         report.exit_code().as_i32()
+     );
+     assert_eq!(
+[31m-        report.record_count, receipt.rows_written(),
+(B[m[32m+        report.record_count,
+(B[m[32m+        receipt.rows_written(),
+(B[m         "体检的入库行数必须就是回执里那个数，否则两边各自维护了一份计数"
+     );
+     assert_eq!(
+Diff in $HOME/Documents/JPA/crates/task/tests/parse_task.rs:57:
+ 
+ impl ProgressSink for Recorder {
+     fn on_progress(&self, _task_id: TaskId, progress: &jpa_contracts::TaskProgress) {
+[31m-        self.stages.lock().expect("锁中毒").push(progress.stage.clone());
+(B[m[32m+        self.stages
+(B[m[32m+            .lock()
+(B[m[32m+            .expect("锁中毒")
+(B[m[32m+            .push(progress.stage.clone());
+(B[m         self.done.lock().expect("锁中毒").push(progress.done);
+     }
+     fn on_message(&self, _task_id: TaskId, level: Severity, message: &str) {
+Diff in $HOME/Documents/JPA/crates/task/tests/parse_task.rs:111:
+             ResourceBudget::new(quota(4, 4096), reserved_cpu(1)),
+             FairnessPolicy::default(),
+         );
+[31m-        Self { manager, repo, sink }
+(B[m[32m+        Self {
+(B[m[32m+            manager,
+(B[m[32m+            repo,
+(B[m[32m+            sink,
+(B[m[32m+        }
+(B[m     }
+ 
+     /// 提交并派发到 `RUNNING`，返回任务身份。
+Diff in $HOME/Documents/JPA/crates/task/tests/parse_task.rs:128:
+             .dispatch_next(&Timestamp::now())
+             .expect("队列非空必须派发");
+         assert_eq!(dispatched, task_id);
+[31m-        assert_eq!(fixture.manager.status(task_id).unwrap().state, TaskState::Running);
+(B[m[32m+        assert_eq!(
+(B[m[32m+            fixture.manager.status(task_id).unwrap().state,
+(B[m[32m+            TaskState::Running
+(B[m[32m+        );
+(B[m         (fixture, task_id)
+     }
+ }
+Diff in $HOME/Documents/JPA/crates/task/tests/parse_task.rs:200:
+     for (done, total) in [(100_u64, 1_000_u64), (600, 1_000), (1_000, 1_000)] {
+         fixture
+             .manager
+[31m-            .report_progress(task_id, TaskProgress::from_units("PARSING", done, Some(total)))
+(B[m[32m+            .report_progress(
+(B[m[32m+                task_id,
+(B[m[32m+                TaskProgress::from_units("PARSING", done, Some(total)),
+(B[m[32m+            )
+(B[m             .expect("运行中可上报进度");
+     }
+ 
+Diff in $HOME/Documents/JPA/crates/task/tests/parse_task.rs:225:
+     // 首条快照带的是快照产生时的阶段（`CREATED`），从第二条起才是工作侧上报的阶段。
+     // 调度器不得把 `PARSING` 改写成自己的词表——报告与审计读的是解析阶段名。
+     assert_eq!(
+[31m-        fixture.sink.stages()[0], "CREATED",
+(B[m[32m+        fixture.sink.stages()[0],
+(B[m[32m+        "CREATED",
+(B[m         "零进度快照必须照实带当时的阶段，不得伪报成已在解析"
+     );
+     assert!(
+Diff in $HOME/Documents/JPA/crates/task/tests/parse_task.rs:281:
+     assert!(!flag.load(Ordering::Acquire), "刚派发时不得是已取消");
+     assert!(!fixture.manager.is_cancelled(task_id));
+ 
+[31m-    let effect = fixture.manager.cancel(task_id, "用户取消").expect("取消成功");
+(B[m[31m-    assert_eq!(effect, CancelEffect::Signalled, "RUNNING 任务只能走协作式取消");
+(B[m[32m+    let effect = fixture
+(B[m[32m+        .manager
+(B[m[32m+        .cancel(task_id, "用户取消")
+(B[m[32m+        .expect("取消成功");
+(B[m[32m+    assert_eq!(
+(B[m[32m+        effect,
+(B[m[32m+        CancelEffect::Signalled,
+(B[m[32m+        "RUNNING 任务只能走协作式取消"
+(B[m[32m+    );
+(B[m     assert!(
+         flag.load(Ordering::Acquire),
+         "取消信号必须透过共享标志到达工作侧（同一 Arc，不是复制品）"
+Diff in $HOME/Documents/JPA/crates/task/tests/parse_task.rs:325:
+     // 会被事后刷成带百分比的样子（曾导致 UI 显示「取消但 100%」）。
+     let error = fixture
+         .manager
+[31m-        .report_progress(task_id, TaskProgress::from_units("PARSING", 500, Some(1_000)))
+(B[m[32m+        .report_progress(
+(B[m[32m+            task_id,
+(B[m[32m+            TaskProgress::from_units("PARSING", 500, Some(1_000)),
+(B[m[32m+        )
+(B[m         .expect_err("终态后不得改写进度");
+     assert_eq!(error.kind(), jpa_kernel::ErrorKind::InvalidInput);
+     let record = fixture.manager.status(task_id).expect("状态");
+Diff in $HOME/Documents/JPA/crates/task/tests/parse_task.rs:357:
+     let report = fixture.manager.recover().expect("恢复");
+ 
+     assert_eq!(report.scanned, 1, "只有一条未终结任务");
+[31m-    assert_eq!(report.resumed, vec![task_id], "有检查点的解析任务必须续跑而不是重来");
+(B[m[32m+    assert_eq!(
+(B[m[32m+        report.resumed,
+(B[m[32m+        vec![task_id],
+(B[m[32m+        "有检查点的解析任务必须续跑而不是重来"
+(B[m[32m+    );
+(B[m     assert!(report.restarted.is_empty() && report.abandoned.is_empty());
+     let record = fixture.manager.status(task_id).expect("状态");
+     assert_eq!(record.state, TaskState::Queued, "续跑的任务要重新入队");
+Diff in $HOME/Documents/JPA/crates/task/tests/parse_task.rs:364:
+[31m-    assert_eq!(record.attempts, 0, "恢复后重新计数，否则重试预算被上一轮吃掉");
+(B[m[32m+    assert_eq!(
+(B[m[32m+        record.attempts, 0,
+(B[m[32m+        "恢复后重新计数，否则重试预算被上一轮吃掉"
+(B[m[32m+    );
+(B[m     let chain: Vec<&'static str> = record
+         .transitions
+         .iter()
+Diff in $HOME/Documents/JPA/crates/task/tests/parse_task.rs:395:
+         report.steps
+     );
+     assert!(report.steps.contains(&RecoveryStep::Requeue));
+[31m-    assert!(report.steps.last().is_some_and(|last| *last == RecoveryStep::EmitReport));
+(B[m[32m+    assert!(report
+(B[m[32m+        .steps
+(B[m[32m+        .last()
+(B[m[32m+        .is_some_and(|last| *last == RecoveryStep::EmitReport));
+(B[m }
+ 
+ #[test]
+Diff in $HOME/Documents/JPA/crates/task/tests/parse_task.rs:403:
+     let repo = Arc::new(InMemoryTaskRepository::new());
+     let definition = parse_definition();
+     let task_id = definition.task_id;
+[31m-    repo.save(&interrupted_record(definition)).expect("存 RUNNING");
+(B[m[32m+    repo.save(&interrupted_record(definition))
+(B[m[32m+        .expect("存 RUNNING");
+(B[m     // 没有检查点：声称「从检查点续跑」就是伪造。策略必须退到整体重跑。
+     let fixture = Fixture::with_repo(repo);
+     let report = fixture.manager.recover().expect("恢复");
+Diff in $HOME/Documents/JPA/crates/task/tests/parse_task.rs:410:
+[31m-    assert_eq!(report.restarted, vec![task_id], "无检查点 ⇒ 重跑，实得 {report:?}");
+(B[m[32m+    assert_eq!(
+(B[m[32m+        report.restarted,
+(B[m[32m+        vec![task_id],
+(B[m[32m+        "无检查点 ⇒ 重跑，实得 {report:?}"
+(B[m[32m+    );
+(B[m     assert!(report.resumed.is_empty());
+[31m-    assert_eq!(fixture.manager.status(task_id).expect("状态").state, TaskState::Queued);
+(B[m[32m+    assert_eq!(
+(B[m[32m+        fixture.manager.status(task_id).expect("状态").state,
+(B[m[32m+        TaskState::Queued
+(B[m[32m+    );
+(B[m }
+ 
+ #[test]
+Diff in $HOME/Documents/JPA/crates/task/tests/parse_task.rs:418:
+     let mut definition = parse_definition();
+     definition.recovery_policy = RecoveryPolicy::None;
+     let task_id = definition.task_id;
+[31m-    repo.save(&interrupted_record(definition)).expect("存 RUNNING");
+(B[m[32m+    repo.save(&interrupted_record(definition))
+(B[m[32m+        .expect("存 RUNNING");
+(B[m     repo.save_checkpoint(&checkpoint_of(task_id, r#"{"offset":1}"#))
+         .expect("写检查点——但策略不允许恢复");
+ 
+Diff in $HOME/Documents/JPA/crates/task/tests/parse_task.rs:475:
+     let (fixture, task_id) = Fixture::running(parse_definition());
+     fixture
+         .manager
+[31m-        .report_progress(task_id, TaskProgress::from_units("PARSING", 9_800, Some(10_000)))
+(B[m[32m+        .report_progress(
+(B[m[32m+            task_id,
+(B[m[32m+            TaskProgress::from_units("PARSING", 9_800, Some(10_000)),
+(B[m[32m+        )
+(B[m         .expect("上报进度");
+ 
+     // 缺口来自解析本身：120 条未知事件类型 + 80 条超限跳过。
+Diff in $HOME/Documents/JPA/crates/task/tests/parse_task.rs:482:
+     fixture
+         .manager
+[31m-        .complete_partial(task_id, "120 条未知事件类型未映射，80 条记录超 16 MiB 被跳过")
+(B[m[32m+        .complete_partial(
+(B[m[32m+            task_id,
+(B[m[32m+            "120 条未知事件类型未映射，80 条记录超 16 MiB 被跳过",
+(B[m[32m+        )
+(B[m         .expect("部分完成");
+ 
+     let finished = fixture.sink.finished();
+Diff in $HOME/Documents/JPA/crates/task/tests/parse_task.rs:529:
+     );
+     let snapshot = fixture.manager.snapshot();
+     assert_eq!(
+[31m-        (snapshot.allocated.cpu_units, snapshot.allocated.memory_bytes),
+(B[m[32m+        (
+(B[m[32m+            snapshot.allocated.cpu_units,
+(B[m[32m+            snapshot.allocated.memory_bytes
+(B[m[32m+        ),
+(B[m         (0, 0),
+         "终结必须归还配额，实得 cpu={} mem={}B",
+         snapshot.allocated.cpu_units,
+fmt=FAIL clippy=PASS(rc=0) test=PASS(rc=0)
+测试总量：1190 passed / 66 个测试目标 / 3 ignored / 0 failed
+src_digest_end=f53c35af7fe23302
+证据时效=FRESH
+基线对比：基线 docs/reports/evidence/POST-DOCS-VERIFY-P3B1-test.log
+用例总数：基线 1145 → 本次 1190
+全名差异行：45（含模块路径变化，逐条需可归因）
+叶子名差异行：45（0 即用例未增未减，计划 §5 的判据）
+叶子名差异明细（< 仅基线有 / > 仅本次有）：
+  > a_budget_below_the_input_exits_ten_before_any_copy
+  > a_budget_smaller_than_the_input_is_refused_before_any_write
+  > a_cancelled_parse_task_refuses_late_progress
+  > a_magic_not_at_offset_zero_is_refused
+  > a_missing_path_exits_two_and_names_the_path
+  > a_nonzero_extension_disagreement_is_reported_without_being_followed
+  > a_parse_task_is_resumable_and_defaults_to_checkpoint_recovery
+  > a_parse_task_with_unknown_total_does_not_fabricate_a_percentage
+  > a_partial_task_does_not_enter_the_retry_pool
+  > a_read_only_input_still_imports_while_an_unreadable_one_is_refused
+  > a_rejected_file_leaves_no_asset_or_dataset_behind
+  > a_task_without_a_checkpoint_is_restarted_not_fabricated
+  > a_terminal_parse_task_is_not_rescanned_by_recovery
+  > a_type_and_dataset_combination_is_refused_before_any_write
+  > a_type_with_dataset_is_refused_as_a_contradiction
+  > an_extension_disagreeing_with_content_is_reported_not_followed
+  > an_import_receipt_carries_the_dataset_version_and_fingerprint
+  > an_imported_dataset_can_be_inspected_by_id_with_the_same_conclusion
+  > an_unknown_dataset_id_exits_four_not_two
+  > an_unknown_type_label_lists_the_allowed_values
+  > an_unreachable_path_is_refused_with_its_reason
+  > an_unreadable_input_exits_seven_rather_than_zero_records
+  > an_unrecognized_jfr_is_refused_with_the_same_code_as_inspect
+  > an_unrecoverable_task_is_abandoned_and_marked_failed
+  > an_unregistered_dataset_id_exits_as_target_not_found
+  > an_unsupported_sample_is_refused_without_touching_storage
+  > appending_to_a_dataset_bumps_its_version_and_keeps_the_old_one
+  > cancelling_reaches_the_worker_through_the_shared_flag
+  > concurrent_imports_never_leave_a_half_written_dataset
+  > ephemeral_mode_refuses_data_import_with_an_actionable_reason
+  > importing_into_an_existing_dataset_bumps_the_version_and_keeps_v1
+  > inspecting_a_sample_reports_format_capabilities_and_traceability
+  > partial_results_are_reported_as_partial_and_survive_persistence
+  > progress_of_a_parse_task_reaches_the_sink_in_order
+  > recovery_requeues_from_checkpoint_and_records_the_interrupt_chain
+  > text_carriers_are_locatable_by_line_binary_ones_are_not
+  > text_carriers_have_no_magic_and_are_judged_by_content_evidence
+  > the_command_level_budget_is_reported_as_exhaustion_not_a_contradiction
+  > the_data_command_group_is_advertised_with_both_subcommands
+  > the_dataset_report_and_the_import_receipt_agree_on_partial
+集合等价判定=DRIFT —— 必须逐条归因后才可继续

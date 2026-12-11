@@ -1,0 +1,34 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.03s
+     Running `poc/target/release/poc-09-objectgraph selftest`
+POC-09 selftest｜§12.2 九类构造图（LT vs 定义法，逐节点）
+
+构造图自测表
+| ID | 项目 | 期望 | 实测 | 判定 |
+|---|---|---|---|---|
+| ST-LT | 单链：LT idom == 定义法 idom == 手算期望 | 4 节点 | 一致 4 | PASS |
+| ST-RET | 单链：retained（LT 树 == 定义法树 == 期望） | 4 节点 | 一致 4 | PASS |
+| ST-LT | 树形：LT idom == 定义法 idom == 手算期望 | 6 节点 | 一致 6 | PASS |
+| ST-RET | 树形：retained（LT 树 == 定义法树 == 期望） | 6 节点 | 一致 6 | PASS |
+| ST-LT | 多父菱形：LT idom == 定义法 idom == 手算期望 | 4 节点 | 一致 4 | PASS |
+| ST-RET | 多父菱形：retained（LT 树 == 定义法树 == 期望） | 4 节点 | 一致 4 | PASS |
+| ST-LT | 循环引用：LT idom == 定义法 idom == 手算期望 | 3 节点 | 一致 3 | PASS |
+| ST-RET | 循环引用：retained（LT 树 == 定义法树 == 期望） | 3 节点 | 一致 3 | PASS |
+| ST-LT | 根入纯环：LT idom == 定义法 idom == 手算期望 | 3 节点 | 一致 3 | PASS |
+| ST-RET | 根入纯环：retained（LT 树 == 定义法树 == 期望） | 3 节点 | 一致 3 | PASS |
+| ST-LT | 大型数组：LT idom == 定义法 idom == 手算期望 | 3 节点 | 一致 3 | PASS |
+| ST-RET | 大型数组：retained（LT 树 == 定义法树 == 期望） | 3 节点 | 一致 3 | PASS |
+| ST-LT | 多 GC Root：LT idom == 定义法 idom == 手算期望 | 3 节点 | 一致 3 | PASS |
+| ST-RET | 多 GC Root：retained（LT 树 == 定义法树 == 期望） | 3 节点 | 一致 3 | PASS |
+| ST-DEPTH | 多支配层级（20 层链）retained 阶梯 | 320 | root_retained=320 阶梯成立=true | PASS |
+| ST-DEPTH2 | 多支配层级：尾点 idom = 倒数第二点 | id 19 | id 19 | PASS |
+| ST-UNREACH | 不可达对象：可达性表不含它、无支配点、hops=None、retained=shallow | reachable=false idom=None hops=None retained=999 | reachable=false idom=None hops=None retained=999 | PASS |
+| ST-UNREACH2 | 不可达对象仍计入对象总数 | 3 可达 + 1 不可达 = 4 | reachable=3 unreachable=1 | PASS |
+| ST-WEAK | 引用强度入参不改变图与支配结果（裁定 §5） | 节点/边/ idom/retained 全等 | 图一致=true 支配一致=true（weak-in 臂证据 1 条） | PASS |
+| ST-WEAK2 | 弱引用证据集只在 WeakIn 下统计 | strong=0 且 weak-in≥1（java/lang/ref/* 带出边） | strong=0 weak-in=1 | PASS |
+| ST-WEAK3 | 弱可达对象仍按强引用计 retained | 共享叶子 3 的 idom = 超级根、retained = shallow | idom=Some(1) retained=Some(16) | PASS |
+构造图自测表 汇总：PASS 21 / CONDITIONAL 0 / FAIL 0 / NOT_*+MEASURED 0（共 21）
+
+SUMMARY|selftest|failed=0|not_run=0

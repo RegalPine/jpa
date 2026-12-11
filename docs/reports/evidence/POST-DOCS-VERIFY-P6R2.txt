@@ -1,0 +1,59 @@
+INCREMENT=1（非门禁轮，不作为 DoD 证据；JPA-09-002 §16.3）
+标识：P6R2
+UTC：2026-12-03T08:12:11Z
+HEAD：97b1584
+工具链：rustc 1.99.1 (58cf8f9c3 2026-10-13) / cargo 1.99.1 (5f94df478 2026-08-27) / clippy 0.1.99 (58cf8f9c35 2026-10-13)
+src_digest_start=ae0028e4906d87ef
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+fmt=PASS clippy=PASS(rc=0) test=PASS(rc=0)
+测试总量：2041 passed / 112 个测试目标 / 5 ignored / 0 failed
+src_digest_end=ae0028e4906d87ef
+证据时效=FRESH
+基线对比：基线 docs/reports/evidence/POST-DOCS-VERIFY-P6R1-test.log
+用例总数：基线 1992 → 本次 2041
+全名差异行：49（含模块路径变化，逐条需可归因）
+叶子名差异行：49（0 即用例未增未减，计划 §5 的判据）
+叶子名差异明细（< 仅基线有 / > 仅本次有）：
+  > absent_never_becomes_zero_in_a_column
+  > absent_pool_counters_never_become_zero
+  > async_carrier_kinds_keep_the_observable_differences
+  > candidate_needs_one_evidence_row_per_cycle_hop
+  > capacity_at_maximum_is_never_a_diagnosis_by_itself
+  > carrier_changes_do_not_break_the_virtual_thread_link
+  > census_absence_is_not_a_zero_count
+  > confidence_may_not_exceed_the_strategy_ceiling
+  > contention_requires_evidence_before_it_may_be_persisted
+  > contention_without_evidence_is_queryably_labelled
+  > dangling_edges_are_excluded_from_cycle_detection
+  > degraded_correlation_must_list_what_is_missing
+  > fewer_than_three_diagnostic_axes_produce_observation_only
+  > grade_may_not_exceed_the_graph_completeness
+  > graph_completeness_caps_the_deadlock_grade
+  > lock_event_kinds_keep_the_three_source_separation
+  > lock_identity_is_not_portable_when_downgraded
+  > lock_type_is_exactly_the_nine_values_of_jpa_02_006_s19_5
+  > logical_call_relations_gate_on_thread_crossing
+  > mount_events_without_a_carrier_must_be_marked_incomplete
+  > new_lock_event_does_not_invent_zero_durations
+  > p6_async_trace_enum_labels_are_locked
+  > p6_lock_ontology_enum_labels_are_locked
+  > p6_lock_thread_trace_cross_checks
+  > p6_thread_pool_enum_labels_are_locked
+  > pool_fields_are_exactly_the_eleven_of_jpa_02_006_s11_1
+  > pool_inferred_links_must_carry_the_reuse_counter_evidence
+  > pool_reuse_caps_thread_only_correlation_at_medium
+  > promoted_columns_match_the_spec_table_names
+  > queue_wait_and_execution_duration_are_never_merged
+  > queue_wait_is_not_computable_from_a_single_timestamp
+  > self_report_consistency_has_no_silent_winner
+  > snapshot_only_contention_cannot_claim_sustained_competition
+  > starvation_must_name_which_cause_and_back_lock_claims
+  > table_names_are_the_three_declared_by_the_spec
+  > the_correlation_confidence_vocabulary_has_exactly_one_owner
+  > the_four_calibers_are_never_summed_together
+  > the_four_wait_categories_do_not_substitute_for_each_other
+  > the_seven_strategies_carry_their_spec_ceilings
+  > the_three_phenomena_never_imply_each_other
+集合等价判定=DRIFT —— 必须逐条归因后才可继续

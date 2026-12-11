@@ -1,0 +1,5 @@
+[0.243s][info][jfr,startup] Started recording 1. No limit specified, using maxsize=250MB as default.
+[0.243s][info][jfr,startup] 
+[0.243s][info][jfr,startup] Use jcmd 12407 JFR.dump name=poc12 to copy recording data to file.
+PID=12407 PORT=50408
+EXPORTED total=186 exported=180 dropped=6 background_stopped=true

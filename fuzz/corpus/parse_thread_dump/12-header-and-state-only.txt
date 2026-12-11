@@ -1,0 +1,58 @@
+"main" #1 [8963] prio=5 os_prio=31 cpu=287.36ms elapsed=18.20s tid=0x00000001054a01a0 nid=8963 waiting on condition  [0x000000016b3ce000]
+   java.lang.Thread.State: TIMED_WAITING (sleeping)
+"Reference Handler" #9 [29955] daemon prio=10 os_prio=31 cpu=0.33ms elapsed=18.19s tid=0x00000009a2da8000 nid=29955 waiting on condition  [0x000000016c546000]
+   java.lang.Thread.State: RUNNABLE
+"Finalizer" #10 [29443] daemon prio=8 os_prio=31 cpu=0.04ms elapsed=18.19s tid=0x00000009a2da8700 nid=29443 in Object.wait()  [0x000000016c752000]
+   java.lang.Thread.State: WAITING (on object monitor)
+"Signal Dispatcher" #11 [25603] daemon prio=9 os_prio=31 cpu=0.17ms elapsed=18.19s tid=0x00000009a2da8e00 nid=25603 waiting on condition  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+"Service Thread" #12 [26115] daemon prio=9 os_prio=31 cpu=0.05ms elapsed=18.19s tid=0x00000009a2da9500 nid=26115 runnable  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+"Monitor Deflation Thread" #13 [29187] daemon prio=9 os_prio=31 cpu=0.83ms elapsed=18.19s tid=0x00000009a2da9c00 nid=29187 runnable  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+"C2 CompilerThread0" #14 [28931] daemon prio=9 os_prio=31 cpu=220.63ms elapsed=18.19s tid=0x00000009a2d64000 nid=28931 waiting on condition  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+"C1 CompilerThread0" #17 [28419] daemon prio=9 os_prio=31 cpu=215.70ms elapsed=18.19s tid=0x00000009a2d64800 nid=28419 waiting on condition  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+"Common-Cleaner" #18 [28163] daemon prio=8 os_prio=31 cpu=0.30ms elapsed=18.17s tid=0x00000009a2daa300 nid=28163 waiting on condition  [0x000000016d39a000]
+   java.lang.Thread.State: TIMED_WAITING (parking)
+"JFR Recorder Thread" #19 [27907] daemon prio=5 os_prio=31 cpu=2.60ms elapsed=18.12s tid=0x00000009a244c000 nid=27907 runnable  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+"JFR Periodic Tasks" #23 [41987] daemon prio=5 os_prio=31 cpu=6.36ms elapsed=17.94s tid=0x00000009a246aa00 nid=41987 in Object.wait()  [0x000000016e1ee000]
+   java.lang.Thread.State: TIMED_WAITING (on object monitor)
+"JFR Recording Scheduler" #27 [40963] daemon prio=5 os_prio=31 cpu=0.11ms elapsed=17.89s tid=0x00000009a2bf8000 nid=40963 in Object.wait()  [0x000000016e812000]
+   java.lang.Thread.State: TIMED_WAITING (on object monitor)
+"Notification Thread" #28 [41227] daemon prio=9 os_prio=31 cpu=0.07ms elapsed=17.89s tid=0x00000009a2bf8700 nid=41227 runnable  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+"workload-monitor-holder" #29 [40451] daemon prio=5 os_prio=31 cpu=1.09ms elapsed=17.88s tid=0x00000009a2bf8e00 nid=40451 waiting on condition  [0x000000016ea1e000]
+   java.lang.Thread.State: TIMED_WAITING (sleeping)
+"workload-monitor-contender-0" #30 [34819] daemon prio=5 os_prio=31 cpu=0.20ms elapsed=17.88s tid=0x00000009a2bf9500 nid=34819 waiting for monitor entry  [0x000000016ec2a000]
+   java.lang.Thread.State: BLOCKED (on object monitor)
+"workload-monitor-contender-1" #31 [35075] daemon prio=5 os_prio=31 cpu=0.10ms elapsed=17.88s tid=0x00000009a2bf9c00 nid=35075 waiting for monitor entry  [0x000000016ee36000]
+   java.lang.Thread.State: BLOCKED (on object monitor)
+"workload-monitor-contender-2" #32 [35587] daemon prio=5 os_prio=31 cpu=0.06ms elapsed=17.88s tid=0x00000009a2bfa300 nid=35587 waiting for monitor entry  [0x000000016f042000]
+   java.lang.Thread.State: BLOCKED (on object monitor)
+"workload-monitor-contender-3" #33 [39939] daemon prio=5 os_prio=31 cpu=0.16ms elapsed=17.88s tid=0x00000009a2bfaa00 nid=39939 waiting for monitor entry  [0x000000016f24e000]
+   java.lang.Thread.State: BLOCKED (on object monitor)
+"workload-sync-holder" #34 [39683] daemon prio=5 os_prio=31 cpu=1.85ms elapsed=17.88s tid=0x00000009a2bfb100 nid=39683 waiting on condition  [0x000000016f45a000]
+   java.lang.Thread.State: TIMED_WAITING (sleeping)
+"workload-sync-contender-0" #35 [36611] daemon prio=5 os_prio=31 cpu=1.76ms elapsed=17.82s tid=0x00000009a2bfb800 nid=36611 waiting on condition  [0x000000016f666000]
+   java.lang.Thread.State: WAITING (parking)
+"workload-sync-contender-1" #36 [39427] daemon prio=5 os_prio=31 cpu=1.54ms elapsed=17.82s tid=0x00000009a246b800 nid=39427 waiting on condition  [0x000000016f872000]
+   java.lang.Thread.State: WAITING (parking)
+"workload-sync-contender-2" #37 [37379] daemon prio=5 os_prio=31 cpu=1.52ms elapsed=17.82s tid=0x00000009a239c000 nid=37379 waiting on condition  [0x000000016fa7e000]
+   java.lang.Thread.State: WAITING (parking)
+"workload-sync-contender-3" #38 [37891] daemon prio=5 os_prio=31 cpu=1.65ms elapsed=17.82s tid=0x00000009a239c700 nid=37891 waiting on condition  [0x000000016fc8a000]
+   java.lang.Thread.State: WAITING (parking)
+"Attach Listener" #39 [24339] daemon prio=9 os_prio=31 cpu=0.70ms elapsed=0.11s tid=0x00000009a239d500 nid=24339 waiting on condition  [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+"GC Thread#3" os_prio=31 cpu=3.05ms elapsed=18.05s tid=0x00000009a284b400 nid=42499 runnable  
+"GC Thread#2" os_prio=31 cpu=1.76ms elapsed=18.05s tid=0x00000009a284b000 nid=42755 runnable  
+"GC Thread#1" os_prio=31 cpu=3.02ms elapsed=18.05s tid=0x00000009a284ac00 nid=33283 runnable  
+"VM Thread" os_prio=31 cpu=8.22ms elapsed=18.20s tid=0x00000009a2ced400 nid=18179 runnable  
+"VM Periodic Task Thread" os_prio=31 cpu=5.94ms elapsed=18.20s tid=0x00000001054b11a0 nid=20995 waiting on condition  
+"G1 Service" os_prio=31 cpu=0.32ms elapsed=18.20s tid=0x00000009a2cec000 nid=16899 runnable  
+"G1 Refine#0" os_prio=31 cpu=0.04ms elapsed=18.20s tid=0x00000001054abe40 nid=21507 runnable  
+"G1 Conc#0" os_prio=31 cpu=0.01ms elapsed=18.20s tid=0x00000001054a9f60 nid=12547 runnable  
+"G1 Main Marker" os_prio=31 cpu=0.02ms elapsed=18.20s tid=0x00000001054a9560 nid=12035 runnable  
+"GC Thread#0" os_prio=31 cpu=3.02ms elapsed=18.20s tid=0x00000001054a7970 nid=13571 runnable  

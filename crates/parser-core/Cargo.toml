@@ -1,0 +1,26 @@
+[package]
+name = "jpa-parser-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "解析器基础设施：Parser trait / 描述符 / 识别与分派 / IR / 批次下沉 / 时间换算（JPA-07-004、JPA-09-003 §4.5.1）"
+
+[dependencies]
+jpa-kernel = { workspace = true }
+# 本 crate 是解析层最底部：不得依赖 jpa-domain（§5.1）、jpa-storage
+# （计划 §5 禁边 `parser-* → storage`）与任何具体解析器（§5.3
+# 「Parser → 其他 Parser 的内部实现」）。内置解析器清单因此住在
+# `jpa-data-format` 的组合根，而不是这里的 `registry.rs`。
+serde = { workspace = true }
+thiserror = { workspace = true }
+sha2 = { workspace = true }
+# §4.4 `ParserInput::Memory { data: bytes::Bytes }` 逐字采用 bytes。
+bytes = { workspace = true }
+
+# `ir.rs` 的 serde 往返用例需要；`tempfile` 供 input.rs 的真实文件用例。
+[dev-dependencies]
+tempfile = { workspace = true }
+serde_json = { workspace = true }

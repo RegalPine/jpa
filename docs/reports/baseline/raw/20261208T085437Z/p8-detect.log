@@ -1,0 +1,43 @@
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+   Compiling jpa-analysis-anomaly v2.0.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-anomaly)
+    Finished `release` profile [optimized + debuginfo] target(s) in 1.84s
+     Running tests/bench_detect.rs (target/release/deps/bench_detect-803e8cf08085ef67)
+
+running 1 test
+[bench:release] normalizer.aggregate.mean@1k: 20000 iters ×3 采样 → 1306.2 ns/op（最差 1385.0，哨兵 4000 ns）
+[bench:release] normalizer.percentile.p50@1k: 20000 iters ×3 采样 → 6994.6 ns/op（最差 7112.8，哨兵 12000 ns）
+[bench:release] normalizer.aggregate.mean@10k: 2000 iters ×3 采样 → 13103.4 ns/op（最差 13532.4，哨兵 40000 ns）
+[linearity] aggregate.mean：×10 长度 → ×10.0 耗时（上界 ×15.0）
+[bench:release] normalizer.percentile.p50@10k: 2000 iters ×3 采样 → 100292.9 ns/op（最差 104798.8，哨兵 160000 ns）
+[linearity] percentile.p50：×10 长度 → ×14.3 耗时（上界 ×20.0）
+[bench:release] baseline.from_samples@1k: 20000 iters ×3 采样 → 12184.4 ns/op（最差 12865.4，哨兵 30000 ns）
+[bench:release] baseline.robust_stddev@1k: 20000 iters ×3 采样 → 7248.1 ns/op（最差 8250.6，哨兵 20000 ns）
+[bench:release] baseline.robust_stddev@10k: 2000 iters ×3 采样 → 8351.5 ns/op（最差 8581.6，哨兵 200000 ns）
+[bench:release] detectors.threshold@1k: 20000 iters ×3 采样 → 1543.8 ns/op（最差 1659.7，哨兵 8000 ns）
+[bench:release] detectors.threshold@10k: 2000 iters ×3 采样 → 16178.5 ns/op（最差 17570.0，哨兵 80000 ns）
+[linearity] threshold：×10 长度 → ×10.5 耗时（上界 ×15.0）
+[bench:release] detectors.trend@1k: 20000 iters ×3 采样 → 4489.0 ns/op（最差 4568.4，哨兵 20000 ns）
+[bench:release] detectors.trend@10k: 2000 iters ×3 采样 → 46816.3 ns/op（最差 47121.3，哨兵 200000 ns）
+[linearity] trend：×10 长度 → ×10.4 耗时（上界 ×15.0）
+[bench:release] detectors.change_point@1k: 20000 iters ×3 采样 → 993.0 ns/op（最差 1005.7，哨兵 30000 ns）
+[bench:release] detectors.change_point@10k: 2000 iters ×3 采样 → 9742.1 ns/op（最差 10700.1，哨兵 300000 ns）
+[linearity] change_point：×10 长度 → ×9.8 耗时（上界 ×15.0）
+[bench:release] detectors.burst@1k: 20000 iters ×3 采样 → 1942.1 ns/op（最差 1952.2，哨兵 4000 ns）
+[bench:release] detectors.burst@10k: 2000 iters ×3 采样 → 19404.9 ns/op（最差 19491.4，哨兵 40000 ns）
+[linearity] burst：×10 长度 → ×10.0 耗时（上界 ×15.0）
+[bench:release] detectors.statistical@1k: 20000 iters ×3 采样 → 10422.2 ns/op（最差 10475.0，哨兵 15000 ns）
+[bench:release] detectors.correlate: 200000 iters ×3 采样 → 28.7 ns/op（最差 31.5，哨兵 200 ns）
+[bench:release] pipeline.detect.8domains: 5000 iters ×3 采样 → 6785.6 ns/op（最差 7558.5，哨兵 30000 ns）
+[bench:release] pipeline.group: 20000 iters ×3 采样 → 1320.0 ns/op（最差 1474.1，哨兵 3000 ns）
+[bench:release] pipeline.lifecycle_advance: 200000 iters ×3 采样 → 2.4 ns/op（最差 2.4，哨兵 200 ns）
+[bench:release] pipeline.group@1x: 20000 iters ×3 采样 → 1312.2 ns/op（最差 1487.7，哨兵 3000 ns）
+[bench:release] pipeline.group@10x: 2000 iters ×3 采样 → 11546.4 ns/op（最差 11686.3，哨兵 30000 ns）
+[linearity] group：×10 长度 → ×8.8 耗时（上界 ×15.0）
+[contention] 全部操作的采样离散 < 2×，本轮独占 CPU 成立
+已写出 22 行测量到 /Users/wangqingsong/Documents/JPA/docs/reports/baseline/p8-detect.csv
+test detection_operations_are_measured_and_linearity_is_guarded ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.15s
+

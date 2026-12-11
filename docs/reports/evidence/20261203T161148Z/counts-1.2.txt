@@ -1,0 +1,35 @@
+§1.2 固定四式复算（JPA-P6 唯一权威门禁轮）
+轮次：20261203T161148Z · 命令：scripts/quality-gate.sh --offline --fuzz --baseline
+计划 §6.4 要求「按 §1.2 固定四式（awk 取 $8 算 ignored）从同轮 04-test.log /
+08-poc-test.log 算总数并归档」——本文件就是那一步的输入命令与输出，逐式可复跑。
+
+LOG=docs/reports/evidence/20261203T161148Z/04-test.log
+grep -cE '^test [^ ].* ok$' "$LOG"                  → 2330   (passed)
+grep -cE '^test [^ ].* FAILED$' "$LOG"              → 0      (failed)
+grep -c '^test result: ok' "$LOG"                   → 120    (测试目标)
+awk '/^test result:/{s+=$8} END{print s+0}' "$LOG"  → 5      (ignored)
+
+LOG=docs/reports/evidence/20261203T161148Z/08-poc-test.log
+grep -cE '^test [^ ].* ok$' "$LOG"                  → 484    (passed)
+grep -cE '^test [^ ].* FAILED$' "$LOG"              → 0      (failed)
+grep -c '^test result: ok' "$LOG"                   → 42     (测试目标)
+awk '/^test result:/{s+=$8} END{print s+0}' "$LOG"  → 5      (ignored)
+
+闭合校验（逐 binary 归集，见 POST-DOCS-VERIFY-P6R6-percrate-count.txt）：
+binary 行 93 条，passed 合计 2330 —— 与四式逐数相等，无遗漏、无重复计入。
+
+步骤结论复算（唯一权威轮的步数口径）：
+grep -cE '^[0-9]{2}[a-z]?-[a-z0-9-]+=(PASS|SKIPPED)' summary.txt → 30
+grep -c '=PASS(CONDITIONAL)' summary.txt                         → 6（16-poc-03 / 21 / 21b / 22 / 22b / 25-poc-12）
+grep -c '=FAIL' summary.txt                                      → 0
+SKIPPED 步数                                                     → 0（13-baseline 因显式 --baseline 转 PASS）
+
+fuzz 冒烟（20-fuzz-smoke.log，六目标各 -max_total_time=30）：
+parse_jfr 32 s · parse_gc_log 32 s · parse_thread_dump 32 s · parse_profile 32 s
+· parse_hprof 31 s · parse_otel 32 s —— 全部「时限触发退出」，无致命信号。
+
+时效与脱敏：
+latest_code_mtime=1796313876（2026-12-03T16:04:36Z）
+archive_started=1796314308（2026-12-03T16:11:48Z）
+src_digest=1d2fad64457ec8f7 → 证据时效=FRESH · 结论=PASS
+15-redact-scan=PASS（74 B，无 /Users/ 与用户名命中）

@@ -1,0 +1,22 @@
+# 本文件由 scripts/collect-scenarios.sh 从 workload/MvpWorkload.expected.yaml
+# **原样拆出**（仅整体左移 4 空格），勿单独编辑副本——改口径请改主表后重新采集。
+# 拆分目的：让每个样本目录自带判定依据（JPA-09-002 §16.3）。
+scenario: GD-S03
+mode: young-gc
+duration_seconds: 60
+workers: 4
+intent: 高频短命分配（每轮 16 × 128 KiB 后即弃）⇒ 大量 Young GC。
+structure:
+  allocation_per_iteration_bytes: 2097152   # 16 × 128 KiB，代码写死
+  jfr_settings: "default + GC phase 事件关闭（控体积；phase 明细由 GD-S01/02/05 覆盖）"
+lower_bound:
+  young_gc_count: 20
+  allocation_bytes: 1000000000              # 烟测 3 s 已 2.59 GB
+  alloc_bytes_per_s: 100000000
+analysis_must:
+  - "GC 事件的 cause 分布以 young/Allocation Failure 为主，且**不得**出现 Full GC 占多数"
+  - "分配事件计数与字节数落在同一数量级（记录数与总量不得互相矛盾）"
+  - "年轻代暂停次数 ≥ 上表 lower_bound，且与 GC Log 的 pause 计数**跨源一致**（JFR vs GC Log）"
+analysis_must_not:
+  - "不得把高分配速率直接写成内存泄漏（本场景驻留不涨：分配 ≠ 泄漏）"
+verified: "2026-12-01 烟测 duration=3：rc=0、alloc_bytes_per_s=8.64e8（下界取得很宽，采集后按实测收紧）"

@@ -1,0 +1,14 @@
+PRECHECK h0 live_est=128MiB xmx=384m RAM=OK need=1024MiB free=5801MiB DISK=OK need=294MiB avail=49198MiB
+PRECHECK h0 live_est=128MiB xmx=384m RAM=OK need=1024MiB free=5796MiB DISK=OK need=294MiB avail=49172MiB
+PRECHECK h1 live_est=96MiB xmx=1024m RAM=OK need=960MiB free=5795MiB DISK=OK need=252MiB avail=49151MiB
+PRECHECK h1 live_est=96MiB xmx=1024m RAM=OK need=960MiB free=5574MiB DISK=OK need=252MiB avail=49062MiB
+PRECHECK h2 live_est=192MiB xmx=2048m RAM=OK need=1152MiB free=5568MiB DISK=OK need=377MiB avail=48977MiB
+PRECHECK h3 live_est=768MiB xmx=4096m RAM=OK need=2304MiB free=5759MiB DISK=OK need=1126MiB avail=48858MiB
+PRECHECK h4 live_est=2304MiB xmx=8192m RAM=OK need=5376MiB free=7918MiB DISK=OK need=3123MiB avail=48240MiB
+PRECHECK h0 live_est=128MiB xmx=384m RAM=OK need=1024MiB free=11165MiB DISK=OK need=294MiB avail=40861MiB
+PRECHECK h0 live_est=128MiB xmx=384m RAM=OK need=1024MiB free=11104MiB DISK=OK need=294MiB avail=40855MiB
+PRECHECK h1 live_est=96MiB xmx=1024m RAM=OK need=960MiB free=11077MiB DISK=OK need=252MiB avail=40852MiB
+PRECHECK h1 live_est=96MiB xmx=1024m RAM=OK need=960MiB free=11045MiB DISK=OK need=252MiB avail=40846MiB
+PRECHECK h2 live_est=192MiB xmx=2048m RAM=OK need=1152MiB free=11104MiB DISK=OK need=377MiB avail=40837MiB
+PRECHECK h3 live_est=768MiB xmx=4096m RAM=OK need=2304MiB free=11106MiB DISK=OK need=1126MiB avail=40837MiB
+PRECHECK h4 live_est=2304MiB xmx=8192m RAM=OK need=5376MiB free=10473MiB DISK=OK need=3123MiB avail=40834MiB

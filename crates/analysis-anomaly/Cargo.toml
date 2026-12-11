@@ -1,0 +1,31 @@
+[package]
+name = "jpa-analysis-anomaly"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "性能异常检测：指标标准化、基线、阈值/统计/趋势/变化点/突发检测、多指标关联、各域检测器、分级与生命周期（JPA-04-011 §5~§21）"
+
+# 依赖面（P8 计划 §Stage 1、JPA-09-003 §4.6/§5.3）：只有 kernel + domain + serde。
+#
+# 三条硬禁边，逐条由 `crates/application/tests/architecture_guard.rs` 钉住：
+# 1. **不得依赖 parser-***——分析层只吃 `domain` 对象，解析归解析层（守护规则 5）。
+# 2. **绝不 `use jpa_analysis_root_cause::`**，也不得引用七个既有 analysis crate。
+#    `JPA-09-003 §5.3` 禁 Analysis A→B；P8 入口文档 **C2** 的落点：异常检测结果
+#    （`PerformanceAnomaly` / `AnomalyCandidate` / `Baseline`）**落 `domain`**，
+#    两个新 crate 各自只认 kernel + domain。与 P6 `analysis-thread` /
+#    `analysis-lock` 共享 `domain::WaitForGraph` 完全同法，不新建第三条路。
+# 3. **不得依赖入口 crate**（`parser_and_analysis_crates_may_not_reach_the_entry_points`）。
+#
+# 零新增外部依赖（P8 入口文档 **O4**）：统计核（中位数 / MAD / 分位数 / IQR / CUSUM /
+# Page-Hinkley / 最小二乘）全部自研，不引 ndarray / statrs / linfa。季节性基线、
+# 多变量统计检测、在线增量检测按 **O6/C8** 显式 `Unsupported`，见 `lib.rs` 的未落项表。
+[dependencies]
+jpa-kernel = { workspace = true }
+jpa-domain = { workspace = true }
+serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

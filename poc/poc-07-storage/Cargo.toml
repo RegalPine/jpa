@@ -1,0 +1,27 @@
+[package]
+name = "poc-07-storage"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+description = "POC-07: 存储分层与选型实验（JPA-09-004 §10；JPA-07-005 §5/§8/§10.4/§10.5）"
+
+# 本 crate 是 `poc/Cargo.toml` workspace 的成员（POC-01/02/06 同一 workspace），
+# 因此 `cargo test --manifest-path poc/Cargo.toml --workspace` 与 quality-gate 的
+# `-p poc-07-storage` 都能覆盖它；release profile 统一在 workspace 根声明。
+
+# PoC 阶段不引 jpa-* Crate（JPA-09-005 §4.1）。
+# 以下依赖的离线可得性已逐一在 ~/.cargo/registry/cache 核实：
+#   rusqlite 0.43.0 / memmap2 0.9.12 / flate2 1.1.11 / crc32fast 1.5.6 /
+#   byteorder 1.5.0 / libc 0.2.191 / serde 1 / serde_json 1
+# flate2 默认 features = ["rust_backend","runtime_detection"]，
+# rust_backend -> miniz_oxide（纯 Rust），不触发 C 编译，故不用 zstd/libz。
+[dependencies]
+rusqlite = { version = "0.43", features = ["bundled"] }
+memmap2 = "0.9"
+flate2 = "1.1"
+crc32fast = "1.5"
+byteorder = "1.5"
+libc = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

@@ -1,0 +1,168 @@
+# GD-P25 —— OTLP/JSON 主件的跨域逐数字期望表（P6 Stage 0.5 入账）
+# 消费者：
+#   - crates/parser-otel/tests/real_dump.rs（Stage 3，两编码双臂逐数对账）
+#   - crates/analysis-trace/tests/golden_trace.rs（Stage 5，关联策略与五通过条件）
+#   - scripts/quality-gate.sh 的 25-poc-12（重跑 POC-12 时判定表必须与本表同值）
+# 权威来源（两条独立通道，缺一即本表不可信）：
+#   A = tests/fixtures/scripts/otlp-census.py（夹具侧独立清单器，与 POC 无共享代码）
+#   B = poc/reports/data/POC-12-console.txt §15.3 / §15.4 / §15.5（被测侧判定表）
+# 纪律（R-23 / PD-24）：本表每个数字都是**人工核对后写死的字面量**，不在运行时回读
+# 任何解码器；A 与 B 不同源——A 只读文件、B 走 POC 的 Rust 关联实现。两表不一致
+# 就是回归，不允许「以任一为准」改写本表。
+id: GD-P25
+type: DS-TRACE
+fixture: tests/fixtures/trace/GD-P25-jdk21-otlp-json-spans/raw/otlp-trace.json
+size_bytes: 146866
+sha256: 0c6dbaa313fbc5ccb8def7dcbd06019852b8fa253a22242271ee0ce7acc9940e   # 与 INDEX.csv / meta.yaml 同源（由 install-fixtures.py 计算）
+encoding: OTLP/JSON 1.1（proto3 JSON 映射：id 为 base64、64 位整数为字符串、枚举为名字）
+quality: VERIFIED          # 不得因「是 POC 产物」自动标 GOLDEN；未经第二人复核
+
+# --- 结构面（A 臂：otlp-census.py 实测）--------------------------------------
+structure:
+  span_count: 180
+  trace_id_count: 96
+  root_span_count: 90
+  non_root_span_count: 90          # 180 − 90；可直连 84 + 悬空 6
+  unique_span_id_count: 180
+  duplicate_span_id_count: 0
+  self_parent_span_count: 0
+  orphan_parent_span_count: 6      # 缺失不伪造的载体（C5）
+  span_without_thread_name_count: 6
+  span_without_thread_id_count: 0
+  span_event_count: 12
+  span_link_count: 6               # 同 explicit_link_count
+  status_error_span_count: 0
+  resource_spans_count: 1
+  scope_spans_count: 1
+  unsupported_span_kind_span_count: 0
+  missing_required_field_span_count: 0
+  invalid_id_length_span_count: 0
+  zero_start_time_span_count: 0
+  end_before_start_span_count: 0
+  unknown_field_count: 0
+  resource_has_jvm_instance_id: false   # 对不上 JvmInstance 就保持 None，不得硬凑
+  id_style: { base64: 180, hex: 0, bytes: 0 }
+  span_id_set_sha: 4cad6d4a85118f4a     # 与 GD-P26/28/29 同值 ⇒ 四件是同一批 Span
+
+# --- 跨域关联面（B 臂：POC-12 console §15.3）----------------------------------
+# 「已观测 / 推断 / 无身份」三分区必须逐数成立；缺任何一数，Stage 5 的分区输出
+# 就可能被实现成「全部推断」或「全部丢弃」两种误形态。
+correlation_inputs:
+  span_thread_observed: 150        # 名字命中 jstack -l 快照
+  span_thread_observed_but_snapshot_uncovered: 59   # 有名字但两份快照都没抓到 ⇒ 仍是观测
+  span_thread_inferred_by_tid: 6   # 名字缺失/对不上，退回 jpa.tid 反查
+  span_thread_unidentified: 24     # jpa.thread 是空串（虚拟线程匿名命名）
+  jfr_monitor_enter: 41
+  jfr_monitor_wait: 12
+  jfr_thread_park: 419
+  jfr_thread_unpark: ABSENT        # 未采集到该事件——绝不能读成「没有唤醒」
+  jfr_execution_sample: 769
+  gc_pause_lines: 70               # 含 safepoint 行
+  # `threads` 是**线程头条数**（复算：`grep -c '^"' <文件>`），含 `"GC Thread#7"`、
+  # `"VM Thread"` 这类不带 `#javaThreadId` 的 JVM 内部线程；能做 name↔tid 交叉
+  # 核对的只有 34 / 33 条（复算：`grep '^"' <文件> | grep -cE ' #[0-9]+( |$)'`）。
+  # 两者是两个量，不得互相顶替——`golden_trace.rs` 同时钉住 49/48 与 34/33。
+  jstack_l_1: { threads: 49, ownable_sections: 34, ownable_nonempty: 1 }
+  jstack_l_2: { threads: 48, ownable_sections: 33, ownable_nonempty: 1 }
+  jcmd_print_1: { threads: 49, ownable_sections: 0 }   # 缺段 ⇒ ABSENT，不是 0 持有
+  jcmd_print_2: { threads: 48, ownable_sections: 0 }
+
+# --- §15.4 六策略（正确 / 误归属 / 漏关联）------------------------------------
+strategies:
+  S1: { name: 明确上下文传播, correct: 84,  misattributed: 0, missed: 0,
+        key: { connectable_edges: 84, dangling_parent_edges: 6, root_spans: 90 } }
+  S2: { name: 线程关联, correct: 97, misattributed: 0, missed: 83,
+        key: { name_attr_missing: 6, name_empty: 24, tid_reverse_inferred: 6,
+               kept_unlinked: 24, identity_conflict: 0 } }
+  S3: { name: 方法插桩关联, correct: 12, misattributed: 0, missed: 174,
+        key: { spans_with_method: 174, same_thread_frame_hit: 0,
+               cross_thread_hit_blocked: 0, events_legal: 12, spans_with_events: 6 } }
+  S4: { name: 时间窗口关联, correct: 115, misattributed: 0, missed: 3,
+        key: { total_events: 472, overlap_only_wrong_thread_blocked: 354,
+               nested_same_thread_span: 59, unattributed_monitor_enter: 2,
+               unattributed_monitor_wait: 1, pb_arm_spans: 180 } }
+  S5: { name: 多证据关联, correct: 16, misattributed: 0, missed: 3,
+        key: { multi_evidence: 16, single_evidence_downgrade: 3,
+               no_lock_evidence: 0, evidence_conflict: 0,
+               jstack_ownable_entries: 2, jcmd_control_ownable_sections: 0 } }
+  S6: { name: 缺失上下文降级, correct: 18, misattributed: 0, missed: 0,
+        key: { dangling_parent_spans: 6, no_context_inbound_spans: 12,
+               fabricated_root_spans: 0, groundtruth_dropped_parents: 6 } }
+invariants:
+  misattributed_total: 0                       # 六策略误归属合计必须为 0
+  closed_form_S2: "97 + 83 == 180"             # 正确 + 漏关联 == 导出 Span 数
+  closed_form_S1: "84 + 6 == 90"               # 可直连边 + 悬空边 == 非根 Span 数
+  closed_form_S4: "115 + 354 + 3 == 472"      # 可归属 + 仅时间重叠但线程不符（已挡下）
+                                               # + 未归属（MonitorEnter 2 / MonitorWait 1）
+                                               # == 三类 JFR 事件总数 41 + 12 + 419 = 472
+  closed_form_events: "jfr_monitor_enter(41) + jfr_monitor_wait(12) + jfr_thread_park(419) == 472"
+  S2_missed_breakdown: "91(名字命中快照) + 6(tid 反查算正确) + 59(名字未出现在任一快照) + 24(空名) == 180"
+
+# --- C5 的逐条证据（悬空父 6 对，必须原样保留、不得补齐）----------------------
+orphan_parent_pairs:            # spanId -> parentSpanId（parent 在真值侧被故意丢弃）
+  - ["26ddbcda6a262dc9", "22510aef45301e6a"]
+  - ["51a2328e90b2020a", "93b152a4314f0a63"]
+  - ["7c3a915947be6836", "86e55c22859bf505"]
+  - ["96c82540df8b06b5", "ef83e24b61520bdd"]
+  - ["c1754131ac4fcfcd", "e4ec408874cc1911"]
+  - ["eeec20a4a8010162", "5da9a04d36ed570d"]
+
+# --- S2 的 tid 反查 6 条（推断侧成员清单，C1 分区断言的逐条依据）--------------
+# 来源（P6 Stage 5 新增，本清单此前无任何来源 ⇒ D-99）：
+#   python3 tests/fixtures/scripts/otlp-census.py \
+#     tests/fixtures/trace/GD-P25-jdk21-otlp-json-spans/raw/otlp-trace.json \
+#     --tid-rows poc/poc-12-trace/fixtures/threaddump/jstack-l-1.txt \
+#                poc/poc-12-trace/fixtures/threaddump/jstack-l-2.txt
+# 双臂同值：JSON 臂（本件）与 protobuf 臂（GD-P26 `otlp-trace.pb`）逐行一致。
+tid_inferred_spans:
+  - { span: 03c67287b153b42f, tid: 43, thread: fjp-worker-0 }
+  - { span: 0cd4fd0ecb8dba7d, tid: 43, thread: fjp-worker-0 }
+  - { span: 2e1f9f8698c47c83, tid: 43, thread: fjp-worker-0 }
+  - { span: 486990fa865a5978, tid: 43, thread: fjp-worker-0 }
+  - { span: 6f7dbfba14c10d8f, tid: 43, thread: fjp-worker-0 }
+  - { span: c58a57b7e778a564, tid: 43, thread: fjp-worker-0 }
+tid_inferred_summary:
+  distinct_threads: 1            # 六条全落在同一个线程上
+  distinct_traces: 6             # 但分属 6 条不同 trace ⇒ 典型的池线程复用
+  max_traces_per_thread: 6
+  resolved: 6
+  unresolved: 0
+  identity_conflict: 0
+# 口径更正说明（⇒ D-99 / PD-28 / R-64）：首版这六行是按 Span 名手工拟的
+# （`housekeeping-0/32` ×3、`caller-0/36` ×2、`lock-contender-0/31` ×1），而 tid
+# 31 / 32 / 36 在两份 jstack 快照里**根本不存在**——那三个名字属于「带 jpa.thread
+# 的观测侧」Span，被误抄进推断侧清单。真实反查结果是六条全指 tid 43。
+# 这条错误会把「同一个池线程先后服务 6 条 trace」这一复用证据洗成三个不同线程，
+# 恰好是 C1 分区断言与池复用上限护栏最该盯住的形态，因此必须在本轮改掉而不是
+# 只给 `golden_trace.rs` 写宽松断言。上面的**计数**（150/6/0/156）不受影响：
+# 两臂与 POC-12 console §15.3 三处一致，错的只是行级清单。
+
+# --- S5 的多证据 / 单证据清单（≥2 证据才算多证据，单证据必须降级）--------------
+evidence_spans:
+  multi:
+    - { span: 2478c7908bfb64dd, thread: aqs-holder-0,
+        proofs: [OTLP 锁属性, JFR 同线程锁事件, jstack -l ownable 持有] }
+  single_downgrade:
+    - { span: c49b1fc2cd059c32, thread: http-worker-0, proof: OTLP 锁属性 }
+    - { span: f34f8af921cbb5ed, thread: http-worker-1, proof: OTLP 锁属性 }
+    - { span: f597b89352022a63, thread: http-worker-2, proof: OTLP 锁属性 }
+
+# --- §15.5 五通过条件（逐数，全 PASS）----------------------------------------
+pass_conditions:
+  C1: { verdict: PASS, observed: 150, inferred: 6, unlinked: 0, total: 156 }
+  C2: { verdict: PASS, overlap_pairs: 242, cross_trace_overlap: 242, edges_from_overlap: 0 }
+  C3: { verdict: PASS, sample_groups: 6, same_worker_span_pairs: 6, cross_request_misattribution: 0 }
+  C4: { verdict: PASS, async_spans: 114, traceable_to_root: 108, broken_chain: 6 }
+  C5: { verdict: PASS, dangling_parents: 6, filled_parents: 0, synthesized_roots: 0,
+        completeness: PARTIAL }
+verdict: PASS_WITH_LIMITATIONS   # 限制 8 条，逐条见 POC-12 报告 §12
+notes: |
+  与 GD-P20 的分工：GD-P20 是 hand-crafted 合成件（quality=RAW，只作统一事件模型
+  承载验证，不升级为 Golden），其 `unresolvable_thread_name_count == 1` 依赖 GD-003
+  线程 dump，属**跨来源**断言，已移到该 sidecar 的 `expected_cross_source:` 块。
+  本件的「不可关联」数是**同窗实测**：`span_without_thread_name_count == 6` 全部可由
+  jpa.tid 反查补上（推断侧 6 条），因此 `unlinked == 0`；真正留住的缺口是
+  `span_without_thread_name_count == 6` 与「快照未覆盖 59」两类，Stage 4/5 不得把
+  它们合并成一个数。
+  池复用负样本（C3）在本件内部：同一 worker `biz-pool-0` 先后服务 trace_a / trace_b
+  共 6 个 Span。Stage 5 的 async_context 必须给出 0 条跨请求误归属，否则本表判红。

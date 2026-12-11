@@ -1,0 +1,265 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.04s
+     Running `poc/target/release/poc-11-analysis run --console poc/reports/data/POC-11-console.txt --json poc/reports/data/POC-11-analysis.json`
+g1-churn.log: Unified collector=Some("G1") 周期=1302 不完整=0 safepoint=1302
+g1-full.log: Unified collector=Some("G1") 周期=19 不完整=0 safepoint=10
+g1-hum.log: Unified collector=Some("G1") 周期=3912 不完整=0 safepoint=1956
+g1-mixed.log: Unified collector=Some("G1") 周期=1319 不完整=0 safepoint=1383
+g1-promote.log: Unified collector=Some("G1") 周期=983 不完整=0 safepoint=983
+jdk8-serial.log: Legacy collector=None 周期=1776 不完整=0 safepoint=0
+parallel-churn.log: Unified collector=Some("Parallel") 周期=3432 不完整=0 safepoint=3432
+parallel-pro.log: Unified collector=Some("Parallel") 周期=1235 不完整=0 safepoint=1235
+serial-churn.log: Unified collector=Some("Serial") 周期=4168 不完整=0 safepoint=4168
+zgc-churn.log: Unified collector=Some("The Z Garbage Collector") 周期=430 不完整=0 safepoint=1291
+POC-11 GC 与线程分析验证 · JDK21=openjdk version "21.0.13.1" 2026-11-17 LTS · JDK8=java version "1.8.0_202"
+样本目录：$HOME/Documents/JPA/poc/poc-11-analysis/fixtures
+
+── §14.1 GC 九项（逐样本）──
+◆ $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-churn.log · Unified · collector=Some("G1") · 22260 行 · 1302 周期（不完整 0）· 1302 safepoint
+   [ OK   ] GC 周期识别                1302 个周期，其中 1302 个拿到汇总行；观测跨度 3.999 s [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-churn.log:21]
+   [ OK   ] Pause 识别               1302 个 STW 停顿；中位 0.319 ms，最大 1.046 ms，合计 456.352 ms [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-churn.log:36 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-churn.log:55 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-churn.log:74]
+            └ 最长停顿属于 61 号周期（Pause Young (Normal) (G1 Evacuation Pause)）
+   [ OK   ] Heap Before / After    1302 个周期有前后堆量；回收量中位 117760 KiB；堆占用不降反升的周期 0 个（Full GC 前的典型形态） [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-churn.log:36 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-churn.log:55 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-churn.log:74]
+            └ 首末对比：9.00 MiB -> 1.00 MiB
+   [ OK   ] GC Cause               1 种原因：G1 Evacuation Pause=1302；无原因 0 个 [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-churn.log:21 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-churn.log:39 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-churn.log:58]
+            └ {"G1 Evacuation Pause": 1302}
+   [ OK   ] Collector              声明为 G1；日志格式 Unified [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-churn.log:2]
+   [ OK   ] Young/Mixed/Full 分类    Young=1302 [无行级出处]
+   [ OK   ] Allocation Rate        ≥ 37349.1 MiB/s（下界：只用堆增量，日志本身不含总分配量） [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-churn.log:36 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-churn.log:55]
+            └ 跨度 3.999 s，堆增量合计 145.86 GiB；应用侧自报分配 136.67 GiB / 3.999 s = 34996.7 MiB/s，两口径比 1.07× ⇒ 两口径同数量级，下界可用
+   [ OK   ] Promotion Rate         老年代净增 1 B / 3.999 s = 0.0 KiB/s；age-table 记账字节合计 1.76 MiB [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-churn.log:36 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-churn.log:55]
+            └ 代名 {"Old regions"}
+   [ OK   ] GC Overhead            STW 合计 456.352 ms ÷ 观测跨度 3999.000 ms = 11.412% [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-churn.log:36 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-churn.log:55]
+            └ 跨度取自首末周期 uptime（0.022 → 4.021），**不等于应用运行总时长**
+   Pause↔延迟：可断言：GC 造成 1302 次 STW、合计 456.352 ms，其中 1068 次与 safepoint 记录时刻对齐（safepoint 合计 486.280 ms）。不可断言：任何「用户请求延迟 = GC 停顿」的等式——本轮样本没有请求侧数据，两者只能作为**共因证据**并列呈现。
+◆ $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-full.log · Unified · collector=Some("G1") · 349 行 · 19 周期（不完整 0）· 10 safepoint
+   [ OK   ] GC 周期识别                19 个周期，其中 19 个拿到汇总行；观测跨度 0.014 s [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-full.log:21]
+   [ OK   ] Pause 识别               16 个 STW 停顿；中位 0.501 ms，最大 1.882 ms，合计 12.228 ms [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-full.log:36 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-full.log:59 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-full.log:86]
+            └ 最长停顿属于 11 号周期（Pause Full (G1 Compaction Pause)）
+   [ OK   ] Heap Before / After    16 个周期有前后堆量；回收量中位 0 KiB；堆占用不降反升的周期 0 个（Full GC 前的典型形态） [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-full.log:36 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-full.log:59 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-full.log:86]
+            └ 首末对比：43.00 MiB -> 95.00 MiB
+   [ OK   ] GC Cause               3 种原因：G1 Compaction Pause=7, G1 Evacuation Pause=2, G1 Humongous Allocation=6；无原因 4 个 [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-full.log:21 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-full.log:45 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-full.log:78]
+            └ {"G1 Compaction Pause": 7, "G1 Evacuation Pause": 2, "G1 Humongous Allocation": 6}
+   [ OK   ] Collector              声明为 G1；日志格式 Unified [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-full.log:2]
+   [ OK   ] Young/Mixed/Full 分类    Concurrent=3, Full=7, Mixed=1, Other=1, Young=7 [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-full.log:162 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-full.log:201 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-full.log:118]
+   [ OK   ] Allocation Rate        ≥ 3785.7 MiB/s（下界：只用堆增量，日志本身不含总分配量） [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-full.log:36 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-full.log:59]
+            └ 跨度 0.014 s，堆增量合计 53.00 MiB；无应用侧对照计数，该下界未经交叉验证
+   [ OK   ] Promotion Rate         老年代净增 1 B / 0.014 s = 0.1 KiB/s；age-table 记账字节合计 68.6 KiB [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-full.log:36 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-full.log:59]
+            └ 代名 {"Old regions"}
+   [ OK   ] GC Overhead            STW 合计 12.228 ms ÷ 观测跨度 14.000 ms = 87.343% [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-full.log:36 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-full.log:59]
+            └ 跨度取自首末周期 uptime（0.021 → 0.035），**不等于应用运行总时长**
+   Pause↔延迟：可断言：GC 造成 16 次 STW、合计 12.228 ms，其中 7 次与 safepoint 记录时刻对齐（safepoint 合计 12.708 ms）。不可断言：任何「用户请求延迟 = GC 停顿」的等式——本轮样本没有请求侧数据，两者只能作为**共因证据**并列呈现。
+◆ $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-hum.log · Unified · collector=Some("G1") · 45043 行 · 3912 周期（不完整 0）· 1956 safepoint
+   [ OK   ] GC 周期识别                3912 个周期，其中 3912 个拿到汇总行；观测跨度 3.992 s [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-hum.log:21]
+   [ OK   ] Pause 识别               1956 个 STW 停顿；中位 0.320 ms，最大 1.094 ms，合计 702.785 ms [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-hum.log:36 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-hum.log:60 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-hum.log:84]
+            └ 最长停顿属于 3702 号周期（Pause Young (Concurrent Start) (G1 Humongous Allocation)）
+   [ OK   ] Heap Before / After    1956 个周期有前后堆量；回收量中位 114688 KiB；堆占用不降反升的周期 0 个（Full GC 前的典型形态） [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-hum.log:36 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-hum.log:60 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-hum.log:84]
+            └ 首末对比：114.00 MiB -> 1.00 MiB
+   [ OK   ] GC Cause               1 种原因：G1 Humongous Allocation=1956；无原因 1956 个 [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-hum.log:21 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-hum.log:45 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-hum.log:69]
+            └ {"G1 Humongous Allocation": 1956}
+   [ OK   ] Collector              声明为 G1；日志格式 Unified [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-hum.log:2]
+   [ OK   ] Young/Mixed/Full 分类    Other=1956, Young=1956 [无行级出处]
+   [ OK   ] Allocation Rate        ≥ 54849.9 MiB/s（下界：只用堆增量，日志本身不含总分配量） [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-hum.log:36 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-hum.log:60]
+            └ 跨度 3.992 s，堆增量合计 213.83 GiB；应用侧自报分配 160.49 GiB / 3.992 s = 41168.8 MiB/s，两口径比 1.33× ⇒ 两口径同数量级，下界可用
+   [ OK   ] Promotion Rate         老年代净增 1 B / 3.992 s = 0.0 KiB/s；age-table 记账字节合计 1.01 MiB [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-hum.log:36 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-hum.log:60]
+            └ 代名 {"Old regions"}
+   [ OK   ] GC Overhead            STW 合计 702.785 ms ÷ 观测跨度 3992.000 ms = 17.605% [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-hum.log:36 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-hum.log:60]
+            └ 跨度取自首末周期 uptime（0.027 → 4.019），**不等于应用运行总时长**
+   Pause↔延迟：可断言：GC 造成 1956 次 STW、合计 702.785 ms，其中 1955 次与 safepoint 记录时刻对齐（safepoint 合计 747.308 ms）。不可断言：任何「用户请求延迟 = GC 停顿」的等式——本轮样本没有请求侧数据，两者只能作为**共因证据**并列呈现。
+◆ $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-mixed.log · Unified · collector=Some("G1") · 24269 行 · 1319 周期（不完整 0）· 1383 safepoint
+   [ OK   ] GC 周期识别                1319 个周期，其中 1319 个拿到汇总行；观测跨度 3.994 s [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-mixed.log:21]
+   [ OK   ] Pause 识别               1319 个 STW 停顿；中位 0.379 ms，最大 8.857 ms，合计 1039.989 ms [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-mixed.log:36 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-mixed.log:54 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-mixed.log:73]
+            └ 最长停顿属于 480 号周期（Pause Young (Mixed) (G1 Evacuation Pause)）
+   [ OK   ] Heap Before / After    1319 个周期有前后堆量；回收量中位 52224 KiB；堆占用不降反升的周期 5 个（Full GC 前的典型形态） [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-mixed.log:36 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-mixed.log:54 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-mixed.log:73]
+            └ 首末对比：22.00 MiB -> 122.00 MiB
+   [ OK   ] GC Cause               1 种原因：G1 Evacuation Pause=1255；无原因 64 个 [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-mixed.log:21 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-mixed.log:39 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-mixed.log:57]
+            └ {"G1 Evacuation Pause": 1255}
+   [ OK   ] Collector              声明为 G1；日志格式 Unified [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-mixed.log:2]
+   [ OK   ] Young/Mixed/Full 分类    Concurrent=64, Mixed=59, Young=1196 [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-mixed.log:171 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-mixed.log:269]
+   [ OK   ] Allocation Rate        ≥ 17287.4 MiB/s（下界：只用堆增量，日志本身不含总分配量） [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-mixed.log:36 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-mixed.log:54]
+            └ 跨度 3.994 s，堆增量合计 67.43 GiB；应用侧自报分配 64.62 GiB / 3.994 s = 16568.9 MiB/s，两口径比 1.04× ⇒ 两口径同数量级，下界可用
+   [ OK   ] Promotion Rate         老年代净增 3.7 KiB / 3.994 s = 0.9 KiB/s；age-table 记账字节合计 1.65 GiB [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-mixed.log:36 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-mixed.log:54]
+            └ 代名 {"Old regions"}
+   [ OK   ] GC Overhead            STW 合计 1039.989 ms ÷ 观测跨度 3994.000 ms = 26.039% [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-mixed.log:36 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-mixed.log:54]
+            └ 跨度取自首末周期 uptime（0.025 → 4.019），**不等于应用运行总时长**
+   Pause↔延迟：可断言：GC 造成 1319 次 STW、合计 1039.989 ms，其中 1085 次与 safepoint 记录时刻对齐（safepoint 合计 1104.097 ms）。不可断言：任何「用户请求延迟 = GC 停顿」的等式——本轮样本没有请求侧数据，两者只能作为**共因证据**并列呈现。
+◆ $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-promote.log · Unified · collector=Some("G1") · 17719 行 · 983 周期（不完整 0）· 983 safepoint
+   [ OK   ] GC 周期识别                983 个周期，其中 983 个拿到汇总行；观测跨度 3.997 s [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-promote.log:21]
+   [ OK   ] Pause 识别               983 个 STW 停顿；中位 0.345 ms，最大 3.372 ms，合计 375.715 ms [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-promote.log:36 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-promote.log:54 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-promote.log:72]
+            └ 最长停顿属于 3 号周期（Pause Young (Normal) (G1 Evacuation Pause)）
+   [ OK   ] Heap Before / After    983 个周期有前后堆量；回收量中位 96256 KiB；堆占用不降反升的周期 0 个（Full GC 前的典型形态） [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-promote.log:36 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-promote.log:54 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-promote.log:72]
+            └ 首末对比：23.00 MiB -> 85.00 MiB
+   [ OK   ] GC Cause               1 种原因：G1 Evacuation Pause=983；无原因 0 个 [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-promote.log:21 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-promote.log:39 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-promote.log:57]
+            └ {"G1 Evacuation Pause": 983}
+   [ OK   ] Collector              声明为 G1；日志格式 Unified [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-promote.log:2]
+   [ OK   ] Young/Mixed/Full 分类    Young=983 [无行级出处]
+   [ OK   ] Allocation Rate        ≥ 22984.0 MiB/s（下界：只用堆增量，日志本身不含总分配量） [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-promote.log:36 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-promote.log:54]
+            └ 跨度 3.997 s，堆增量合计 89.71 GiB；应用侧自报分配 84.11 GiB / 3.997 s = 21549.4 MiB/s，两口径比 1.07× ⇒ 两口径同数量级，下界可用
+   [ OK   ] Promotion Rate         老年代净增 64 B / 3.997 s = 0.0 KiB/s；age-table 记账字节合计 442.32 MiB [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-promote.log:36 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-promote.log:54]
+            └ 代名 {"Old regions"}
+   [ OK   ] GC Overhead            STW 合计 375.715 ms ÷ 观测跨度 3997.000 ms = 9.400% [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-promote.log:36 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/g1-promote.log:54]
+            └ 跨度取自首末周期 uptime（0.024 → 4.021），**不等于应用运行总时长**
+   Pause↔延迟：可断言：GC 造成 983 次 STW、合计 375.715 ms，其中 805 次与 safepoint 记录时刻对齐（safepoint 合计 400.587 ms）。不可断言：任何「用户请求延迟 = GC 停顿」的等式——本轮样本没有请求侧数据，两者只能作为**共因证据**并列呈现。
+◆ $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/jdk8-serial.log · Legacy · collector=None · 1796 行 · 1776 周期（不完整 0）· 0 safepoint
+   [ OK   ] GC 周期识别                1776 个周期，其中 1776 个拿到汇总行；观测跨度 3.990 s [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/jdk8-serial.log:7]
+   [ OK   ] Pause 识别               1776 个 STW 停顿；中位 0.291 ms，最大 3.194 ms，合计 549.224 ms [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/jdk8-serial.log:7 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/jdk8-serial.log:8 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/jdk8-serial.log:9]
+            └ 最长停顿属于 105 号周期（GC (Allocation Failure) 2026-12-01T06:26:34.386-0800: 0.105: [DefNew: 26195K->397K(29504K), 0.0029173 secs）
+   [ OK   ] Heap Before / After    1776 个周期有前后堆量；回收量中位 26176 KiB；堆占用不降反升的周期 0 个（Full GC 前的典型形态） [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/jdk8-serial.log:7 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/jdk8-serial.log:8 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/jdk8-serial.log:9]
+            └ 首末对比：25.58 MiB -> 397.0 KiB
+   [ OK   ] GC Cause               1 种原因：Allocation Failure=1776；无原因 0 个 [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/jdk8-serial.log:7 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/jdk8-serial.log:8 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/jdk8-serial.log:9]
+            └ {"Allocation Failure": 1776}
+   [ABSENT] Collector              —— 没有 Using 行（格式 Legacy）；JDK 8 传统格式需从 CommandLine flags 判读
+   [ OK   ] Young/Mixed/Full 分类    Young=1776 [无行级出处]
+   [ OK   ] Allocation Rate        ≥ 11397.3 MiB/s（下界：只用堆增量，日志本身不含总分配量） [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/jdk8-serial.log:7 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/jdk8-serial.log:8]
+            └ 跨度 3.990 s，堆增量合计 44.41 GiB；应用侧自报分配 44.16 GiB / 3.990 s = 11332.3 MiB/s，两口径比 1.01× ⇒ 两口径同数量级，下界可用
+   [ABSENT] Promotion Rate         —— 分代明细不足（只取到 0 条老年代记录；无分代收集器本就没有这项）
+   [ OK   ] GC Overhead            STW 合计 549.224 ms ÷ 观测跨度 3990.000 ms = 13.765% [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/jdk8-serial.log:7 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/jdk8-serial.log:8]
+            └ 跨度取自首末周期 uptime（0.105 → 4.095），**不等于应用运行总时长**
+   Pause↔延迟：可断言：GC 造成 1776 次 STW、合计 549.224 ms，其中 0 次与 safepoint 记录时刻对齐（safepoint 合计 -0.000 ms）。不可断言：任何「用户请求延迟 = GC 停顿」的等式——本轮样本没有请求侧数据，两者只能作为**共因证据**并列呈现。
+◆ $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-churn.log · Unified · collector=Some("Parallel") · 27482 行 · 3432 周期（不完整 0）· 3432 safepoint
+   [ OK   ] GC 周期识别                3432 个周期，其中 3432 个拿到汇总行；观测跨度 3.997 s [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-churn.log:18]
+   [ OK   ] Pause 识别               3432 个 STW 停顿；中位 0.077 ms，最大 2.047 ms，合计 332.962 ms [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-churn.log:23 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-churn.log:31 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-churn.log:39]
+            └ 最长停顿属于 2339 号周期（Pause Young (Allocation Failure)）
+   [ OK   ] Heap Before / After    3432 个周期有前后堆量；回收量中位 41984 KiB；堆占用不降反升的周期 0 个（Full GC 前的典型形态） [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-churn.log:23 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-churn.log:31 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-churn.log:39]
+            └ 首末对比：33.00 MiB -> 1.00 MiB
+   [ OK   ] GC Cause               1 种原因：Allocation Failure=3432；无原因 0 个 [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-churn.log:18 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-churn.log:26 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-churn.log:34]
+            └ {"Allocation Failure": 3432}
+   [ OK   ] Collector              声明为 Parallel；日志格式 Unified [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-churn.log:2]
+   [ OK   ] Young/Mixed/Full 分类    Young=3432 [无行级出处]
+   [ OK   ] Allocation Rate        ≥ 35180.9 MiB/s（下界：只用堆增量，日志本身不含总分配量） [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-churn.log:23 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-churn.log:31]
+            └ 跨度 3.997 s，堆增量合计 137.32 GiB；应用侧自报分配 137.88 GiB / 3.997 s = 35323.3 MiB/s，两口径比 1.00× ⇒ 两口径同数量级，下界可用
+   [ OK   ] Promotion Rate         老年代净增 120.0 KiB / 3.997 s = 30.0 KiB/s；age-table 记账字节合计 0 B [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-churn.log:23 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-churn.log:31]
+            └ 代名 {"ParOldGen"}
+   [ OK   ] GC Overhead            STW 合计 332.962 ms ÷ 观测跨度 3997.000 ms = 8.330% [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-churn.log:23 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-churn.log:31]
+            └ 跨度取自首末周期 uptime（0.022 → 4.019），**不等于应用运行总时长**
+   Pause↔延迟：可断言：GC 造成 3432 次 STW、合计 332.962 ms，其中 3389 次与 safepoint 记录时刻对齐（safepoint 合计 416.859 ms）。不可断言：任何「用户请求延迟 = GC 停顿」的等式——本轮样本没有请求侧数据，两者只能作为**共因证据**并列呈现。
+◆ $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-pro.log · Unified · collector=Some("Parallel") · 13605 行 · 1235 周期（不完整 0）· 1235 safepoint
+   [ OK   ] GC 周期识别                1235 个周期，其中 1235 个拿到汇总行；观测跨度 3.995 s [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-pro.log:18]
+   [ OK   ] Pause 识别               1235 个 STW 停顿；中位 1.705 ms，最大 5.968 ms，合计 2240.663 ms [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-pro.log:23 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-pro.log:31 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-pro.log:48]
+            └ 最长停顿属于 113 号周期（Pause Full (Ergonomics)）
+   [ OK   ] Heap Before / After    1235 个周期有前后堆量；回收量中位 0 KiB；堆占用不降反升的周期 0 个（Full GC 前的典型形态） [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-pro.log:23 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-pro.log:31 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-pro.log:48]
+            └ 首末对比：33.00 MiB -> 66.00 MiB
+   [ OK   ] GC Cause               2 种原因：Allocation Failure=824, Ergonomics=411；无原因 0 个 [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-pro.log:18 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-pro.log:26 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-pro.log:34]
+            └ {"Allocation Failure": 824, "Ergonomics": 411}
+   [ OK   ] Collector              声明为 Parallel；日志格式 Unified [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-pro.log:2]
+   [ OK   ] Young/Mixed/Full 分类    Full=411, Young=824 [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-pro.log:48 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-pro.log:81]
+   [ OK   ] Allocation Rate        ≥ 10089.6 MiB/s（下界：只用堆增量，日志本身不含总分配量） [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-pro.log:23 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-pro.log:31]
+            └ 跨度 3.995 s，堆增量合计 39.36 GiB；应用侧自报分配 39.12 GiB / 3.995 s = 10028.5 MiB/s，两口径比 1.01× ⇒ 两口径同数量级，下界可用
+   [ OK   ] Promotion Rate         老年代净增 24.09 GiB / 3.995 s = 6324072.3 KiB/s；age-table 记账字节合计 0 B [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-pro.log:23 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-pro.log:31]
+            └ 代名 {"ParOldGen"}
+   [ OK   ] GC Overhead            STW 合计 2240.663 ms ÷ 观测跨度 3995.000 ms = 56.087% [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-pro.log:23 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/parallel-pro.log:31]
+            └ 跨度取自首末周期 uptime（0.02 → 4.015），**不等于应用运行总时长**
+   Pause↔延迟：可断言：GC 造成 1235 次 STW、合计 2240.663 ms，其中 728 次与 safepoint 记录时刻对齐（safepoint 合计 2290.754 ms）。不可断言：任何「用户请求延迟 = GC 停顿」的等式——本轮样本没有请求侧数据，两者只能作为**共因证据**并列呈现。
+◆ $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/serial-churn.log · Unified · collector=Some("Serial") · 41757 行 · 4168 周期（不完整 0）· 4168 safepoint
+   [ OK   ] GC 周期识别                4168 个周期，其中 4168 个拿到汇总行；观测跨度 3.996 s [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/serial-churn.log:16]
+   [ OK   ] Pause 识别               4168 个 STW 停顿；中位 0.051 ms，最大 9.247 ms，合计 305.937 ms [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/serial-churn.log:23 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/serial-churn.log:33 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/serial-churn.log:44]
+            └ 最长停顿属于 3361 号周期（Pause Young (Allocation Failure)）
+   [ OK   ] Heap Before / After    4168 个周期有前后堆量；回收量中位 34816 KiB；堆占用不降反升的周期 0 个（Full GC 前的典型形态） [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/serial-churn.log:23 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/serial-churn.log:33 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/serial-churn.log:44]
+            └ 首末对比：35.00 MiB -> 1.00 MiB
+   [ OK   ] GC Cause               1 种原因：Allocation Failure=4168；无原因 0 个 [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/serial-churn.log:16 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/serial-churn.log:26 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/serial-churn.log:36]
+            └ {"Allocation Failure": 4168}
+   [ OK   ] Collector              声明为 Serial；日志格式 Unified [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/serial-churn.log:2]
+   [ OK   ] Young/Mixed/Full 分类    Young=4168 [无行级出处]
+   [ OK   ] Allocation Rate        ≥ 35455.0 MiB/s（下界：只用堆增量，日志本身不含总分配量） [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/serial-churn.log:23 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/serial-churn.log:33]
+            └ 跨度 3.996 s，堆增量合计 138.36 GiB；应用侧自报分配 138.40 GiB / 3.996 s = 35466.7 MiB/s，两口径比 1.00× ⇒ 两口径同数量级，下界可用
+   [ OK   ] Promotion Rate         老年代净增 69.0 KiB / 3.996 s = 17.3 KiB/s；age-table 记账字节合计 258.33 MiB [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/serial-churn.log:23 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/serial-churn.log:33]
+            └ 代名 {"Tenured"}
+   [ OK   ] GC Overhead            STW 合计 305.937 ms ÷ 观测跨度 3996.000 ms = 7.656% [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/serial-churn.log:23 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/serial-churn.log:33]
+            └ 跨度取自首末周期 uptime（0.025 → 4.021），**不等于应用运行总时长**
+   Pause↔延迟：可断言：GC 造成 4168 次 STW、合计 305.937 ms，其中 4126 次与 safepoint 记录时刻对齐（safepoint 合计 363.452 ms）。不可断言：任何「用户请求延迟 = GC 停顿」的等式——本轮样本没有请求侧数据，两者只能作为**共因证据**并列呈现。
+◆ $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/zgc-churn.log · Unified · collector=Some("The Z Garbage Collector") · 18466 行 · 430 周期（不完整 0）· 1291 safepoint
+   [ OK   ] GC 周期识别                430 个周期，其中 430 个拿到汇总行；观测跨度 3.976 s [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/zgc-churn.log:23]
+   [ OK   ] Pause 识别               430 个 STW 停顿；中位 0.021 ms，最大 0.091 ms，合计 10.157 ms [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/zgc-churn.log:65 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/zgc-churn.log:108 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/zgc-churn.log:152]
+            └ 最长停顿属于 297 号周期（Garbage Collection (Allocation Stall)）
+   [ OK   ] Heap Before / After    430 个周期有前后堆量；回收量中位 184320 KiB；堆占用不降反升的周期 2 个（Full GC 前的典型形态） [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/zgc-churn.log:65 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/zgc-churn.log:108 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/zgc-churn.log:152]
+            └ 首末对比：256.00 MiB -> 36.00 MiB
+   [ OK   ] GC Cause               3 种原因：Allocation Rate=16, Allocation Stall=411, Warmup=3；无原因 0 个 [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/zgc-churn.log:23 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/zgc-churn.log:66 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/zgc-churn.log:109]
+            └ {"Allocation Rate": 16, "Allocation Stall": 411, "Warmup": 3}
+   [ OK   ] Collector              声明为 The Z Garbage Collector；日志格式 Unified [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/zgc-churn.log:19]
+   [ OK   ] Young/Mixed/Full 分类    Concurrent=430 [无行级出处]
+   [ OK   ] Allocation Rate        ≥ 19388.3 MiB/s（下界：只用堆增量，日志本身不含总分配量） [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/zgc-churn.log:65 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/zgc-churn.log:108]
+            └ 跨度 3.976 s，堆增量合计 75.28 GiB；应用侧自报分配 100.86 GiB / 3.976 s = 25976.3 MiB/s，两口径比 0.75× ⇒ 两口径同数量级，下界可用
+   [ABSENT] Promotion Rate         —— 分代明细不足（只取到 0 条老年代记录；无分代收集器本就没有这项）
+   [ OK   ] GC Overhead            STW 合计 10.157 ms ÷ 观测跨度 3976.000 ms = 0.255% [$HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/zgc-churn.log:65 $HOME/Documents/JPA/poc/poc-11-analysis/fixtures/gc/zgc-churn.log:108]
+            └ 跨度取自首末周期 uptime（0.069 → 4.045），**不等于应用运行总时长**
+   Pause↔延迟：可断言：GC 造成 430 次 STW、合计 10.157 ms，其中 447 次与 safepoint 记录时刻对齐（safepoint 合计 41.768 ms）。不可断言：任何「用户请求延迟 = GC 停顿」的等式——本轮样本没有请求侧数据，两者只能作为**共因证据**并列呈现。
+
+── §14.2 线程八项 ──
+[ OK   ] 线程身份                   11 份 dump 共 240 个线程条目；身份字段（#序号 + nid + prio）齐备 163 个；同一份 dump 内 nid 冲突 0 次（跨 dump 的 nid 重复属不同进程，不计）
+[ OK   ] 线程状态                   5 种状态：(非 Java 线程)=77, BLOCKED=10, RUNNABLE=89, TIMED_WAITING=49, WAITING=15
+[ OK   ] 线程生命周期                 两次快照（27 → 21 线程）：结束 6 个 ["short-lived-0", "short-lived-1", "short-lived-2"]，新增 0 个 []；elapsed 字段同时提供存活时长
+[ OK   ] 线程等待                   monitor 竞争（waiting to lock）10 处；等待通知（waiting on / parking to wait for）26 处；两类分开计数，不混用
+[ OK   ] Monitor                `- locked <addr>` 共 26 处（含持有对象与其类型名）
+[ OK   ] Synchronizer           Locked ownable synchronizers 条目 1 处（ReentrantLock / AQS 类，与 monitor 分列）
+[ OK   ] 锁拥有关系                  等待图建成 10 条 waiter→lock 边，锁→持有者映射覆盖所有 `- locked` 对象
+[ OK   ] 死锁候选                   检出 3 个等待环；与 JVM 自身结论一致 11/11 份 dump
+          └ deadlock-l.txt: 一致：自研与 JVM 报出同一组线程 ["dl-1", "dl-2"] | deadlock.txt: 一致：自研与 JVM 报出同一组线程 ["dl-1", "dl-2"] | io.txt: 双方一致：无死锁 | lifecycle-1.txt: 双方一致：无死锁 | lifecycle-2.txt: 双方一致：无死锁 | lifecycle.txt: 双方一致：无死锁 | monitor-l.txt: 双方一致：无死锁 | monitor.txt: 双方一致：无死锁 | notdeadlock.txt: 双方一致：无死锁 | selflock.txt: 双方一致：无死锁 | threeway.txt: 一致：自研与 JVM 报出同一组线程 ["dl-3a", "dl-3b", "dl-3c"]
+[ OK   ] 虚拟线程身份（§14.3）          虚拟 4 / 载体 4 / 平台 11；挂载 2 未挂载 2 pinned 1；tid 交叠 4 例但身份零重叠
+
+── 线程 dump 逐份 ──
+◆ deadlock-l.txt · 线程 20 · 状态 5 种 · BLOCKED 2 · WAITING/TIMED_WAITING 3 · monitor 持有条目 3 · ownable 0 · 等待边 2 · 自研环 1 · JVM 声明 有死锁
+   RUNNABLE 但无法证明在 CPU 上跑的样本：Service Thread（状态 RUNNABLE 但 cpu=0.02ms / elapsed=1780.00ms = 0.000，无证据表明正在使用 CPU） / Notification Thread（状态 RUNNABLE 但 cpu=0.02ms / elapsed=1770.00ms = 0.000，无证据表明正在使用 CPU） / Reference Handler（状态 RUNNABLE 但 cpu=0.09ms / elapsed=1780.00ms = 0.000，无证据表明正在使用 CPU） / Signal Dispatcher（状态 RUNNABLE 但 cpu=0.12ms / elapsed=1780.00ms = 0.000，无证据表明正在使用 CPU）
+◆ deadlock.txt · 线程 20 · 状态 5 种 · BLOCKED 2 · WAITING/TIMED_WAITING 3 · monitor 持有条目 3 · ownable 0 · 等待边 2 · 自研环 1 · JVM 声明 有死锁
+   RUNNABLE 但无法证明在 CPU 上跑的样本：Service Thread（状态 RUNNABLE 但 cpu=0.01ms / elapsed=1790.00ms = 0.000，无证据表明正在使用 CPU） / Notification Thread（状态 RUNNABLE 但 cpu=0.01ms / elapsed=1790.00ms = 0.000，无证据表明正在使用 CPU） / Reference Handler（状态 RUNNABLE 但 cpu=0.06ms / elapsed=1790.00ms = 0.000，无证据表明正在使用 CPU） / Signal Dispatcher（状态 RUNNABLE 但 cpu=0.14ms / elapsed=1790.00ms = 0.000，无证据表明正在使用 CPU）
+◆ io.txt · 线程 19 · 状态 4 种 · BLOCKED 0 · WAITING/TIMED_WAITING 3 · monitor 持有条目 1 · ownable 0 · 等待边 0 · 自研环 0 · JVM 声明 无死锁
+   RUNNABLE 但无法证明在 CPU 上跑的样本：[native I/O] io-read（状态 RUNNABLE 但 cpu=0.66ms / elapsed=1350.00ms = 0.000，无证据表明正在使用 CPU） / Notification Thread（状态 RUNNABLE 但 cpu=0.02ms / elapsed=1370.00ms = 0.000，无证据表明正在使用 CPU） / Service Thread（状态 RUNNABLE 但 cpu=0.04ms / elapsed=1380.00ms = 0.000，无证据表明正在使用 CPU） / Monitor Deflation Thread（状态 RUNNABLE 但 cpu=0.10ms / elapsed=1380.00ms = 0.000，无证据表明正在使用 CPU）
+◆ lifecycle-1.txt · 线程 27 · 状态 4 种 · BLOCKED 0 · WAITING/TIMED_WAITING 12 · monitor 持有条目 1 · ownable 0 · 等待边 0 · 自研环 0 · JVM 声明 无死锁
+   RUNNABLE 但无法证明在 CPU 上跑的样本：Service Thread（状态 RUNNABLE 但 cpu=0.02ms / elapsed=1160.00ms = 0.000，无证据表明正在使用 CPU） / Notification Thread（状态 RUNNABLE 但 cpu=0.03ms / elapsed=1160.00ms = 0.000，无证据表明正在使用 CPU） / Reference Handler（状态 RUNNABLE 但 cpu=0.08ms / elapsed=1160.00ms = 0.000，无证据表明正在使用 CPU） / Monitor Deflation Thread（状态 RUNNABLE 但 cpu=0.09ms / elapsed=1160.00ms = 0.000，无证据表明正在使用 CPU）
+◆ lifecycle-2.txt · 线程 21 · 状态 4 种 · BLOCKED 0 · WAITING/TIMED_WAITING 6 · monitor 持有条目 1 · ownable 0 · 等待边 0 · 自研环 0 · JVM 声明 无死锁
+   RUNNABLE 但无法证明在 CPU 上跑的样本：Notification Thread（状态 RUNNABLE 但 cpu=0.03ms / elapsed=4270.00ms = 0.000，无证据表明正在使用 CPU） / Service Thread（状态 RUNNABLE 但 cpu=0.07ms / elapsed=4270.00ms = 0.000，无证据表明正在使用 CPU） / Reference Handler（状态 RUNNABLE 但 cpu=0.08ms / elapsed=4270.00ms = 0.000，无证据表明正在使用 CPU） / Signal Dispatcher（状态 RUNNABLE 但 cpu=0.26ms / elapsed=4270.00ms = 0.000，无证据表明正在使用 CPU）
+◆ lifecycle.txt · 线程 27 · 状态 4 种 · BLOCKED 0 · WAITING/TIMED_WAITING 12 · monitor 持有条目 1 · ownable 0 · 等待边 0 · 自研环 0 · JVM 声明 无死锁
+   RUNNABLE 但无法证明在 CPU 上跑的样本：Notification Thread（状态 RUNNABLE 但 cpu=0.02ms / elapsed=570.00ms = 0.000，无证据表明正在使用 CPU） / Service Thread（状态 RUNNABLE 但 cpu=0.03ms / elapsed=570.00ms = 0.000，无证据表明正在使用 CPU） / Monitor Deflation Thread（状态 RUNNABLE 但 cpu=0.06ms / elapsed=570.00ms = 0.000，无证据表明正在使用 CPU） / Reference Handler（状态 RUNNABLE 但 cpu=0.10ms / elapsed=570.00ms = 0.000，无证据表明正在使用 CPU）
+◆ monitor-l.txt · 线程 23 · 状态 5 种 · BLOCKED 1 · WAITING/TIMED_WAITING 7 · monitor 持有条目 3 · ownable 1 · 等待边 1 · 自研环 0 · JVM 声明 无死锁
+   RUNNABLE 但无法证明在 CPU 上跑的样本：Service Thread（状态 RUNNABLE 但 cpu=0.02ms / elapsed=1090.00ms = 0.000，无证据表明正在使用 CPU） / Notification Thread（状态 RUNNABLE 但 cpu=0.02ms / elapsed=1080.00ms = 0.000，无证据表明正在使用 CPU） / Monitor Deflation Thread（状态 RUNNABLE 但 cpu=0.07ms / elapsed=1090.00ms = 0.000，无证据表明正在使用 CPU） / Reference Handler（状态 RUNNABLE 但 cpu=0.09ms / elapsed=1090.00ms = 0.000，无证据表明正在使用 CPU）
+◆ monitor.txt · 线程 23 · 状态 5 种 · BLOCKED 1 · WAITING/TIMED_WAITING 7 · monitor 持有条目 3 · ownable 0 · 等待边 1 · 自研环 0 · JVM 声明 无死锁
+   RUNNABLE 但无法证明在 CPU 上跑的样本：Service Thread（状态 RUNNABLE 但 cpu=0.03ms / elapsed=1080.00ms = 0.000，无证据表明正在使用 CPU） / Notification Thread（状态 RUNNABLE 但 cpu=0.03ms / elapsed=1070.00ms = 0.000，无证据表明正在使用 CPU） / Monitor Deflation Thread（状态 RUNNABLE 但 cpu=0.09ms / elapsed=1080.00ms = 0.000，无证据表明正在使用 CPU） / Reference Handler（状态 RUNNABLE 但 cpu=0.12ms / elapsed=1080.00ms = 0.000，无证据表明正在使用 CPU）
+◆ notdeadlock.txt · 线程 20 · 状态 5 种 · BLOCKED 1 · WAITING/TIMED_WAITING 4 · monitor 持有条目 3 · ownable 0 · 等待边 1 · 自研环 0 · JVM 声明 无死锁
+   RUNNABLE 但无法证明在 CPU 上跑的样本：Service Thread（状态 RUNNABLE 但 cpu=0.02ms / elapsed=1180.00ms = 0.000，无证据表明正在使用 CPU） / Notification Thread（状态 RUNNABLE 但 cpu=0.02ms / elapsed=1170.00ms = 0.000，无证据表明正在使用 CPU） / Monitor Deflation Thread（状态 RUNNABLE 但 cpu=0.09ms / elapsed=1180.00ms = 0.000，无证据表明正在使用 CPU） / Reference Handler（状态 RUNNABLE 但 cpu=0.10ms / elapsed=1180.00ms = 0.000，无证据表明正在使用 CPU）
+◆ selflock.txt · 线程 19 · 状态 4 种 · BLOCKED 0 · WAITING/TIMED_WAITING 4 · monitor 持有条目 3 · ownable 0 · 等待边 0 · 自研环 0 · JVM 声明 无死锁
+   RUNNABLE 但无法证明在 CPU 上跑的样本：Service Thread（状态 RUNNABLE 但 cpu=0.02ms / elapsed=880.00ms = 0.000，无证据表明正在使用 CPU） / Notification Thread（状态 RUNNABLE 但 cpu=0.03ms / elapsed=880.00ms = 0.000，无证据表明正在使用 CPU） / Monitor Deflation Thread（状态 RUNNABLE 但 cpu=0.07ms / elapsed=880.00ms = 0.000，无证据表明正在使用 CPU） / Reference Handler（状态 RUNNABLE 但 cpu=0.09ms / elapsed=880.00ms = 0.000，无证据表明正在使用 CPU）
+◆ threeway.txt · 线程 21 · 状态 5 种 · BLOCKED 3 · WAITING/TIMED_WAITING 3 · monitor 持有条目 4 · ownable 0 · 等待边 3 · 自研环 1 · JVM 声明 有死锁
+   RUNNABLE 但无法证明在 CPU 上跑的样本：Service Thread（状态 RUNNABLE 但 cpu=0.02ms / elapsed=1770.00ms = 0.000，无证据表明正在使用 CPU） / Notification Thread（状态 RUNNABLE 但 cpu=0.03ms / elapsed=1770.00ms = 0.000，无证据表明正在使用 CPU） / Reference Handler（状态 RUNNABLE 但 cpu=0.11ms / elapsed=1770.00ms = 0.000，无证据表明正在使用 CPU） / Monitor Deflation Thread（状态 RUNNABLE 但 cpu=0.18ms / elapsed=1770.00ms = 0.000，无证据表明正在使用 CPU）
+
+── 等待环证据 ──
+◆ deadlock-l.txt · 长度 2 · 来自 自研等待图
+   dl-1 -等待 0x0000000354d182d0 -> 被 dl-2 持有
+   dl-2 -等待 0x0000000354d182c0 -> 被 dl-1 持有
+   回到 dl-1，构成 2 元环
+   出处：deadlock-l.txt:13
+◆ deadlock.txt · 长度 2 · 来自 自研等待图
+   dl-1 -等待 0x00000005aa5182d0 -> 被 dl-2 持有
+   dl-2 -等待 0x00000005aa5182c0 -> 被 dl-1 持有
+   回到 dl-1，构成 2 元环
+   出处：deadlock.txt:14
+◆ threeway.txt · 长度 3 · 来自 自研等待图
+   dl-3a -等待 0x0000000354d182d0 -> 被 dl-3b 持有
+   dl-3b -等待 0x0000000354d182e0 -> 被 dl-3c 持有
+   dl-3c -等待 0x0000000354d182c0 -> 被 dl-3a 持有
+   回到 dl-3a，构成 3 元环
+   出处：threeway.txt:14
+
+── §14.3 虚拟线程 ──
+◆ 虚拟线程 4 个（挂载 2 / 未挂载 2 / pinned 1）· 载体 4 个 · 平台线程 11 个 · tid 交叠 4 例
+   身份判定依据：按栈帧判定，不按 tid、不按容器名、不按线程名：虚拟线程栈含 VirtualThread.run，载体线程栈含 runContinuation/Continuation.run 或 ForkJoinPool.runWorker
+
+── §14.4 通过条件 ──
+------------------------------------------------------------
+[         PASS] #1 线程状态语义正确
+               163 个 Java 线程全部落在六态之内；VM/原生线程（77 个）单独标注为「非 Java 线程」，不与 Java 状态混算
+[         PASS] #2 RUNNABLE 不被直接解释为 CPU 正在执行
+               所有 RUNNABLE 线程的 `cpu_implied()` 均须由 cpu/elapsed 证据支持；本轮存在 RUNNABLE 但 CPU 占比≈0 的实例 ["[native I/O] io-read（状态 RUNNABLE 但 cpu=0.66ms / elapsed=1350.00ms = 0.000，无证据表明正在使用 CPU）", "Service Thread（状态 RUNNABLE 但 cpu=0.02ms / elapsed=1780.00ms = 0.000，无证据表明正在使用 CPU）", "Notification Thread（状态 RUNNABLE 但 cpu=0.02ms / elapsed=1770.00ms = 0.000，无证据表明正在使用 CPU）"] ⇒ 单凭状态断言被禁用
+[         PASS] #3 死锁检测具有等待环证据
+               检出 3 个环（最长 3 元），每个环都带 thread→lock→owner 逐跳文本与 dump 行号；与 JVM 自身 `Found ... deadlock` 段落逐份一致
+[         PASS] #4 虚拟线程和 Carrier Thread 不混淆
+               虚拟 4 个、载体 4 个、平台 11 个，三集合零重叠；tid 相邻交叠 4 例证明「按 tid 猜」必错，判定一律按栈帧（VirtualThread.run / runContinuation / parkOnCarrierThread）
+[         PASS] #5 GC Pause 与请求延迟的关系保持证据化表达
+               10 份样本的每一项停顿/堆指标都带行级出处；且全部显式声明「无请求侧数据，不得把 GC 停顿写成请求延迟」
+------------------------------------------------------------
+整体结论：PASS
+  - 限制：本轮所有 GC 样本都没有请求侧（HTTP/RPC）延迟数据 ⇒ 第 5 条只能验「不做越界断言」，不能验「关联正确」
+  - 限制：GC 日志的分配速率只到**下界**：日志本身不含总分配字节，除非启用 JFR（jdk.ObjectAllocationInNewTLAB）或采样，否则不能用堆增量冒充分配量
+  - 限制：JDK 21 只有 Temurin 21.0.13.1 一档；§14.1 要求的「不同 JDK 版本」仅覆盖 21 与 8（传统格式），11/17 本机不可得
+  - 限制：线程状态与等待关系来自**单次** Thread.print 快照（生命周期项除外）：跨时刻的状态迁移无法从一份 dump 推出
+  - 限制：§14.3 只做身份不混淆的最小验证，Mount/Unmount 的时序与完整虚拟线程能力留到 P6

@@ -1,0 +1,5 @@
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+   Compiling poc-17-diagnosis v0.1.0 (/Users/wangqingsong/Documents/JPA/poc/poc-17-diagnosis)
+    Finished `release` profile [optimized + debuginfo] target(s) in 3.87s

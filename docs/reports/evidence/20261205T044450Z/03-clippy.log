@@ -1,0 +1,42 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Checking jpa-kernel v0.5.0 ($HOME/Documents/JPA/crates/kernel)
+warning: jpa-agent-jvmti@0.5.0: JPA_AGENT_JVMTI_HEADER_FROM=/usr/libexec/java_home
+    Checking jpa-domain v0.5.0 ($HOME/Documents/JPA/crates/domain)
+    Checking jpa-parser-core v0.5.0 ($HOME/Documents/JPA/crates/parser-core)
+    Checking jpa-storage v0.5.0 ($HOME/Documents/JPA/crates/storage)
+    Checking jpa-security v0.5.0 ($HOME/Documents/JPA/crates/security)
+    Checking jpa-audit v0.5.0 ($HOME/Documents/JPA/crates/audit)
+    Checking jpa-parser-otel v0.5.0 ($HOME/Documents/JPA/crates/parser-otel)
+    Checking jpa-parser-thread-dump v0.5.0 ($HOME/Documents/JPA/crates/parser-thread-dump)
+    Checking jpa-parser-hprof v0.5.0 ($HOME/Documents/JPA/crates/parser-hprof)
+    Checking jpa-parser-jfr v0.5.0 ($HOME/Documents/JPA/crates/parser-jfr)
+    Checking jpa-parser-profile v0.5.0 ($HOME/Documents/JPA/crates/parser-profile)
+    Checking jpa-parser-gc-log v0.5.0 ($HOME/Documents/JPA/crates/parser-gc-log)
+    Checking jpa-data-format v0.5.0 ($HOME/Documents/JPA/crates/data-format)
+    Checking jpa-contracts v0.5.0 ($HOME/Documents/JPA/crates/contracts)
+    Checking jpa-analysis-cpu v0.5.0 ($HOME/Documents/JPA/crates/analysis-cpu)
+    Checking jpa-visualization v0.5.0 ($HOME/Documents/JPA/crates/visualization)
+    Checking jpa-analysis-thread v0.5.0 ($HOME/Documents/JPA/crates/analysis-thread)
+    Checking jpa-analysis-trace v0.5.0 ($HOME/Documents/JPA/crates/analysis-trace)
+    Checking jpa-analysis-memory v0.5.0 ($HOME/Documents/JPA/crates/analysis-memory)
+    Checking jpa-analysis-gc v0.5.0 ($HOME/Documents/JPA/crates/analysis-gc)
+    Checking jpa-analysis-lock v0.5.0 ($HOME/Documents/JPA/crates/analysis-lock)
+    Checking jpa-analysis-method v0.5.0 ($HOME/Documents/JPA/crates/analysis-method)
+    Checking jpa-task v0.5.0 ($HOME/Documents/JPA/crates/task)
+    Checking jpa-collector-core v0.5.0 ($HOME/Documents/JPA/crates/collector-core)
+    Checking jpa-data-access v0.5.0 ($HOME/Documents/JPA/crates/data-access)
+    Checking jpa-diagnostics v0.5.0 ($HOME/Documents/JPA/crates/diagnostics)
+    Checking jpa-collector-attach v0.5.0 ($HOME/Documents/JPA/crates/collector-attach)
+    Checking jpa-collector-jmx v0.5.0 ($HOME/Documents/JPA/crates/collector-jmx)
+    Checking jpa-query v0.5.0 ($HOME/Documents/JPA/crates/query)
+    Checking jpa-collector-otel v0.5.0 ($HOME/Documents/JPA/crates/collector-otel)
+    Checking jpa-collector-jfr v0.5.0 ($HOME/Documents/JPA/crates/collector-jfr)
+    Checking jpa-application v0.5.0 ($HOME/Documents/JPA/crates/application)
+    Checking jpa-app-desktop v0.5.0 ($HOME/Documents/JPA/crates/app-desktop)
+    Checking jpa-app-cli v0.5.0 ($HOME/Documents/JPA/crates/app-cli)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 26.59s

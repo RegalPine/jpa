@@ -1,0 +1,22 @@
+[package]
+name = "jpa-analysis-memory"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "内存对象图分析：对象图构建 / 引用路径 / 支配树 / Retained Size / 热点 / 泄漏候选（JPA-04-004、JPA-04-005）"
+
+# 依赖面（JPA-09-003 §5.1、P5 计划 §Stage 1）：只有 kernel + domain + serde。
+# **不得**依赖 parser-*（架构守护 `parser_crates_do_not_reach_each_other_or_the_storage_layer`
+# 规则 5）、不得依赖 analysis-gc / analysis-cpu / analysis-method
+# （JPA-09-003 §5.3 禁 Analysis A→B，P5 计划裁定 §7 同口径）、
+# 不得依赖入口 crate（`parser_and_analysis_crates_may_not_reach_the_entry_points`）。
+[dependencies]
+jpa-kernel = { workspace = true }
+jpa-domain = { workspace = true }
+serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

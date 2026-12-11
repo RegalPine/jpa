@@ -1,0 +1,32 @@
+JPA 质量门禁原始输出
+时间(UTC)   : 20261201T095850Z
+主机        : Darwin 25.6.0 arm64
+rustc       : rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo       : cargo 1.99.1 (5f94df478 2026-08-27)
+clippy      : clippy 0.1.99 (58cf8f9c35 2026-10-13)
+cargo 参数  : --offline
+Git 提交    : 25ce9133e66c34c2a145a4ed1cb42626ea840566
+Git 分支    : main
+工作树状态  : 374 个未提交变更
+主 workspace: app-cli app-desktop application audit contracts data-access data-format domain kernel parser-core parser-gc-log parser-jfr parser-thread-dump query security storage task 
+poc 成员    : poc-01-execution-model poc-02-jvm-environment poc-03-jfr poc-06-unified-event poc-07-storage poc-08-scale poc-11-analysis poc-15-egui 
+01-fmt=PASS
+02-check=PASS
+03-clippy=PASS
+04-test=PASS
+05-build-release=PASS
+06-poc-fmt=PASS
+07-poc-clippy=PASS
+08-poc-test=PASS
+09-poc-01=PASS
+10/11/12-poc-run=SKIPPED(--no-poc)
+16/17/18/19-poc-run=SKIPPED(--no-poc)
+14-console-sync=SKIPPED(--no-poc)
+13-baseline=SKIPPED(需 --baseline)
+20-fuzz-smoke=SKIPPED(需 --fuzz)
+15-redact-scan=PASS
+latest_code_mtime=1796117887
+archive_started=1796119131
+src_digest=8e3ee276ae9ac62f
+证据时效=FRESH
+结论=PASS

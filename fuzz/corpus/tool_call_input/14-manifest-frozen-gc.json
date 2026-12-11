@@ -1,0 +1,46 @@
+{
+  "skill": {
+    "id": "jpa.gc-analysis",
+    "name": "GC Analysis",
+    "version": "1.0.0",
+    "description": "Analyze GC events: frequency, pause, throughput, heap trend (06-003 §7.4).",
+    "category": "diagnosis",
+    "compatibility": {
+      "product": {
+        "min_version": "2.0.0"
+      }
+    },
+    "capabilities": [
+      "analysis.gc"
+    ],
+    "permissions": [
+      "dataset.read",
+      "metrics.read"
+    ],
+    "risk_level": "L1",
+    "inputs": [
+      {
+        "name": "dataset_id",
+        "type": "string",
+        "required": true
+      }
+    ],
+    "outputs": [
+      {
+        "name": "gc_analysis",
+        "type": "gc_analysis"
+      }
+    ],
+    "execution": {
+      "mode": "request_response",
+      "timeout_seconds": 120
+    },
+    "resources": {
+      "max_memory_mb": 1024,
+      "max_cpu_percent": 50
+    },
+    "audit": {
+      "enabled": true
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "case": "case-diagnosis",
+  "fields": {
+    "top_candidate": "h-gc",
+    "top_status": "PROBABLE",
+    "rejected_count": 1,
+    "undetermined_count": 0
+  }
+}

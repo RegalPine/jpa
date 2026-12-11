@@ -1,0 +1,959 @@
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+warning: output filename collision at /Users/wangqingsong/Documents/JPA/target/debug/examples/live_smoke
+  |
+  = note: the example target `live_smoke` in package `jpa-collector-jmx v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/collector-jmx)` has the same output filename as the example target `live_smoke` in package `jpa-collector-attach v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/collector-attach)`
+  = note: this may become a hard error in the future; see <https://github.com/rust-lang/cargo/issues/6313>
+  = help: consider changing their names to be unique or compiling them separately
+warning: output filename collision at /Users/wangqingsong/Documents/JPA/target/debug/examples/live_smoke.dSYM
+  |
+  = note: the example target `live_smoke` in package `jpa-collector-jmx v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/collector-jmx)` has the same output filename as the example target `live_smoke` in package `jpa-collector-attach v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/collector-attach)`
+  = note: this may become a hard error in the future; see <https://github.com/rust-lang/cargo/issues/6313>
+  = help: consider changing their names to be unique or compiling them separately
+   Compiling smallvec v1.16.6
+   Compiling simd-adler32 v0.3.10
+   Compiling tokio v1.54.1
+   Compiling num-traits v0.2.19
+   Compiling bytemuck v1.25.2
+   Compiling objc2-encode v4.1.0
+   Compiling arrayvec v0.7.9
+   Compiling objc-sys v0.3.5
+   Compiling miniz_oxide v0.9.1
+   Compiling linebender_resource_handle v0.1.1
+   Compiling rusqlite v0.43.0
+   Compiling tracing-subscriber v0.3.23
+   Compiling polycool v0.4.0
+   Compiling color v0.3.3
+   Compiling objc2 v0.6.5
+   Compiling flate2 v1.1.11
+   Compiling euclid v0.22.14
+   Compiling kurbo v0.13.1
+   Compiling font-types v0.12.7
+   Compiling anstyle v1.0.14
+   Compiling jpa-storage v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/storage)
+   Compiling guillotiere v0.7.0
+   Compiling read-fonts v0.41.0
+   Compiling objc2 v0.5.3
+   Compiling tracing-appender v0.2.5
+   Compiling peniko v0.6.1
+   Compiling fearless_simd v0.4.1
+   Compiling scopeguard v1.2.0
+   Compiling utf8parse v0.2.2
+   Compiling core-foundation-sys v0.8.7
+   Compiling anstyle-parse v1.0.0
+   Compiling core-foundation v0.9.4
+   Compiling lock_api v0.4.14
+   Compiling block2 v0.5.1
+   Compiling parking_lot_core v0.9.12
+   Compiling objc2-core-foundation v0.3.2
+   Compiling block2 v0.6.2
+   Compiling zerocopy v0.8.66
+   Compiling emath v0.37.0
+   Compiling anstyle-query v1.1.5
+   Compiling foreign-types-shared v0.3.1
+   Compiling bitflags v1.3.2
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling colorchoice v1.0.5
+   Compiling dispatch v0.2.0
+   Compiling anstream v1.0.0
+   Compiling jpa-task v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/task)
+   Compiling objc2-foundation v0.2.2
+   Compiling objc2-foundation v0.3.2
+   Compiling jpa-data-format v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/data-format)
+   Compiling vello_common v0.2.0
+   Compiling ecolor v0.37.0
+   Compiling jpa-collector-core v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/collector-core)
+   Compiling jpa-data-access v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/data-access)
+   Compiling jpa-diagnostics v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/diagnostics)
+   Compiling jpa-query v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/query)
+   Compiling jpa-collector-jmx v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/collector-jmx)
+   Compiling jpa-collector-attach v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/collector-attach)
+   Compiling harfrust v0.12.0
+   Compiling skrifa v0.44.0
+   Compiling ahash v0.8.15
+   Compiling vello_cpu v0.2.0
+   Compiling core-graphics-types v0.1.3
+   Compiling foreign-types v0.5.0
+   Compiling parking_lot v0.12.5
+   Compiling unicode-general-category v1.1.0
+   Compiling self_cell v1.3.0
+   Compiling clap_lex v1.1.2
+   Compiling unicode-segmentation v1.13.3
+   Compiling profiling v1.0.18
+   Compiling nohash-hasher v0.2.0
+   Compiling epaint_default_fonts v0.37.0
+   Compiling predicates-core v1.0.10
+   Compiling unicode-properties v0.1.5
+   Compiling raw-window-handle v0.6.2
+   Compiling either v1.19.0
+   Compiling strsim v0.11.1
+   Compiling core-graphics v0.23.2
+   Compiling itertools v0.15.0
+   Compiling clap_builder v4.6.10
+   Compiling jpa-application v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/application)
+   Compiling epaint v0.37.0
+   Compiling objc2-app-kit v0.2.2
+   Compiling objc2-app-kit v0.3.2
+   Compiling float-cmp v0.10.0
+   Compiling accesskit v0.25.2
+   Compiling dpi v0.1.2
+   Compiling cursor-icon v1.2.0
+   Compiling termtree v0.5.1
+   Compiling normalize-line-endings v0.3.0
+   Compiling difflib v0.4.0
+   Compiling smol_str v0.2.2
+   Compiling predicates v3.1.4
+   Compiling predicates-tree v1.0.13
+   Compiling egui v0.37.0
+   Compiling clap v4.6.10
+   Compiling dispatch2 v0.3.1
+   Compiling miniz_oxide v0.8.9
+   Compiling fdeflate v0.3.7
+   Compiling winit v0.30.13
+   Compiling bstr v1.14.0
+   Compiling wait-timeout v0.2.1
+   Compiling cgl v0.3.2
+   Compiling libloading v0.8.9
+   Compiling pxfm v0.1.30
+   Compiling glutin v0.32.3
+   Compiling assert_cmd v2.2.2
+   Compiling png v0.18.1
+   Compiling web-time v1.1.0
+   Compiling byteorder-lite v0.1.0
+   Compiling glow v0.17.0
+   Compiling glutin-winit v0.5.0
+   Compiling static_assertions v1.1.0
+   Compiling jpa-analysis-method v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-method)
+   Compiling jpa-collector-otel v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/collector-otel)
+   Compiling jpa-collector-jfr v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/collector-jfr)
+   Compiling moxcms v0.8.1
+   Compiling egui-winit v0.37.0
+   Compiling egui_glow v0.37.0
+   Compiling image v0.25.10
+   Compiling jpa-app-cli v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/app-cli)
+   Compiling eframe v0.37.0
+   Compiling jpa-app-desktop v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/app-desktop)
+   Compiling jpa-analysis-trace v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-trace)
+   Compiling jpa-analysis-root-cause v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-root-cause)
+   Compiling jpa-analysis-thread v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-thread)
+   Compiling jpa-analysis-anomaly v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-anomaly)
+   Compiling jpa-analysis-cpu v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-cpu)
+   Compiling jpa-visualization v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/visualization)
+   Compiling jpa-audit v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/audit)
+   Compiling jpa-parser-hprof v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-hprof)
+   Compiling jpa-parser-thread-dump v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-thread-dump)
+   Compiling jpa-parser-jfr v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-jfr)
+   Compiling jpa-parser-otel v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-otel)
+   Compiling jpa-parser-core v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-core)
+   Compiling jpa-security v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/security)
+   Compiling jpa-parser-gc-log v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-gc-log)
+   Compiling jpa-parser-profile v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-profile)
+   Compiling jpa-domain v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/domain)
+   Compiling jpa-analysis-gc v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-gc)
+   Compiling jpa-analysis-lock v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-lock)
+   Compiling jpa-analysis-memory v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-memory)
+   Compiling jpa-contracts v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/contracts)
+   Compiling jpa-kernel v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/kernel)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 26s
+     Running unittests src/lib.rs (target/debug/deps/jpa_analysis_anomaly-ac5838e709bb7068)
+
+running 45 tests
+test baseline::tests::baseline_cannot_cross_unit_or_workload_boundaries ... ok
+test baseline::tests::isolating_a_window_degrades_quality_and_is_visible ... ok
+test baseline::tests::seasonal_and_multivariate_models_are_explicitly_unsupported ... ok
+test baseline::tests::expected_range_reports_its_own_source_and_survives_an_empty_reservoir ... ok
+test detectors::tests::burst_ignores_empty_buckets_in_the_numerator_but_keeps_them_as_denominator ... ok
+test baseline::tests::non_finite_samples_are_not_counted_into_the_baseline ... ok
+test baseline::tests::a_single_sample_baseline_has_no_dispersion_and_is_not_usable_as_confidence ... ok
+test baseline::tests::welford_matches_the_two_pass_variance_and_never_goes_negative ... ok
+test detectors::tests::change_point_finds_the_step_and_a_constant_series_is_not_evidence ... ok
+test detectors::tests::correlation_requires_co_occurrence_and_same_direction ... ok
+test detectors::tests::every_detector_family_is_reportable_and_has_a_rule_name ... ok
+test detectors::tests::every_detector_refuses_an_insufficient_window_instead_of_saying_all_clear ... ok
+test detectors::tests::robust_scale_does_not_swallow_the_next_fault_after_one_burst_in_the_baseline ... ok
+test detectors::tests::threshold_reports_direction_and_zero_inside_the_band ... ok
+test detectors::tests::trend_slope_is_relative_and_a_flat_series_is_not_a_trend ... ok
+test domains::tests::a_partially_measured_domain_still_evaluates_the_measured_part ... ok
+test domains::tests::an_unmeasured_domain_reports_not_evaluated_rather_than_all_clear ... ok
+test domains::tests::deployment_event_correlation_is_explicitly_unsupported ... ok
+test domains::tests::measured_signals_do_fire_and_carry_the_policy_rule_names ... ok
+test domains::tests::regression_refuses_incomparable_windows_and_partial_coverage ... ok
+test domains::tests::the_thread_domain_refuses_to_invent_an_absolute_bound ... ok
+test error::tests::every_variant_has_a_stable_machine_readable_code ... ok
+test error::tests::insufficient_samples_is_a_blocked_verdict_not_a_clean_result ... ok
+test domains::tests::saturation_sentinels_are_not_tunable ... ok
+test model::tests::deviation_keeps_its_sign_and_is_zero_inside_the_range ... ok
+test model::tests::a_candidate_without_a_stated_basis_cannot_be_assembled ... ok
+test model::tests::non_finite_and_out_of_order_points_are_rejected_not_dropped ... ok
+test model::tests::an_explanation_missing_any_of_the_five_sections_is_not_reportable ... ok
+test model::tests::units_with_different_basis_cannot_share_a_baseline ... ok
+test normalizer::tests::counter_reset_is_an_error_and_not_a_zero_rate ... ok
+test normalizer::tests::cumulative_series_must_not_be_aggregated_by_mean ... ok
+test normalizer::tests::normalization_is_unit_explicit_and_rejects_non_finite ... ok
+test normalizer::tests::percentile_uses_the_stated_linear_interpolation_r7 ... ok
+test normalizer::tests::resampling_leaves_empty_buckets_as_unknown_not_zero ... ok
+test pipeline::tests::a_blocked_or_empty_run_never_reads_as_clean ... ok
+test pipeline::tests::an_uncomparable_run_cannot_report_a_regression ... ok
+test pipeline::tests::grouping_is_stable_and_cross_service_refuses_to_fake_it ... ok
+test pipeline::tests::severity_grading_scales_with_impact_share_and_never_wraps ... ok
+test pipeline::tests::suppression_requires_a_known_elapsed_time ... ok
+test pipeline::tests::the_lifecycle_machine_accepts_only_the_nine_edges_of_section_19_1 ... ok
+test quality::tests::not_comparable_blocks_regression_and_latency_verdicts ... ok
+test quality::tests::staleness_and_alignment_degrade_visible_in_the_report ... ok
+test quality::tests::zero_samples_is_unknown_and_not_a_clean_result ... ok
+test domains::tests::no_literal_threshold_escapes_the_policy ... ok
+test pipeline::tests::the_comparability_gate_has_exactly_one_consumer_in_the_pipeline ... ok
+
+test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/bench_detect.rs (target/debug/deps/bench_detect-c3cbcac03e6d6041)
+
+running 1 test
+test detection_operations_are_measured_and_linearity_is_guarded ... ignored, 开销基准需要独占 CPU 且必须显式选 profile，不进常规测试轮；由 scripts/baseline.sh 的 p8 步调用
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/fuzz_seeds.rs (target/debug/deps/fuzz_seeds-a54113fad7514246)
+
+running 5 tests
+test wp_p8_012_corpus_directory_matches_a_fuzz_target ... ok
+test wp_p8_012_binary_seeds_are_present_and_bounded ... ok
+test wp_p8_012_seeds_that_decode_but_must_not_run ... ok
+test wp_p8_012_json_seeds_are_readable_by_the_declared_types ... ok
+test wp_p8_012_at_least_two_seeds_reach_the_statistics_kernel ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/jpa_analysis_cpu-65322ee6c6f2825f)
+
+running 61 tests
+test aggregate::tests::anonymous_key_prefers_the_instruction_pointer ... ok
+test aggregate::tests::identity_kinds_are_ordered_by_trust_and_named_keys_carry_class ... ok
+test aggregate::tests::admissible_identity_beats_symbol_name_for_the_key ... ok
+test aggregate::tests::empty_stack_and_unweightable_sample_leave_no_cells ... ok
+test aggregate::tests::key_budget_folds_new_keys_into_the_residual_without_losing_weight ... ok
+test aggregate::tests::first_sample_fixes_the_scope_and_later_semantics_are_refused ... ok
+test aggregate::tests::budget_only_bounds_new_keys_not_existing_ones ... ok
+test aggregate::tests::merge_across_recordings_is_refused ... ok
+test aggregate::tests::merging_aggregations_adopts_the_stricter_key_budget ... ok
+test aggregate::tests::merge_is_order_independent_over_shards ... ok
+test aggregate::tests::refusal_tally_adds_up_across_merges ... ok
+test aggregate::tests::recursion_counts_total_once_per_stack ... ok
+test aggregate::tests::degradation_is_declared_in_words_and_absent_when_unused ... ok
+test aggregate::tests::sample_pointing_at_another_stack_is_refused_not_silently_kept ... ok
+test aggregate::tests::rows_follow_weight_desc_then_key_asc ... ok
+test aggregate::tests::windows_bucket_by_declared_span_and_isolate_indeterminate_times ... ok
+test aggregate::tests::thread_name_never_becomes_the_key ... ok
+test aggregate::tests::self_sum_equals_grand_total ... ok
+test context::tests::cpu_and_wall_weights_never_sum_even_in_the_same_unit ... ok
+test context::tests::cumulative_counter_cannot_be_merged_at_all ... ok
+test context::tests::cross_recording_merge_is_refused ... ok
+test context::tests::every_refusal_explains_itself ... ok
+test context::tests::differing_sampling_periods_block_raw_count_comparison ... ok
+test context::tests::fractional_weights_are_marked_as_float_order_sensitive ... ok
+test context::tests::merge_is_a_commutative_monoid_over_integral_counts ... ok
+test context::tests::non_finite_and_negative_weights_are_refused_before_summing ... ok
+test context::tests::undeclared_weight_is_refused_not_defaulted ... ok
+test context::tests::wall_observation_carrying_cpu_semantics_is_refused_at_construction ... ok
+test hotspot::tests::caveat_and_metric_text_come_from_domain_verbatim ... ok
+test hotspot::tests::default_rank_differs_per_axis ... ok
+test hotspot::tests::class_axis_folds_methods_and_flags_double_counting ... ok
+test hotspot::tests::count_rank_switches_both_metric_and_basis ... ok
+test hotspot::tests::empty_limit_and_empty_aggregation_do_not_panic ... ok
+test hotspot::tests::declared_denominator_is_carried_into_every_entry ... ok
+test hotspot::tests::hotspots_bundle_exposes_every_axis_and_totals ... ok
+test hotspot::tests::rank_metric_follows_weight_semantics ... ok
+test hotspot::tests::name_only_method_keys_are_marked_as_such ... ok
+test hotspot::tests::raw_stack_axis_lists_distinct_stacks_for_conservation_checks ... ok
+test hotspot::tests::path_axis_labels_carry_root_to_node_chain ... ok
+test hotspot::tests::method_axis_ranks_on_self_not_total ... ok
+test hotspot::tests::top_n_flags_truncation_and_dropped_count ... ok
+test hotspot::tests::ties_break_by_label_ascending ... ok
+test metric::tests::caveat_text_is_always_the_domain_original ... ok
+test hotspot::tests::zero_limit_keeps_nothing_but_still_reports_candidates ... ok
+test hotspot::tests::refusals_make_results_partial ... ok
+test hotspot::tests::weight_is_exact_flows_down_to_entries ... ok
+test hotspot::tests::thread_axis_uses_identity_and_discloses_missing_attribution ... ok
+test hotspot::tests::zero_denominator_yields_na_not_zero_percent ... ok
+test metric::tests::contradictory_rows_are_flagged_not_emitted_silently ... ok
+test metric::tests::identity_kind_is_carried_onto_the_walk_row ... ok
+test metric::tests::leaf_reentering_an_ancestor_is_counted_not_silently_broken ... ok
+test hotspot::tests::heap_matches_a_full_sort ... ok
+test metric::tests::time_semantics_selects_the_right_metric_pair ... ok
+test metric::tests::recursion_collapses_to_one_visit_per_stack ... ok
+test metric::tests::shares_are_computed_against_the_declared_denominator ... ok
+test metric::tests::tree_matches_the_flat_rollup_number_for_number ... ok
+test metric::tests::zero_denominator_yields_na_not_zero_percent ... ok
+test metric::tests::trees_fold_to_the_same_shape_as_a_single_pass ... ok
+test tests::ordering_rule_is_documented_once ... ok
+test metric::tests::walk_is_depth_first_and_deterministic ... ok
+test tests::crate_does_not_reach_the_parser_layer ... ok
+
+test result: ok. 61 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden_aggregation.rs (target/debug/deps/golden_aggregation-53859245391bb69b)
+
+running 9 tests
+test gd_p13_wall_clock_matches_its_own_golden_table ... ok
+test gd_p12_deep_chain_follows_the_rule_instead_of_fifty_hand_written_rows ... ok
+test the_two_goldens_use_disjoint_frame_namespaces_so_wall_never_merges_with_cpu ... ok
+test gd_p12_cpu_matches_the_golden_table_number_for_number ... ok
+test hotspot_axes_agree_with_the_golden_totals ... ok
+test gd_p12_tree_identity_holds_on_every_node ... ok
+test shard_merge_reproduces_the_single_pass_exactly ... ok
+test percentages_and_metrics_follow_the_declared_denominator ... ok
+test aggregation_is_deterministic_across_two_identical_passes ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/quality_profile.rs (target/debug/deps/quality_profile-e58d08b3306a3158)
+
+running 20 tests
+test count_drift_between_header_and_frames_is_caught ... ok
+test healthy_profile_produces_no_findings_in_the_four_categories ... ok
+test missing_session_is_a_finding_because_time_windows_cannot_be_declared ... ok
+test dangling_stack_reference_is_high_severity ... ok
+test every_category_names_one_dimension ... ok
+test assessment_time_is_derived_from_data_not_from_a_clock ... ok
+test absent_sampling_loss_report_is_a_finding_not_a_pass ... ok
+test fully_silent_loss_record_is_equivalent_to_absent ... ok
+test mixed_weight_semantics_are_reported_as_unsummable_groups ... ok
+test non_finite_and_negative_weights_are_rejected_explicitly ... ok
+test ratio_without_count_is_recorded_as_unknown_affected ... ok
+test reported_loss_keeps_count_ratio_and_reason ... ok
+test only_mappable_dimensions_become_quality_assessments ... ok
+test same_input_yields_byte_identical_findings ... ok
+test sample_interval_inversion_and_order_are_counted_not_guessed ... ok
+test sample_without_stack_blocks_aggregation_and_is_counted ... ok
+test session_time_inversion_is_reported_as_invalid_timestamp ... ok
+test truncation_without_recorded_reason_is_flagged ... ok
+test unresolved_symbols_are_counted_at_frame_granularity ... ok
+test undeclared_weight_is_counted_as_invalid_not_as_zero ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/resource_budget.rs (target/debug/deps/resource_budget-d6d1bae88f98b1d1)
+
+running 6 tests
+test a_key_budget_caps_the_peak_and_says_so ... ignored, 资源峰值测量需要独占机器与 release 档，不进常规测试轮；由 scripts/baseline.sh 调用
+test the_peak_follows_key_cardinality_and_not_the_sample_count ... ignored, 资源峰值测量需要独占机器与 release 档，不进常规测试轮；由 scripts/baseline.sh 调用
+test a_residual_key_is_absent_from_the_table_yet_present_in_the_total ... ok
+test degradation_flows_out_to_the_hotspot_exit_and_names_the_axis ... ok
+test shard_counts_one_two_four_eight_never_change_the_numbers ... ok
+test a_budget_applied_per_shard_matches_a_single_pass_with_the_same_budget ... ok
+
+test result: ok. 4 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/semantics.rs (target/debug/deps/semantics-e4b358f45deae215)
+
+running 20 tests
+test cumulative_counters_never_sum ... ok
+test analysis_layer_refusals_agree_with_domain_verdict ... ok
+test different_sampling_periods_do_not_compare_raw_counts ... ok
+test different_units_are_refused ... ok
+test empty_stack_and_orphan_sample_are_structurally_refused ... ok
+test cross_recording_summing_is_refused ... ok
+test name_only_keys_merge_but_cannot_claim_one_method ... ok
+test every_refusal_but_the_drift_guard_is_reachable ... ok
+test cpu_and_wall_aggregations_cannot_be_merged ... ok
+test non_cpu_profile_carrying_cpu_semantics_is_not_admissible ... ok
+test nan_and_negative_weights_never_reach_a_total ... ok
+test refused_merge_keeps_both_sides_intact ... ok
+test same_profile_type_is_not_a_blanket_pass ... ok
+test same_unit_different_semantics_is_refused ... ok
+test refusal_variants_are_exhaustive_and_each_explains_itself ... ok
+test sample_counts_are_never_reported_as_time ... ok
+test sum_may_sum_with_delegates_to_the_scope_verdict ... ok
+test time_semantics_are_named_by_semantics_not_by_the_unit ... ok
+test undeclared_weight_is_refused_rather_than_guessed ... ok
+test wall_samples_are_refused_inside_a_cpu_aggregation ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/jpa_analysis_gc-49b608618e53e9e5)
+
+running 15 tests
+test diff::tests::normalization_required_still_allows_numbers_per_domain_semantics ... ok
+test efficiency::tests::family_acc_none_when_window_missing ... ok
+test diff::tests::missing_pair_yields_none_delta ... ok
+test diff::tests::comparable_yields_delta_per_field ... ok
+test efficiency::tests::empty_events_returns_zero_window ... ok
+test diff::tests::not_comparable_verdict_returns_no_numbers ... ok
+test diff::tests::summarize_arm_has_readable_text ... ok
+test efficiency::tests::cross_domain_correlation_carries_disclaimer ... ok
+test metric::tests::classify_collector_handles_known_families ... ok
+test metric::tests::empty_events_yields_zero_total_bundle ... ok
+test metric::tests::percentile_95_is_monotonic_and_bounded ... ok
+test metric::tests::weighted_mean_of_empty_is_none_not_zero ... ok
+test tests::the_source_scan_is_not_vacuous ... ok
+test tests::crate_does_not_reach_the_parser_layer ... ok
+test tests::crate_does_not_reach_sibling_analysis_crates ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/jpa_analysis_lock-3bc50c4a62ef8980)
+
+running 32 tests
+test contention::tests::a_record_without_a_locator_still_carries_its_event_id ... ok
+test contention::tests::an_unknown_owner_stays_unknown ... ok
+test contention::tests::a_jfr_duration_is_a_lower_bound_not_an_exact_wait ... ok
+test contention::tests::a_single_caliber_does_publish_a_total ... ok
+test contention::tests::a_holder_on_the_same_lock_is_used_and_self_lock_is_skipped ... ok
+test contention::tests::an_empty_locator_is_refused_and_the_record_is_dropped ... ok
+test contention::tests::a_single_snapshot_yields_no_aggregatable_record ... ok
+test contention::tests::hold_time_is_bounded_not_measured ... ok
+test contention::tests::hotspots_rank_by_observed_count_not_by_an_averaged_duration ... ok
+test contention::tests::mixing_calibers_on_one_lock_withdraws_the_duration ... ok
+test contention::tests::the_four_calibers_never_sum_into_one_number ... ok
+test contention::tests::two_snapshots_turn_a_wait_into_a_lower_bound ... ok
+test graph::tests::a_dangling_edge_stays_visible_as_an_unowned_lock ... ok
+test graph::tests::a_holder_that_is_also_waiting_is_flagged_not_removed ... ok
+test graph::tests::an_empty_graph_projects_to_nothing_and_keeps_the_budget_check ... ok
+test graph::tests::an_unset_budget_is_reported_instead_of_running_unbounded ... ok
+test graph::tests::declared_locks_without_edges_are_reported_separately ... ok
+test graph::tests::edges_without_evidence_are_not_cycle_admissible ... ok
+test graph::tests::every_edge_lands_in_exactly_one_view ... ok
+test graph::tests::multiple_holders_on_one_lock_are_all_kept ... ok
+test graph::tests::same_graph_is_projected ... ok
+test normalize::tests::a_missing_ownable_section_is_absent_not_zero ... ok
+test normalize::tests::an_absent_reason_of_known_empty_does_not_lower_completeness ... ok
+test normalize::tests::an_address_without_an_identity_is_not_invented ... ok
+test normalize::tests::conflicting_lock_identities_make_the_graph_unusable ... ok
+test normalize::tests::every_event_carries_a_locator_pointing_at_the_lock_line ... ok
+test normalize::tests::jfr_events_pass_through_without_reclassification ... ok
+test normalize::tests::known_empty_is_an_observation_not_a_gap ... ok
+test normalize::tests::no_hprof_channel_exists_in_the_three_sources ... ok
+test normalize::tests::snapshot_lines_never_carry_a_duration ... ok
+test normalize::tests::the_four_dump_forms_do_not_collapse_into_one ... ok
+test normalize::tests::unrecognized_lines_keep_the_raw_text_and_are_counted ... ok
+
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/jpa_analysis_memory-4c5a1ffb85f412ab)
+
+running 33 tests
+test graph::tests::is_strong_root_matches_fifteen_kind_table ... ok
+test graph::tests::node_kind_code_maps_every_object_kind ... ok
+test dominator::tests::weak_edge_excluded_under_strong_only ... ok
+test dominator::tests::diamond_idom_collapses_to_super ... ok
+test dominator::tests::retained_two_calibers_differ_on_arrays ... ok
+test graph::tests::empty_build_has_only_super_root ... ok
+test dominator::tests::cycle_does_not_hang ... ok
+test dominator::tests::linear_chain_idom_and_retained ... ok
+test graph::tests::policy_excludes_weak_and_phantom_edges ... ok
+test graph::tests::strength_counts_total_matches_edge_count ... ok
+test hotspot::tests::big_collections_only_arrays ... ok
+test hotspot::tests::classloader_counts_dominated_class_objects ... ok
+test hotspot::tests::histogram_groups_by_class_idx ... ok
+test hotspot::tests::strength_label_covers_all_seven_variants ... ok
+test hotspot::tests::big_objects_respects_threshold_inclusive ... ok
+test leak::tests::empty_scan_returns_no_candidates ... ok
+test hotspot::tests::top_classes_matches_full_sort_when_n_ge_len ... ok
+test leak::tests::forbidden_word_never_appears_in_any_reason ... ok
+test leak::tests::h1_hits_when_single_node_dominates ... ok
+test leak::tests::h3_requires_loader_on_idom_chain ... ok
+test leak::tests::h4_requires_both_count_and_retained_thresholds ... ok
+test paths::tests::default_all_paths_options_are_not_zero ... ok
+test paths::tests::all_paths_rejects_zero_max_paths_without_touching_graph ... ok
+test paths::tests::nearest_on_empty_graph_returns_unreachable ... ok
+test paths::tests::policy_accepts_matches_domain_admits_included_only ... ok
+test tests::a_zero_or_non_finite_cost_is_refused_rather_than_unbounded ... ok
+test paths::tests::nearest_to_super_root_is_zero_hops ... ok
+test tests::the_analysis_budget_is_strictly_below_the_machine_limit ... ok
+test tests::the_conservative_bound_is_the_smaller_node_count ... ok
+test tests::the_source_scan_is_not_vacuous ... ok
+test leak::tests::h2_hits_when_class_concentrates ... ok
+test tests::crate_does_not_reach_the_parser_layer ... ok
+test tests::crate_does_not_reach_sibling_analysis_crates ... ok
+
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/lib.rs (target/debug/deps/jpa_analysis_method-5a9d0745f7f394a3)
+
+running 26 tests
+test callgraph::tests::invocation_count_stays_unknown_without_counter_evidence ... ok
+test diff::tests::an_unavailable_metric_stays_none_instead_of_becoming_zero ... ok
+test callgraph::tests::a_stack_edge_carries_all_six_confidence_components ... ok
+test callgraph::tests::temporal_proximity_alone_never_builds_an_edge ... ok
+test diff::tests::denominators_must_be_positive_finite_and_sourced ... ok
+test callgraph::tests::a_weight_sum_never_adds_across_units_or_semantics ... ok
+test callgraph::tests::edge_kinds_are_the_eight_from_s6_4 ... ok
+test diff::tests::additive_metrics_are_exactly_the_exclusive_ones ... ok
+test diff::tests::presence_and_value_are_two_different_facts ... ok
+test diff::tests::the_three_entry_points_are_the_three_named_in_the_plan ... ok
+test callgraph::tests::node_keys_sort_deterministically_and_label_themselves ... ok
+test identity::tests::a_full_identity_resolves_through_the_single_gate ... ok
+test identity::tests::a_missing_class_binding_yields_no_identity ... ok
+test identity::tests::admissible_identity_rejects_a_name_only_method_row ... ok
+test identity::tests::an_unloader_identity_text_cannot_borrow_the_only_binding ... ok
+test identity::tests::class_name_plus_method_name_is_refused_not_downgraded ... ok
+test identity::tests::content_digest_is_the_stronger_binding_evidence ... ok
+test identity::tests::different_loaders_are_not_merged_into_one_definition ... ok
+test identity::tests::frame_type_tags_match_the_s7_3_six_labels ... ok
+test identity::tests::internal_name_normalization_does_not_guess ... ok
+test identity::tests::native_and_unrecognized_frames_stay_visible_without_impersonating_a_method ... ok
+test identity::tests::reason_partition_is_frozen_for_the_report ... ok
+test identity::tests::record_refuses_to_bank_an_inadmissible_identity ... ok
+test identity::tests::the_ledger_counts_every_outcome_and_feeds_the_quality_summary ... ok
+test tests::gates_point_at_the_domain_single_sources ... ok
+test tests::crate_does_not_reach_the_cpu_analysis_layer ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/callgraph.rs (target/debug/deps/callgraph-6041d8910534e5cb)
+
+running 13 tests
+test a_method_without_an_admissible_identity_cannot_be_registered_for_collapsing ... ok
+test a_java_to_native_neighbour_is_a_native_transition ... ok
+test every_edge_carries_its_stack_evidence ... ok
+test collapsing_a_bridge_frame_moves_attribution_to_the_caller ... ok
+test a_repeated_identity_on_one_stack_keeps_its_levels ... ok
+test a_stack_without_weight_stays_count_only ... ok
+test direct_recursion_is_labelled_as_such ... ok
+test three_distinct_identities_between_repeats_are_indirect_recursion ... ok
+test weights_never_add_across_units_or_semantics ... ok
+test an_aggregated_cycle_is_not_reported_as_recursion ... ok
+test tree_and_graph_are_two_distinct_views ... ok
+test total_is_not_inflated_by_recursion_depth ... ok
+test two_identities_repeating_on_one_stack_are_mutual_recursion ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/diff.rs (target/debug/deps/diff-1b45891aa0bf8a21)
+
+running 10 tests
+test a_different_runtime_environment_flags_the_jvm_parameter_axis ... ok
+test an_undeclared_axis_is_disclosed_as_uncertainty_not_as_a_difference ... ok
+test an_unstated_profile_type_never_proves_comparability ... ok
+test an_incomplete_side_reports_absence_not_disappearance ... ok
+test a_version_diff_warns_but_still_produces_numbers ... ok
+test a_workload_difference_cannot_be_masked_by_a_duration_denominator ... ok
+test emergence_from_zero_gives_a_direction_but_no_multiplier ... ok
+test conflicting_weight_semantics_downgrade_to_not_comparable ... ok
+test a_cpu_profile_never_diffs_against_a_wall_clock_profile ... ok
+test a_time_window_diff_needs_a_declared_denominator ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/identity.rs (target/debug/deps/identity-87cf1522adf9284c)
+
+running 8 tests
+test every_unresolved_reason_reaches_the_quality_summary ... ok
+test native_and_unrecognized_frames_stay_visible_without_impersonating_a_method ... ok
+test the_admission_gate_is_the_only_way_out ... ok
+test a_hot_swapped_class_definition_produces_a_distinct_identity ... ok
+test an_unbound_class_never_gets_a_guessed_identity ... ok
+test overloaded_methods_keep_separate_identities_and_a_missing_descriptor_stays_unresolved ... ok
+test the_ledger_separates_impersonation_from_plain_field_loss ... ok
+test the_same_class_name_in_two_loaders_is_two_identities ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/real_format.rs (target/debug/deps/real_format-a85085fefbab0c5e)
+
+running 4 tests
+test real_exported_frame_text_never_yields_an_admissible_identity ... ok
+test the_same_real_frames_resolve_once_evidence_is_declared_and_bound ... ok
+test real_chains_build_a_tree_whose_weight_matches_the_independent_jfr_total ... ok
+test a_real_chain_difference_reports_a_removal_without_inventing_numbers ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/jpa_analysis_root_cause-32db150225ac7aaf)
+
+running 102 tests
+test api::tests::every_gap_type_maps_to_a_supported_verification_method ... ok
+test api::tests::a_section_outside_the_lexicon_cannot_be_invented ... ok
+test api::tests::a_skill_envelope_without_limitations_is_not_a_valid_response ... ok
+test api::tests::a_missing_section_is_declared_rather_than_hidden ... ok
+test api::tests::cancelling_a_concluded_session_is_refused ... ok
+test api::tests::a_hypothesis_without_a_stated_mechanism_produces_no_causal_candidate ... ok
+test api::tests::an_invalid_context_cannot_open_a_session ... ok
+test api::tests::gap_driven_method_selection_never_picks_the_most_expensive_first ... ok
+test api::tests::an_executive_summary_missing_any_of_the_six_items_is_not_emitted ... ok
+test api::tests::html_and_pdf_are_explicitly_unsupported_not_silently_missing ... ok
+test api::tests::reportable_confidence_reuses_the_kernel_threshold ... ok
+test api::tests::the_agent_skill_contract_is_ten_named_tools ... ok
+test api::tests::injected_evidence_actually_moves_the_assessment ... ok
+test api::tests::neutral_and_unrecorded_polarities_are_not_counted_as_support ... ok
+test api::tests::the_endpoint_inventory_matches_section_23 ... ok
+test api::tests::the_idempotency_key_is_stable_across_replay ... ok
+test api::tests::the_report_has_exactly_the_fifteen_section_19_1_headings ... ok
+test api::tests::the_conclude_trait_form_cannot_reach_a_status_needing_hypotheses ... ok
+test api::tests::the_confirmation_gate_decides_whether_strongly_supported_is_reachable ... ok
+test api::tests::the_six_section_22_2_traits_are_all_implemented_by_the_engine ... ok
+test api::tests::the_same_evidence_is_never_counted_twice_across_lists ... ok
+test causal::tests::a_confounding_factor_lowers_the_ceiling_instead_of_filtering_out ... ok
+test api::tests::the_session_window_is_read_from_the_context_not_reinvented ... ok
+test causal::tests::a_collection_policy_change_makes_the_effect_a_common_cause_candidate ... ok
+test causal::tests::a_two_node_path_is_an_assertion_not_a_mechanism ... ok
+test causal::tests::an_unorientable_temporal_relation_downgrades_to_correlated ... ok
+test causal::tests::counterfactuals_stay_questions_until_an_intervention_exists ... ok
+test causal::tests::every_section_10_subdiscipline_has_a_mechanism_template ... ok
+test causal::tests::mechanism_plausibility_rewards_explained_alternatives_not_path_length ... ok
+test causal::tests::reachability_is_depth_bounded_and_order_independent ... ok
+test causal::tests::the_section_9_4_example_path_is_the_canonical_four_node_three_edge_shape ... ok
+test causal::tests::the_section_9_lexicons_have_their_stated_cardinality ... ok
+test conclusion::tests::a_high_risk_recommendation_cannot_deny_needing_authorization ... ok
+test conclusion::tests::quality_ranking_picks_the_weakest_support_link ... ok
+test conclusion::tests::recommendations_are_ordered_low_risk_first_and_stably ... ok
+test conclusion::tests::an_agent_cannot_upgrade_a_conclusion ... ok
+test conclusion::tests::an_unstated_scope_dimension_blocks_generalization ... ok
+test conclusion::tests::every_family_maps_to_a_recommendation_kind ... ok
+test conclusion::tests::an_evidence_gap_caps_the_conclusion ... ok
+test conclusion::tests::the_conclusion_lexicon_has_exactly_one_source ... ok
+test conclusion::tests::the_recommendation_lexicons_are_their_stated_cardinality ... ok
+test conclusion::tests::the_support_confirmation_lexicon_is_not_duplicated_here ... ok
+test conclusion::tests::no_alive_hypothesis_yields_undetermined_rather_than_an_error ... ok
+test conclusion::tests::missing_confirmation_criteria_force_a_downgrade_with_a_named_reason ... ok
+test conclusion::tests::roles_are_assigned_at_conclusion_time_not_at_ranking_time ... ok
+test context::tests::a_baseline_overlapping_the_problem_window_cannot_prove_regression_order ... ok
+test context::tests::a_magnitude_without_its_basis_is_not_reportable ... ok
+test context::tests::an_unbounded_budget_is_rejected_instead_of_meaning_unlimited ... ok
+test context::tests::a_degraded_target_role_must_ship_its_expansion_warning ... ok
+test context::tests::a_context_without_target_identity_is_not_merely_partial ... ok
+test context::tests::the_context_carries_exactly_the_thirteen_section_4_1_dimensions ... ok
+test context::tests::mixing_two_jvm_instances_is_a_hard_error_not_a_warning ... ok
+test error::tests::a_timeout_is_not_an_inconclusive_finding ... ok
+test error::tests::the_error_lexicon_matches_section_22_3_verbatim ... ok
+test context::tests::window_boundaries_are_honoured_when_testing_membership ... ok
+test evidence::tests::a_gap_caps_the_conclusion_through_the_shared_predicate ... ok
+test evidence::tests::an_incomplete_relation_set_is_reported_not_tolerated ... ok
+test evidence::tests::an_unmapped_clock_pair_is_indeterminate_not_unknown_by_default ... ok
+test evidence::tests::evidence_without_an_observation_time_is_excluded_from_the_timeline ... ok
+test evidence::tests::near_in_time_is_orthogonal_to_the_ordering_relation ... ok
+test evidence::tests::missing_evidence_text_always_lands_on_a_known_gap_type ... ok
+test evidence::tests::origin_weights_are_monotone_and_bounded ... ok
+test evidence::tests::overlapping_uncertainty_never_produces_an_ordering ... ok
+test evidence::tests::the_section_7_lexicons_have_their_stated_cardinality ... ok
+test evidence::tests::same_origin_evidence_is_counted_once ... ok
+test evidence::tests::untraceable_evidence_is_named_not_tolerated ... ok
+test hypothesis::tests::a_cross_symptom_discriminator_links_the_section_10_8_guard ... ok
+test hypothesis::tests::a_missing_baseline_narrows_the_ruleset_and_says_so ... ok
+test hypothesis::tests::an_incomplete_exclusion_is_not_an_exclusion ... ok
+test hypothesis::tests::historical_case_generation_is_refused_not_silently_empty ... ok
+test hypothesis::tests::hypothesis_status_transitions_follow_the_section_15_4_effects ... ok
+test hypothesis::tests::retention_never_forces_a_single_answer ... ok
+test hypothesis::tests::the_rule_table_covers_every_section_10_subdiscipline ... ok
+test hypothesis::tests::the_discrimination_pairs_of_section_10_are_always_generated_together ... ok
+test hypothesis::tests::the_rule_table_is_well_formed_against_the_section_6_4_taxonomy ... ok
+test ranking::tests::a_score_is_not_a_probability ... ok
+test ranking::tests::bayesian_scoring_stays_unsupported_until_priors_exist ... ok
+test ranking::tests::a_hypothesis_with_no_evidence_and_no_data_is_inconclusive_not_contradicted ... ok
+test ranking::tests::cheap_verification_wins_the_tie_in_a_verify_order ... ok
+test ranking::tests::every_ranking_ships_an_explanation_naming_a_component ... ok
+test ranking::tests::cross_family_same_target_assumptions_compete_but_same_family_do_not ... ok
+test ranking::tests::mechanism_plausibility_defaults_low_without_a_causal_candidate ... ok
+test ranking::tests::ranking_is_total_and_ties_break_deterministically ... ok
+test ranking::tests::duplicated_evidence_from_one_origin_does_not_saturate_support ... ok
+test ranking::tests::the_section_11_lexicons_have_their_stated_cardinality ... ok
+test ranking::tests::temporal_incompatibility_zeroes_the_temporal_component ... ok
+test ranking::tests::the_strongest_contradiction_counts_not_the_average ... ok
+test ranking::tests::the_support_threshold_is_not_tuned_on_the_eval_set ... ok
+test ranking::tests::unnormalized_components_are_rejected_not_clamped ... ok
+test ranking::tests::targets_from_different_jvms_do_not_compete ... ok
+test ranking::tests::rules_are_all_rankable_so_no_hypothesis_is_silently_dropped ... ok
+test ranking::tests::weights_are_declared_not_fitted ... ok
+test ranking::tests::untraceable_support_is_reported_instead_of_quietly_discounted ... ok
+test ranking::tests::two_mutually_exclusive_supported_hypotheses_are_a_conflict_not_a_winner ... ok
+test verification::tests::a_mutating_plan_stays_unauthorized_even_if_granted ... ok
+test verification::tests::a_failed_verification_is_not_evidence ... ok
+test verification::tests::an_aborted_round_never_permits_a_verdict ... ok
+test verification::tests::comparison_arms_that_cross_environment_need_the_fingerprint ... ok
+test verification::tests::an_incomplete_plan_is_not_submittable ... ok
+test verification::tests::spawning_and_gap_discovery_do_not_move_the_status ... ok
+test verification::tests::the_engine_can_never_execute_a_plan_it_produced ... ok
+test verification::tests::the_section_14_and_15_lexicons_have_their_stated_cardinality ... ok
+
+test result: ok. 102 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/bench_engine.rs (target/debug/deps/bench_engine-0ff3090e507c48af)
+
+running 1 test
+test root_cause_operations_are_measured_and_linearity_is_guarded ... ignored, 开销基准需要独占 CPU 且必须显式选 profile，不进常规测试轮；由 scripts/baseline.sh 的 p8 步调用
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/jpa_analysis_thread-cbeb5fadee086bf0)
+
+running 37 tests
+test lifecycle::tests::absent_state_maps_to_unknown_stage_not_runnable ... ok
+test lifecycle::tests::every_java_state_denies_cpu_attribution ... ok
+test lifecycle::tests::only_an_explicit_flag_makes_termination_an_observation ... ok
+test lifecycle::tests::appearance_counts_as_creation_only_with_an_in_window_timestamp ... ok
+test lifecycle::tests::duplicate_names_are_reported_instead_of_paired ... ok
+test lifecycle::tests::an_unchanged_snapshot_produces_no_lifecycle_event ... ok
+test lifecycle::tests::a_state_change_between_snapshots_is_inferred_not_observed ... ok
+test lifecycle::tests::disappearance_is_never_read_as_termination ... ok
+test lifecycle::tests::unobserved_creation_time_marks_the_lifecycle_partial ... ok
+test lifecycle::tests::window_is_absent_when_the_clock_cannot_be_normalized ... ok
+test pool::tests::a_growth_of_queue_at_maximum_is_a_capacity_shortfall ... ok
+test pool::tests::a_single_snapshot_gives_no_trend ... ok
+test pool::tests::an_absent_active_count_leaves_the_pool_cause_insufficient ... ok
+test pool::tests::an_absent_counter_is_indeterminate_not_zero ... ok
+test pool::tests::an_unbounded_backlog_is_never_reported_as_rejection_risk ... ok
+test pool::tests::contention_cause_needs_an_evidence_reference_not_just_a_claim ... ok
+test pool::tests::counters_that_move_backwards_are_a_reset_not_a_negative ... ok
+test pool::tests::measured_counters_move_a_cause_out_of_the_insufficient_bucket ... ok
+test pool::tests::mixed_pool_series_is_refused ... ok
+test pool::tests::pool_counts_alone_cannot_reach_a_diagnosis ... ok
+test pool::tests::reversed_timestamps_are_reported_not_silently_sorted ... ok
+test pool::tests::saturation_without_any_threshold_guessing_stays_an_observation ... ok
+test pool::tests::pool_type_normalization_keeps_the_original_text ... ok
+test pool::tests::thread_only_evidence_is_capped_by_the_spec_ceiling ... ok
+test pool::tests::starvation_census_covers_every_cause_with_three_state_verdicts ... ok
+test virtual_threads::tests::a_closed_interval_gives_an_exact_span ... ok
+test pool::tests::two_shapes_at_once_are_reported_as_ambiguous_not_picked ... ok
+test virtual_threads::tests::a_single_snapshot_yields_no_durations_only_a_carrier_census ... ok
+test virtual_threads::tests::an_open_interval_is_a_lower_bound_not_a_duration ... ok
+test virtual_threads::tests::carrier_cpu_never_moves_to_a_virtual_thread ... ok
+test virtual_threads::tests::missing_observation_through_leaves_the_tail_unbounded ... ok
+test virtual_threads::tests::identity_and_relationship_must_agree ... ok
+test virtual_threads::tests::one_carrier_never_holds_two_virtual_threads_at_once ... ok
+test virtual_threads::tests::overlapping_tid_spaces_refuse_pairing ... ok
+test virtual_threads::tests::pinned_without_a_reason_is_counted_as_incoherent ... ok
+test virtual_threads::tests::still_pinned_at_the_last_snapshot_has_no_upper_bound ... ok
+test virtual_threads::tests::unnormalized_bounds_are_not_judged_as_overlap ... ok
+
+test result: ok. 37 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/deadlock.rs (target/debug/deps/deadlock-754e342fc2344750)
+
+running 14 tests
+test dangling_wait_edges_are_counted_and_downgrade_the_graph ... ok
+test cycle_budget_is_declared_not_silently_truncated ... ok
+test poc11_covers_every_deadlock_mode ... ok
+test gd_s07_cycle_hops_and_kind_match_golden ... ok
+test gd_s07_primary_fixture_matches_golden_counts ... ok
+test poc11_dump_table_covers_eleven_files ... ok
+test ownable_section_absence_is_not_read_as_zero_holders ... ok
+test monitor_only_contention_is_not_reported_as_deadlock ... ok
+test reentrant_self_wait_never_becomes_an_edge ... ok
+test poc11_cycle_hops_are_located_by_content_not_line_number ... ok
+test poc11_false_positive_dumps_yield_no_cycle ... ok
+test gd_s07_jstack_l_variant_shifts_lines_by_one_but_keeps_the_cycles ... ok
+test single_snapshot_never_confirms_a_deadlock ... ok
+test poc11_matches_golden_numbers_and_jvm_self_report ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/guardrails.rs (target/debug/deps/guardrails-f5ec5082a7e5b209)
+
+running 12 tests
+test an_unread_pool_counter_yields_no_utilization ... ok
+test a_single_pool_snapshot_produces_no_trend ... ok
+test gd_p25_c3_expectations_are_booked_as_the_stage_5_gate ... ok
+test io_bound_threads_are_runnable_without_being_on_cpu ... ok
+test a_missing_state_is_absent_in_the_census_not_zero ... ok
+test no_java_thread_state_borrows_cpu_running ... ok
+test thread_identity_alone_cannot_bind_a_request ... ok
+test one_snapshot_never_confirms_a_deadlock_even_when_jvm_says_so ... ok
+test an_unobserved_state_stays_unobserved ... ok
+test the_app_side_truth_agrees_with_the_stack_rule ... ok
+test the_missing_ownable_section_caps_the_grade_but_never_erases_the_cycle ... ok
+test the_real_tid_numbers_do_not_separate_virtual_from_carrier ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/jpa_analysis_trace-55435f5de631cf2d)
+
+running 48 tests
+test async_context::tests::a_worker_never_proves_request_identity ... ok
+test async_context::tests::carrier_choice_prefers_the_executing_pool ... ok
+test async_context::tests::the_async_marker_whitelist_is_exact ... ok
+test async_context::tests::an_empty_case_list_does_not_pass_the_gate ... ok
+test async_context::tests::queue_wait_stays_absent_without_a_submission_event ... ok
+test async_context::tests::a_parent_attached_to_another_request_is_reported_as_a_leak ... ok
+test async_context::tests::reuse_groups_are_derived_from_the_data_alone ... ok
+test async_context::tests::a_thread_entity_index_is_the_only_source_of_thread_identity ... ok
+test async_context::tests::a_two_trace_pool_case_yields_no_cross_request_leak ... ok
+test critical_path::tests::a_dangling_parent_span_starts_no_path ... ok
+test critical_path::tests::a_missing_end_time_is_reported_instead_of_guessed ... ok
+test critical_path::tests::an_async_handoff_is_marked_as_a_time_gap ... ok
+test critical_path::tests::a_parallel_branch_is_not_added_to_the_serial_path ... ok
+test critical_path::tests::an_unset_budget_refuses_the_traversal ... ok
+test critical_path::tests::an_exhausted_pair_budget_degrades_to_a_declared_partial_result ... ok
+test critical_path::tests::incomparable_clock_domains_are_never_counted_as_overlap ... ok
+test critical_path::tests::the_banned_phrase_check_is_not_vacuous ... ok
+test critical_path::tests::overlapping_spans_produce_no_parent_edge ... ok
+test jvm_link::tests::a_lock_event_on_another_thread_is_blocked_not_borrowed ... ok
+test jvm_link::tests::a_tid_reverse_lookup_stops_at_the_reuse_ceiling ... ok
+test jvm_link::tests::a_single_lock_evidence_is_downgraded_and_disputed ... ok
+test jvm_link::tests::an_identity_conflict_enters_no_partition ... ok
+test jvm_link::tests::an_empty_name_is_not_merged_with_an_uncovered_one ... ok
+test jvm_link::tests::a_reused_thread_id_without_lifecycle_cannot_borrow_an_identity ... ok
+test jvm_link::tests::an_uncovered_name_is_not_read_as_thread_nonexistence ... ok
+test jvm_link::tests::the_causal_ban_is_not_vacuous ... ok
+test jvm_link::tests::an_unset_budget_refuses_the_linking ... ok
+test jvm_link::tests::the_four_partitions_are_kept_apart ... ok
+test jvm_link::tests::gc_coincidence_is_reported_as_coincidence ... ok
+test jvm_link::tests::every_row_states_its_method_basis_and_confidence ... ok
+test jvm_link::tests::an_exhausted_pair_budget_degrades_to_a_declared_partial_result ... ok
+test jvm_link::tests::the_official_semantic_convention_keys_are_accepted_too ... ok
+test jvm_link::tests::three_independent_proofs_raise_a_multi_evidence_row ... ok
+test logical_call::tests::a_cross_trace_parent_is_rejected_rather_than_downgraded ... ok
+test logical_call::tests::an_unidentified_thread_pair_is_not_read_as_a_thread_change ... ok
+test logical_call::tests::overlap_has_no_construction_path_at_all ... ok
+test logical_call::tests::a_root_only_batch_yields_no_relations_but_still_counts_kinds ... ok
+test logical_call::tests::the_four_kinds_are_distinguished_without_a_fifth_bucket ... ok
+test logical_call::tests::every_relation_carries_method_confidence_and_endpoints ... ok
+test tree::tests::a_complete_batch_claims_complete_and_carries_no_orphans ... ok
+test tree::tests::a_dangling_parent_is_never_counted_as_a_root ... ok
+test tree::tests::a_missing_parent_declared_by_the_source_is_not_repaired ... ok
+test tree::tests::a_span_without_identity_is_counted_not_guessed ... ok
+test tree::tests::a_self_parent_does_not_loop_forever ... ok
+test tree::tests::chains_stop_at_the_gap_instead_of_inventing_a_root ... ok
+test tree::tests::children_are_listed_only_for_attached_edges ... ok
+test tree::tests::the_two_fabrication_gates_are_const_false ... ok
+test tree::tests::cross_trace_parentage_resolves_by_the_parent_trace_key ... ok
+
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden_trace.rs (target/debug/deps/golden_trace-7d3909252afe44ca)
+
+running 13 tests
+test gd_p20_ghost_thread_stays_unlinked ... ok
+test gd_p25_ids_are_base64_not_hex ... ok
+test jstack_snapshot_face_matches_the_golden ... ok
+test c1_inferred_rows_are_exactly_the_golden_six ... ok
+test c4_async_chains_partition_without_losing_the_gaps ... ok
+test c3_pool_reuse_yields_no_cross_request_misattribution ... ok
+test c1_partitions_match_the_golden_buckets ... ok
+test c2_overlap_is_counted_but_never_becomes_an_edge ... ok
+test method_dimension_and_instrument_events_match_the_golden ... ok
+test orphan_parent_pairs_are_itemised_verbatim ... ok
+test structure_face_matches_the_golden_counts ... ok
+test c5_missing_parents_are_neither_filled_nor_roots ... ok
+test the_unverified_split_keeps_91_and_59_apart ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running unittests src/main.rs (target/debug/deps/jpa-363666fb879a60cd)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cpu_analyze.rs (target/debug/deps/cpu_analyze-eb3ab889f2a9fdb1)
+
+running 16 tests
+test a_declared_wall_clock_profile_is_not_read_as_cpu_time ... ok
+test a_self_diff_is_comparable_and_yields_zero_deltas ... ok
+test a_cross_type_diff_refuses_to_emit_numbers ... ok
+test an_unregistered_dataset_id_exits_four_rather_than_twelve ... ok
+test flame_graph_exports_land_on_disk_without_losing_nodes ... ok
+test the_cpu_command_group_is_advertised_with_its_options ... ok
+test a_key_budget_overflow_degrades_instead_of_growing_unbounded ... ok
+test analysis_output_is_reproducible_across_processes ... ok
+test requesting_a_diff_without_a_baseline_is_a_contradiction ... ok
+test quality_reports_four_dimensions_and_never_scores ... ok
+test the_declared_cpu_analysis_matches_the_golden_frame_table ... ok
+test without_a_declared_unit_no_sample_is_absorbed ... ok
+test the_text_rendering_carries_the_caveat_and_provenance_lines ... ok
+test unsupported_option_values_exit_two_and_list_the_admissible_set ... ok
+test window_and_version_diffs_report_the_missing_input ... ok
+test a_non_profile_dataset_exits_twelve_and_says_which_type_it_is ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.01s
+
+     Running tests/data_commands.rs (target/debug/deps/data_commands-8ab4a02af0a22408)
+
+running 13 tests
+test an_unreadable_input_exits_seven_rather_than_zero_records ... ok
+test a_nonzero_extension_disagreement_is_reported_without_being_followed ... ok
+test ephemeral_mode_refuses_data_import_with_an_actionable_reason ... ok
+test a_missing_path_exits_two_and_names_the_path ... ok
+test a_budget_below_the_input_exits_ten_before_any_copy ... ok
+test the_data_command_group_is_advertised_with_both_subcommands ... ok
+test inspecting_a_sample_reports_format_capabilities_and_traceability ... ok
+test an_unrecognized_jfr_is_refused_with_the_same_code_as_inspect ... ok
+test a_type_with_dataset_is_refused_as_a_contradiction ... ok
+test an_unknown_dataset_id_exits_four_not_two ... ok
+test workspace_identity_survives_across_processes ... ok
+test an_imported_dataset_can_be_inspected_by_id_with_the_same_conclusion ... ok
+test appending_to_a_dataset_bumps_its_version_and_keeps_the_old_one ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.19s
+
+     Running tests/diagnosis.rs (target/debug/deps/diagnosis-d6ab58c03d86b2d0)
+
+running 16 tests
+test an_unknown_report_view_is_a_usage_error_not_a_silent_fallback ... ok
+test comparability_and_the_incomparable_reason_are_mutually_exclusive ... ok
+test a_refused_plan_never_leaves_the_command_exiting_zero ... ok
+test bind_needs_all_three_segments_and_never_guesses_the_aggregation ... ok
+test an_ungated_plan_is_rendered_as_a_third_state ... ok
+test analyze_persists_while_rank_never_does ... ok
+test the_json_envelope_carries_the_same_exit_code_as_the_process ... ok
+test unknown_entity_type_cannot_be_the_serde_catch_all ... ok
+test detect_refuses_to_guess_its_four_hard_inputs ... ok
+test every_p8_brief_puts_the_disclaimers_before_any_count ... ok
+test a_persisted_hypothesis_survives_into_the_next_process ... ok
+test the_terminal_and_the_report_agree_on_every_baseline_count ... ok
+test the_p8_entry_points_are_reachable ... ok
+test reads_of_absent_rows_exit_four_and_not_zero ... ok
+test verify_plan_without_a_handle_is_a_usage_error_not_a_gate_run ... ok
+test every_vocabulary_flag_rejects_unknown_values_with_the_admitted_set ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running tests/memory_gc.rs (target/debug/deps/memory_gc-5f806db912cff798)
+
+running 8 tests
+test memory_json_conflict_with_markdown_format_is_a_usage_error ... ok
+test memory_report_markdown_has_disclaimer_before_numbers ... ok
+test leak_candidates_carry_reason_and_disproof_and_never_say_leak ... ok
+test memory_analyze_parses_the_synthetic_dump_and_carries_the_summary ... ok
+test gc_metrics_empty_window_is_data_incomplete_not_zero ... ok
+test gc_metrics_splits_arms_by_family_and_discloses_unknown ... ok
+test gc_report_markdown_never_merges_families ... ok
+test the_policy_knob_is_wired_through_and_rejects_unknown_labels ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.08s
+
+     Running tests/online.rs (target/debug/deps/online-ec4ba6352774a920)
+
+running 21 tests
+test an_over_budget_diagnose_refuses_at_resource_budget ... ok
+test a_zero_pid_monitor_call_is_a_usage_error ... ok
+test a_zero_pid_diagnose_is_a_usage_error_not_a_gate_run ... ok
+test jvm_capabilities_always_emits_the_full_16_item_profile ... ok
+test an_unauthorized_diagnose_exits_nonzero_and_prints_an_audit_ref ... ok
+test every_monitor_brief_puts_the_three_disclaimers_before_any_count ... ok
+test monitor_replay_carries_points_from_multiple_mbean_families ... ok
+test monitor_series_rows_are_time_ordered ... ok
+test monitor_without_jdk_is_a_clean_error_not_a_panic ... ok
+test report_diagnostics_json_envelope_is_well_formed ... ok
+test report_diagnostics_markdown_leads_with_the_three_disclaimers ... ok
+test report_monitoring_json_is_a_single_monitor_report_document ... ok
+test report_monitoring_markdown_leads_with_the_three_disclaimers ... ok
+test every_diagnose_brief_puts_the_three_disclaimers_before_the_gate_line ... ok
+test all_six_diagnose_commands_are_reachable_and_refused_without_jdk ... ok
+test the_three_monitor_commands_replay_the_recorded_jmx_session ... ok
+test jvm_describe_on_an_absent_pid_is_target_not_found ... ok
+test jvm_list_reports_three_enumeration_arms ... ok
+test every_jvm_brief_puts_the_three_disclaimers_before_any_count ... ok
+test the_three_jvm_commands_are_reachable_and_well_formed ... ok
+test no_jvm_exit_point_leaks_a_command_line ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 32.37s
+
+     Running tests/parity.rs (target/debug/deps/parity-a69c3a0d63f407dc)
+
+running 4 tests
+test version_and_json_flag_keep_stdout_and_stderr_separated ... ok
+test usage_and_capability_failures_use_the_mapped_exit_codes ... ok
+test cli_scenario_is_reproducible_and_matches_the_shared_baseline ... ok
+test cli_cancellation_scenario_is_deterministic_and_exits_14 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+     Running tests/perf_baseline.rs (target/debug/deps/perf_baseline-dadfb36bbe039ee7)
+
+running 1 test
+test cli_end_to_end_latency_matches_the_recorded_baseline ... ignored, 端到端延迟基线需要独占机器且要显式选 profile，不进常规测试轮；由 scripts/baseline.sh 的 13-baseline 调用
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/report_cpu.rs (target/debug/deps/report_cpu-2c670cca9103832f)

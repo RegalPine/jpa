@@ -1,0 +1,29 @@
+会话目录：fuzz/sessions/20261202-135432（入库种子不变）
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.10s
+▶ fuzz parse_jfr：-max_total_time=30
+  "\001\000\000\000\000\000\000\000" # Uses: 0
+  ###### End of recommended dictionary. ######
+  Done 331 runs in 31 second(s)
+  ✓ parse_jfr 实跑 33 s（时限触发退出）
+▶ fuzz parse_gc_log：-max_total_time=30
+  "\272\000\000\000\000\000\000\000" # Uses: 1
+  ###### End of recommended dictionary. ######
+  Done 1615 runs in 31 second(s)
+  ✓ parse_gc_log 实跑 31 s（时限触发退出）
+▶ fuzz parse_thread_dump：-max_total_time=30
+  "\377\377\377\377\377\377\377\013" # Uses: 0
+  ###### End of recommended dictionary. ######
+  Done 5359 runs in 31 second(s)
+  ✓ parse_thread_dump 实跑 32 s（时限触发退出）
+▶ fuzz parse_profile：-max_total_time=30
+  "\377\377\377\002" # Uses: 0
+  ###### End of recommended dictionary. ######
+  Done 4400 runs in 31 second(s)
+  ✓ parse_profile 实跑 32 s（时限触发退出）
+Done: 76 个入库种子喂四目标各 30 s（时限由 -max_total_time 触发），新增崩溃 0 个

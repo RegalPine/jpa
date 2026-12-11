@@ -1,0 +1,67 @@
+{
+  "ok": true,
+  "data": {
+    "product_version": "2.0.0",
+    "desktop_version": null,
+    "cli_version": "2.0.0",
+    "core_version": "2.0.0",
+    "database_schema_version": 3,
+    "data_schema_version": 1,
+    "build_id": "2.0.0-aarch64-apple-darwin-unknown",
+    "git_commit": "unknown",
+    "build_timestamp": "unknown",
+    "target": "aarch64-apple-darwin",
+    "skill_version": "1.0.0",
+    "native_component_version": null,
+    "external_tool_compat": "JDK 8+",
+    "version": "2.0.0",
+    "nine_versions": [
+      {
+        "label": "product",
+        "value": "2.0.0"
+      },
+      {
+        "label": "desktop",
+        "value": "UNSET"
+      },
+      {
+        "label": "cli",
+        "value": "2.0.0"
+      },
+      {
+        "label": "core-engine",
+        "value": "2.0.0"
+      },
+      {
+        "label": "data-schema",
+        "value": "1.0.0"
+      },
+      {
+        "label": "database-schema",
+        "value": "3"
+      },
+      {
+        "label": "agent-skill",
+        "value": "1.0.0"
+      },
+      {
+        "label": "native-component",
+        "value": "UNSET"
+      },
+      {
+        "label": "external-tool-compat",
+        "value": "JDK 8+"
+      }
+    ],
+    "name": "jpa",
+    "rustc": "stable",
+    "modules": [
+      "core",
+      "manager",
+      "scheduler",
+      "resource",
+      "worker",
+      "persistence"
+    ]
+  }
+}

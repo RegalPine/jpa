@@ -1,0 +1,54 @@
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+   Compiling poc-06-unified-event v0.1.0 (/Users/wangqingsong/Documents/JPA/poc/poc-06-unified-event)
+    Finished `release` profile [optimized] target(s) in 2.13s
+     Running `poc/target/release/poc-06-unified-event`
+== POC-06 统一事件数据模型验证 ==
+fixture 根目录：../tests/fixtures
+输出目录：reports/data
+
+[1/5] GD-001 JFR
+  jfr 或 recording.jfr 缺失，GD-001 记 UNAVAILABLE
+
+[2/5] 文本来源解析（字节区间定位）
+
+[3/5] 统一模型入库与查询
+  合计 0 条统一事件
+  全量查询 matched=0 returned=0 用时 0 µs
+  1.2 s 窗口查询命中 0 条，来源分布 ""
+  线程 workload-worker-2 查询命中 0 条，来源分布 ""
+
+[4/5] 可追溯性与时间语义复核
+  追溯复核：检查 0 条，字节区间命中 0，事件序号命中 0，失败 0
+  事件时间跨度 1 ms，采集时间跨度 1 ms（两者不得混用）
+  跨源时间三态分布 {}
+
+[5/5] 跨源关联
+  关联 0 条（线程 0，GC 0，Safepoint 0，Span 0）；unlinked 0 条
+  JVM 实例归属 01a22463-6ef8-70ad-aab3-bbb5f58da331（confidence 0.50）绑定 ["GD-001", "GD-002", "GD-003"]，不绑定 ["GD-P20"]；GD-P20 被绑定 0 条
+
+  §9.2 八类事件覆盖：
+    CPU_SAMPLE                  0 条  来源                              INCONCLUSIVE
+    ALLOCATION_SAMPLE           0 条  来源                              INCONCLUSIVE
+    GC_EVENT                    0 条  来源                              INCONCLUSIVE
+    THREAD_EVENT                0 条  来源                              INCONCLUSIVE
+    METHOD_EVENT                0 条  来源                              INCONCLUSIVE
+    TRACE_SPAN                  0 条  来源                              INCONCLUSIVE
+    JVM_INTERNAL_EVENT          0 条  来源                              INCONCLUSIVE
+    JFR_EVENT                   0 条  来源                              INCONCLUSIVE
+
+== §9.5 判定 ==
+  FAIL C1 —— §9.5-1 四种来源可进入同一查询体系（一次窄窗查询命中全部 4 类来源，且全量可枚举）
+      全量 0 条一次查询枚举完毕（0 µs）；2026-11-28T22:29:04.000+08:00 – 2026-11-28T22:29:05.200+08:00 的 1.2 s 窗口命中 0 条，覆盖 0 类来源（）；按线程键 workload-worker-2 命中 0 条，覆盖 0 类来源
+  FAIL C2 —— §9.5-2 每个事件可追溯回原始位置（文本源 file+byte range，二进制源 file+event index）
+      对 0 条事件逐条重读原始位置并与记录的 snippet 比对：文本源命中 0（GD-002/GD-003/GD-P20），二进制源按事件序号重放切片命中 0（GD-001），不一致 0 条；示例：
+  FAIL C3 —— §9.5-3 事件时间与采集时间不混淆（分字段、保留原始值与尺度、跨度显著不同）
+      0 条全部满足 ingest_lag_ms>0（事件时间 ≠ 采集时间）；原始值与单位标签保留率 0/0（如 ""/）；纳秒精度可得 0/0 条（拿不到写 None，不以毫秒补零冒充）；事件时间跨度 1 ms（292278994-08-17T15:12:55.807+08:00 – -292275055-05-17T00:47:04.192+08:00），采集时间跨度仅 1 ms——两者若混用，跨度会退化为本次解析耗时
+  FAIL C4 —— §9.5-4 关联关系携带依据与置信度（method + confidence + evidence，且目标真实存在）
+      0 条关联全部带 method/confidence/evidence（缺依据 0 条，悬空目标 0 条）；线程关联 0 条（其中名称+javaThreadId+nid 三重一致的高置信 0 条，跨 GD-001/GD-003 同名线程 0 个）；GC 周期关联 0 条（其中 gcId+墙钟窗口+cause 文本三重背书 0 条；GC 日志侧 0 条带 gcId 的记录，JFR 无对应 gcId 的 0 条）；Safepoint 关联 0 条（尝试 0 条）；Span 关联 0 条；置信度取值集合 []
+  FAIL C5 —— §9.5-5 无法关联者显式保留为 unlinked（不强配、不丢弃）
+      unlinked 0 条：仅单来源出现的线程 0 条；parentSpanId 指向不存在 span 的孤儿 0 条；thread.name 在本机任何来源都不存在的 0 条；无 thread.name 属性（subject=None）的 span 0 条；GC 日志有 gcId 而 JFR 无对应 0 条。同一事件既被记 unlinked 又拿到正向关联的矛盾数 0；synthetic Trace 的 0 条 span 全部保持 jvm_instance_id=None
+
+总判定：FAIL（墙钟 2 ms），统一事件 0 条，关联 0 条，unlinked 0 条
+产出：reports/data

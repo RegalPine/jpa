@@ -1,0 +1,84 @@
+# GD-S07 —— 死锁 Thread Dump 的等待图与逐跳行号锚点（P6 Stage 0.5）
+# 消费者：crates/analysis-thread/tests/deadlock.rs + golden_thread.rs（Stage 4，WP-P3-010/011 补交）
+# 权威来源：tests/fixtures/scripts/waitgraph-census.py —— 按 `JPA-02-006 §14 死锁本体`
+# 的字面语义**独立**实现一遍（线程→锁→持有者→环），与 Stage 4 的 Rust 等待图无共享代码。
+# 纪律（R-23）：golden 的期望值不得从被测实现回读；JVM 自述段 `Found one Java-level deadlock`
+# 只作**外部对照通道**，不当唯一真值（否则「自研检测器」退化成「解析 JVM 结论」）。
+id: GD-S07-deadlock-wait-graph
+type: DS-THREAD
+scenario: deadlock
+fixture: tests/fixtures/threaddump/GD-S07-jdk21-darwin-arm64-deadlock/raw/thread-dump.txt
+oracle: tests/fixtures/scripts/waitgraph-census.py
+quality: VERIFIED
+
+# --- 主件（raw/thread-dump.txt，jcmd Thread.print）----------------------------
+counts:
+  thread_count: 31
+  wait_for_edge_count: 4
+  monitor_wait_count: 2
+  aqs_wait_count: 3
+  monitor_held_threads: 7
+  ownable_held_threads: 2
+  deadlock_candidate_cycles: 2
+  deadlock_cycle_threads: 4
+  deadlock_sections: 2          # JVM 自述段数（外部对照通道）
+  jvm_declared_pairs: 4         # JVM 自述的 held-by 条目数
+
+# --- 等待环逐跳（thread → lock → owner + 原文行号）----------------------------
+# `wait_line` = 该线程 `- waiting to lock` / `- parking to wait for` 的行号；
+# `owner_hold_line` = 持有者 `- locked` 或 ownable 段的行号。
+# 行号是**最强锚点**：只有环的边序与两处原文位置同时正确才能对上，
+# 「凑出 2 个环」的实现过不了这一层。
+cycles:
+  - seq: 1
+    kind: monitor
+    members: [workload-deadlock-m-1, workload-deadlock-m-2]
+    hops:
+      - { waiter: workload-deadlock-m-1, edge: monitor, lock: "0x00000005a9f23f20",
+          owner: workload-deadlock-m-2, wait_line: 142, owner_hold_line: 154 }
+      - { waiter: workload-deadlock-m-2, edge: monitor, lock: "0x00000005a9f23f10",
+          owner: workload-deadlock-m-1, wait_line: 153, owner_hold_line: 143 }
+    closes_back_to: workload-deadlock-m-1
+  - seq: 2
+    kind: aqs
+    members: [workload-deadlock-s-1, workload-deadlock-s-2]
+    hops:
+      - { waiter: workload-deadlock-s-1, edge: aqs, lock: "0x00000005a9f23f70",
+          owner: workload-deadlock-s-2, wait_line: 164, owner_hold_line: 191 }
+      - { waiter: workload-deadlock-s-2, edge: aqs, lock: "0x00000005a9f23f40",
+          owner: workload-deadlock-s-1, wait_line: 180, owner_hold_line: 175 }
+    closes_back_to: workload-deadlock-s-1
+
+# --- JVM 自述段（外部对照，必须与上面独立找到的环一致）------------------------
+jvm_declared_pairs:
+  - { thread: workload-deadlock-m-1, held_by: workload-deadlock-m-2 }
+  - { thread: workload-deadlock-m-2, held_by: workload-deadlock-m-1 }
+  - { thread: workload-deadlock-s-1, held_by: workload-deadlock-s-2 }
+  - { thread: workload-deadlock-s-2, held_by: workload-deadlock-s-1 }
+cross_check: "自研等待图找到的 4 个线程 / 2 个环与 JVM 自述 4 条 held-by 完全同集 ⇒ 一致"
+
+# --- 同场景的另外两份快照（行号差 1 是真实的，不是笔误）----------------------
+# thread-dump-2.txt 与 thread-dump.txt 逐数相同（同一进程第二次采样，锁地址未变）；
+# thread-dump-l.txt 是 `jstack -l`，比 `jcmd Thread.print` 多一行头 ⇒ 全部行号 −1。
+# 这条差异必须留在表里：Stage 4 若按行号定位证据而不按内容定位，会在这里出错。
+variants:
+  raw/thread-dump-2.txt:
+    identical_to_primary: true
+    deadlock_candidate_cycles: 2
+    wait_lines: [142, 153, 164, 180]
+  raw/thread-dump-l.txt:
+    deadlock_candidate_cycles: 2
+    wait_lines: [141, 152, 163, 179]      # 相对主件一律 −1
+    hold_lines: [153, 142, 190, 174]
+    reason: "jstack -l 的输出首部比 jcmd Thread.print 多一行，行号整体平移"
+
+# --- 语义约束（不得被实现绕过）------------------------------------------------
+constraints:
+  single_dump_semantics: |
+    单次 Thread Dump 只能得「瞬时等待环成立」，因此输出必须是**死锁候选**
+    （candidate=true），不得断言「长期阻塞」（JPA-04-007 §11.2 / JPA-02-006 §14）。
+  reentrancy: "同线程既 wait 又 hold 同一地址不成环（重入不是死锁）——见 POC-11 selflock 件"
+  absence_not_zero: |
+    `jcmd Thread.print` 不输出 `Locked ownable synchronizers:` 段：缺段必须读 ABSENT，
+    不得读成「该线程没持有 ownable 锁」（POC-12 实测 jcmd 两段 ownable 段数 0，
+    而 jstack -l 各 1 条）。

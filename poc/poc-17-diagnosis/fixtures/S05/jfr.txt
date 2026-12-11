@@ -1,0 +1,117 @@
+jdk.ExecutionSample {
+  startTime = 17:36:45.836 (2026-12-05)
+  sampledThread = "pool-sat-2" (javaThreadId = 27)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    java.util.regex.Matcher.find(int) line: 814
+    java.util.Formatter.parse(String) line: 2848
+    java.util.Formatter.format(Locale, String, Object[]) line: 2774
+    java.util.Formatter.format(String, Object[]) line: 2728
+    java.lang.String.format(String, Object[]) line: 4379
+    ...
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 17:36:46.019 (2026-12-05)
+  sampledThread = "pool-sat-4" (javaThreadId = 29)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    java.util.Formatter$FormatSpecifier.printInteger(Formatter, Object, Locale) line: 3062
+    java.util.Formatter$FormatSpecifier.print(Formatter, Object, Locale) line: 3021
+    java.util.Formatter.format(Locale, String, Object[]) line: 2791
+    java.util.Formatter.format(String, Object[]) line: 2728
+    java.lang.String.format(String, Object[]) line: 4379
+    ...
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 17:36:48.697 (2026-12-05)
+  sampledThread = "main" (javaThreadId = 1)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    java.lang.Thread.beforeSleep(long) line: 455
+    java.lang.Thread.sleep(long) line: 504
+    FaultApp.saturatePool(long) line: 213
+    FaultApp.run(String, long) line: 95
+    FaultApp.main(String[]) line: 70
+    ...
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 17:36:49.877 (2026-12-05)
+  sampledThread = "pool-sat-4" (javaThreadId = 29)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    jdk.internal.event.ThreadSleepEvent.commit()
+    java.lang.Thread.afterSleep(ThreadSleepEvent) line: 474
+    java.lang.Thread.sleep(long) line: 512
+    FaultApp.sleepMillis(long) line: 420
+    FaultApp$2.run() line: 200
+    ...
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 17:36:50.880 (2026-12-05)
+  sampledThread = "main" (javaThreadId = 1)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    jdk.internal.event.ThreadSleepEvent.commit()
+    java.lang.Thread.afterSleep(ThreadSleepEvent) line: 474
+    java.lang.Thread.sleep(long) line: 512
+    FaultApp.saturatePool(long) line: 213
+    FaultApp.run(String, long) line: 95
+    ...
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 17:36:54.531 (2026-12-05)
+  sampledThread = "main" (javaThreadId = 1)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    java.util.concurrent.ConcurrentLinkedQueue.size() line: 473
+    FaultApp.saturatePool(long) line: 209
+    FaultApp.run(String, long) line: 95
+    FaultApp.main(String[]) line: 70
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 17:36:58.111 (2026-12-05)
+  sampledThread = "main" (javaThreadId = 1)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    FaultApp.saturatePool(long) line: 189
+    FaultApp.run(String, long) line: 95
+    FaultApp.main(String[]) line: 70
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 17:37:02.428 (2026-12-05)
+  sampledThread = "main" (javaThreadId = 1)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    java.util.concurrent.ConcurrentLinkedQueue.size() line: 473
+    FaultApp.saturatePool(long) line: 209
+    FaultApp.run(String, long) line: 95
+    FaultApp.main(String[]) line: 70
+  ]
+}
+
+jdk.ExecutionSample {
+  startTime = 17:37:03.309 (2026-12-05)
+  sampledThread = "main" (javaThreadId = 1)
+  state = "STATE_RUNNABLE"
+  stackTrace = [
+    java.util.concurrent.ConcurrentLinkedQueue.size() line: 473
+    FaultApp.saturatePool(long) line: 209
+    FaultApp.run(String, long) line: 95
+    FaultApp.main(String[]) line: 70
+  ]
+}
+

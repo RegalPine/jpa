@@ -1,0 +1,4 @@
+FAULTAPP mode=inflateCallCost seconds=20
+sink=465509031839324
+OTLP_WRITTEN /Users/wangqingsong/Documents/JPA/poc/poc-17-diagnosis/java/../fixtures-jdk8/S07/otlp.json spans=0
+FAULTAPP DONE mode=inflateCallCost spans=0

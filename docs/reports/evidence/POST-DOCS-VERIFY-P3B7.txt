@@ -1,0 +1,18 @@
+INCREMENT=1（非门禁轮，不作为 DoD 证据；JPA-09-002 §16.3）
+标识：P3B7
+UTC：2026-12-01T11:59:33Z
+HEAD：25ce913
+工具链：rustc 1.99.1 (58cf8f9c3 2026-10-13) / cargo 1.99.1 (5f94df478 2026-08-27) / clippy 0.1.99 (58cf8f9c35 2026-10-13)
+src_digest_start=8e3ee276ae9ac62f
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+fmt=PASS clippy=PASS(rc=0) test=PASS(rc=0)
+测试总量：1403 passed / 74 个测试目标 / 3 ignored / 0 failed
+src_digest_end=8e3ee276ae9ac62f
+证据时效=FRESH
+基线对比：基线 docs/reports/evidence/POST-DOCS-VERIFY-P3B456F-test.log
+用例总数：基线 1403 → 本次 1403
+全名差异行：0（含模块路径变化，逐条需可归因）
+叶子名差异行：0（0 即用例未增未减，计划 §5 的判据）
+集合等价判定=EQUIVALENT（叶子名多重集相同且总数相同）

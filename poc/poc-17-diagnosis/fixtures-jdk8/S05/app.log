@@ -1,0 +1,29 @@
+FAULTAPP mode=saturatePool seconds=20
+submitted=512 done=12
+submitted=1024 done=28
+submitted=1536 done=44
+submitted=2048 done=64
+submitted=2560 done=80
+submitted=3072 done=96
+submitted=3584 done=112
+submitted=4096 done=128
+submitted=4608 done=144
+submitted=5120 done=160
+submitted=5632 done=177
+submitted=6144 done=196
+submitted=6656 done=212
+submitted=7168 done=228
+submitted=7680 done=244
+submitted=8192 done=260
+submitted=8704 done=276
+submitted=9216 done=292
+submitted=9728 done=308
+submitted=10240 done=325
+submitted=10752 done=342
+submitted=11264 done=359
+submitted=11776 done=376
+submitted=12288 done=392
+submitted=12800 done=408
+submitted=13312 done=424
+OTLP_WRITTEN /Users/wangqingsong/Documents/JPA/poc/poc-17-diagnosis/java/../fixtures-jdk8/S05/otlp.json spans=442
+FAULTAPP DONE mode=saturatePool spans=442

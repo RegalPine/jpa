@@ -1,0 +1,20 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.21s
+     Running tests/thread_dump_live.rs (target/debug/deps/thread_dump_live-075f4c0866c1d283)
+
+running 7 tests
+test a_pid_that_is_not_an_attachable_jvm_is_a_gap_not_a_dump ... ok
+test an_unavailable_tool_is_a_partial_result_with_a_dependency_gap ... ok
+test repeated_snapshots_have_a_measurable_cost ... F 臂：2 轮 × 2 通道，均值 281 ms，最慢 324.988292ms，累计正文 68842 字节
+ok
+test the_default_plan_is_not_numerically_comparable_on_a_real_jvm ... ok
+test the_held_locks_the_target_claims_are_countable ... 自持锁注入：目标自述 holder 2 台，快照持有 3 条，其中非负载线程 ["RMI TCP Accept-0"]
+真机虚拟线程可见性：0 台列出（目标自述 4 台），载体辅助字样 1 行
+ok
+test the_long_listed_flag_decides_ownable_on_a_real_jvm ... ok
+test two_long_listed_channels_agree_apart_from_the_pid_line ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.92s
+

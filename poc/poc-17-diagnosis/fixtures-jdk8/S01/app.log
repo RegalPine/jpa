@@ -1,0 +1,4 @@
+FAULTAPP mode=spinCpuHotSpot seconds=20
+sink=21681538305
+OTLP_WRITTEN /Users/wangqingsong/Documents/JPA/poc/poc-17-diagnosis/java/../fixtures-jdk8/S01/otlp.json spans=0
+FAULTAPP DONE mode=spinCpuHotSpot spans=0

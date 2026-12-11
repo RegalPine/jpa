@@ -1,0 +1,35 @@
+# golden 层 (4)：GD-001 真实样本的字节级期望（JDK 21.0.13.1 / darwin-arm64 / 30 s baseline）
+#
+# 期望值来源：对 `tests/fixtures/jfr/GD-001-*/raw/recording.jfr` 用一份 20 行的
+# 独立脚本（只实现「size varint 平铺 + typeId varint 分类」两条规则）手算得到，
+# 与自研解码器无代码关系。`jfr summary` 的 135 jdk.Checkpoint / 4824 jdk.ThreadSleep
+# 等计数只是**旁证**（层 (2) 与自研同源），这里的数字是手算结果。
+#
+# 平铺事实：从 offset 68 起按声明 size 逐条前进，恰好在 18666 条记录后落在
+# chunk_size = 651633（= 文件大小）上，无 overrun、无 zero size。
+version: 1
+
+walk:
+  name: GD-001 全量平铺
+  file: tests/fixtures/jfr/GD-001-jdk21-darwin-arm64-baseline/raw/recording.jfr
+  chunks: 1
+  records: 18666
+  metadata: 1
+  checkpoints: 135
+  events: 18530
+  distinctEventTypes: 81
+  endsExactlyAtFileSize: true
+  # 每条事件的 consumed 都等于其声明 size ⇒ 1.000，用千分比避免浮点
+  sizeSelfConsistency: 1000
+  # [事件 type id, 该类型事件条数]，取自 metadata 表的类型 id
+  topTypes:
+    - [1598, 4824]
+    - [73, 3729]
+    - [93, 3512]
+    - [10, 1628]
+    - [121, 1046]
+    - [123, 505]
+    - [133, 489]
+    - [1585, 359]
+    - [60, 342]
+    - [118, 284]

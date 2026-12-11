@@ -1,0 +1,62 @@
+Found one Java-level deadlock:
+=============================
+"workload-deadlock-m-1":
+  waiting to lock monitor 0x000000091b1fc380 (object 0x00000005a9f23f20, a java.lang.Object),
+  which is held by "workload-deadlock-m-2"
+
+"workload-deadlock-m-2":
+  waiting to lock monitor 0x000000091b1fc2a0 (object 0x00000005a9f23f10, a java.lang.Object),
+  which is held by "workload-deadlock-m-1"
+
+Java stack information for the threads listed above:
+===================================================
+"workload-deadlock-m-1":
+	at MvpWorkload$10.run(MvpWorkload.java:458)
+	- waiting to lock <0x00000005a9f23f20> (a java.lang.Object)
+	- locked <0x00000005a9f23f10> (a java.lang.Object)
+	at java.lang.Thread.runWith(java.base@21.0.13.1/Thread.java:1596)
+	at java.lang.Thread.run(java.base@21.0.13.1/Thread.java:1583)
+"workload-deadlock-m-2":
+	at MvpWorkload$10.run(MvpWorkload.java:458)
+	- waiting to lock <0x00000005a9f23f10> (a java.lang.Object)
+	- locked <0x00000005a9f23f20> (a java.lang.Object)
+	at java.lang.Thread.runWith(java.base@21.0.13.1/Thread.java:1596)
+	at java.lang.Thread.run(java.base@21.0.13.1/Thread.java:1583)
+
+Found one Java-level deadlock:
+=============================
+"workload-deadlock-s-1":
+  waiting for ownable synchronizer 0x00000005a9f23f70, (a java.util.concurrent.locks.ReentrantLock$FairSync),
+  which is held by "workload-deadlock-s-2"
+
+"workload-deadlock-s-2":
+  waiting for ownable synchronizer 0x00000005a9f23f40, (a java.util.concurrent.locks.ReentrantLock$FairSync),
+  which is held by "workload-deadlock-s-1"
+
+Java stack information for the threads listed above:
+===================================================
+"workload-deadlock-s-1":
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.13.1/Native Method)
+	- parking to wait for  <0x00000005a9f23f70> (a java.util.concurrent.locks.ReentrantLock$FairSync)
+	at java.util.concurrent.locks.LockSupport.park(java.base@21.0.13.1/LockSupport.java:221)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer.acquire(java.base@21.0.13.1/AbstractQueuedSynchronizer.java:788)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer.acquire(java.base@21.0.13.1/AbstractQueuedSynchronizer.java:1024)
+	at java.util.concurrent.locks.ReentrantLock$Sync.lock(java.base@21.0.13.1/ReentrantLock.java:153)
+	at java.util.concurrent.locks.ReentrantLock.lock(java.base@21.0.13.1/ReentrantLock.java:322)
+	at MvpWorkload$11.run(MvpWorkload.java:482)
+	at java.lang.Thread.runWith(java.base@21.0.13.1/Thread.java:1596)
+	at java.lang.Thread.run(java.base@21.0.13.1/Thread.java:1583)
+"workload-deadlock-s-2":
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.13.1/Native Method)
+	- parking to wait for  <0x00000005a9f23f40> (a java.util.concurrent.locks.ReentrantLock$FairSync)
+	at java.util.concurrent.locks.LockSupport.park(java.base@21.0.13.1/LockSupport.java:221)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer.acquire(java.base@21.0.13.1/AbstractQueuedSynchronizer.java:788)
+	at java.util.concurrent.locks.AbstractQueuedSynchronizer.acquire(java.base@21.0.13.1/AbstractQueuedSynchronizer.java:1024)
+	at java.util.concurrent.locks.ReentrantLock$Sync.lock(java.base@21.0.13.1/ReentrantLock.java:153)
+	at java.util.concurrent.locks.ReentrantLock.lock(java.base@21.0.13.1/ReentrantLock.java:322)
+	at MvpWorkload$11.run(MvpWorkload.java:482)
+	at java.lang.Thread.runWith(java.base@21.0.13.1/Thread.java:1596)
+	at java.lang.Thread.run(java.base@21.0.13.1/Thread.java:1583)
+
+Found 2 deadlocks.
+

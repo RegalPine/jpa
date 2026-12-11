@@ -1,0 +1,30 @@
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+   Compiling jpa-analysis-root-cause v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-root-cause)
+    Finished `release` profile [optimized + debuginfo] target(s) in 2.69s
+     Running tests/bench_engine.rs (target/release/deps/bench_engine-ee508e0d41101ada)
+
+running 1 test
+[bench:release] hypothesis.new: 200000 iters → 388.4 ns/op（哨兵 700 ns）
+[bench:release] assess@8evidence.traceable: 50000 iters → 7113.0 ns/op（哨兵 12000 ns）
+[bench:release] fixture.evidence_clone@8: 50000 iters → 6175.1 ns/op（哨兵 12000 ns）
+[bench:release] assess@8evidence.untraceable: 50000 iters → 137.1 ns/op（哨兵 4000 ns）
+[bench:release] assess@32evidence.traceable: 10000 iters → 29286.5 ns/op（哨兵 60000 ns）
+[linearity] assess：证据 ×4 → ×4.1 耗时（上界 ×6.0）
+[bench:release] rank@100hypotheses: 5000 iters → 45278.5 ns/op（哨兵 120000 ns）
+[bench:release] rank@10hypotheses: 50000 iters → 4492.0 ns/op（哨兵 12000 ns）
+[bench:release] rank@1000hypotheses: 500 iters → 481727.6 ns/op（哨兵 1600000 ns）
+[linearity] rank：×10 规模 → ×10.6 耗时（上界 ×20.0）
+[bench:release] conclude_with@10h/40ev/10gap: 2000 iters → 117617.5 ns/op（哨兵 1200000 ns）
+[bench:release] conclude_with@100h/400ev/100gap: 200 iters → 1618280.8 ns/op（哨兵 12000000 ns）
+[linearity] conclude_with：×10 规模 → ×13.8 耗时（上界 ×18.0）
+[bench:release] conflicts@10hypotheses: 20000 iters → 5330.8 ns/op（哨兵 40000 ns）
+[bench:release] conflicts@100hypotheses: 200 iters → 508287.7 ns/op（哨兵 3000000 ns）
+[quadratic] conflicts：×10 假设 → ×95.3 耗时（全对枚举预期 ×100，上限 ×130）
+[shape] 闸门全开 ⇒ PROBABLE；闸门全关 ⇒ POSSIBLE（D-276 的降级面成立）
+已写出 12 行测量到 /Users/wangqingsong/Documents/JPA/docs/reports/baseline/p8-root-cause.csv
+test root_cause_operations_are_measured_and_linearity_is_guarded ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.64s
+

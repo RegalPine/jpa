@@ -1,0 +1,220 @@
+jdk.JavaMonitorWait {
+  startTime = 13:21:07.833 (2026-12-03)
+  duration = 0.00804 ms
+  monitorClass = java.util.TaskQueue (classLoader = bootstrap)
+  notifier = "main" (javaThreadId = 1)
+  timeout = 0 s
+  timedOut = false
+  address = 0xC2CDD4000
+  eventThread = "idle-timeout-task" (javaThreadId = 24)
+  stackTrace = [
+    java.lang.Object.wait0(long)
+    java.lang.Object.wait(long) line: 366
+    java.lang.Object.wait() line: 339
+    java.util.TimerThread.mainLoop() line: 537
+    java.util.TimerThread.run() line: 516
+    ...
+  ]
+}
+
+jdk.JavaMonitorWait {
+  startTime = 13:21:07.977 (2026-12-03)
+  duration = 125 ms
+  monitorClass = java.lang.Thread (classLoader = bootstrap)
+  notifier = "caller-0" (javaThreadId = 36)
+  timeout = 20.0 s
+  timedOut = false
+  address = 0xC2CE4E300
+  eventThread = "main" (javaThreadId = 1)
+  stackTrace = [
+    java.lang.Object.wait0(long)
+    java.lang.Object.wait(long) line: 366
+    java.lang.Thread.join(long) line: 2073
+    TraceWorkload.runExplicitChain(HttpClient, String, ExecutorService, int) line: 200
+    TraceWorkload.main(String[]) line: 130
+    ...
+  ]
+}
+
+jdk.JavaMonitorWait {
+  startTime = 13:21:08.248 (2026-12-03)
+  duration = 56.4 ms
+  monitorClass = java.lang.Thread (classLoader = bootstrap)
+  notifier = "caller-1" (javaThreadId = 55)
+  timeout = 20.0 s
+  timedOut = false
+  address = 0xC2CEE9340
+  eventThread = "main" (javaThreadId = 1)
+  stackTrace = [
+    java.lang.Object.wait0(long)
+    java.lang.Object.wait(long) line: 366
+    java.lang.Thread.join(long) line: 2073
+    TraceWorkload.runExplicitChain(HttpClient, String, ExecutorService, int) line: 200
+    TraceWorkload.main(String[]) line: 130
+    ...
+  ]
+}
+
+jdk.JavaMonitorWait {
+  startTime = 13:21:08.446 (2026-12-03)
+  duration = 54.3 ms
+  monitorClass = java.lang.Thread (classLoader = bootstrap)
+  notifier = "caller-2" (javaThreadId = 66)
+  timeout = 20.0 s
+  timedOut = false
+  address = 0xC2CEE9B20
+  eventThread = "main" (javaThreadId = 1)
+  stackTrace = [
+    java.lang.Object.wait0(long)
+    java.lang.Object.wait(long) line: 366
+    java.lang.Thread.join(long) line: 2073
+    TraceWorkload.runExplicitChain(HttpClient, String, ExecutorService, int) line: 200
+    TraceWorkload.main(String[]) line: 130
+    ...
+  ]
+}
+
+jdk.JavaMonitorWait {
+  startTime = 13:21:08.644 (2026-12-03)
+  duration = 53.4 ms
+  monitorClass = java.lang.Thread (classLoader = bootstrap)
+  notifier = "caller-3" (javaThreadId = 71)
+  timeout = 20.0 s
+  timedOut = false
+  address = 0xC2CEE9DC0
+  eventThread = "main" (javaThreadId = 1)
+  stackTrace = [
+    java.lang.Object.wait0(long)
+    java.lang.Object.wait(long) line: 366
+    java.lang.Thread.join(long) line: 2073
+    TraceWorkload.runExplicitChain(HttpClient, String, ExecutorService, int) line: 200
+    TraceWorkload.main(String[]) line: 130
+    ...
+  ]
+}
+
+jdk.JavaMonitorWait {
+  startTime = 13:21:08.839 (2026-12-03)
+  duration = 54.1 ms
+  monitorClass = java.lang.Thread (classLoader = bootstrap)
+  notifier = "caller-4" (javaThreadId = 76)
+  timeout = 20.0 s
+  timedOut = false
+  address = 0xC2CEEA300
+  eventThread = "main" (javaThreadId = 1)
+  stackTrace = [
+    java.lang.Object.wait0(long)
+    java.lang.Object.wait(long) line: 366
+    java.lang.Thread.join(long) line: 2073
+    TraceWorkload.runExplicitChain(HttpClient, String, ExecutorService, int) line: 200
+    TraceWorkload.main(String[]) line: 130
+    ...
+  ]
+}
+
+jdk.JavaMonitorWait {
+  startTime = 13:21:09.040 (2026-12-03)
+  duration = 53.3 ms
+  monitorClass = java.lang.Thread (classLoader = bootstrap)
+  notifier = "caller-5" (javaThreadId = 81)
+  timeout = 20.0 s
+  timedOut = false
+  address = 0xC2CEE9A40
+  eventThread = "main" (javaThreadId = 1)
+  stackTrace = [
+    java.lang.Object.wait0(long)
+    java.lang.Object.wait(long) line: 366
+    java.lang.Thread.join(long) line: 2073
+    TraceWorkload.runExplicitChain(HttpClient, String, ExecutorService, int) line: 200
+    TraceWorkload.main(String[]) line: 130
+    ...
+  ]
+}
+
+jdk.JavaMonitorWait {
+  startTime = 13:21:09.727 (2026-12-03)
+  duration = 182 ms
+  monitorClass = java.lang.Thread (classLoader = bootstrap)
+  notifier = "mq-consumer-0" (javaThreadId = 30)
+  timeout = 2.00 s
+  timedOut = false
+  address = 0xC2CEEA680
+  eventThread = "main" (javaThreadId = 1)
+  stackTrace = [
+    java.lang.Object.wait0(long)
+    java.lang.Object.wait(long) line: 366
+    java.lang.Thread.join(long) line: 2073
+    TraceWorkload.main(String[]) line: 141
+  ]
+}
+
+jdk.JavaMonitorWait {
+  startTime = 13:21:09.908 (2026-12-03)
+  duration = 2.01 s
+  monitorClass = java.lang.Thread (classLoader = bootstrap)
+  notifier = N/A
+  timeout = 2.00 s
+  timedOut = true
+  address = 0xC2CEEA920
+  eventThread = "main" (javaThreadId = 1)
+  stackTrace = [
+    java.lang.Object.wait0(long)
+    java.lang.Object.wait(long) line: 366
+    java.lang.Thread.join(long) line: 2073
+    TraceWorkload.main(String[]) line: 144
+  ]
+}
+
+jdk.JavaMonitorWait {
+  startTime = 13:21:11.916 (2026-12-03)
+  duration = 2.01 s
+  monitorClass = java.lang.Thread (classLoader = bootstrap)
+  notifier = N/A
+  timeout = 2.00 s
+  timedOut = true
+  address = 0xC2CEEAA00
+  eventThread = "main" (javaThreadId = 1)
+  stackTrace = [
+    java.lang.Object.wait0(long)
+    java.lang.Object.wait(long) line: 366
+    java.lang.Thread.join(long) line: 2073
+    TraceWorkload.main(String[]) line: 145
+  ]
+}
+
+jdk.JavaMonitorWait {
+  startTime = 13:21:07.833 (2026-12-03)
+  duration = 6.09 s
+  monitorClass = java.util.TaskQueue (classLoader = bootstrap)
+  notifier = "main" (javaThreadId = 1)
+  timeout = 10.0 s
+  timedOut = false
+  address = 0xC2CDD4000
+  eventThread = "idle-timeout-task" (javaThreadId = 24)
+  stackTrace = [
+    java.lang.Object.wait0(long)
+    java.lang.Object.wait(long) line: 366
+    java.util.TimerThread.mainLoop() line: 563
+    java.util.TimerThread.run() line: 516
+  ]
+}
+
+jdk.JavaMonitorWait {
+  startTime = 13:21:13.924 (2026-12-03)
+  duration = 0.0182 ms
+  monitorClass = java.lang.Thread (classLoader = bootstrap)
+  notifier = "HTTP-Dispatcher" (javaThreadId = 25)
+  timeout = 0 s
+  timedOut = false
+  address = 0xC2CEEAD80
+  eventThread = "main" (javaThreadId = 1)
+  stackTrace = [
+    java.lang.Object.wait0(long)
+    java.lang.Object.wait(long) line: 366
+    java.lang.Thread.join(long) line: 2079
+    java.lang.Thread.join() line: 2155
+    sun.net.httpserver.ServerImpl.stop(int) line: 292
+    ...
+  ]
+}
+

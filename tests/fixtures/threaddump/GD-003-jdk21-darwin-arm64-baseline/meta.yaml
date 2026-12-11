@@ -1,0 +1,66 @@
+id: GD-003
+type: DS-THREAD
+scenario: baseline
+used_by: [POC-11]
+collector: jcmd Thread.print -l
+collector_version: "21.0.2"
+collect_command: |
+  TMPDIR=/tmp jcmd <pid> Thread.print -l > raw/thread-dump.txt
+  # TMPDIR 必须与被采 JVM 一致（本例 /tmp），否则 attach socket 寻址失败。
+jvm_args: [-Xmx192m, -XX:+UseG1GC, -XX:MaxGCPauseMillis=50, -Duser.name=jpa-fixture, -Duser.home=/home/jpa-fixture,]
+sampling_settings: null
+file: raw/thread-dump.txt
+size_bytes: 24346
+sha256: "63bf0a37adb758a0082be9c961b7d12a5466a9cc05a26995d364bc1255c51fe9"
+record_count: 44
+format: HotSpot thread dump (full stack + -l lock info)
+structure_features:
+  - "线程总数: 44"
+  - "workload-* 线程: 11"
+  - "RUNNABLE: 9 / WAITING: 10 / TIMED_WAITING: 13 / BLOCKED: 2"
+  - "锁与等待行（locked/waiting to lock/parking）: 21"
+  - "含虚拟线程载体线程（JDK 21）"
+expected:
+  - "thread_count >= 10"
+  - "state_line_count >= 10"
+  - "blocked_count >= 1"
+  - "workload_thread_count >= 6"
+  - "timed_waiting_count >= 1"
+notes: |
+  预期依据：负载固定创建 6 个 workload-worker + 1 holder + 2 contender + 1 waiter
+  + 1 virtual launcher + main/DestroyJavaVM 等 JVM 内建线程；contender 在 holder 持锁
+  1200 ms 窗口内必然进入 BLOCKED。人工核对：grep -c '^"' 与 grep 'Thread.State' 对照本表。
+version: 1
+source: self-generated
+jdk_distribution: "Homebrew OpenJDK"
+source_program: workload/FixedWorkload.java
+source_upstream: null
+generated_at: "2026-11-28T14:28:54Z"
+jdk_version: "21.0.2"
+jvm_impl: HotSpot
+jvm_bits: 64
+release: 21
+os_name: "Darwin"
+os_version: "26.6.2"
+os_arch: "arm64"
+cpu_model: "Apple M1"
+physical_cores: 8
+container: false
+duration_s: 30
+compression: none
+external: false
+location: null
+quality: VERIFIED
+verified_by: scripts/verify.sh
+reviewed: false
+license: self-generated
+license_text: 由本项目自研负载 FixedWorkload 产生，权利归本项目。
+sanitised: true
+sanitise_rules:
+  - "文本样本：用户主目录 -> <HOME>，主机名 -> <HOST>，采集目录 -> <COLLECT>"
+  - "JFR 二进制不重写（会破坏 chunk 结构）：在 /tmp 下以相对路径采集， 只注入中性环境变量，并关闭 jdk.SystemProcess（全系统进程列表会带入其他进程的用户路径）"
+  - "入库前执行个人信息扫描（用户名 / $HOME / 主机名 / /Users/）"
+  - "已知代价：jdk.SystemProcess 事件被禁用，样本不覆盖该事件类型"
+personal_data_scan: PASS
+contains_personal_data: false
+redistributable: true

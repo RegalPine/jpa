@@ -1,0 +1,66 @@
+JDK21=/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home (openjdk version "21.0.13.1" 2026-11-17 LTS)
+JDK8 =/Library/Java/JavaVirtualMachines/jdk1.8.0_202.jdk/Contents/Home (java version "1.8.0_202")
+compiled -> /Users/wangqingsong/Documents/JPA/tests/fixtures/workload/classes
+PRECHECK h0 live_est=128MiB xmx=384m RAM=OK need=1024MiB free=11165MiB DISK=OK need=294MiB avail=40861MiB
+COLLECTED mode=h0 jdk=jdk21 variant=all bytes=17646243 idsize=8 objects=72037 edges=136277 roots=989 unreachable=28460
+COLLECTED mode=h0 jdk=jdk21 variant=default bytes=13773529 idsize=8 objects=45264 edges=96239 roots=988 unreachable=1804
+PRECHECK h0 live_est=128MiB xmx=384m RAM=OK need=1024MiB free=11104MiB DISK=OK need=294MiB avail=40855MiB
+COLLECTED mode=h0 jdk=jdk8 variant=all bytes=12285547 idsize=8 objects=38090 edges=72968 roots=523 unreachable=18699
+COLLECTED mode=h0 jdk=jdk8 variant=default bytes=10359591 idsize=8 objects=19871 edges=48896 roots=523 unreachable=480
+PRECHECK h1 live_est=96MiB xmx=1024m RAM=OK need=960MiB free=11077MiB DISK=OK need=252MiB avail=40852MiB
+COLLECTED mode=h1 jdk=jdk21 variant=all bytes=57636805 idsize=8 objects=534635 edges=852709 roots=989 unreachable=213518
+COLLECTED mode=h1 jdk=jdk21 variant=default bytes=46906839 idsize=8 objects=322814 edges=702375 roots=988 unreachable=1814
+PRECHECK h1 live_est=96MiB xmx=1024m RAM=OK need=960MiB free=11045MiB DISK=OK need=252MiB avail=40846MiB
+COLLECTED mode=h1 jdk=jdk8 variant=all bytes=52979537 idsize=8 objects=494719 edges=764005 roots=523 unreachable=197720
+COLLECTED mode=h1 jdk=jdk8 variant=default bytes=43741833 idsize=8 objects=297516 edges=655138 roots=523 unreachable=517
+PRECHECK h2 live_est=192MiB xmx=2048m RAM=OK need=1152MiB free=11104MiB DISK=OK need=377MiB avail=40837MiB
+COLLECTED mode=h2 jdk=jdk21 variant=default bytes=123047296 idsize=8 objects=980639 edges=2395081 roots=988 unreachable=1955
+PRECHECK h3 live_est=768MiB xmx=4096m RAM=OK need=2304MiB free=11106MiB DISK=OK need=1126MiB avail=40837MiB
+COLLECTED mode=h3 jdk=jdk21 variant=default bytes=674058566 idsize=8 objects=11094134 edges=19518981 roots=988 unreachable=?
+PRECHECK h4 live_est=2304MiB xmx=8192m RAM=OK need=5376MiB free=10473MiB DISK=OK need=3123MiB avail=40834MiB
+COLLECTED mode=h4 jdk=jdk21 variant=default bytes=2320302372 idsize=8 objects=41581506 edges=74106218 roots=988 unreachable=?
+wrote /Users/wangqingsong/Documents/JPA/tests/fixtures/hprof/synthetic/synthetic-h0-id8.hprof (11993 bytes, 168 objects, 221 edges)
+wrote /Users/wangqingsong/Documents/JPA/tests/fixtures/hprof/synthetic/synthetic-h0-id8.expected.yaml
+wrote /Users/wangqingsong/Documents/JPA/tests/fixtures/hprof/synthetic/malformed-truncated.hprof (11986 bytes) :: 文件截断：最后一条记录声明长度 > 剩余字节 ⇒ 必须报不完整，不得静默返回部分对象数
+wrote /Users/wangqingsong/Documents/JPA/tests/fixtures/hprof/synthetic/malformed-identifier-size.hprof (11993 bytes) :: identifier_size=3（非法）⇒ 拒绝解析并产明确错误，不得猜宽度继续
+wrote /Users/wangqingsong/Documents/JPA/tests/fixtures/hprof/synthetic/malformed-unknown-record.hprof (12010 bytes) :: 未知顶层记录 ⇒ 必须按 length 跳过并记录 tag/位置（§3.4 第 5 条），不得中断
+wrote /Users/wangqingsong/Documents/JPA/tests/fixtures/hprof/synthetic/malformed-unknown-subrecord.hprof (11994 bytes) :: 未知 heap 子记录（无长度字段）⇒ 段内无法继续，必须整段判降级并保留位置
+wrote /Users/wangqingsong/Documents/JPA/tests/fixtures/hprof/synthetic/malformed-incomplete-record.hprof (11993 bytes) :: 记录声明长度超出文件 ⇒ 判截断，已解析的前缀可作 Partial Result 交付
+wrote /Users/wangqingsong/Documents/JPA/tests/fixtures/hprof/synthetic/malformed-huge-array.hprof (11993 bytes) :: 声明元素数 2^31-1 但 payload 很短 ⇒ 不得按声明长度分配内存（§7.4 第 4 项），必须受控失败并给出预算拒绝原因
+wrote /Users/wangqingsong/Documents/JPA/tests/fixtures/hprof/synthetic/malformed-no-class-dump.hprof (9385 bytes) :: 实例的类没有 CLASS_DUMP ⇒ 字段布局未知必须显式判 unresolved，对象仍计入总数（不静默丢弃）
+wrote /Users/wangqingsong/Documents/JPA/tests/fixtures/hprof/synthetic/malformed-duplicate-records.hprof (18528 bytes) :: 同一 object id 出现两次 ⇒ 必须报重复并给出去重策略，不得静默后者覆盖前者
+wrote /Users/wangqingsong/Documents/JPA/tests/fixtures/hprof/synthetic/malformed-null-root.hprof (11993 bytes) :: GC Root 指向 id=0 ⇒ 必须记录为无效根并计数，不得当作对象 0 建节点
+wrote /Users/wangqingsong/Documents/JPA/tests/fixtures/hprof/synthetic/malformed-missing-utf8.hprof (11993 bytes) :: LOAD_CLASS 引用不存在的 UTF8 id ⇒ 类名缺失必须降级为 id 显示并留痕
+wrote /Users/wangqingsong/Documents/JPA/tests/fixtures/hprof/synthetic/synthetic-h0-id4.hprof (8325 bytes, 168 objects, 221 edges)
+wrote /Users/wangqingsong/Documents/JPA/tests/fixtures/hprof/synthetic/synthetic-h0-id4.expected.yaml
+wrote /Users/wangqingsong/Documents/JPA/tests/fixtures/hprof/synthetic/malformed-truncated.hprof (8318 bytes) :: 文件截断：最后一条记录声明长度 > 剩余字节 ⇒ 必须报不完整，不得静默返回部分对象数
+wrote /Users/wangqingsong/Documents/JPA/tests/fixtures/hprof/synthetic/malformed-identifier-size.hprof (8325 bytes) :: identifier_size=3（非法）⇒ 拒绝解析并产明确错误，不得猜宽度继续
+wrote /Users/wangqingsong/Documents/JPA/tests/fixtures/hprof/synthetic/malformed-unknown-record.hprof (8342 bytes) :: 未知顶层记录 ⇒ 必须按 length 跳过并记录 tag/位置（§3.4 第 5 条），不得中断
+wrote /Users/wangqingsong/Documents/JPA/tests/fixtures/hprof/synthetic/malformed-unknown-subrecord.hprof (8326 bytes) :: 未知 heap 子记录（无长度字段）⇒ 段内无法继续，必须整段判降级并保留位置
+wrote /Users/wangqingsong/Documents/JPA/tests/fixtures/hprof/synthetic/malformed-incomplete-record.hprof (8325 bytes) :: 记录声明长度超出文件 ⇒ 判截断，已解析的前缀可作 Partial Result 交付
+wrote /Users/wangqingsong/Documents/JPA/tests/fixtures/hprof/synthetic/malformed-huge-array.hprof (8325 bytes) :: 声明元素数 2^31-1 但 payload 很短 ⇒ 不得按声明长度分配内存（§7.4 第 4 项），必须受控失败并给出预算拒绝原因
+wrote /Users/wangqingsong/Documents/JPA/tests/fixtures/hprof/synthetic/malformed-no-class-dump.hprof (6693 bytes) :: 实例的类没有 CLASS_DUMP ⇒ 字段布局未知必须显式判 unresolved，对象仍计入总数（不静默丢弃）
+wrote /Users/wangqingsong/Documents/JPA/tests/fixtures/hprof/synthetic/malformed-duplicate-records.hprof (12764 bytes) :: 同一 object id 出现两次 ⇒ 必须报重复并给出去重策略，不得静默后者覆盖前者
+wrote /Users/wangqingsong/Documents/JPA/tests/fixtures/hprof/synthetic/malformed-null-root.hprof (8325 bytes) :: GC Root 指向 id=0 ⇒ 必须记录为无效根并计数，不得当作对象 0 建节点
+wrote /Users/wangqingsong/Documents/JPA/tests/fixtures/hprof/synthetic/malformed-missing-utf8.hprof (8325 bytes) :: LOAD_CLASS 引用不存在的 UTF8 id ⇒ 类名缺失必须降级为 id 显示并留痕
+SYNTHETIC synthetic-h0-id8.hprof bytes=11993 sha256=d4cdccc38b4469631fb82854bf9c39a52fddf56208317dc9249367bdafd58320
+CHECK-SUMMARY pass=15 fail=0 total=15
+SYNTHETIC synthetic-h0-id4.hprof bytes=8325 sha256=fb2eaec71659d35eb05d260f8770b650dd968952551b3710fb11455511922e65
+CHECK-SUMMARY pass=15 fail=0 total=15
+
+== facts.tsv ==
+mode	jdk	dump	bytes	sha256	identifier_size	objects	edges	roots	unreachable	status
+h0	jdk21	all	17646243	4f68f134e0d297e4b4910b84595b23142fabbe1b27bf0ddcda4d4b8261a90850	8	72037	136277	989	28460	COLLECTED
+h0	jdk21	default	13773529	be0ae7103fbc253cd003d7babb0af9e95c340ee7d7b70769e5be21c28ff4afd0	8	45264	96239	988	1804	COLLECTED
+h0	jdk8	all	12285547	4586bfb510808e23a530f3f94654fe7bffa80b2e0609fc3ca7e597f397558138	8	38090	72968	523	18699	COLLECTED
+h0	jdk8	default	10359591	e87e09f9222972a0ad8f5d8c259663e4207eba32b7bccc345b4477550bfc748c	8	19871	48896	523	480	COLLECTED
+h1	jdk21	all	57636805	a6d1d548479fad43ac8f67f80309a92482ee99aa17f90c0e6ac21f598abf4370	8	534635	852709	989	213518	COLLECTED
+h1	jdk21	default	46906839	6ec1cddfe77321f3c9712abd05e89a1d9381d7b34566a301e3d0c5971ea3396f	8	322814	702375	988	1814	COLLECTED
+h1	jdk8	all	52979537	4c9a4b402adb0c426058cbb8111cf08cbc8f9c962b1c550041005a43acfec67c	8	494719	764005	523	197720	COLLECTED
+h1	jdk8	default	43741833	410a146f1f76ba90041f0f8c3c9fa3b6efcd7837790842a02a20fb1fc160c164	8	297516	655138	523	517	COLLECTED
+h2	jdk21	default	123047296	54affdefceb1d5b1f8d1e948c7c62653a9747ac7c8e875d26f72ca26d24b8ffb	8	980639	2395081	988	1955	COLLECTED
+h3	jdk21	default	674058566	c508ee2db100e658c6157a818c6ef209808cbb33aa8cd09842f2464d4c8a50eb	8	11094134	19518981	988	NOT_MEASURED	COLLECTED
+h4	jdk21	default	2320302372	7818be37cde49d60c6890661f04dd318a19362d12bff2074fc1f069c69dd9f70	8	41581506	74106218	988	NOT_MEASURED	COLLECTED
+
+提示：除 GD-P10 之外的 .hprof 受 .gitignore 排除，入库状态请用
+      git ls-files tests/fixtures/hprof 复算（P4 PD-14 教训），不要凭印象宣称已入库。

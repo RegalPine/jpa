@@ -1,0 +1,55 @@
+[package]
+name = "jpa-collector-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "在线采集层的地基：Collector 契约 / 版本化 JSON Lines Bridge 协议 / Bridge 进程监督 / 在线预算 / 会话生命周期（JPA-03-002 §15.5、JPA-03-004 §5.5、JPA-09-003 §4.4.1；WP-P7-003/004/007/008 的公共前置）"
+
+# 依赖面（P7 计划 §Stage 1 依赖表的允许组合，逐条给依据）：
+# · jpa-kernel —— ErrorInfo / Timestamp / Confidence 与 `procres`（磁盘 / RSS / CPU 时间三个
+#   预算杠杆已存在，在线预算只能在其上加量，不得建第二套，计划 §Stage 3 `budget.rs`）；
+# · jpa-domain —— 采集产物必须是领域对象（Stage 2 的 `metric::MetricPoint`），这是
+#   collector 可见 domain 的唯一理由，同一段说明钉在架构守护
+#   `domain_objects_own_a_real_persistence_channel` 的下层禁 domain 名单旁；
+# · serde / serde_json —— Bridge 的 JSON Lines 编解码（口径 **O4**：协议自研、零新外部依赖，
+#   Java 侧无第三方 JSON 库，两侧必须靠同一套字段名约定对齐）；
+# · tokio —— 只吃 workspace 已有的 feature 集（rt-multi-thread / time / sync / io-util /
+#   **process**）。刻意**不开 `net`**：OTLP/HTTP 接收用 `std::net::TcpListener` + 独立 OS
+#   线程 + 有界 `sync_channel`（计划 §Stage 1「tokio features 门槛」原文），不赌 socket2 闭包；
+#   `process` 的离线可解析性由本 Stage 的 `cargo check --offline --workspace` 判定，拉不到
+#   即按退回路径（`std::process` + 专用阻塞线程 + `spawn_blocking`）登记偏差。
+#
+# · jpa-task —— **计划两处字面不一致的裁定处，登记为入口文档 D-126**：§Stage 1 的依赖表
+#   允许组合里没列它，而 §Stage 3 `budget.rs` 原文要求「复用 `kernel::procres` +
+#   `task::resource` 既有杠杆」——不建第二套预算就必须引。§Stage 1 的硬禁边名单里
+#   也没有 jpa-task（禁的是 storage/data-access/query/application/app-*/parser-*/analysis-*/
+#   visualization），架构守护的 `downstream` 集合同样不含它，故这条边不与任何已落地的
+#   守护规则冲突。**边界**：只许用 `jpa_task::resource` 与 `jpa_task::core::definition`，
+#   不得碰 `jpa_task::{scheduler,manager,worker,concurrency}`（「不建第二套调度器」）——
+#   该边界依赖图查不出，故由 `budget.rs::tests::scheduler_levers_are_not_imported` 扫源码钉住。
+#
+# `tempfile` 暂不声明：workspace 把它归在「仅测试用依赖」段（Cargo.toml:126），
+# Bridge 侧的临时文件属于运行期产物，Stage 3 落地 `bridge.rs` 时再决定是走
+# `kernel` 已有的临时目录能力还是正式把它提为运行依赖（届时登记口径）。
+#
+# 硬禁边（由 `crates/application/tests/architecture_guard.rs` 的
+# `collectors_do_not_reach_the_downstream_layers` 与
+# `collector_crates_do_not_reach_each_other` 两条新规则逐条钉住）：
+# 1. 不得碰 jpa-storage / jpa-data-access / jpa-query / jpa-application / jpa-app-*；
+# 2. 不得碰 jpa-parser-* / jpa-analysis-* / jpa-visualization（`Collector ̸→ Report`，
+#    JPA-09-003 §5.1/§5.3）；
+# 3. 不得依赖任何具体 collector 兄弟包——core 在最下，四兄弟反过来认它。
+[dependencies]
+jpa-kernel = { workspace = true }
+jpa-domain = { workspace = true }
+jpa-task = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+
+[dev-dependencies]
+# Bridge 协议的两臂用例（正常往返 / 崩溃与不退出）需要临时目录与夹具路径常量。
+tempfile = { workspace = true }

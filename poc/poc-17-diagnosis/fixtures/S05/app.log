@@ -1,0 +1,32 @@
+[0.356s][info][jfr,startup] Started recording 1. The result will be written to:
+[0.356s][info][jfr,startup] 
+[0.356s][info][jfr,startup] /Users/wangqingsong/Documents/JPA/poc/poc-17-diagnosis/fixtures/S05/recording.jfr
+FAULTAPP mode=saturatePool seconds=20
+submitted=512 done=15
+submitted=1024 done=32
+submitted=1536 done=48
+submitted=2048 done=64
+submitted=2560 done=80
+submitted=3072 done=96
+submitted=3584 done=115
+submitted=4096 done=132
+submitted=4608 done=148
+submitted=5120 done=164
+submitted=5632 done=180
+submitted=6144 done=196
+submitted=6656 done=212
+submitted=7168 done=230
+submitted=7680 done=248
+submitted=8192 done=264
+submitted=8704 done=280
+submitted=9216 done=296
+submitted=9728 done=312
+submitted=10240 done=328
+submitted=10752 done=344
+submitted=11264 done=362
+submitted=11776 done=380
+submitted=12288 done=396
+submitted=12800 done=412
+submitted=13312 done=428
+OTLP_WRITTEN /Users/wangqingsong/Documents/JPA/poc/poc-17-diagnosis/java/../fixtures/S05/otlp.json spans=433
+FAULTAPP DONE mode=saturatePool spans=433

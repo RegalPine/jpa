@@ -1,0 +1,3 @@
+FAULTAPP mode=healthyBaseline seconds=20
+OTLP_WRITTEN /Users/wangqingsong/Documents/JPA/poc/poc-17-diagnosis/java/../fixtures-jdk8/S11/otlp.json spans=0
+FAULTAPP DONE mode=healthyBaseline spans=0

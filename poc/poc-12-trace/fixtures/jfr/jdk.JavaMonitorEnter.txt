@@ -1,0 +1,608 @@
+jdk.JavaMonitorEnter {
+  startTime = 13:21:07.801 (2026-12-03)
+  duration = 1.14 ms
+  monitorClass = jdk.jfr.internal.PlatformRecorder (classLoader = bootstrap)
+  previousOwner = "main" (javaThreadId = 1)
+  address = 0xC2CCEB100
+  eventThread = "JFR Periodic Tasks" (javaThreadId = 20)
+  stackTrace = [
+    jdk.jfr.internal.PlatformRecorder.periodicTask() line: 516
+    jdk.jfr.internal.PlatformRecorder.lambda$startDiskMonitor$1() line: 448
+    java.lang.Thread.run() line: 1583
+    ...
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:07.802 (2026-12-03)
+  duration = 0.0358 ms
+  monitorClass = jdk.jfr.internal.PlatformRecorder (classLoader = bootstrap)
+  previousOwner = "JFR Periodic Tasks" (javaThreadId = 20)
+  address = 0xC2CCEB100
+  eventThread = "main" (javaThreadId = 1)
+  stackTrace = [
+    jdk.jfr.internal.PlatformRecording.getId() line: 433
+    jdk.jfr.Recording.getId() line: 507
+    jdk.jfr.internal.dcmd.DCmdStart.execute(ArgumentParser) line: 212
+    jdk.jfr.internal.dcmd.AbstractDCmd.execute(String, String, char) line: 87
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:07.976 (2026-12-03)
+  duration = 0.0905 ms
+  monitorClass = java.lang.Object (classLoader = bootstrap)
+  previousOwner = "housekeeping-0" (javaThreadId = 32)
+  address = 0xC2CE4DEA0
+  eventThread = "aqs-holder-0" (javaThreadId = 33)
+  stackTrace = [
+    jdk.internal.loader.BuiltinClassLoader.loadClassOrNull(String, boolean) line: 651
+    jdk.internal.loader.BuiltinClassLoader.loadClass(String, boolean) line: 639
+    jdk.internal.loader.ClassLoaders$AppClassLoader.loadClass(String, boolean) line: 188
+    java.lang.ClassLoader.loadClass(String) line: 526
+    Otel.startNewTrace(String, Otel$Kind) line: 212
+    ...
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:07.976 (2026-12-03)
+  duration = 0.0559 ms
+  monitorClass = sun.security.provider.SecureRandom (classLoader = bootstrap)
+  previousOwner = "housekeeping-0" (javaThreadId = 32)
+  address = 0xC2CE4DF80
+  eventThread = "aqs-holder-0" (javaThreadId = 33)
+  stackTrace = [
+    sun.security.provider.SecureRandom.engineNextBytes(byte[]) line: 222
+    sun.security.provider.NativePRNG$RandomIO.implNextBytes(byte[]) line: 544
+    sun.security.provider.NativePRNG.engineNextBytes(byte[]) line: 224
+    java.security.SecureRandom.nextBytes(byte[]) line: 768
+    Otel.randId(int) line: 115
+    ...
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:07.976 (2026-12-03)
+  duration = 0.0812 ms
+  monitorClass = java.lang.Object (classLoader = bootstrap)
+  previousOwner = "housekeeping-0" (javaThreadId = 32)
+  address = 0xC2CE4E060
+  eventThread = "aqs-holder-0" (javaThreadId = 33)
+  stackTrace = [
+    jdk.internal.loader.BuiltinClassLoader.loadClassOrNull(String, boolean) line: 651
+    jdk.internal.loader.BuiltinClassLoader.loadClass(String, boolean) line: 639
+    jdk.internal.loader.ClassLoaders$AppClassLoader.loadClass(String, boolean) line: 188
+    java.lang.ClassLoader.loadClass(String) line: 526
+    Otel.startNewTrace(String, Otel$Kind) line: 221
+    ...
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:07.976 (2026-12-03)
+  duration = 0.00983 ms
+  monitorClass = int[] (classLoader = bootstrap)
+  previousOwner = "housekeeping-0" (javaThreadId = 32)
+  address = 0xC2CE4E140
+  eventThread = "aqs-holder-0" (javaThreadId = 33)
+  stackTrace = [
+    Otel.startNewTrace(String, Otel$Kind) line: 221
+    TraceWorkload.snapshotLockHolder() line: 333
+    java.lang.Thread.run() line: 1583
+    ...
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:08.009 (2026-12-03)
+  duration = 12.9 ms
+  monitorClass = java.lang.Object (classLoader = bootstrap)
+  previousOwner = "http-worker-0" (javaThreadId = 39)
+  address = 0xC2CE7F640
+  eventThread = "lock-contender-0" (javaThreadId = 31)
+  stackTrace = [
+    TraceWorkload.lockContenderLoop() line: 388
+    java.lang.Thread.run() line: 1583
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:08.094 (2026-12-03)
+  duration = 0.0367 ms
+  monitorClass = sun.security.provider.SecureRandom (classLoader = bootstrap)
+  previousOwner = "" (javaThreadId = 48, virtual)
+  address = 0xC2CE4DF80
+  eventThread = "" (javaThreadId = 47, virtual)
+  stackTrace = [
+    sun.security.provider.SecureRandom.engineNextBytes(byte[]) line: 222
+    sun.security.provider.NativePRNG$RandomIO.implNextBytes(byte[]) line: 544
+    sun.security.provider.NativePRNG.engineNextBytes(byte[]) line: 224
+    java.security.SecureRandom.nextBytes(byte[]) line: 768
+    Otel.randId(int) line: 115
+    ...
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:08.094 (2026-12-03)
+  duration = 0.724 ms
+  monitorClass = sun.security.provider.SecureRandom (classLoader = bootstrap)
+  previousOwner = "" (javaThreadId = 46, virtual)
+  address = 0xC2CE4DF80
+  eventThread = "" (javaThreadId = 44, virtual)
+  stackTrace = [
+    sun.security.provider.SecureRandom.engineNextBytes(byte[]) line: 222
+    sun.security.provider.NativePRNG$RandomIO.implNextBytes(byte[]) line: 544
+    sun.security.provider.NativePRNG.engineNextBytes(byte[]) line: 224
+    java.security.SecureRandom.nextBytes(byte[]) line: 768
+    Otel.randId(int) line: 115
+    ...
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:08.107 (2026-12-03)
+  duration = 12.0 ms
+  monitorClass = java.lang.Object (classLoader = bootstrap)
+  previousOwner = "http-worker-1" (javaThreadId = 52)
+  address = 0xC2CE7F640
+  eventThread = "lock-contender-0" (javaThreadId = 31)
+  stackTrace = [
+    TraceWorkload.lockContenderLoop() line: 388
+    java.lang.Thread.run() line: 1583
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:08.153 (2026-12-03)
+  duration = 2.51 ms
+  monitorClass = java.lang.Object (classLoader = bootstrap)
+  previousOwner = "lock-contender-0" (javaThreadId = 31)
+  address = 0xC2CE7F640
+  eventThread = "http-worker-2" (javaThreadId = 53)
+  stackTrace = [
+    TraceWorkload.dbAccess() line: 305
+    TraceWorkload.lambda$body$3(String, String, HttpExchange) line: 233
+    TraceWorkload.handle(HttpExchange) line: 208
+    com.sun.net.httpserver.Filter$Chain.doFilter(HttpExchange) line: 98
+    sun.net.httpserver.AuthFilter.doFilter(HttpExchange, Filter$Chain) line: 82
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:08.159 (2026-12-03)
+  duration = 10.6 ms
+  monitorClass = java.lang.Object (classLoader = bootstrap)
+  previousOwner = "http-worker-2" (javaThreadId = 53)
+  address = 0xC2CE7F640
+  eventThread = "lock-contender-0" (javaThreadId = 31)
+  stackTrace = [
+    TraceWorkload.lockContenderLoop() line: 388
+    java.lang.Thread.run() line: 1583
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:08.248 (2026-12-03)
+  duration = 0.0358 ms
+  monitorClass = sun.security.provider.SecureRandom (classLoader = bootstrap)
+  previousOwner = "caller-1" (javaThreadId = 55)
+  address = 0xC2CE4DF80
+  eventThread = "housekeeping-0" (javaThreadId = 32)
+  stackTrace = [
+    sun.security.provider.SecureRandom.engineNextBytes(byte[]) line: 222
+    sun.security.provider.NativePRNG$RandomIO.implNextBytes(byte[]) line: 544
+    sun.security.provider.NativePRNG.engineNextBytes(byte[]) line: 224
+    java.security.SecureRandom.nextBytes(byte[]) line: 768
+    Otel.randId(int) line: 115
+    ...
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:08.250 (2026-12-03)
+  duration = 0.641 ms
+  monitorClass = java.lang.Object (classLoader = bootstrap)
+  previousOwner = "lock-contender-0" (javaThreadId = 31)
+  address = 0xC2CE7F640
+  eventThread = "http-worker-3" (javaThreadId = 56)
+  stackTrace = [
+    TraceWorkload.dbAccess() line: 305
+    TraceWorkload.lambda$body$3(String, String, HttpExchange) line: 222
+    TraceWorkload.handle(HttpExchange) line: 208
+    com.sun.net.httpserver.Filter$Chain.doFilter(HttpExchange) line: 98
+    sun.net.httpserver.AuthFilter.doFilter(HttpExchange, Filter$Chain) line: 82
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:08.255 (2026-12-03)
+  duration = 9.86 ms
+  monitorClass = java.lang.Object (classLoader = bootstrap)
+  previousOwner = "http-worker-3" (javaThreadId = 56)
+  address = 0xC2CE7F640
+  eventThread = "lock-contender-0" (javaThreadId = 31)
+  stackTrace = [
+    TraceWorkload.lockContenderLoop() line: 388
+    java.lang.Thread.run() line: 1583
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:08.306 (2026-12-03)
+  duration = 0.412 ms
+  monitorClass = java.lang.Object (classLoader = bootstrap)
+  previousOwner = "lock-contender-0" (javaThreadId = 31)
+  address = 0xC2CE7F640
+  eventThread = "http-worker-0" (javaThreadId = 39)
+  stackTrace = [
+    TraceWorkload.dbAccess() line: 305
+    TraceWorkload.lambda$body$3(String, String, HttpExchange) line: 233
+    TraceWorkload.handle(HttpExchange) line: 208
+    com.sun.net.httpserver.Filter$Chain.doFilter(HttpExchange) line: 98
+    sun.net.httpserver.AuthFilter.doFilter(HttpExchange, Filter$Chain) line: 82
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:08.311 (2026-12-03)
+  duration = 9.48 ms
+  monitorClass = java.lang.Object (classLoader = bootstrap)
+  previousOwner = "http-worker-0" (javaThreadId = 39)
+  address = 0xC2CE7F640
+  eventThread = "lock-contender-0" (javaThreadId = 31)
+  stackTrace = [
+    TraceWorkload.lockContenderLoop() line: 388
+    java.lang.Thread.run() line: 1583
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:08.353 (2026-12-03)
+  duration = 12.3 ms
+  monitorClass = java.lang.Object (classLoader = bootstrap)
+  previousOwner = "http-worker-1" (javaThreadId = 52)
+  address = 0xC2CE7F640
+  eventThread = "lock-contender-0" (javaThreadId = 31)
+  stackTrace = [
+    TraceWorkload.lockContenderLoop() line: 388
+    java.lang.Thread.run() line: 1583
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:08.452 (2026-12-03)
+  duration = 9.08 ms
+  monitorClass = java.lang.Object (classLoader = bootstrap)
+  previousOwner = "http-worker-2" (javaThreadId = 53)
+  address = 0xC2CE7F640
+  eventThread = "lock-contender-0" (javaThreadId = 31)
+  stackTrace = [
+    TraceWorkload.lockContenderLoop() line: 388
+    java.lang.Thread.run() line: 1583
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:08.505 (2026-12-03)
+  duration = 10.6 ms
+  monitorClass = java.lang.Object (classLoader = bootstrap)
+  previousOwner = "http-worker-3" (javaThreadId = 56)
+  address = 0xC2CE7F640
+  eventThread = "lock-contender-0" (javaThreadId = 31)
+  stackTrace = [
+    TraceWorkload.lockContenderLoop() line: 388
+    java.lang.Thread.run() line: 1583
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:08.549 (2026-12-03)
+  duration = 1.97 ms
+  monitorClass = java.lang.Object (classLoader = bootstrap)
+  previousOwner = "lock-contender-0" (javaThreadId = 31)
+  address = 0xC2CE7F640
+  eventThread = "http-worker-0" (javaThreadId = 39)
+  stackTrace = [
+    TraceWorkload.dbAccess() line: 305
+    TraceWorkload.lambda$body$3(String, String, HttpExchange) line: 233
+    TraceWorkload.handle(HttpExchange) line: 208
+    com.sun.net.httpserver.Filter$Chain.doFilter(HttpExchange) line: 98
+    sun.net.httpserver.AuthFilter.doFilter(HttpExchange, Filter$Chain) line: 82
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:08.554 (2026-12-03)
+  duration = 10.1 ms
+  monitorClass = java.lang.Object (classLoader = bootstrap)
+  previousOwner = "http-worker-0" (javaThreadId = 39)
+  address = 0xC2CE7F640
+  eventThread = "lock-contender-0" (javaThreadId = 31)
+  stackTrace = [
+    TraceWorkload.lockContenderLoop() line: 388
+    java.lang.Thread.run() line: 1583
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:08.650 (2026-12-03)
+  duration = 10.2 ms
+  monitorClass = java.lang.Object (classLoader = bootstrap)
+  previousOwner = "http-worker-1" (javaThreadId = 52)
+  address = 0xC2CE7F640
+  eventThread = "lock-contender-0" (javaThreadId = 31)
+  stackTrace = [
+    TraceWorkload.lockContenderLoop() line: 388
+    java.lang.Thread.run() line: 1583
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:08.691 (2026-12-03)
+  duration = 0.469 ms
+  monitorClass = sun.security.provider.SecureRandom (classLoader = bootstrap)
+  previousOwner = "" (javaThreadId = 75, virtual)
+  address = 0xC2CE4DF80
+  eventThread = "" (javaThreadId = 72, virtual)
+  stackTrace = [
+    sun.security.provider.SecureRandom.engineNextBytes(byte[]) line: 222
+    sun.security.provider.NativePRNG$RandomIO.implNextBytes(byte[]) line: 544
+    sun.security.provider.NativePRNG.engineNextBytes(byte[]) line: 224
+    java.security.SecureRandom.nextBytes(byte[]) line: 768
+    Otel.randId(int) line: 115
+    ...
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:08.699 (2026-12-03)
+  duration = 0.499 ms
+  monitorClass = java.lang.Object (classLoader = bootstrap)
+  previousOwner = "lock-contender-0" (javaThreadId = 31)
+  address = 0xC2CE7F640
+  eventThread = "http-worker-2" (javaThreadId = 53)
+  stackTrace = [
+    TraceWorkload.dbAccess() line: 305
+    TraceWorkload.lambda$body$3(String, String, HttpExchange) line: 233
+    TraceWorkload.handle(HttpExchange) line: 208
+    com.sun.net.httpserver.Filter$Chain.doFilter(HttpExchange) line: 98
+    sun.net.httpserver.AuthFilter.doFilter(HttpExchange, Filter$Chain) line: 82
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:08.706 (2026-12-03)
+  duration = 7.35 ms
+  monitorClass = java.lang.Object (classLoader = bootstrap)
+  previousOwner = "http-worker-2" (javaThreadId = 53)
+  address = 0xC2CE7F640
+  eventThread = "lock-contender-0" (javaThreadId = 31)
+  stackTrace = [
+    TraceWorkload.lockContenderLoop() line: 388
+    java.lang.Thread.run() line: 1583
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:08.747 (2026-12-03)
+  duration = 1.32 ms
+  monitorClass = java.lang.Object (classLoader = bootstrap)
+  previousOwner = "lock-contender-0" (javaThreadId = 31)
+  address = 0xC2CE7F640
+  eventThread = "http-worker-3" (javaThreadId = 56)
+  stackTrace = [
+    TraceWorkload.dbAccess() line: 305
+    TraceWorkload.lambda$body$3(String, String, HttpExchange) line: 233
+    TraceWorkload.handle(HttpExchange) line: 208
+    com.sun.net.httpserver.Filter$Chain.doFilter(HttpExchange) line: 98
+    sun.net.httpserver.AuthFilter.doFilter(HttpExchange, Filter$Chain) line: 82
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:08.752 (2026-12-03)
+  duration = 10.3 ms
+  monitorClass = java.lang.Object (classLoader = bootstrap)
+  previousOwner = "http-worker-3" (javaThreadId = 56)
+  address = 0xC2CE7F640
+  eventThread = "lock-contender-0" (javaThreadId = 31)
+  stackTrace = [
+    TraceWorkload.lockContenderLoop() line: 388
+    java.lang.Thread.run() line: 1583
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:08.840 (2026-12-03)
+  duration = 1.87 ms
+  monitorClass = java.lang.Object (classLoader = bootstrap)
+  previousOwner = "lock-contender-0" (javaThreadId = 31)
+  address = 0xC2CE7F640
+  eventThread = "http-worker-0" (javaThreadId = 39)
+  stackTrace = [
+    TraceWorkload.dbAccess() line: 305
+    TraceWorkload.lambda$body$3(String, String, HttpExchange) line: 222
+    TraceWorkload.handle(HttpExchange) line: 208
+    com.sun.net.httpserver.Filter$Chain.doFilter(HttpExchange) line: 98
+    sun.net.httpserver.AuthFilter.doFilter(HttpExchange, Filter$Chain) line: 82
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:08.846 (2026-12-03)
+  duration = 9.50 ms
+  monitorClass = java.lang.Object (classLoader = bootstrap)
+  previousOwner = "http-worker-0" (javaThreadId = 39)
+  address = 0xC2CE7F640
+  eventThread = "lock-contender-0" (javaThreadId = 31)
+  stackTrace = [
+    TraceWorkload.lockContenderLoop() line: 388
+    java.lang.Thread.run() line: 1583
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:08.894 (2026-12-03)
+  duration = 1.66 ms
+  monitorClass = java.lang.Object (classLoader = bootstrap)
+  previousOwner = "lock-contender-0" (javaThreadId = 31)
+  address = 0xC2CE7F640
+  eventThread = "http-worker-1" (javaThreadId = 52)
+  stackTrace = [
+    TraceWorkload.dbAccess() line: 305
+    TraceWorkload.lambda$body$3(String, String, HttpExchange) line: 233
+    TraceWorkload.handle(HttpExchange) line: 208
+    com.sun.net.httpserver.Filter$Chain.doFilter(HttpExchange) line: 98
+    sun.net.httpserver.AuthFilter.doFilter(HttpExchange, Filter$Chain) line: 82
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:08.900 (2026-12-03)
+  duration = 9.47 ms
+  monitorClass = java.lang.Object (classLoader = bootstrap)
+  previousOwner = "http-worker-1" (javaThreadId = 52)
+  address = 0xC2CE7F640
+  eventThread = "lock-contender-0" (javaThreadId = 31)
+  stackTrace = [
+    TraceWorkload.lockContenderLoop() line: 388
+    java.lang.Thread.run() line: 1583
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:08.945 (2026-12-03)
+  duration = 13.6 ms
+  monitorClass = java.lang.Object (classLoader = bootstrap)
+  previousOwner = "http-worker-2" (javaThreadId = 53)
+  address = 0xC2CE7F640
+  eventThread = "lock-contender-0" (javaThreadId = 31)
+  stackTrace = [
+    TraceWorkload.lockContenderLoop() line: 388
+    java.lang.Thread.run() line: 1583
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:09.046 (2026-12-03)
+  duration = 9.74 ms
+  monitorClass = java.lang.Object (classLoader = bootstrap)
+  previousOwner = "http-worker-3" (javaThreadId = 56)
+  address = 0xC2CE7F640
+  eventThread = "lock-contender-0" (javaThreadId = 31)
+  stackTrace = [
+    TraceWorkload.lockContenderLoop() line: 388
+    java.lang.Thread.run() line: 1583
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:09.087 (2026-12-03)
+  duration = 0.0273 ms
+  monitorClass = sun.security.provider.SecureRandom (classLoader = bootstrap)
+  previousOwner = "" (javaThreadId = 85, virtual)
+  address = 0xC2CE4DF80
+  eventThread = "" (javaThreadId = 84, virtual)
+  stackTrace = [
+    sun.security.provider.SecureRandom.engineNextBytes(byte[]) line: 222
+    sun.security.provider.NativePRNG$RandomIO.implNextBytes(byte[]) line: 544
+    sun.security.provider.NativePRNG.engineNextBytes(byte[]) line: 224
+    java.security.SecureRandom.nextBytes(byte[]) line: 768
+    Otel.randId(int) line: 115
+    ...
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:09.094 (2026-12-03)
+  duration = 0.770 ms
+  monitorClass = java.lang.Object (classLoader = bootstrap)
+  previousOwner = "lock-contender-0" (javaThreadId = 31)
+  address = 0xC2CE7F640
+  eventThread = "http-worker-0" (javaThreadId = 39)
+  stackTrace = [
+    TraceWorkload.dbAccess() line: 305
+    TraceWorkload.lambda$body$3(String, String, HttpExchange) line: 233
+    TraceWorkload.handle(HttpExchange) line: 208
+    com.sun.net.httpserver.Filter$Chain.doFilter(HttpExchange) line: 98
+    sun.net.httpserver.AuthFilter.doFilter(HttpExchange, Filter$Chain) line: 82
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:09.100 (2026-12-03)
+  duration = 9.50 ms
+  monitorClass = java.lang.Object (classLoader = bootstrap)
+  previousOwner = "http-worker-0" (javaThreadId = 39)
+  address = 0xC2CE7F640
+  eventThread = "lock-contender-0" (javaThreadId = 31)
+  stackTrace = [
+    TraceWorkload.lockContenderLoop() line: 388
+    java.lang.Thread.run() line: 1583
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:09.141 (2026-12-03)
+  duration = 2.52 ms
+  monitorClass = java.lang.Object (classLoader = bootstrap)
+  previousOwner = "lock-contender-0" (javaThreadId = 31)
+  address = 0xC2CE7F640
+  eventThread = "http-worker-1" (javaThreadId = 52)
+  stackTrace = [
+    TraceWorkload.dbAccess() line: 305
+    TraceWorkload.lambda$body$3(String, String, HttpExchange) line: 233
+    TraceWorkload.handle(HttpExchange) line: 208
+    com.sun.net.httpserver.Filter$Chain.doFilter(HttpExchange) line: 98
+    sun.net.httpserver.AuthFilter.doFilter(HttpExchange, Filter$Chain) line: 82
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:09.148 (2026-12-03)
+  duration = 9.51 ms
+  monitorClass = java.lang.Object (classLoader = bootstrap)
+  previousOwner = "http-worker-1" (javaThreadId = 52)
+  address = 0xC2CE7F640
+  eventThread = "lock-contender-0" (javaThreadId = 31)
+  stackTrace = [
+    TraceWorkload.lockContenderLoop() line: 388
+    java.lang.Thread.run() line: 1583
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:13.924 (2026-12-03)
+  duration = 0.00629 ms
+  monitorClass = java.lang.ref.NativeReferenceQueue$Lock (classLoader = bootstrap)
+  previousOwner = "main" (javaThreadId = 1)
+  address = 0xC2CEEABC0
+  eventThread = "HTTP-Dispatcher" (javaThreadId = 25)
+  stackTrace = [
+    java.lang.ref.NativeReferenceQueue.poll() line: 68
+    jdk.internal.util.ReferencedKeyMap.removeStaleReferences() line: 338
+    jdk.internal.util.ReferencedKeyMap.get(Object) line: 207
+    jdk.internal.util.ReferencedKeySet.get(Object) line: 173
+    java.lang.invoke.MethodType.makeImpl(Class, Class[], boolean) line: 401
+    ...
+  ]
+}
+
+jdk.JavaMonitorEnter {
+  startTime = 13:21:13.924 (2026-12-03)
+  duration = 0.135 ms
+  monitorClass = java.lang.Object (classLoader = bootstrap)
+  previousOwner = "main" (javaThreadId = 1)
+  address = 0xC2CEEACA0
+  eventThread = "HTTP-Dispatcher" (javaThreadId = 25)
+  stackTrace = [
+    sun.nio.ch.SocketChannelImpl.kill() line: 1134
+    sun.nio.ch.SelectorImpl.implCloseSelector() line: 195
+    java.nio.channels.spi.AbstractSelector.close() line: 128
+    sun.net.httpserver.ServerImpl$Dispatcher.run() line: 605
+    java.lang.Thread.run() line: 1583
+  ]
+}
+

@@ -1,0 +1,70 @@
+跨 target 编译核查（P3 Stage B 出口）
+=================================================================
+生成时间(UTC): 2026-12-01T10:35Z
+Git: HEAD 25ce913 / 分支 main / 工作树有未提交变更（确切数与唯一权威见
+     `JPA-P3-首轮交付物清单.md` §1）
+工具链: rustc 1.99.1 / cargo 1.99.1 / 全程 --offline
+目的: 核实清单 §0 O4 与 P2 清单 §8 第 4 项宣称的「R-26 只做交叉编译门」
+     在本机是否真能执行。结论落盘为 **偏差 D-44** 与 **风险 R-40**。
+
+-----------------------------------------------------------------
+[1] cargo check --offline -p jpa-kernel --target x86_64-unknown-linux-gnu
+    退出码 101。关键行：
+      error[E0463]: can't find crate for `core`
+        = note: the `x86_64-unknown-linux-gnu` target may not be installed
+        = help: consider downloading the target with `rustup target add ...`
+
+    rustup target list --installed 的实际内容（本机全部可用 target）：
+      aarch64-apple-darwin
+      wasm32-unknown-unknown
+      x86_64-apple-darwin
+      x86_64-pc-windows-msvc
+    ⇒ **没有任何 linux target**；且本机离线，`rustup target add` 不可用。
+
+    判定：O4 写的 `-linux-gnu` / `-linux-musl` 两道门**从未执行过，也不可能在
+    本环境执行**（不是「执行了但失败」，是「前置条件缺失」）。此前文档把它当作
+    已采用的关闭口径陈述，属不实记录，按 D-44 更正。
+
+-----------------------------------------------------------------
+[2] cargo check --offline --workspace --target x86_64-pc-windows-msvc --all-targets
+    退出码 101。唯一的编译期失败点：
+      error: failed to run custom build command for `libsqlite3-sys v0.40.0`
+      process didn't exit successfully: .../build-script-build (exit status: 1)
+      cargo:rerun-if-changed=sqlite3/sqlite3.c
+
+    根因：`libsqlite3-sys` 自带 SQLite 的 C 源码并在 build script 里编译它，
+    因此交叉到非宿主平台需要**目标平台的 C 工具链**（Windows 侧要 cl.exe），
+    macOS 上没有 ⇒ 依赖图在 native 层就断了，走不到检查自家代码。
+
+    影响（重要）：P2 归档 `POST-DOCS-VERIFY.txt` §6 记的「Windows 侧仅
+    `cargo check --target x86_64-pc-windows-msvc -p jpa-kernel` 曾通过」
+    只在**不触发 native 依赖的单 crate**（`jpa-kernel` 无 C 依赖）面上成立；
+    **workspace 级不成立**。同一根因对 Linux 目标同样适用，即使补上了
+    target std 也仍会被 native 依赖挡住。
+
+-----------------------------------------------------------------
+[3] cargo check --offline --workspace --target x86_64-apple-darwin --all-targets
+    退出码 **0**。进入检查的 17 个自有 crate：
+      jpa-kernel jpa-parser-core jpa-domain jpa-security jpa-storage
+      jpa-parser-thread-dump jpa-parser-jfr jpa-parser-gc-log jpa-data-format
+      jpa-audit jpa-contracts jpa-task jpa-data-access jpa-application
+      jpa-query jpa-app-cli jpa-app-desktop
+    日志里 1 行 warning 是 rustup 的 `config` 弃用提示，与代码无关。
+    `--all-targets` 含单元测试与示例目标，故这是本轮 Stage B 代码（含
+    `crates/parser-*` 四 crate、`crates/query`、`crates/application`）在
+    **非宿主 arch** 上的一次全量类型检查。
+
+-----------------------------------------------------------------
+结论（写进清单与风险表的口径）
+1. 本轮唯一**实际取得**的跨 target 证据是 [3]：macOS x86_64，17 crate，全绿。
+   它是同 OS 跨 arch，不构成 Linux / Windows 的任何结论。
+2. [1] 不可执行、[2] 在 native 依赖处失败 ⇒ 对 Linux/Windows 一律记
+   「**环境受限未完成**」，**不得写作通过**；**R-26 继续开放且不宣布收窄**。
+3. 由此单独立 **R-40**，其实质比计划预设更强：不只是「交叉编译通过 ≠ 运行时
+   正确」，而是「**workspace 级连交叉编译产物都拿不到**（target std 缺失 +
+   离线不可补 + native C 依赖需目标平台工具链）」。根治需要一台具备交叉
+   工具链的机器或 CI 窗口，属 P4 入口前的环境项。
+4. 核查过程中的原始输出：`/tmp` 下的三份临时日志未入库，本文件是可入库转写件
+   （已脱敏，不含用户主目录与镜像站路径）；引用本文件的偏差与风险条目分别是
+   `JPA-P3-首轮交付物清单.md` §5 的 **D-44** 与
+   `JPA-P0-技术风险登记表.md` 的 **R-40**。

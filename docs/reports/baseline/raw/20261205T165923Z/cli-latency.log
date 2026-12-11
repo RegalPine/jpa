@@ -1,0 +1,186 @@
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling libc v0.2.191
+   Compiling serde_core v1.0.229
+   Compiling cfg-if v1.0.5
+   Compiling serde v1.0.229
+   Compiling getrandom v0.4.3
+   Compiling thiserror v2.0.21
+   Compiling memchr v2.8.3
+   Compiling zmij v1.0.23
+   Compiling typenum v1.20.1
+   Compiling serde_json v1.0.154
+   Compiling itoa v1.0.19
+   Compiling once_cell v1.21.4
+   Compiling const-oid v0.10.3
+   Compiling bytes v1.12.2
+   Compiling tracing-core v0.1.36
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.16
+   Compiling cc v1.12.0
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling hybrid-array v0.4.15
+   Compiling cpufeatures v0.3.1
+   Compiling pin-project-lite v0.2.18
+   Compiling vcpkg v0.2.15
+   Compiling pkg-config v0.3.34
+   Compiling foldhash v0.2.0
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling smallvec v1.16.6
+   Compiling bitflags v2.13.2
+   Compiling hashbrown v0.17.2
+   Compiling errno v0.3.15
+   Compiling fallible-iterator v0.3.0
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling libsqlite3-sys v0.40.0
+   Compiling signal-hook-registry v1.4.8
+   Compiling mio v1.2.5
+   Compiling digest v0.11.3
+   Compiling hashlink v0.12.2
+   Compiling sha2 v0.11.2
+   Compiling uuid v1.29.3
+   Compiling aho-corasick v1.1.5
+   Compiling regex-syntax v0.8.12
+   Compiling crc32fast v1.5.6
+   Compiling simd-adler32 v0.3.10
+   Compiling adler2 v2.0.1
+   Compiling miniz_oxide v0.9.1
+   Compiling serde_derive v1.0.229
+   Compiling thiserror-impl v2.0.21
+   Compiling tracing-attributes v0.1.31
+   Compiling tokio-macros v2.7.2
+   Compiling regex-automata v0.4.19
+   Compiling tokio v1.54.1
+   Compiling tracing v0.1.44
+   Compiling byteorder v1.5.0
+   Compiling jpa-kernel v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/kernel)
+   Compiling flate2 v1.1.11
+   Compiling memmap2 v0.9.12
+   Compiling crossbeam-utils v0.8.23
+   Compiling anstyle v1.0.14
+   Compiling autocfg v1.5.1
+   Compiling lazy_static v1.5.1
+   Compiling utf8parse v0.2.2
+   Compiling log v0.4.35
+   Compiling num-traits v0.2.19
+   Compiling tracing-log v0.2.0
+   Compiling anstyle-parse v1.0.0
+   Compiling sharded-slab v0.1.7
+   Compiling tracing-serde v0.2.0
+   Compiling thread_local v1.1.10
+   Compiling jpa-domain v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/domain)
+   Compiling jpa-parser-core v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-core)
+   Compiling jpa-security v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/security)
+   Compiling matchers v0.2.0
+   Compiling regex v1.13.2
+   Compiling jpa-parser-profile v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-profile)
+   Compiling jpa-parser-jfr v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-jfr)
+error: could not write output to /Users/wangqingsong/Documents/JPA/target/release/deps/jpa_parser_core-10f46177ca49f913.jpa_parser_core.6463eefdd6f7fcf5-cgu.01.rcgu.o: No such file or directory
+
+error: could not compile `jpa-parser-core` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+error: could not write output to /Users/wangqingsong/Documents/JPA/target/release/deps/jpa_parser_profile-9eb7d1d98e46da81.jpa_parser_profile.e08d517d88db6af0-cgu.4.rcgu.o: No such file or directory
+
+error: could not compile `jpa-parser-profile` (lib) due to 1 previous error
+error: could not write output to /Users/wangqingsong/Documents/JPA/target/release/deps/jpa_security-261c6818affd456b.jpa_security.f453f4fc1a904ff6-cgu.09.rcgu.o: No such file or directory
+
+error: could not compile `jpa-security` (lib) due to 1 previous error
+error: could not write output to /Users/wangqingsong/Documents/JPA/target/release/deps/tokio-e438c05ce6c17bb0.tokio.95e1c6105fe0ef5b-cgu.02.rcgu.o: No such file or directory
+
+error: could not compile `tokio` (lib) due to 1 previous error
+error: failed to write /Users/wangqingsong/Documents/JPA/target/release/deps/libjpa_parser_jfr-935a8ca36773a841.rmeta: No such file or directory (os error 2)
+
+error: could not compile `jpa-parser-jfr` (lib) due to 1 previous error
+error: could not write output to /Users/wangqingsong/Documents/JPA/target/release/deps/regex_automata-5dc9d56c5f8a419c.regex_automata.9f85df92f0f4f2ee-cgu.00.rcgu.o: No such file or directory
+
+error: could not compile `regex-automata` (lib) due to 1 previous error
+error: couldn't create a temp dir: No such file or directory (os error 2) at path "/Users/wangqingsong/Documents/JPA/target/release/deps/rmetaQkC3qP"
+
+error: could not compile `jpa-domain` (lib) due to 1 previous error
+warning: libsqlite3-sys@0.40.0: Rename failed: /Users/wangqingsong/Documents/JPA/target/release/build/libsqlite3-sys-cdd8e5d48e8834de/out/8017ddc1302f104c-sqlite3-fff93817.o.tmp -> /Users/wangqingsong/Documents/JPA/target/release/build/libsqlite3-sys-cdd8e5d48e8834de/out/8017ddc1302f104c-sqlite3.o: No such file or directory
+warning: libsqlite3-sys@0.40.0: error: unable to rename temporary '/Users/wangqingsong/Documents/JPA/target/release/build/libsqlite3-sys-cdd8e5d48e8834de/out/8017ddc1302f104c-sqlite3-fff93817.o.tmp' to output file '/Users/wangqingsong/Documents/JPA/target/release/build/libsqlite3-sys-cdd8e5d48e8834de/out/8017ddc1302f104c-sqlite3.o': 'No such file or directory'
+warning: libsqlite3-sys@0.40.0: 1 error generated.
+error: failed to run custom build command for `libsqlite3-sys v0.40.0`
+
+Caused by:
+  process didn't exit successfully: `/Users/wangqingsong/Documents/JPA/target/release/build/libsqlite3-sys-c126ecf13177d625/build-script-build` (exit status: 1)
+  --- stdout
+  cargo:rerun-if-env-changed=LIBSQLITE3_SYS_USE_PKG_CONFIG
+  cargo:include=/Users/wangqingsong/.cargo/registry/src/rsproxy.cn-e3de039b2554c837/libsqlite3-sys-0.40.0/sqlite3
+  cargo:rerun-if-changed=sqlite3/sqlite3.c
+  cargo:rerun-if-changed=sqlite3/wasm32-wasi-vfs.c
+  cargo:rerun-if-env-changed=SQLITE_MAX_VARIABLE_NUMBER
+  cargo:rerun-if-env-changed=SQLITE_MAX_EXPR_DEPTH
+  cargo:rerun-if-env-changed=SQLITE_MAX_COLUMN
+  cargo:rerun-if-env-changed=LIBSQLITE3_FLAGS
+  cargo:rerun-if-env-changed=CC_FORCE_DISABLE
+  CC_FORCE_DISABLE = None
+  cargo:rerun-if-env-changed=CC_aarch64-apple-darwin
+  CC_aarch64-apple-darwin = None
+  cargo:rerun-if-env-changed=CC_aarch64_apple_darwin
+  CC_aarch64_apple_darwin = None
+  cargo:rerun-if-env-changed=HOST_CC
+  HOST_CC = None
+  cargo:rerun-if-env-changed=CC
+  CC = None
+  cargo:rerun-if-env-changed=CC_ENABLE_DEBUG_OUTPUT
+  cargo:rerun-if-env-changed=CPATH
+  cargo:rerun-if-env-changed=C_INCLUDE_PATH
+  cargo:rerun-if-env-changed=CPLUS_INCLUDE_PATH
+  cargo:rerun-if-env-changed=OBJC_INCLUDE_PATH
+  cargo:rerun-if-env-changed=OBJCPLUS_INCLUDE_PATH
+  cargo:rerun-if-env-changed=COMPILER_PATH
+  cargo:rerun-if-env-changed=SOURCE_DATE_EPOCH
+  cargo:rerun-if-env-changed=CCC_OVERRIDE_OPTIONS
+  cargo:rerun-if-env-changed=CLANG_NO_DEFAULT_CONFIG
+  cargo:rerun-if-env-changed=DEVELOPER_DIR
+  cargo:rerun-if-env-changed=TOOLCHAINS
+  cargo:rerun-if-env-changed=SDKROOT
+  cargo:rerun-if-env-changed=RC_DEBUG_OPTIONS
+  cargo:rerun-if-env-changed=RC_DEBUG_PREFIX_MAP
+  cargo:rerun-if-env-changed=MACOSX_DEPLOYMENT_TARGET
+  cargo:rerun-if-env-changed=CRATE_CC_NO_DEFAULTS
+  CRATE_CC_NO_DEFAULTS = None
+  CRATE_CC_NO_DEFAULTS = None
+  MACOSX_DEPLOYMENT_TARGET = None
+  cargo:rerun-if-env-changed=CC_ENABLE_DEBUG_OUTPUT
+  cargo:rerun-if-env-changed=CPPFLAGS
+  CPPFLAGS = None
+  cargo:rerun-if-env-changed=HOST_CPPFLAGS
+  HOST_CPPFLAGS = None
+  cargo:rerun-if-env-changed=CPPFLAGS_aarch64_apple_darwin
+  CPPFLAGS_aarch64_apple_darwin = None
+  cargo:rerun-if-env-changed=CPPFLAGS_aarch64-apple-darwin
+  CPPFLAGS_aarch64-apple-darwin = None
+  cargo:rerun-if-env-changed=CFLAGS
+  CFLAGS = None
+  cargo:rerun-if-env-changed=HOST_CFLAGS
+  HOST_CFLAGS = None
+  cargo:rerun-if-env-changed=CFLAGS_aarch64_apple_darwin
+  CFLAGS_aarch64_apple_darwin = None
+  cargo:rerun-if-env-changed=CFLAGS_aarch64-apple-darwin
+  CFLAGS_aarch64-apple-darwin = None
+  CPPFLAGS = None
+  HOST_CPPFLAGS = None
+  CPPFLAGS_aarch64_apple_darwin = None
+  CPPFLAGS_aarch64-apple-darwin = None
+  CFLAGS = None
+  HOST_CFLAGS = None
+  CFLAGS_aarch64_apple_darwin = None
+  CFLAGS_aarch64-apple-darwin = None
+  cargo:warning=Rename failed: /Users/wangqingsong/Documents/JPA/target/release/build/libsqlite3-sys-cdd8e5d48e8834de/out/8017ddc1302f104c-sqlite3-fff93817.o.tmp -> /Users/wangqingsong/Documents/JPA/target/release/build/libsqlite3-sys-cdd8e5d48e8834de/out/8017ddc1302f104c-sqlite3.o: No such file or directory
+  cargo:warning=error: unable to rename temporary '/Users/wangqingsong/Documents/JPA/target/release/build/libsqlite3-sys-cdd8e5d48e8834de/out/8017ddc1302f104c-sqlite3-fff93817.o.tmp' to output file '/Users/wangqingsong/Documents/JPA/target/release/build/libsqlite3-sys-cdd8e5d48e8834de/out/8017ddc1302f104c-sqlite3.o': 'No such file or directory'
+  cargo:warning=1 error generated.
+
+  --- stderr
+
+
+  error occurred in cc-rs: command did not execute successfully (status code exit status: 1): "cc" "-O3" "-ffunction-sections" "-fdata-sections" "-fPIC" "-g" "-gdwarf-2" "-fno-omit-frame-pointer" "-mno-omit-leaf-frame-pointer" "--target=arm64-apple-macosx" "-mmacosx-version-min=27.2" "-w" "-DSQLITE_CORE" "-DSQLITE_DEFAULT_FOREIGN_KEYS=1" "-DSQLITE_ENABLE_API_ARMOR" "-DSQLITE_ENABLE_COLUMN_METADATA" "-DSQLITE_ENABLE_DBSTAT_VTAB" "-DSQLITE_ENABLE_FTS3" "-DSQLITE_ENABLE_FTS3_PARENTHESIS" "-DSQLITE_ENABLE_FTS5" "-DSQLITE_ENABLE_JSON1" "-DSQLITE_ENABLE_LOAD_EXTENSION=1" "-DSQLITE_ENABLE_RTREE" "-DSQLITE_ENABLE_STAT4" "-DSQLITE_SOUNDEX" "-DSQLITE_THREADSAFE=1" "-DSQLITE_USE_URI" "-DHAVE_USLEEP=1" "-DHAVE_ISNAN" "-D_POSIX_THREAD_SAFE_FUNCTIONS" "-DHAVE_LOCALTIME_R" "-o" "/Users/wangqingsong/Documents/JPA/target/release/build/libsqlite3-sys-cdd8e5d48e8834de/out/8017ddc1302f104c-sqlite3.o" "-c" "sqlite3/sqlite3.c"
+
+

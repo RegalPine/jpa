@@ -1,0 +1,4 @@
+  卷内自证：product=2.0.0 database-schema=3 skill 包=10
+  离线包清单复算：26/26 项 OK
+  Skill 包 sha256 复核：20/20 与仓库源逐字节同摘要
+RELEASE-SMOKE PASS

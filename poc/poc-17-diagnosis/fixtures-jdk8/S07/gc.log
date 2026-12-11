@@ -1,0 +1,955 @@
+Java HotSpot(TM) 64-Bit Server VM (25.202-b08) for bsd-amd64 JRE (1.8.0_202-b08), built on Dec 15 2018 20:16:16 by "java_re" with gcc 4.2.1 (Based on Apple Inc. build 5658) (LLVM build 2336.11.00)
+Memory: 4k page, physical 16777216k(64192k free)
+
+/proc/meminfo:
+
+CommandLine flags: -XX:InitialHeapSize=268435456 -XX:MaxHeapSize=536870912 -XX:+PrintGC -XX:+PrintGCApplicationStoppedTime -XX:+PrintGCDetails -XX:+PrintGCTimeStamps -XX:+UseCompressedClassPointers -XX:+UseCompressedOops -XX:+UseParallelGC 
+0.268: [GC (Allocation Failure) [PSYoungGen: 65536K->528K(76288K)] 65536K->536K(251392K), 0.0120537 secs] [Times: user=0.02 sys=0.01, real=0.02 secs] 
+0.332: Total time for which application threads were stopped: 0.0656773 seconds, Stopping threads took: 0.0000125 seconds
+0.425: [GC (Allocation Failure) [PSYoungGen: 66064K->432K(141824K)] 66072K->448K(316928K), 0.0010818 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+0.426: Total time for which application threads were stopped: 0.0016390 seconds, Stopping threads took: 0.0000117 seconds
+0.519: [GC (Allocation Failure) [PSYoungGen: 131504K->480K(141824K)] 131520K->496K(316928K), 0.0009675 secs] [Times: user=0.01 sys=0.00, real=0.00 secs] 
+0.520: Total time for which application threads were stopped: 0.0011517 seconds, Stopping threads took: 0.0000135 seconds
+0.605: [GC (Allocation Failure) [PSYoungGen: 131552K->512K(163840K)] 131568K->536K(338944K), 0.0007197 secs] [Times: user=0.01 sys=0.00, real=0.00 secs] 
+0.605: Total time for which application threads were stopped: 0.0010597 seconds, Stopping threads took: 0.0000115 seconds
+0.702: [GC (Allocation Failure) [PSYoungGen: 153600K->400K(153600K)] 153624K->424K(328704K), 0.0013144 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+0.703: Total time for which application threads were stopped: 0.0016940 seconds, Stopping threads took: 0.0000172 seconds
+0.798: [GC (Allocation Failure) [PSYoungGen: 153488K->400K(163328K)] 153512K->424K(338432K), 0.0009718 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+0.799: Total time for which application threads were stopped: 0.0012960 seconds, Stopping threads took: 0.0000506 seconds
+0.897: [GC (Allocation Failure) [PSYoungGen: 162704K->32K(163328K)] 162728K->400K(338432K), 0.0007227 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+0.898: Total time for which application threads were stopped: 0.0009022 seconds, Stopping threads took: 0.0000132 seconds
+0.995: [GC (Allocation Failure) [PSYoungGen: 162336K->32K(157184K)] 162704K->400K(332288K), 0.0003584 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+0.996: Total time for which application threads were stopped: 0.0005212 seconds, Stopping threads took: 0.0000105 seconds
+1.087: [GC (Allocation Failure) [PSYoungGen: 156704K->32K(152576K)] 157072K->400K(327680K), 0.0003243 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+1.087: Total time for which application threads were stopped: 0.0005325 seconds, Stopping threads took: 0.0000157 seconds
+1.177: [GC (Allocation Failure) [PSYoungGen: 151584K->32K(146944K)] 151952K->400K(322048K), 0.0003922 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+1.178: Total time for which application threads were stopped: 0.0006007 seconds, Stopping threads took: 0.0000172 seconds
+1.263: [GC (Allocation Failure) [PSYoungGen: 146464K->32K(142848K)] 146832K->400K(317952K), 0.0003510 secs] [Times: user=0.00 sys=0.00, real=0.01 secs] 
+1.264: Total time for which application threads were stopped: 0.0005367 seconds, Stopping threads took: 0.0000168 seconds
+1.346: [GC (Allocation Failure) [PSYoungGen: 141856K->32K(137728K)] 142224K->400K(312832K), 0.0003518 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+1.346: Total time for which application threads were stopped: 0.0005350 seconds, Stopping threads took: 0.0000137 seconds
+1.425: [GC (Allocation Failure) [PSYoungGen: 137248K->32K(133632K)] 137616K->400K(308736K), 0.0003631 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+1.426: Total time for which application threads were stopped: 0.0005983 seconds, Stopping threads took: 0.0000164 seconds
+1.502: [GC (Allocation Failure) [PSYoungGen: 132640K->32K(129024K)] 133008K->400K(304128K), 0.0003489 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+1.502: Total time for which application threads were stopped: 0.0005462 seconds, Stopping threads took: 0.0000157 seconds
+1.577: [GC (Allocation Failure) [PSYoungGen: 128544K->32K(125440K)] 128912K->400K(300544K), 0.0003239 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+1.577: Total time for which application threads were stopped: 0.0005210 seconds, Stopping threads took: 0.0000141 seconds
+1.649: [GC (Allocation Failure) [PSYoungGen: 124448K->32K(121344K)] 124816K->400K(296448K), 0.0003586 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+1.650: Total time for which application threads were stopped: 0.0005455 seconds, Stopping threads took: 0.0000154 seconds
+1.719: [GC (Allocation Failure) [PSYoungGen: 120864K->32K(118272K)] 121232K->400K(293376K), 0.0003473 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+1.719: Total time for which application threads were stopped: 0.0005352 seconds, Stopping threads took: 0.0000144 seconds
+1.786: [GC (Allocation Failure) [PSYoungGen: 117280K->32K(114176K)] 117648K->400K(289280K), 0.0003776 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+1.787: Total time for which application threads were stopped: 0.0005707 seconds, Stopping threads took: 0.0000155 seconds
+1.851: [GC (Allocation Failure) [PSYoungGen: 113696K->32K(111104K)] 114064K->400K(286208K), 0.0003407 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+1.852: Total time for which application threads were stopped: 0.0005540 seconds, Stopping threads took: 0.0000152 seconds
+1.915: [GC (Allocation Failure) [PSYoungGen: 110112K->32K(107520K)] 110480K->400K(282624K), 0.0003189 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+1.916: Total time for which application threads were stopped: 0.0004887 seconds, Stopping threads took: 0.0000137 seconds
+1.978: [GC (Allocation Failure) [PSYoungGen: 107040K->32K(104960K)] 107408K->400K(280064K), 0.0003000 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+1.978: Total time for which application threads were stopped: 0.0004857 seconds, Stopping threads took: 0.0000133 seconds
+2.038: [GC (Allocation Failure) [PSYoungGen: 103968K->32K(101376K)] 104336K->400K(276480K), 0.0003802 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+2.038: Total time for which application threads were stopped: 0.0006044 seconds, Stopping threads took: 0.0000157 seconds
+2.099: [GC (Allocation Failure) [PSYoungGen: 100896K->32K(98816K)] 101264K->400K(273920K), 0.0003134 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+2.099: Total time for which application threads were stopped: 0.0004997 seconds, Stopping threads took: 0.0000143 seconds
+2.155: [GC (Allocation Failure) [PSYoungGen: 98336K->32K(96256K)] 98704K->400K(271360K), 0.0005098 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+2.156: Total time for which application threads were stopped: 0.0007837 seconds, Stopping threads took: 0.0000162 seconds
+2.212: [GC (Allocation Failure) [PSYoungGen: 95776K->32K(93696K)] 96144K->400K(268800K), 0.0003253 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+2.212: Total time for which application threads were stopped: 0.0005869 seconds, Stopping threads took: 0.0000347 seconds
+2.266: [GC (Allocation Failure) [PSYoungGen: 93216K->32K(91136K)] 93584K->400K(266240K), 0.0003209 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+2.266: Total time for which application threads were stopped: 0.0004990 seconds, Stopping threads took: 0.0000141 seconds
+2.320: [GC (Allocation Failure) [PSYoungGen: 90656K->32K(88576K)] 91024K->400K(263680K), 0.0002992 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+2.321: Total time for which application threads were stopped: 0.0005300 seconds, Stopping threads took: 0.0000164 seconds
+2.375: [GC (Allocation Failure) [PSYoungGen: 88096K->32K(86528K)] 88464K->400K(261632K), 0.0003393 secs] [Times: user=0.01 sys=0.00, real=0.00 secs] 
+2.376: Total time for which application threads were stopped: 0.0006097 seconds, Stopping threads took: 0.0000197 seconds
+2.426: [GC (Allocation Failure) [PSYoungGen: 86048K->32K(84480K)] 86416K->400K(259584K), 0.0003603 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+2.426: Total time for which application threads were stopped: 0.0005822 seconds, Stopping threads took: 0.0000165 seconds
+2.475: [GC (Allocation Failure) [PSYoungGen: 84000K->0K(82432K)] 84368K->368K(257536K), 0.0003502 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+2.475: Total time for which application threads were stopped: 0.0005740 seconds, Stopping threads took: 0.0000147 seconds
+2.524: [GC (Allocation Failure) [PSYoungGen: 81920K->32K(80384K)] 82288K->400K(255488K), 0.0003932 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+2.524: Total time for which application threads were stopped: 0.0006492 seconds, Stopping threads took: 0.0000182 seconds
+2.570: [GC (Allocation Failure) [PSYoungGen: 79904K->32K(78336K)] 80272K->400K(253440K), 0.0005223 secs] [Times: user=0.01 sys=0.00, real=0.00 secs] 
+2.570: Total time for which application threads were stopped: 0.0007537 seconds, Stopping threads took: 0.0000152 seconds
+2.615: [GC (Allocation Failure) [PSYoungGen: 77856K->32K(76288K)] 78224K->400K(251392K), 0.0003147 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+2.616: Total time for which application threads were stopped: 0.0005322 seconds, Stopping threads took: 0.0000165 seconds
+2.661: [GC (Allocation Failure) [PSYoungGen: 75808K->32K(74752K)] 76176K->400K(249856K), 0.0003313 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+2.662: Total time for which application threads were stopped: 0.0005648 seconds, Stopping threads took: 0.0000135 seconds
+2.705: [GC (Allocation Failure) [PSYoungGen: 74272K->32K(73216K)] 74640K->400K(248320K), 0.0006535 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+2.706: Total time for which application threads were stopped: 0.0009935 seconds, Stopping threads took: 0.0000156 seconds
+2.749: [GC (Allocation Failure) [PSYoungGen: 72736K->32K(71680K)] 73104K->400K(246784K), 0.0003166 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+2.749: Total time for which application threads were stopped: 0.0005312 seconds, Stopping threads took: 0.0000144 seconds
+2.792: [GC (Allocation Failure) [PSYoungGen: 71200K->32K(70144K)] 71568K->400K(245248K), 0.0002743 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+2.792: Total time for which application threads were stopped: 0.0004470 seconds, Stopping threads took: 0.0000115 seconds
+2.832: [GC (Allocation Failure) [PSYoungGen: 69664K->32K(68608K)] 70032K->400K(243712K), 0.0003954 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+2.832: Total time for which application threads were stopped: 0.0005722 seconds, Stopping threads took: 0.0000137 seconds
+2.873: [GC (Allocation Failure) [PSYoungGen: 68128K->32K(67072K)] 68496K->400K(242176K), 0.0004368 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+2.873: Total time for which application threads were stopped: 0.0006688 seconds, Stopping threads took: 0.0000186 seconds
+2.912: [GC (Allocation Failure) [PSYoungGen: 66592K->32K(65536K)] 66960K->400K(240640K), 0.0003228 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+2.913: Total time for which application threads were stopped: 0.0005584 seconds, Stopping threads took: 0.0000190 seconds
+2.951: [GC (Allocation Failure) [PSYoungGen: 65056K->32K(64000K)] 65424K->400K(239104K), 0.0003495 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+2.951: Total time for which application threads were stopped: 0.0005177 seconds, Stopping threads took: 0.0000143 seconds
+2.990: [GC (Allocation Failure) [PSYoungGen: 63520K->32K(62464K)] 63888K->400K(237568K), 0.0005378 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+2.990: Total time for which application threads were stopped: 0.0008764 seconds, Stopping threads took: 0.0000260 seconds
+3.027: [GC (Allocation Failure) [PSYoungGen: 61984K->32K(61440K)] 62352K->400K(236544K), 0.0003295 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+3.027: Total time for which application threads were stopped: 0.0004957 seconds, Stopping threads took: 0.0000107 seconds
+3.063: [GC (Allocation Failure) [PSYoungGen: 60960K->32K(60416K)] 61328K->400K(235520K), 0.0003086 secs] [Times: user=0.00 sys=0.00, real=0.01 secs] 
+3.064: Total time for which application threads were stopped: 0.0005215 seconds, Stopping threads took: 0.0000142 seconds
+3.098: [GC (Allocation Failure) [PSYoungGen: 59936K->32K(59392K)] 60304K->400K(234496K), 0.0002943 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+3.099: Total time for which application threads were stopped: 0.0004722 seconds, Stopping threads took: 0.0000143 seconds
+3.133: [GC (Allocation Failure) [PSYoungGen: 58912K->32K(58368K)] 59280K->400K(233472K), 0.0003082 secs] [Times: user=0.00 sys=0.00, real=0.01 secs] 
+3.134: Total time for which application threads were stopped: 0.0004941 seconds, Stopping threads took: 0.0000145 seconds
+3.168: [GC (Allocation Failure) [PSYoungGen: 57888K->32K(57344K)] 58256K->400K(232448K), 0.0003295 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+3.168: Total time for which application threads were stopped: 0.0005108 seconds, Stopping threads took: 0.0000156 seconds
+3.202: [GC (Allocation Failure) [PSYoungGen: 56864K->32K(56320K)] 57232K->400K(231424K), 0.0003047 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+3.202: Total time for which application threads were stopped: 0.0004910 seconds, Stopping threads took: 0.0000143 seconds
+3.235: [GC (Allocation Failure) [PSYoungGen: 55840K->32K(55296K)] 56208K->400K(230400K), 0.0004565 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+3.235: Total time for which application threads were stopped: 0.0006855 seconds, Stopping threads took: 0.0000187 seconds
+3.269: [GC (Allocation Failure) [PSYoungGen: 54816K->0K(54272K)] 55184K->368K(229376K), 0.0003650 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+3.269: Total time for which application threads were stopped: 0.0005538 seconds, Stopping threads took: 0.0000153 seconds
+3.302: [GC (Allocation Failure) [PSYoungGen: 53760K->32K(53248K)] 54128K->400K(228352K), 0.0003012 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+3.302: Total time for which application threads were stopped: 0.0005585 seconds, Stopping threads took: 0.0000195 seconds
+3.333: [GC (Allocation Failure) [PSYoungGen: 52768K->32K(52224K)] 53136K->400K(227328K), 0.0003778 secs] [Times: user=0.00 sys=0.00, real=0.01 secs] 
+3.334: Total time for which application threads were stopped: 0.0006165 seconds, Stopping threads took: 0.0000214 seconds
+3.365: [GC (Allocation Failure) [PSYoungGen: 51744K->32K(51200K)] 52112K->400K(226304K), 0.0003443 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+3.365: Total time for which application threads were stopped: 0.0005354 seconds, Stopping threads took: 0.0000144 seconds
+3.395: [GC (Allocation Failure) [PSYoungGen: 50720K->32K(50176K)] 51088K->400K(225280K), 0.0003713 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+3.396: Total time for which application threads were stopped: 0.0005877 seconds, Stopping threads took: 0.0000176 seconds
+3.425: [GC (Allocation Failure) [PSYoungGen: 49696K->32K(49152K)] 50064K->400K(224256K), 0.0002952 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+3.426: Total time for which application threads were stopped: 0.0004872 seconds, Stopping threads took: 0.0000119 seconds
+3.454: [GC (Allocation Failure) [PSYoungGen: 48672K->32K(48128K)] 49040K->400K(223232K), 0.0003135 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+3.454: Total time for which application threads were stopped: 0.0005415 seconds, Stopping threads took: 0.0000289 seconds
+3.482: [GC (Allocation Failure) [PSYoungGen: 47648K->0K(47616K)] 48016K->368K(222720K), 0.0003318 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+3.482: Total time for which application threads were stopped: 0.0005192 seconds, Stopping threads took: 0.0000147 seconds
+3.510: [GC (Allocation Failure) [PSYoungGen: 47104K->32K(47104K)] 47472K->400K(222208K), 0.0003231 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+3.510: Total time for which application threads were stopped: 0.0004928 seconds, Stopping threads took: 0.0000144 seconds
+3.537: [GC (Allocation Failure) [PSYoungGen: 46624K->32K(46592K)] 46992K->400K(221696K), 0.0003033 secs] [Times: user=0.00 sys=0.01, real=0.00 secs] 
+3.538: Total time for which application threads were stopped: 0.0005324 seconds, Stopping threads took: 0.0000162 seconds
+3.566: [GC (Allocation Failure) [PSYoungGen: 46112K->32K(46080K)] 46480K->400K(221184K), 0.0003245 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+3.566: Total time for which application threads were stopped: 0.0005098 seconds, Stopping threads took: 0.0000161 seconds
+3.594: [GC (Allocation Failure) [PSYoungGen: 45600K->32K(45568K)] 45968K->400K(220672K), 0.0003221 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+3.594: Total time for which application threads were stopped: 0.0005145 seconds, Stopping threads took: 0.0000131 seconds
+3.619: [GC (Allocation Failure) [PSYoungGen: 45088K->32K(45056K)] 45456K->400K(220160K), 0.0003598 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+3.620: Total time for which application threads were stopped: 0.0005450 seconds, Stopping threads took: 0.0000116 seconds
+3.647: [GC (Allocation Failure) [PSYoungGen: 44576K->32K(44544K)] 44944K->400K(219648K), 0.0003096 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+3.647: Total time for which application threads were stopped: 0.0004825 seconds, Stopping threads took: 0.0000139 seconds
+3.672: [GC (Allocation Failure) [PSYoungGen: 44064K->32K(53760K)] 44432K->400K(228864K), 0.0007550 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+3.673: Total time for which application threads were stopped: 0.0013399 seconds, Stopping threads took: 0.0000766 seconds
+3.704: [GC (Allocation Failure) [PSYoungGen: 53280K->32K(64512K)] 53648K->400K(239616K), 0.0002940 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+3.705: Total time for which application threads were stopped: 0.0004716 seconds, Stopping threads took: 0.0000180 seconds
+3.742: [GC (Allocation Failure) [PSYoungGen: 64032K->32K(62976K)] 64400K->400K(238080K), 0.0003082 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+3.742: Total time for which application threads were stopped: 0.0004917 seconds, Stopping threads took: 0.0000128 seconds
+3.778: [GC (Allocation Failure) [PSYoungGen: 62496K->32K(61952K)] 62864K->400K(237056K), 0.0003037 secs] [Times: user=0.01 sys=0.00, real=0.00 secs] 
+3.779: Total time for which application threads were stopped: 0.0005186 seconds, Stopping threads took: 0.0000135 seconds
+3.815: [GC (Allocation Failure) [PSYoungGen: 61472K->32K(60928K)] 61840K->400K(236032K), 0.0003090 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+3.815: Total time for which application threads were stopped: 0.0005029 seconds, Stopping threads took: 0.0000158 seconds
+3.851: [GC (Allocation Failure) [PSYoungGen: 60448K->0K(59904K)] 60816K->368K(235008K), 0.0002995 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+3.851: Total time for which application threads were stopped: 0.0005183 seconds, Stopping threads took: 0.0000150 seconds
+3.888: [GC (Allocation Failure) [PSYoungGen: 59392K->0K(58880K)] 59760K->368K(233984K), 0.0005433 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+3.888: Total time for which application threads were stopped: 0.0007781 seconds, Stopping threads took: 0.0000188 seconds
+3.922: [GC (Allocation Failure) [PSYoungGen: 58368K->32K(70656K)] 58736K->400K(245760K), 0.0006734 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+3.923: Total time for which application threads were stopped: 0.0009447 seconds, Stopping threads took: 0.0000159 seconds
+3.964: [GC (Allocation Failure) [PSYoungGen: 70176K->32K(69120K)] 70544K->400K(244224K), 0.0003050 secs] [Times: user=0.00 sys=0.01, real=0.00 secs] 
+3.964: Total time for which application threads were stopped: 0.0005160 seconds, Stopping threads took: 0.0000152 seconds
+4.004: [GC (Allocation Failure) [PSYoungGen: 68640K->32K(67584K)] 69008K->400K(242688K), 0.0003616 secs] [Times: user=0.01 sys=0.00, real=0.00 secs] 
+4.005: Total time for which application threads were stopped: 0.0005749 seconds, Stopping threads took: 0.0000168 seconds
+4.044: [GC (Allocation Failure) [PSYoungGen: 67104K->32K(66048K)] 67472K->400K(241152K), 0.0003255 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+4.044: Total time for which application threads were stopped: 0.0005183 seconds, Stopping threads took: 0.0000125 seconds
+4.082: [GC (Allocation Failure) [PSYoungGen: 65568K->32K(64512K)] 65936K->400K(239616K), 0.0003154 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+4.082: Total time for which application threads were stopped: 0.0004980 seconds, Stopping threads took: 0.0000172 seconds
+4.106: Total time for which application threads were stopped: 0.0011240 seconds, Stopping threads took: 0.0005838 seconds
+4.121: [GC (Allocation Failure) [PSYoungGen: 64032K->32K(62976K)] 64400K->400K(238080K), 0.0003686 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+4.121: Total time for which application threads were stopped: 0.0005512 seconds, Stopping threads took: 0.0000135 seconds
+4.159: [GC (Allocation Failure) [PSYoungGen: 62496K->32K(61952K)] 62864K->400K(237056K), 0.0003073 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+4.159: Total time for which application threads were stopped: 0.0004963 seconds, Stopping threads took: 0.0000126 seconds
+4.195: [GC (Allocation Failure) [PSYoungGen: 61472K->0K(60928K)] 61840K->368K(236032K), 0.0003053 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+4.195: Total time for which application threads were stopped: 0.0005191 seconds, Stopping threads took: 0.0000163 seconds
+4.231: [GC (Allocation Failure) [PSYoungGen: 60416K->32K(59904K)] 60784K->400K(235008K), 0.0002745 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+4.231: Total time for which application threads were stopped: 0.0004446 seconds, Stopping threads took: 0.0000146 seconds
+4.267: [GC (Allocation Failure) [PSYoungGen: 59424K->32K(58880K)] 59792K->400K(233984K), 0.0003024 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+4.267: Total time for which application threads were stopped: 0.0004810 seconds, Stopping threads took: 0.0000146 seconds
+4.302: [GC (Allocation Failure) [PSYoungGen: 58400K->32K(57856K)] 58768K->400K(232960K), 0.0003446 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+4.302: Total time for which application threads were stopped: 0.0005252 seconds, Stopping threads took: 0.0000118 seconds
+4.337: [GC (Allocation Failure) [PSYoungGen: 57376K->32K(56832K)] 57744K->400K(231936K), 0.0003495 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+4.337: Total time for which application threads were stopped: 0.0005665 seconds, Stopping threads took: 0.0000156 seconds
+4.371: [GC (Allocation Failure) [PSYoungGen: 56352K->32K(55808K)] 56720K->400K(230912K), 0.0004275 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+4.371: Total time for which application threads were stopped: 0.0006186 seconds, Stopping threads took: 0.0000124 seconds
+4.404: [GC (Allocation Failure) [PSYoungGen: 55328K->32K(54784K)] 55696K->400K(229888K), 0.0003182 secs] [Times: user=0.00 sys=0.01, real=0.00 secs] 
+4.405: Total time for which application threads were stopped: 0.0005374 seconds, Stopping threads took: 0.0000173 seconds
+4.436: [GC (Allocation Failure) [PSYoungGen: 54304K->32K(53760K)] 54672K->400K(228864K), 0.0003220 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+4.437: Total time for which application threads were stopped: 0.0005165 seconds, Stopping threads took: 0.0000163 seconds
+4.468: [GC (Allocation Failure) [PSYoungGen: 53280K->32K(52736K)] 53648K->400K(227840K), 0.0003780 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+4.469: Total time for which application threads were stopped: 0.0005906 seconds, Stopping threads took: 0.0000180 seconds
+4.500: [GC (Allocation Failure) [PSYoungGen: 52256K->32K(51712K)] 52624K->400K(226816K), 0.0003156 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+4.500: Total time for which application threads were stopped: 0.0005070 seconds, Stopping threads took: 0.0000132 seconds
+4.530: [GC (Allocation Failure) [PSYoungGen: 51232K->32K(50688K)] 51600K->400K(225792K), 0.0002975 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+4.531: Total time for which application threads were stopped: 0.0004888 seconds, Stopping threads took: 0.0000155 seconds
+4.561: [GC (Allocation Failure) [PSYoungGen: 50208K->32K(49664K)] 50576K->400K(224768K), 0.0003279 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+4.561: Total time for which application threads were stopped: 0.0005381 seconds, Stopping threads took: 0.0000168 seconds
+4.590: [GC (Allocation Failure) [PSYoungGen: 49184K->32K(48640K)] 49552K->400K(223744K), 0.0002769 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+4.591: Total time for which application threads were stopped: 0.0004917 seconds, Stopping threads took: 0.0000162 seconds
+4.619: [GC (Allocation Failure) [PSYoungGen: 48160K->32K(48128K)] 48528K->400K(223232K), 0.0003177 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+4.620: Total time for which application threads were stopped: 0.0005600 seconds, Stopping threads took: 0.0000147 seconds
+4.648: [GC (Allocation Failure) [PSYoungGen: 47648K->32K(47616K)] 48016K->400K(222720K), 0.0003020 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+4.649: Total time for which application threads were stopped: 0.0004690 seconds, Stopping threads took: 0.0000135 seconds
+4.677: [GC (Allocation Failure) [PSYoungGen: 47136K->32K(47104K)] 47504K->400K(222208K), 0.0003279 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+4.677: Total time for which application threads were stopped: 0.0005281 seconds, Stopping threads took: 0.0000171 seconds
+4.704: [GC (Allocation Failure) [PSYoungGen: 46624K->32K(46592K)] 46992K->400K(221696K), 0.0003410 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+4.705: Total time for which application threads were stopped: 0.0005770 seconds, Stopping threads took: 0.0000171 seconds
+4.732: [GC (Allocation Failure) [PSYoungGen: 46112K->32K(46080K)] 46480K->400K(221184K), 0.0003269 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+4.733: Total time for which application threads were stopped: 0.0005145 seconds, Stopping threads took: 0.0000138 seconds
+4.761: [GC (Allocation Failure) [PSYoungGen: 45600K->32K(45568K)] 45968K->400K(220672K), 0.0003364 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+4.761: Total time for which application threads were stopped: 0.0005458 seconds, Stopping threads took: 0.0000247 seconds
+4.789: [GC (Allocation Failure) [PSYoungGen: 45088K->32K(45056K)] 45456K->400K(220160K), 0.0003989 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+4.789: Total time for which application threads were stopped: 0.0007713 seconds, Stopping threads took: 0.0000227 seconds
+4.815: [GC (Allocation Failure) [PSYoungGen: 44576K->32K(44544K)] 44944K->400K(219648K), 0.0003599 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+4.815: Total time for which application threads were stopped: 0.0005657 seconds, Stopping threads took: 0.0000180 seconds
+4.842: [GC (Allocation Failure) [PSYoungGen: 44064K->32K(44032K)] 44432K->400K(219136K), 0.0003691 secs] [Times: user=0.01 sys=0.00, real=0.00 secs] 
+4.843: Total time for which application threads were stopped: 0.0005927 seconds, Stopping threads took: 0.0000198 seconds
+4.868: [GC (Allocation Failure) [PSYoungGen: 43552K->32K(52736K)] 43920K->400K(227840K), 0.0003284 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+4.868: Total time for which application threads were stopped: 0.0005200 seconds, Stopping threads took: 0.0000158 seconds
+4.899: [GC (Allocation Failure) [PSYoungGen: 52256K->32K(51712K)] 52624K->400K(226816K), 0.0003358 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+4.900: Total time for which application threads were stopped: 0.0004991 seconds, Stopping threads took: 0.0000149 seconds
+4.930: [GC (Allocation Failure) [PSYoungGen: 51232K->32K(50688K)] 51600K->400K(225792K), 0.0003196 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+4.930: Total time for which application threads were stopped: 0.0005472 seconds, Stopping threads took: 0.0000160 seconds
+4.960: [GC (Allocation Failure) [PSYoungGen: 50208K->32K(49664K)] 50576K->400K(224768K), 0.0003047 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+4.961: Total time for which application threads were stopped: 0.0005471 seconds, Stopping threads took: 0.0000248 seconds
+4.990: [GC (Allocation Failure) [PSYoungGen: 49184K->32K(48640K)] 49552K->400K(223744K), 0.0003701 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+4.991: Total time for which application threads were stopped: 0.0007260 seconds, Stopping threads took: 0.0000337 seconds
+5.018: [GC (Allocation Failure) [PSYoungGen: 48160K->32K(48128K)] 48528K->400K(223232K), 0.0003136 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+5.019: Total time for which application threads were stopped: 0.0005068 seconds, Stopping threads took: 0.0000190 seconds
+5.047: [GC (Allocation Failure) [PSYoungGen: 47648K->32K(47616K)] 48016K->400K(222720K), 0.0003017 secs] [Times: user=0.01 sys=0.00, real=0.00 secs] 
+5.047: Total time for which application threads were stopped: 0.0004808 seconds, Stopping threads took: 0.0000150 seconds
+5.076: [GC (Allocation Failure) [PSYoungGen: 47136K->32K(47104K)] 47504K->400K(222208K), 0.0003340 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+5.076: Total time for which application threads were stopped: 0.0005326 seconds, Stopping threads took: 0.0000143 seconds
+5.103: [GC (Allocation Failure) [PSYoungGen: 46624K->32K(46592K)] 46992K->400K(221696K), 0.0003297 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+5.103: Total time for which application threads were stopped: 0.0005391 seconds, Stopping threads took: 0.0000165 seconds
+5.131: [GC (Allocation Failure) [PSYoungGen: 46112K->32K(46080K)] 46480K->400K(221184K), 0.0002860 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+5.132: Total time for which application threads were stopped: 0.0004962 seconds, Stopping threads took: 0.0000148 seconds
+5.159: [GC (Allocation Failure) [PSYoungGen: 45600K->32K(45568K)] 45968K->400K(220672K), 0.0003150 secs] [Times: user=0.01 sys=0.00, real=0.00 secs] 
+5.160: Total time for which application threads were stopped: 0.0005155 seconds, Stopping threads took: 0.0000135 seconds
+5.186: [GC (Allocation Failure) [PSYoungGen: 45088K->32K(45056K)] 45456K->400K(220160K), 0.0003564 secs] [Times: user=0.00 sys=0.01, real=0.00 secs] 
+5.186: Total time for which application threads were stopped: 0.0005480 seconds, Stopping threads took: 0.0000173 seconds
+5.214: [GC (Allocation Failure) [PSYoungGen: 44576K->32K(44544K)] 44944K->400K(219648K), 0.0002756 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+5.214: Total time for which application threads were stopped: 0.0004568 seconds, Stopping threads took: 0.0000174 seconds
+5.241: [GC (Allocation Failure) [PSYoungGen: 44064K->32K(44032K)] 44432K->400K(219136K), 0.0003172 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+5.241: Total time for which application threads were stopped: 0.0005043 seconds, Stopping threads took: 0.0000149 seconds
+5.266: [GC (Allocation Failure) [PSYoungGen: 43552K->32K(43520K)] 43920K->400K(218624K), 0.0003229 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+5.267: Total time for which application threads were stopped: 0.0005160 seconds, Stopping threads took: 0.0000155 seconds
+5.293: [GC (Allocation Failure) [PSYoungGen: 43040K->32K(43008K)] 43408K->400K(218112K), 0.0003082 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+5.293: Total time for which application threads were stopped: 0.0005242 seconds, Stopping threads took: 0.0000125 seconds
+5.318: [GC (Allocation Failure) [PSYoungGen: 42528K->32K(42496K)] 42896K->400K(217600K), 0.0003078 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+5.318: Total time for which application threads were stopped: 0.0005108 seconds, Stopping threads took: 0.0000152 seconds
+5.342: [GC (Allocation Failure) [PSYoungGen: 42016K->32K(41984K)] 42384K->400K(217088K), 0.0003175 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+5.343: Total time for which application threads were stopped: 0.0004865 seconds, Stopping threads took: 0.0000136 seconds
+5.366: [GC (Allocation Failure) [PSYoungGen: 41504K->32K(41472K)] 41872K->400K(216576K), 0.0003055 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+5.367: Total time for which application threads were stopped: 0.0004774 seconds, Stopping threads took: 0.0000143 seconds
+5.392: [GC (Allocation Failure) [PSYoungGen: 40992K->0K(40960K)] 41360K->368K(216064K), 0.0003279 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+5.392: Total time for which application threads were stopped: 0.0005248 seconds, Stopping threads took: 0.0000169 seconds
+5.416: [GC (Allocation Failure) [PSYoungGen: 40448K->32K(49152K)] 40816K->400K(224256K), 0.0003160 secs] [Times: user=0.01 sys=0.00, real=0.00 secs] 
+5.416: Total time for which application threads were stopped: 0.0004928 seconds, Stopping threads took: 0.0000157 seconds
+5.445: [GC (Allocation Failure) [PSYoungGen: 48672K->32K(48128K)] 49040K->400K(223232K), 0.0003491 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+5.446: Total time for which application threads were stopped: 0.0005600 seconds, Stopping threads took: 0.0000170 seconds
+5.473: [GC (Allocation Failure) [PSYoungGen: 47648K->32K(57856K)] 48016K->400K(232960K), 0.0004115 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+5.473: Total time for which application threads were stopped: 0.0006324 seconds, Stopping threads took: 0.0000216 seconds
+5.507: [GC (Allocation Failure) [PSYoungGen: 57376K->32K(56832K)] 57744K->400K(231936K), 0.0003114 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+5.507: Total time for which application threads were stopped: 0.0005229 seconds, Stopping threads took: 0.0000178 seconds
+5.541: [GC (Allocation Failure) [PSYoungGen: 56352K->32K(55808K)] 56720K->400K(230912K), 0.0003219 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+5.541: Total time for which application threads were stopped: 0.0005227 seconds, Stopping threads took: 0.0000171 seconds
+5.574: [GC (Allocation Failure) [PSYoungGen: 55328K->32K(54784K)] 55696K->400K(229888K), 0.0002792 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+5.575: Total time for which application threads were stopped: 0.0004762 seconds, Stopping threads took: 0.0000148 seconds
+5.605: [GC (Allocation Failure) [PSYoungGen: 54304K->32K(53760K)] 54672K->400K(228864K), 0.0003222 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+5.606: Total time for which application threads were stopped: 0.0005077 seconds, Stopping threads took: 0.0000141 seconds
+5.637: [GC (Allocation Failure) [PSYoungGen: 53280K->32K(52736K)] 53648K->400K(227840K), 0.0003011 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+5.637: Total time for which application threads were stopped: 0.0005200 seconds, Stopping threads took: 0.0000155 seconds
+5.670: [GC (Allocation Failure) [PSYoungGen: 52256K->32K(51712K)] 52624K->400K(226816K), 0.0003180 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+5.671: Total time for which application threads were stopped: 0.0005552 seconds, Stopping threads took: 0.0000151 seconds
+5.703: [GC (Allocation Failure) [PSYoungGen: 51232K->32K(50688K)] 51600K->400K(225792K), 0.0004256 secs] [Times: user=0.01 sys=0.00, real=0.00 secs] 
+5.703: Total time for which application threads were stopped: 0.0006434 seconds, Stopping threads took: 0.0000142 seconds
+5.733: [GC (Allocation Failure) [PSYoungGen: 50208K->32K(60928K)] 50576K->400K(236032K), 0.0021410 secs] [Times: user=0.01 sys=0.00, real=0.01 secs] 
+5.735: Total time for which application threads were stopped: 0.0023730 seconds, Stopping threads took: 0.0000174 seconds
+5.770: [GC (Allocation Failure) [PSYoungGen: 60448K->32K(73216K)] 60816K->400K(248320K), 0.0003408 secs] [Times: user=0.01 sys=0.00, real=0.00 secs] 
+5.771: Total time for which application threads were stopped: 0.0005559 seconds, Stopping threads took: 0.0000193 seconds
+5.814: [GC (Allocation Failure) [PSYoungGen: 72736K->0K(88064K)] 73104K->368K(263168K), 0.0002929 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+5.814: Total time for which application threads were stopped: 0.0004911 seconds, Stopping threads took: 0.0000168 seconds
+5.865: [GC (Allocation Failure) [PSYoungGen: 87551K->32K(105984K)] 87919K->400K(281088K), 0.0003031 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+5.866: Total time for which application threads were stopped: 0.0005096 seconds, Stopping threads took: 0.0000161 seconds
+5.927: [GC (Allocation Failure) [PSYoungGen: 105503K->32K(127488K)] 105872K->400K(302592K), 0.0003197 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+5.927: Total time for which application threads were stopped: 0.0005204 seconds, Stopping threads took: 0.0000141 seconds
+6.001: [GC (Allocation Failure) [PSYoungGen: 127008K->32K(123392K)] 127376K->400K(298496K), 0.0002806 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+6.001: Total time for which application threads were stopped: 0.0004557 seconds, Stopping threads took: 0.0000141 seconds
+6.073: [GC (Allocation Failure) [PSYoungGen: 122912K->32K(119808K)] 123280K->400K(294912K), 0.0003221 secs] [Times: user=0.00 sys=0.01, real=0.01 secs] 
+6.074: Total time for which application threads were stopped: 0.0005238 seconds, Stopping threads took: 0.0000124 seconds
+6.145: [GC (Allocation Failure) [PSYoungGen: 119328K->32K(116224K)] 119696K->400K(291328K), 0.0003178 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+6.145: Total time for which application threads were stopped: 0.0005368 seconds, Stopping threads took: 0.0000167 seconds
+6.212: [GC (Allocation Failure) [PSYoungGen: 115744K->32K(112640K)] 116112K->400K(287744K), 0.0003065 secs] [Times: user=0.01 sys=0.00, real=0.00 secs] 
+6.212: Total time for which application threads were stopped: 0.0005310 seconds, Stopping threads took: 0.0000153 seconds
+6.278: [GC (Allocation Failure) [PSYoungGen: 112160K->32K(109568K)] 112528K->400K(284672K), 0.0003045 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+6.279: Total time for which application threads were stopped: 0.0005194 seconds, Stopping threads took: 0.0000189 seconds
+6.343: [GC (Allocation Failure) [PSYoungGen: 109088K->32K(106496K)] 109456K->400K(281600K), 0.0004153 secs] [Times: user=0.00 sys=0.00, real=0.01 secs] 
+6.344: Total time for which application threads were stopped: 0.0008271 seconds, Stopping threads took: 0.0000260 seconds
+6.405: [GC (Allocation Failure) [PSYoungGen: 106016K->32K(103424K)] 106384K->400K(278528K), 0.0005015 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+6.405: Total time for which application threads were stopped: 0.0008188 seconds, Stopping threads took: 0.0000176 seconds
+6.466: [GC (Allocation Failure) [PSYoungGen: 102944K->32K(100352K)] 103312K->400K(275456K), 0.0003082 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+6.466: Total time for which application threads were stopped: 0.0004997 seconds, Stopping threads took: 0.0000164 seconds
+6.524: [GC (Allocation Failure) [PSYoungGen: 99872K->32K(97792K)] 100240K->400K(272896K), 0.0003336 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+6.524: Total time for which application threads were stopped: 0.0005433 seconds, Stopping threads took: 0.0000154 seconds
+6.581: [GC (Allocation Failure) [PSYoungGen: 97312K->32K(95232K)] 97680K->400K(270336K), 0.0002834 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+6.582: Total time for which application threads were stopped: 0.0004608 seconds, Stopping threads took: 0.0000158 seconds
+6.636: [GC (Allocation Failure) [PSYoungGen: 94752K->32K(92672K)] 95120K->400K(267776K), 0.0003622 secs] [Times: user=0.00 sys=0.01, real=0.00 secs] 
+6.637: Total time for which application threads were stopped: 0.0005883 seconds, Stopping threads took: 0.0000157 seconds
+6.691: [GC (Allocation Failure) [PSYoungGen: 92192K->32K(90112K)] 92560K->400K(265216K), 0.0003144 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+6.692: Total time for which application threads were stopped: 0.0005263 seconds, Stopping threads took: 0.0000165 seconds
+6.744: [GC (Allocation Failure) [PSYoungGen: 89632K->32K(87552K)] 90000K->400K(262656K), 0.0003268 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+6.744: Total time for which application threads were stopped: 0.0005347 seconds, Stopping threads took: 0.0000138 seconds
+6.795: [GC (Allocation Failure) [PSYoungGen: 87072K->32K(85504K)] 87440K->400K(260608K), 0.0003708 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+6.796: Total time for which application threads were stopped: 0.0005718 seconds, Stopping threads took: 0.0000128 seconds
+6.845: [GC (Allocation Failure) [PSYoungGen: 85024K->32K(83456K)] 85392K->400K(258560K), 0.0003097 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+6.845: Total time for which application threads were stopped: 0.0005132 seconds, Stopping threads took: 0.0000173 seconds
+6.893: [GC (Allocation Failure) [PSYoungGen: 82976K->32K(81408K)] 83344K->400K(256512K), 0.0003914 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+6.893: Total time for which application threads were stopped: 0.0006395 seconds, Stopping threads took: 0.0000193 seconds
+6.941: [GC (Allocation Failure) [PSYoungGen: 80928K->32K(79360K)] 81296K->400K(254464K), 0.0002912 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+6.942: Total time for which application threads were stopped: 0.0005382 seconds, Stopping threads took: 0.0000128 seconds
+6.986: [GC (Allocation Failure) [PSYoungGen: 78880K->32K(77312K)] 79248K->400K(252416K), 0.0003353 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+6.987: Total time for which application threads were stopped: 0.0005464 seconds, Stopping threads took: 0.0000155 seconds
+7.034: [GC (Allocation Failure) [PSYoungGen: 76832K->32K(75264K)] 77200K->400K(250368K), 0.0002407 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+7.034: Total time for which application threads were stopped: 0.0004404 seconds, Stopping threads took: 0.0000135 seconds
+7.080: [GC (Allocation Failure) [PSYoungGen: 74784K->0K(73728K)] 75152K->368K(248832K), 0.0003520 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+7.081: Total time for which application threads were stopped: 0.0005151 seconds, Stopping threads took: 0.0000137 seconds
+7.131: [GC (Allocation Failure) [PSYoungGen: 73216K->32K(72192K)] 73584K->400K(247296K), 0.0003754 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+7.132: Total time for which application threads were stopped: 0.0005917 seconds, Stopping threads took: 0.0000207 seconds
+7.179: [GC (Allocation Failure) [PSYoungGen: 71712K->64K(70656K)] 72080K->432K(245760K), 0.0003484 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+7.179: Total time for which application threads were stopped: 0.0005310 seconds, Stopping threads took: 0.0000211 seconds
+7.226: [GC (Allocation Failure) [PSYoungGen: 70208K->32K(69120K)] 70576K->400K(244224K), 0.0004339 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+7.227: Total time for which application threads were stopped: 0.0007369 seconds, Stopping threads took: 0.0000228 seconds
+7.271: [GC (Allocation Failure) [PSYoungGen: 68640K->0K(67584K)] 69008K->368K(242688K), 0.0004025 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+7.271: Total time for which application threads were stopped: 0.0006228 seconds, Stopping threads took: 0.0000124 seconds
+7.314: [GC (Allocation Failure) [PSYoungGen: 67072K->96K(66048K)] 67440K->464K(241152K), 0.0003103 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+7.314: Total time for which application threads were stopped: 0.0005079 seconds, Stopping threads took: 0.0000146 seconds
+7.356: [GC (Allocation Failure) [PSYoungGen: 65632K->0K(64512K)] 66000K->384K(239616K), 0.0004524 secs] [Times: user=0.01 sys=0.00, real=0.00 secs] 
+7.356: Total time for which application threads were stopped: 0.0008495 seconds, Stopping threads took: 0.0000262 seconds
+7.396: [GC (Allocation Failure) [PSYoungGen: 64000K->32K(62976K)] 64384K->416K(238080K), 0.0003634 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+7.396: Total time for which application threads were stopped: 0.0005887 seconds, Stopping threads took: 0.0000186 seconds
+7.434: [GC (Allocation Failure) [PSYoungGen: 62496K->32K(61952K)] 62880K->416K(237056K), 0.0003062 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+7.435: Total time for which application threads were stopped: 0.0004903 seconds, Stopping threads took: 0.0000161 seconds
+7.471: [GC (Allocation Failure) [PSYoungGen: 61472K->32K(60928K)] 61856K->416K(236032K), 0.0003157 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+7.472: Total time for which application threads were stopped: 0.0007241 seconds, Stopping threads took: 0.0000182 seconds
+7.487: Total time for which application threads were stopped: 0.0005019 seconds, Stopping threads took: 0.0001365 seconds
+7.488: Total time for which application threads were stopped: 0.0002940 seconds, Stopping threads took: 0.0002491 seconds
+7.488: Total time for which application threads were stopped: 0.0003260 seconds, Stopping threads took: 0.0002811 seconds
+7.511: [GC (Allocation Failure) [PSYoungGen: 60448K->32K(59904K)] 60832K->416K(235008K), 0.0003048 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+7.512: Total time for which application threads were stopped: 0.0005070 seconds, Stopping threads took: 0.0000148 seconds
+7.547: [GC (Allocation Failure) [PSYoungGen: 59424K->32K(58880K)] 59808K->416K(233984K), 0.0003090 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+7.547: Total time for which application threads were stopped: 0.0005300 seconds, Stopping threads took: 0.0000148 seconds
+7.582: [GC (Allocation Failure) [PSYoungGen: 58400K->32K(57856K)] 58784K->416K(232960K), 0.0003323 secs] [Times: user=0.01 sys=0.00, real=0.00 secs] 
+7.583: Total time for which application threads were stopped: 0.0005202 seconds, Stopping threads took: 0.0000129 seconds
+7.617: [GC (Allocation Failure) [PSYoungGen: 57376K->32K(56832K)] 57760K->416K(231936K), 0.0003245 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+7.617: Total time for which application threads were stopped: 0.0004960 seconds, Stopping threads took: 0.0000161 seconds
+7.652: [GC (Allocation Failure) [PSYoungGen: 56352K->32K(55808K)] 56736K->416K(230912K), 0.0002863 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+7.652: Total time for which application threads were stopped: 0.0004720 seconds, Stopping threads took: 0.0000128 seconds
+7.685: [GC (Allocation Failure) [PSYoungGen: 55328K->32K(54784K)] 55712K->416K(229888K), 0.0003005 secs] [Times: user=0.01 sys=0.00, real=0.00 secs] 
+7.686: Total time for which application threads were stopped: 0.0004704 seconds, Stopping threads took: 0.0000129 seconds
+7.718: [GC (Allocation Failure) [PSYoungGen: 54304K->32K(53760K)] 54688K->416K(228864K), 0.0002924 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+7.718: Total time for which application threads were stopped: 0.0005008 seconds, Stopping threads took: 0.0000137 seconds
+7.751: [GC (Allocation Failure) [PSYoungGen: 53280K->32K(52736K)] 53664K->416K(227840K), 0.0003340 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+7.751: Total time for which application threads were stopped: 0.0005422 seconds, Stopping threads took: 0.0000180 seconds
+7.783: [GC (Allocation Failure) [PSYoungGen: 52256K->32K(51712K)] 52640K->416K(226816K), 0.0002879 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+7.783: Total time for which application threads were stopped: 0.0004595 seconds, Stopping threads took: 0.0000140 seconds
+7.816: [GC (Allocation Failure) [PSYoungGen: 51232K->32K(50688K)] 51616K->416K(225792K), 0.0002978 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+7.816: Total time for which application threads were stopped: 0.0005027 seconds, Stopping threads took: 0.0000196 seconds
+7.846: [GC (Allocation Failure) [PSYoungGen: 50208K->32K(49664K)] 50592K->416K(224768K), 0.0003108 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+7.846: Total time for which application threads were stopped: 0.0005244 seconds, Stopping threads took: 0.0000161 seconds
+7.876: [GC (Allocation Failure) [PSYoungGen: 49184K->32K(48640K)] 49568K->416K(223744K), 0.0003723 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+7.876: Total time for which application threads were stopped: 0.0006186 seconds, Stopping threads took: 0.0000138 seconds
+7.904: [GC (Allocation Failure) [PSYoungGen: 48160K->32K(58368K)] 48544K->416K(233472K), 0.0005962 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+7.905: Total time for which application threads were stopped: 0.0008550 seconds, Stopping threads took: 0.0000183 seconds
+7.940: [GC (Allocation Failure) [PSYoungGen: 57888K->32K(70144K)] 58272K->416K(245248K), 0.0004357 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+7.941: Total time for which application threads were stopped: 0.0006373 seconds, Stopping threads took: 0.0000145 seconds
+7.982: [GC (Allocation Failure) [PSYoungGen: 69664K->32K(68608K)] 70048K->416K(243712K), 0.0003521 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+7.982: Total time for which application threads were stopped: 0.0005674 seconds, Stopping threads took: 0.0000175 seconds
+8.025: [GC (Allocation Failure) [PSYoungGen: 68128K->32K(67072K)] 68512K->416K(242176K), 0.0002930 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+8.025: Total time for which application threads were stopped: 0.0005335 seconds, Stopping threads took: 0.0000285 seconds
+8.064: [GC (Allocation Failure) [PSYoungGen: 66592K->32K(65536K)] 66976K->416K(240640K), 0.0002924 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+8.065: Total time for which application threads were stopped: 0.0004757 seconds, Stopping threads took: 0.0000144 seconds
+8.103: [GC (Allocation Failure) [PSYoungGen: 65056K->32K(64000K)] 65440K->416K(239104K), 0.0003787 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+8.103: Total time for which application threads were stopped: 0.0006078 seconds, Stopping threads took: 0.0000157 seconds
+8.142: [GC (Allocation Failure) [PSYoungGen: 63520K->32K(62464K)] 63904K->416K(237568K), 0.0003275 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+8.143: Total time for which application threads were stopped: 0.0005495 seconds, Stopping threads took: 0.0000156 seconds
+8.179: [GC (Allocation Failure) [PSYoungGen: 61984K->32K(61440K)] 62368K->416K(236544K), 0.0003231 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+8.180: Total time for which application threads were stopped: 0.0005230 seconds, Stopping threads took: 0.0000166 seconds
+8.216: [GC (Allocation Failure) [PSYoungGen: 60960K->32K(60416K)] 61344K->416K(235520K), 0.0003261 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+8.216: Total time for which application threads were stopped: 0.0005433 seconds, Stopping threads took: 0.0000178 seconds
+8.253: [GC (Allocation Failure) [PSYoungGen: 59936K->32K(59392K)] 60320K->416K(234496K), 0.0003406 secs] [Times: user=0.00 sys=0.00, real=0.01 secs] 
+8.254: Total time for which application threads were stopped: 0.0005843 seconds, Stopping threads took: 0.0000177 seconds
+8.290: [GC (Allocation Failure) [PSYoungGen: 58912K->32K(58368K)] 59296K->416K(233472K), 0.0004238 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+8.290: Total time for which application threads were stopped: 0.0006864 seconds, Stopping threads took: 0.0000159 seconds
+8.325: [GC (Allocation Failure) [PSYoungGen: 57888K->0K(57344K)] 58272K->384K(232448K), 0.0003230 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+8.325: Total time for which application threads were stopped: 0.0005234 seconds, Stopping threads took: 0.0000167 seconds
+8.359: [GC (Allocation Failure) [PSYoungGen: 56832K->32K(56320K)] 57216K->416K(231424K), 0.0002897 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+8.360: Total time for which application threads were stopped: 0.0005112 seconds, Stopping threads took: 0.0000187 seconds
+8.393: [GC (Allocation Failure) [PSYoungGen: 55840K->32K(55296K)] 56224K->416K(230400K), 0.0003077 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+8.393: Total time for which application threads were stopped: 0.0005333 seconds, Stopping threads took: 0.0000217 seconds
+8.426: [GC (Allocation Failure) [PSYoungGen: 54816K->32K(54272K)] 55200K->416K(229376K), 0.0003278 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+8.426: Total time for which application threads were stopped: 0.0005141 seconds, Stopping threads took: 0.0000132 seconds
+8.458: [GC (Allocation Failure) [PSYoungGen: 53792K->32K(53248K)] 54176K->416K(228352K), 0.0002932 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+8.459: Total time for which application threads were stopped: 0.0004984 seconds, Stopping threads took: 0.0000176 seconds
+8.490: [GC (Allocation Failure) [PSYoungGen: 52768K->32K(52224K)] 53152K->416K(227328K), 0.0003869 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+8.490: Total time for which application threads were stopped: 0.0007920 seconds, Stopping threads took: 0.0000282 seconds
+8.520: [GC (Allocation Failure) [PSYoungGen: 51744K->32K(51200K)] 52128K->416K(226304K), 0.0003400 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+8.520: Total time for which application threads were stopped: 0.0005447 seconds, Stopping threads took: 0.0000152 seconds
+8.551: [GC (Allocation Failure) [PSYoungGen: 50720K->32K(50176K)] 51104K->416K(225280K), 0.0003198 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+8.551: Total time for which application threads were stopped: 0.0005368 seconds, Stopping threads took: 0.0000168 seconds
+8.580: [GC (Allocation Failure) [PSYoungGen: 49696K->32K(49152K)] 50080K->416K(224256K), 0.0003106 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+8.580: Total time for which application threads were stopped: 0.0004874 seconds, Stopping threads took: 0.0000156 seconds
+8.609: [GC (Allocation Failure) [PSYoungGen: 48672K->32K(48128K)] 49056K->416K(223232K), 0.0003502 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+8.610: Total time for which application threads were stopped: 0.0005632 seconds, Stopping threads took: 0.0000112 seconds
+8.638: [GC (Allocation Failure) [PSYoungGen: 47648K->32K(57856K)] 48032K->416K(232960K), 0.0009131 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+8.639: Total time for which application threads were stopped: 0.0014118 seconds, Stopping threads took: 0.0000158 seconds
+8.672: [GC (Allocation Failure) [PSYoungGen: 57376K->32K(69632K)] 57760K->416K(244736K), 0.0004918 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+8.673: Total time for which application threads were stopped: 0.0008592 seconds, Stopping threads took: 0.0000274 seconds
+8.713: [GC (Allocation Failure) [PSYoungGen: 69152K->32K(83456K)] 69536K->416K(258560K), 0.0003096 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+8.713: Total time for which application threads were stopped: 0.0005174 seconds, Stopping threads took: 0.0000122 seconds
+8.759: [GC (Allocation Failure) [PSYoungGen: 82976K->32K(81408K)] 83360K->416K(256512K), 0.0003307 secs] [Times: user=0.00 sys=0.01, real=0.00 secs] 
+8.760: Total time for which application threads were stopped: 0.0005325 seconds, Stopping threads took: 0.0000136 seconds
+8.806: [GC (Allocation Failure) [PSYoungGen: 80928K->32K(79360K)] 81312K->416K(254464K), 0.0005421 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+8.806: Total time for which application threads were stopped: 0.0009141 seconds, Stopping threads took: 0.0000250 seconds
+8.851: [GC (Allocation Failure) [PSYoungGen: 78880K->32K(77312K)] 79264K->416K(252416K), 0.0003133 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+8.851: Total time for which application threads were stopped: 0.0005010 seconds, Stopping threads took: 0.0000150 seconds
+8.895: [GC (Allocation Failure) [PSYoungGen: 76832K->32K(75264K)] 77216K->416K(250368K), 0.0003336 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+8.896: Total time for which application threads were stopped: 0.0005638 seconds, Stopping threads took: 0.0000141 seconds
+8.942: [GC (Allocation Failure) [PSYoungGen: 74784K->32K(73728K)] 75168K->416K(248832K), 0.0003155 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+8.942: Total time for which application threads were stopped: 0.0005303 seconds, Stopping threads took: 0.0000167 seconds
+8.984: [GC (Allocation Failure) [PSYoungGen: 73248K->32K(72192K)] 73632K->416K(247296K), 0.0002940 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+8.985: Total time for which application threads were stopped: 0.0004577 seconds, Stopping threads took: 0.0000124 seconds
+9.028: [GC (Allocation Failure) [PSYoungGen: 71712K->32K(70656K)] 72096K->416K(245760K), 0.0003048 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+9.028: Total time for which application threads were stopped: 0.0005009 seconds, Stopping threads took: 0.0000143 seconds
+9.068: [GC (Allocation Failure) [PSYoungGen: 70176K->32K(69120K)] 70560K->416K(244224K), 0.0003082 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+9.069: Total time for which application threads were stopped: 0.0004852 seconds, Stopping threads took: 0.0000150 seconds
+9.108: [GC (Allocation Failure) [PSYoungGen: 68640K->32K(67584K)] 69024K->416K(242688K), 0.0003630 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+9.109: Total time for which application threads were stopped: 0.0006326 seconds, Stopping threads took: 0.0000175 seconds
+9.147: [GC (Allocation Failure) [PSYoungGen: 67104K->32K(66048K)] 67488K->416K(241152K), 0.0003027 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+9.148: Total time for which application threads were stopped: 0.0004757 seconds, Stopping threads took: 0.0000165 seconds
+9.186: [GC (Allocation Failure) [PSYoungGen: 65568K->32K(64512K)] 65952K->416K(239616K), 0.0003349 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+9.186: Total time for which application threads were stopped: 0.0005482 seconds, Stopping threads took: 0.0000168 seconds
+9.224: [GC (Allocation Failure) [PSYoungGen: 64032K->32K(62976K)] 64416K->416K(238080K), 0.0003508 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+9.225: Total time for which application threads were stopped: 0.0005512 seconds, Stopping threads took: 0.0000162 seconds
+9.260: [GC (Allocation Failure) [PSYoungGen: 62496K->32K(61952K)] 62880K->416K(237056K), 0.0003181 secs] [Times: user=0.00 sys=0.01, real=0.00 secs] 
+9.261: Total time for which application threads were stopped: 0.0005343 seconds, Stopping threads took: 0.0000175 seconds
+9.296: [GC (Allocation Failure) [PSYoungGen: 61472K->32K(60928K)] 61856K->416K(236032K), 0.0003027 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+9.296: Total time for which application threads were stopped: 0.0005226 seconds, Stopping threads took: 0.0000171 seconds
+9.331: [GC (Allocation Failure) [PSYoungGen: 60448K->32K(59904K)] 60832K->416K(235008K), 0.0003394 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+9.331: Total time for which application threads were stopped: 0.0005086 seconds, Stopping threads took: 0.0000133 seconds
+9.366: [GC (Allocation Failure) [PSYoungGen: 59424K->32K(58880K)] 59808K->416K(233984K), 0.0002855 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+9.366: Total time for which application threads were stopped: 0.0004811 seconds, Stopping threads took: 0.0000124 seconds
+9.400: [GC (Allocation Failure) [PSYoungGen: 58400K->32K(57856K)] 58784K->416K(232960K), 0.0002921 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+9.400: Total time for which application threads were stopped: 0.0004553 seconds, Stopping threads took: 0.0000127 seconds
+9.434: [GC (Allocation Failure) [PSYoungGen: 57376K->32K(56832K)] 57760K->416K(231936K), 0.0003143 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+9.434: Total time for which application threads were stopped: 0.0004906 seconds, Stopping threads took: 0.0000144 seconds
+9.467: [GC (Allocation Failure) [PSYoungGen: 56352K->32K(55808K)] 56736K->416K(230912K), 0.0002922 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+9.467: Total time for which application threads were stopped: 0.0004704 seconds, Stopping threads took: 0.0000148 seconds
+9.499: [GC (Allocation Failure) [PSYoungGen: 55328K->32K(54784K)] 55712K->416K(229888K), 0.0002992 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+9.500: Total time for which application threads were stopped: 0.0005083 seconds, Stopping threads took: 0.0000170 seconds
+9.532: [GC (Allocation Failure) [PSYoungGen: 54304K->32K(53760K)] 54688K->416K(228864K), 0.0003192 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+9.532: Total time for which application threads were stopped: 0.0004998 seconds, Stopping threads took: 0.0000142 seconds
+9.562: [GC (Allocation Failure) [PSYoungGen: 53280K->32K(52736K)] 53664K->416K(227840K), 0.0003595 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+9.563: Total time for which application threads were stopped: 0.0005412 seconds, Stopping threads took: 0.0000154 seconds
+9.593: [GC (Allocation Failure) [PSYoungGen: 52256K->32K(51712K)] 52640K->416K(226816K), 0.0003053 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+9.593: Total time for which application threads were stopped: 0.0005678 seconds, Stopping threads took: 0.0000227 seconds
+9.624: [GC (Allocation Failure) [PSYoungGen: 51232K->32K(50688K)] 51616K->416K(225792K), 0.0003552 secs] [Times: user=0.01 sys=0.00, real=0.01 secs] 
+9.624: Total time for which application threads were stopped: 0.0005730 seconds, Stopping threads took: 0.0000183 seconds
+9.653: [GC (Allocation Failure) [PSYoungGen: 50208K->32K(49664K)] 50592K->416K(224768K), 0.0003412 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+9.653: Total time for which application threads were stopped: 0.0005573 seconds, Stopping threads took: 0.0000163 seconds
+9.681: [GC (Allocation Failure) [PSYoungGen: 49184K->32K(48640K)] 49568K->416K(223744K), 0.0002731 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+9.682: Total time for which application threads were stopped: 0.0004494 seconds, Stopping threads took: 0.0000147 seconds
+9.709: [GC (Allocation Failure) [PSYoungGen: 48160K->32K(48128K)] 48544K->416K(223232K), 0.0003374 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+9.710: Total time for which application threads were stopped: 0.0006017 seconds, Stopping threads took: 0.0000252 seconds
+9.736: [GC (Allocation Failure) [PSYoungGen: 47648K->32K(47616K)] 48032K->416K(222720K), 0.0003483 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+9.737: Total time for which application threads were stopped: 0.0005645 seconds, Stopping threads took: 0.0000196 seconds
+9.764: [GC (Allocation Failure) [PSYoungGen: 47136K->32K(47104K)] 47520K->416K(222208K), 0.0002885 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+9.765: Total time for which application threads were stopped: 0.0004532 seconds, Stopping threads took: 0.0000148 seconds
+9.793: [GC (Allocation Failure) [PSYoungGen: 46624K->32K(46592K)] 47008K->416K(221696K), 0.0003344 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+9.793: Total time for which application threads were stopped: 0.0005006 seconds, Stopping threads took: 0.0000116 seconds
+9.820: [GC (Allocation Failure) [PSYoungGen: 46112K->32K(46080K)] 46496K->416K(221184K), 0.0003024 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+9.820: Total time for which application threads were stopped: 0.0005131 seconds, Stopping threads took: 0.0000160 seconds
+9.848: [GC (Allocation Failure) [PSYoungGen: 45600K->32K(45568K)] 45984K->416K(220672K), 0.0003212 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+9.848: Total time for which application threads were stopped: 0.0005359 seconds, Stopping threads took: 0.0000143 seconds
+9.874: [GC (Allocation Failure) [PSYoungGen: 45088K->32K(45056K)] 45472K->416K(220160K), 0.0002988 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+9.875: Total time for which application threads were stopped: 0.0005205 seconds, Stopping threads took: 0.0000152 seconds
+9.900: [GC (Allocation Failure) [PSYoungGen: 44576K->32K(44544K)] 44960K->416K(219648K), 0.0003401 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+9.901: Total time for which application threads were stopped: 0.0005107 seconds, Stopping threads took: 0.0000143 seconds
+9.927: [GC (Allocation Failure) [PSYoungGen: 44064K->32K(44032K)] 44448K->416K(219136K), 0.0003099 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+9.927: Total time for which application threads were stopped: 0.0005033 seconds, Stopping threads took: 0.0000140 seconds
+9.953: [GC (Allocation Failure) [PSYoungGen: 43552K->32K(52736K)] 43936K->416K(227840K), 0.0003859 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+9.953: Total time for which application threads were stopped: 0.0005858 seconds, Stopping threads took: 0.0000136 seconds
+9.984: [GC (Allocation Failure) [PSYoungGen: 52256K->32K(51712K)] 52640K->416K(226816K), 0.0003070 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+9.984: Total time for which application threads were stopped: 0.0005521 seconds, Stopping threads took: 0.0000172 seconds
+10.014: [GC (Allocation Failure) [PSYoungGen: 51232K->32K(50688K)] 51616K->416K(225792K), 0.0003011 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+10.015: Total time for which application threads were stopped: 0.0004771 seconds, Stopping threads took: 0.0000157 seconds
+10.044: [GC (Allocation Failure) [PSYoungGen: 50208K->32K(49664K)] 50592K->416K(224768K), 0.0003118 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+10.044: Total time for which application threads were stopped: 0.0005127 seconds, Stopping threads took: 0.0000184 seconds
+10.071: [GC (Allocation Failure) [PSYoungGen: 49184K->32K(48640K)] 49568K->416K(223744K), 0.0002832 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+10.072: Total time for which application threads were stopped: 0.0004529 seconds, Stopping threads took: 0.0000147 seconds
+10.101: [GC (Allocation Failure) [PSYoungGen: 48160K->32K(48128K)] 48544K->416K(223232K), 0.0003388 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+10.101: Total time for which application threads were stopped: 0.0005176 seconds, Stopping threads took: 0.0000158 seconds
+10.129: [GC (Allocation Failure) [PSYoungGen: 47648K->32K(47616K)] 48032K->416K(222720K), 0.0002730 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+10.130: Total time for which application threads were stopped: 0.0004723 seconds, Stopping threads took: 0.0000143 seconds
+10.157: [GC (Allocation Failure) [PSYoungGen: 47136K->32K(47104K)] 47520K->416K(222208K), 0.0002975 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+10.158: Total time for which application threads were stopped: 0.0004636 seconds, Stopping threads took: 0.0000145 seconds
+10.184: [GC (Allocation Failure) [PSYoungGen: 46624K->0K(46592K)] 47008K->384K(221696K), 0.0002915 secs] [Times: user=0.01 sys=0.01, real=0.00 secs] 
+10.184: Total time for which application threads were stopped: 0.0004727 seconds, Stopping threads took: 0.0000191 seconds
+10.211: [GC (Allocation Failure) [PSYoungGen: 46080K->32K(46080K)] 46464K->416K(221184K), 0.0003232 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+10.212: Total time for which application threads were stopped: 0.0005125 seconds, Stopping threads took: 0.0000165 seconds
+10.239: [GC (Allocation Failure) [PSYoungGen: 45600K->32K(55296K)] 45984K->416K(230400K), 0.0007875 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+10.240: Total time for which application threads were stopped: 0.0011645 seconds, Stopping threads took: 0.0000219 seconds
+10.271: [GC (Allocation Failure) [PSYoungGen: 54816K->32K(66560K)] 55200K->416K(241664K), 0.0003400 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+10.271: Total time for which application threads were stopped: 0.0005495 seconds, Stopping threads took: 0.0000178 seconds
+10.309: [GC (Allocation Failure) [PSYoungGen: 66080K->32K(79872K)] 66464K->416K(254976K), 0.0003286 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+10.310: Total time for which application threads were stopped: 0.0005201 seconds, Stopping threads took: 0.0000180 seconds
+10.355: [GC (Allocation Failure) [PSYoungGen: 79392K->32K(77824K)] 79776K->416K(252928K), 0.0003292 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+10.355: Total time for which application threads were stopped: 0.0005596 seconds, Stopping threads took: 0.0000250 seconds
+10.400: [GC (Allocation Failure) [PSYoungGen: 77344K->32K(75776K)] 77728K->416K(250880K), 0.0003110 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+10.401: Total time for which application threads were stopped: 0.0004898 seconds, Stopping threads took: 0.0000150 seconds
+10.444: [GC (Allocation Failure) [PSYoungGen: 75296K->32K(74240K)] 75680K->416K(249344K), 0.0003195 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+10.444: Total time for which application threads were stopped: 0.0005005 seconds, Stopping threads took: 0.0000174 seconds
+10.485: [GC (Allocation Failure) [PSYoungGen: 73760K->32K(72704K)] 74144K->416K(247808K), 0.0003306 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+10.486: Total time for which application threads were stopped: 0.0005393 seconds, Stopping threads took: 0.0000198 seconds
+10.527: [GC (Allocation Failure) [PSYoungGen: 72224K->32K(71168K)] 72608K->416K(246272K), 0.0002997 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+10.528: Total time for which application threads were stopped: 0.0005083 seconds, Stopping threads took: 0.0000173 seconds
+10.568: [GC (Allocation Failure) [PSYoungGen: 70688K->32K(69632K)] 71072K->416K(244736K), 0.0003170 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+10.568: Total time for which application threads were stopped: 0.0005056 seconds, Stopping threads took: 0.0000170 seconds
+10.608: [GC (Allocation Failure) [PSYoungGen: 69152K->32K(68096K)] 69536K->416K(243200K), 0.0002818 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+10.609: Total time for which application threads were stopped: 0.0005147 seconds, Stopping threads took: 0.0000151 seconds
+10.647: [GC (Allocation Failure) [PSYoungGen: 67616K->32K(66560K)] 68000K->416K(241664K), 0.0002834 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+10.647: Total time for which application threads were stopped: 0.0004603 seconds, Stopping threads took: 0.0000165 seconds
+10.686: [GC (Allocation Failure) [PSYoungGen: 66080K->32K(65024K)] 66464K->416K(240128K), 0.0003320 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+10.686: Total time for which application threads were stopped: 0.0005790 seconds, Stopping threads took: 0.0000184 seconds
+10.724: [GC (Allocation Failure) [PSYoungGen: 64544K->32K(63488K)] 64928K->416K(238592K), 0.0004613 secs] [Times: user=0.00 sys=0.01, real=0.00 secs] 
+10.725: Total time for which application threads were stopped: 0.0006566 seconds, Stopping threads took: 0.0000139 seconds
+10.760: [GC (Allocation Failure) [PSYoungGen: 63008K->32K(61952K)] 63392K->416K(237056K), 0.0002865 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+10.760: Total time for which application threads were stopped: 0.0004858 seconds, Stopping threads took: 0.0000144 seconds
+10.796: [GC (Allocation Failure) [PSYoungGen: 61472K->32K(60928K)] 61856K->416K(236032K), 0.0002750 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+10.796: Total time for which application threads were stopped: 0.0004716 seconds, Stopping threads took: 0.0000178 seconds
+10.831: [GC (Allocation Failure) [PSYoungGen: 60448K->32K(59904K)] 60832K->416K(235008K), 0.0003036 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+10.831: Total time for which application threads were stopped: 0.0004723 seconds, Stopping threads took: 0.0000150 seconds
+10.865: [GC (Allocation Failure) [PSYoungGen: 59424K->32K(58880K)] 59808K->416K(233984K), 0.0002921 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+10.865: Total time for which application threads were stopped: 0.0004752 seconds, Stopping threads took: 0.0000171 seconds
+10.899: [GC (Allocation Failure) [PSYoungGen: 58400K->32K(57856K)] 58784K->416K(232960K), 0.0002804 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+10.899: Total time for which application threads were stopped: 0.0004639 seconds, Stopping threads took: 0.0000149 seconds
+10.932: [GC (Allocation Failure) [PSYoungGen: 57376K->0K(56832K)] 57760K->384K(231936K), 0.0002877 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+10.932: Total time for which application threads were stopped: 0.0004540 seconds, Stopping threads took: 0.0000120 seconds
+10.964: [GC (Allocation Failure) [PSYoungGen: 56320K->32K(55808K)] 56704K->416K(230912K), 0.0002862 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+10.964: Total time for which application threads were stopped: 0.0004939 seconds, Stopping threads took: 0.0000174 seconds
+10.996: [GC (Allocation Failure) [PSYoungGen: 55328K->32K(54784K)] 55712K->416K(229888K), 0.0003275 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+10.996: Total time for which application threads were stopped: 0.0005055 seconds, Stopping threads took: 0.0000185 seconds
+11.029: [GC (Allocation Failure) [PSYoungGen: 54304K->32K(53760K)] 54688K->416K(228864K), 0.0003064 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+11.030: Total time for which application threads were stopped: 0.0005171 seconds, Stopping threads took: 0.0000117 seconds
+11.063: [GC (Allocation Failure) [PSYoungGen: 53280K->32K(52736K)] 53664K->416K(227840K), 0.0003740 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+11.063: Total time for which application threads were stopped: 0.0005738 seconds, Stopping threads took: 0.0000149 seconds
+11.097: [GC (Allocation Failure) [PSYoungGen: 52256K->32K(51712K)] 52640K->416K(226816K), 0.0003492 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+11.098: Total time for which application threads were stopped: 0.0005643 seconds, Stopping threads took: 0.0000175 seconds
+11.130: [GC (Allocation Failure) [PSYoungGen: 51232K->32K(50688K)] 51616K->416K(225792K), 0.0003748 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+11.130: Total time for which application threads were stopped: 0.0005622 seconds, Stopping threads took: 0.0000145 seconds
+11.164: [GC (Allocation Failure) [PSYoungGen: 50208K->32K(49664K)] 50592K->416K(224768K), 0.0002800 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+11.164: Total time for which application threads were stopped: 0.0004619 seconds, Stopping threads took: 0.0000141 seconds
+11.252: [GC (Allocation Failure) [PSYoungGen: 49184K->32K(48640K)] 49568K->416K(223744K), 0.0007560 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+11.253: Total time for which application threads were stopped: 0.0011961 seconds, Stopping threads took: 0.0000275 seconds
+11.297: [GC (Allocation Failure) [PSYoungGen: 48160K->32K(58368K)] 48544K->416K(233472K), 0.0012900 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+11.299: Total time for which application threads were stopped: 0.0016521 seconds, Stopping threads took: 0.0000147 seconds
+11.353: [GC (Allocation Failure) [PSYoungGen: 57888K->32K(70144K)] 58272K->416K(245248K), 0.0003979 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+11.353: Total time for which application threads were stopped: 0.0006523 seconds, Stopping threads took: 0.0000201 seconds
+11.399: [GC (Allocation Failure) [PSYoungGen: 69664K->32K(68608K)] 70048K->416K(243712K), 0.0003271 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+11.399: Total time for which application threads were stopped: 0.0005365 seconds, Stopping threads took: 0.0000133 seconds
+11.443: [GC (Allocation Failure) [PSYoungGen: 68128K->32K(67072K)] 68512K->416K(242176K), 0.0003151 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+11.443: Total time for which application threads were stopped: 0.0005455 seconds, Stopping threads took: 0.0000157 seconds
+11.485: [GC (Allocation Failure) [PSYoungGen: 66592K->32K(65536K)] 66976K->416K(240640K), 0.0003751 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+11.485: Total time for which application threads were stopped: 0.0005887 seconds, Stopping threads took: 0.0000132 seconds
+11.525: [GC (Allocation Failure) [PSYoungGen: 65056K->32K(64000K)] 65440K->416K(239104K), 0.0002961 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+11.526: Total time for which application threads were stopped: 0.0004948 seconds, Stopping threads took: 0.0000134 seconds
+11.566: [GC (Allocation Failure) [PSYoungGen: 63520K->32K(62464K)] 63904K->416K(237568K), 0.0003084 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+11.566: Total time for which application threads were stopped: 0.0004799 seconds, Stopping threads took: 0.0000108 seconds
+11.603: [GC (Allocation Failure) [PSYoungGen: 61984K->0K(61440K)] 62368K->384K(236544K), 0.0003415 secs] [Times: user=0.01 sys=0.00, real=0.00 secs] 
+11.603: Total time for which application threads were stopped: 0.0005196 seconds, Stopping threads took: 0.0000137 seconds
+11.640: [GC (Allocation Failure) [PSYoungGen: 60928K->0K(60416K)] 61312K->384K(235520K), 0.0002640 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+11.640: Total time for which application threads were stopped: 0.0004682 seconds, Stopping threads took: 0.0000125 seconds
+11.676: [GC (Allocation Failure) [PSYoungGen: 59904K->32K(59392K)] 60288K->416K(234496K), 0.0003532 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+11.676: Total time for which application threads were stopped: 0.0005781 seconds, Stopping threads took: 0.0000169 seconds
+11.711: [GC (Allocation Failure) [PSYoungGen: 58912K->32K(58368K)] 59296K->416K(233472K), 0.0003065 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+11.711: Total time for which application threads were stopped: 0.0005142 seconds, Stopping threads took: 0.0000126 seconds
+11.746: [GC (Allocation Failure) [PSYoungGen: 57888K->32K(57344K)] 58272K->416K(232448K), 0.0003425 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+11.746: Total time for which application threads were stopped: 0.0005117 seconds, Stopping threads took: 0.0000125 seconds
+11.780: [GC (Allocation Failure) [PSYoungGen: 56864K->32K(56320K)] 57248K->416K(231424K), 0.0003403 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+11.780: Total time for which application threads were stopped: 0.0005255 seconds, Stopping threads took: 0.0000155 seconds
+11.812: [GC (Allocation Failure) [PSYoungGen: 55840K->32K(55296K)] 56224K->416K(230400K), 0.0002876 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+11.812: Total time for which application threads were stopped: 0.0004866 seconds, Stopping threads took: 0.0000190 seconds
+11.844: [GC (Allocation Failure) [PSYoungGen: 54816K->32K(54272K)] 55200K->416K(229376K), 0.0003333 secs] [Times: user=0.00 sys=0.00, real=0.01 secs] 
+11.844: Total time for which application threads were stopped: 0.0005240 seconds, Stopping threads took: 0.0000198 seconds
+11.874: [GC (Allocation Failure) [PSYoungGen: 53792K->32K(53248K)] 54176K->416K(228352K), 0.0003234 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+11.875: Total time for which application threads were stopped: 0.0005349 seconds, Stopping threads took: 0.0000162 seconds
+11.904: [GC (Allocation Failure) [PSYoungGen: 52768K->32K(52224K)] 53152K->416K(227328K), 0.0003442 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+11.905: Total time for which application threads were stopped: 0.0005765 seconds, Stopping threads took: 0.0000173 seconds
+11.934: [GC (Allocation Failure) [PSYoungGen: 51744K->32K(51200K)] 52128K->416K(226304K), 0.0003066 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+11.935: Total time for which application threads were stopped: 0.0004796 seconds, Stopping threads took: 0.0000142 seconds
+11.963: [GC (Allocation Failure) [PSYoungGen: 50720K->32K(50176K)] 51104K->416K(225280K), 0.0002732 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+11.964: Total time for which application threads were stopped: 0.0004680 seconds, Stopping threads took: 0.0000150 seconds
+11.992: [GC (Allocation Failure) [PSYoungGen: 49696K->32K(49152K)] 50080K->416K(224256K), 0.0003074 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+11.992: Total time for which application threads were stopped: 0.0005102 seconds, Stopping threads took: 0.0000155 seconds
+12.019: [GC (Allocation Failure) [PSYoungGen: 48672K->32K(48128K)] 49056K->416K(223232K), 0.0003476 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+12.020: Total time for which application threads were stopped: 0.0005137 seconds, Stopping threads took: 0.0000158 seconds
+12.047: [GC (Allocation Failure) [PSYoungGen: 47648K->32K(47616K)] 48032K->416K(222720K), 0.0003208 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+12.047: Total time for which application threads were stopped: 0.0004940 seconds, Stopping threads took: 0.0000149 seconds
+12.074: [GC (Allocation Failure) [PSYoungGen: 47136K->32K(47104K)] 47520K->416K(222208K), 0.0003397 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+12.075: Total time for which application threads were stopped: 0.0005520 seconds, Stopping threads took: 0.0000172 seconds
+12.101: [GC (Allocation Failure) [PSYoungGen: 46624K->32K(46592K)] 47008K->416K(221696K), 0.0003116 secs] [Times: user=0.01 sys=0.00, real=0.00 secs] 
+12.102: Total time for which application threads were stopped: 0.0005391 seconds, Stopping threads took: 0.0000178 seconds
+12.128: [GC (Allocation Failure) [PSYoungGen: 46112K->32K(46080K)] 46496K->416K(221184K), 0.0003250 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+12.128: Total time for which application threads were stopped: 0.0005209 seconds, Stopping threads took: 0.0000156 seconds
+12.154: [GC (Allocation Failure) [PSYoungGen: 45600K->32K(45568K)] 45984K->416K(220672K), 0.0003057 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+12.154: Total time for which application threads were stopped: 0.0005088 seconds, Stopping threads took: 0.0000168 seconds
+12.181: [GC (Allocation Failure) [PSYoungGen: 45088K->32K(45056K)] 45472K->416K(220160K), 0.0002992 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+12.181: Total time for which application threads were stopped: 0.0004793 seconds, Stopping threads took: 0.0000168 seconds
+12.207: [GC (Allocation Failure) [PSYoungGen: 44576K->32K(44544K)] 44960K->416K(219648K), 0.0003498 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+12.207: Total time for which application threads were stopped: 0.0005666 seconds, Stopping threads took: 0.0000152 seconds
+12.232: [GC (Allocation Failure) [PSYoungGen: 44064K->0K(53760K)] 44448K->384K(228864K), 0.0003418 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+12.233: Total time for which application threads were stopped: 0.0005077 seconds, Stopping threads took: 0.0000145 seconds
+12.263: [GC (Allocation Failure) [PSYoungGen: 53248K->32K(64512K)] 53632K->416K(239616K), 0.0003674 secs] [Times: user=0.01 sys=0.00, real=0.01 secs] 
+12.264: Total time for which application threads were stopped: 0.0005427 seconds, Stopping threads took: 0.0000150 seconds
+12.300: [GC (Allocation Failure) [PSYoungGen: 64032K->32K(62976K)] 64416K->416K(238080K), 0.0003018 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+12.300: Total time for which application threads were stopped: 0.0005140 seconds, Stopping threads took: 0.0000132 seconds
+12.335: [GC (Allocation Failure) [PSYoungGen: 62496K->32K(61952K)] 62880K->416K(237056K), 0.0003135 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+12.336: Total time for which application threads were stopped: 0.0005100 seconds, Stopping threads took: 0.0000156 seconds
+12.370: [GC (Allocation Failure) [PSYoungGen: 61472K->32K(60928K)] 61856K->416K(236032K), 0.0003213 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+12.371: Total time for which application threads were stopped: 0.0005267 seconds, Stopping threads took: 0.0000185 seconds
+12.405: [GC (Allocation Failure) [PSYoungGen: 60448K->32K(59904K)] 60832K->416K(235008K), 0.0003238 secs] [Times: user=0.01 sys=0.00, real=0.00 secs] 
+12.406: Total time for which application threads were stopped: 0.0005214 seconds, Stopping threads took: 0.0000167 seconds
+12.439: [GC (Allocation Failure) [PSYoungGen: 59424K->32K(58880K)] 59808K->416K(233984K), 0.0003357 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+12.440: Total time for which application threads were stopped: 0.0005800 seconds, Stopping threads took: 0.0000182 seconds
+12.473: [GC (Allocation Failure) [PSYoungGen: 58400K->32K(57856K)] 58784K->416K(232960K), 0.0003646 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+12.473: Total time for which application threads were stopped: 0.0005742 seconds, Stopping threads took: 0.0000186 seconds
+12.505: [GC (Allocation Failure) [PSYoungGen: 57376K->32K(69632K)] 57760K->416K(244736K), 0.0007319 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+12.506: Total time for which application threads were stopped: 0.0010543 seconds, Stopping threads took: 0.0000207 seconds
+12.545: [GC (Allocation Failure) [PSYoungGen: 69152K->32K(68096K)] 69536K->416K(243200K), 0.0003157 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+12.546: Total time for which application threads were stopped: 0.0005320 seconds, Stopping threads took: 0.0000141 seconds
+12.584: [GC (Allocation Failure) [PSYoungGen: 67616K->32K(66560K)] 68000K->416K(241664K), 0.0003274 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+12.584: Total time for which application threads were stopped: 0.0005061 seconds, Stopping threads took: 0.0000155 seconds
+12.622: [GC (Allocation Failure) [PSYoungGen: 66080K->32K(65024K)] 66464K->416K(240128K), 0.0003953 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+12.622: Total time for which application threads were stopped: 0.0006217 seconds, Stopping threads took: 0.0000168 seconds
+12.659: [GC (Allocation Failure) [PSYoungGen: 64544K->32K(63488K)] 64928K->416K(238592K), 0.0003263 secs] [Times: user=0.01 sys=0.00, real=0.00 secs] 
+12.659: Total time for which application threads were stopped: 0.0005455 seconds, Stopping threads took: 0.0000207 seconds
+12.695: [GC (Allocation Failure) [PSYoungGen: 63008K->32K(61952K)] 63392K->416K(237056K), 0.0003223 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+12.695: Total time for which application threads were stopped: 0.0005158 seconds, Stopping threads took: 0.0000157 seconds
+12.730: [GC (Allocation Failure) [PSYoungGen: 61472K->32K(60928K)] 61856K->416K(236032K), 0.0003195 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+12.730: Total time for which application threads were stopped: 0.0004973 seconds, Stopping threads took: 0.0000148 seconds
+12.764: [GC (Allocation Failure) [PSYoungGen: 60448K->32K(59904K)] 60832K->416K(235008K), 0.0003220 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+12.765: Total time for which application threads were stopped: 0.0005216 seconds, Stopping threads took: 0.0000167 seconds
+12.799: [GC (Allocation Failure) [PSYoungGen: 59424K->32K(58880K)] 59808K->416K(233984K), 0.0003226 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+12.799: Total time for which application threads were stopped: 0.0005268 seconds, Stopping threads took: 0.0000124 seconds
+12.832: [GC (Allocation Failure) [PSYoungGen: 58400K->32K(57856K)] 58784K->416K(232960K), 0.0002994 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+12.833: Total time for which application threads were stopped: 0.0004734 seconds, Stopping threads took: 0.0000133 seconds
+12.865: [GC (Allocation Failure) [PSYoungGen: 57376K->32K(56832K)] 57760K->416K(231936K), 0.0002907 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+12.865: Total time for which application threads were stopped: 0.0004625 seconds, Stopping threads took: 0.0000154 seconds
+12.897: [GC (Allocation Failure) [PSYoungGen: 56352K->32K(55808K)] 56736K->416K(230912K), 0.0003109 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+12.898: Total time for which application threads were stopped: 0.0004954 seconds, Stopping threads took: 0.0000152 seconds
+12.929: [GC (Allocation Failure) [PSYoungGen: 55328K->32K(54784K)] 55712K->416K(229888K), 0.0003225 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+12.930: Total time for which application threads were stopped: 0.0005024 seconds, Stopping threads took: 0.0000155 seconds
+12.960: [GC (Allocation Failure) [PSYoungGen: 54304K->32K(53760K)] 54688K->416K(228864K), 0.0003058 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+12.961: Total time for which application threads were stopped: 0.0005113 seconds, Stopping threads took: 0.0000186 seconds
+12.991: [GC (Allocation Failure) [PSYoungGen: 53280K->0K(52736K)] 53664K->384K(227840K), 0.0002959 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+12.991: Total time for which application threads were stopped: 0.0004678 seconds, Stopping threads took: 0.0000131 seconds
+13.021: [GC (Allocation Failure) [PSYoungGen: 52224K->32K(51712K)] 52608K->416K(226816K), 0.0003566 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+13.021: Total time for which application threads were stopped: 0.0005776 seconds, Stopping threads took: 0.0000174 seconds
+13.051: [GC (Allocation Failure) [PSYoungGen: 51232K->32K(50688K)] 51616K->416K(225792K), 0.0003127 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+13.051: Total time for which application threads were stopped: 0.0005217 seconds, Stopping threads took: 0.0000152 seconds
+13.080: [GC (Allocation Failure) [PSYoungGen: 50208K->32K(49664K)] 50592K->416K(224768K), 0.0002792 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+13.080: Total time for which application threads were stopped: 0.0004588 seconds, Stopping threads took: 0.0000139 seconds
+13.108: [GC (Allocation Failure) [PSYoungGen: 49184K->32K(48640K)] 49568K->416K(223744K), 0.0002927 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+13.109: Total time for which application threads were stopped: 0.0004677 seconds, Stopping threads took: 0.0000151 seconds
+13.136: [GC (Allocation Failure) [PSYoungGen: 48160K->32K(48128K)] 48544K->416K(223232K), 0.0003795 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+13.136: Total time for which application threads were stopped: 0.0005880 seconds, Stopping threads took: 0.0000155 seconds
+13.163: [GC (Allocation Failure) [PSYoungGen: 47648K->32K(47616K)] 48032K->416K(222720K), 0.0003245 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+13.164: Total time for which application threads were stopped: 0.0004975 seconds, Stopping threads took: 0.0000152 seconds
+13.191: [GC (Allocation Failure) [PSYoungGen: 47136K->32K(47104K)] 47520K->416K(222208K), 0.0003146 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+13.191: Total time for which application threads were stopped: 0.0004840 seconds, Stopping threads took: 0.0000135 seconds
+13.217: [GC (Allocation Failure) [PSYoungGen: 46624K->32K(46592K)] 47008K->416K(221696K), 0.0003116 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+13.218: Total time for which application threads were stopped: 0.0005514 seconds, Stopping threads took: 0.0000166 seconds
+13.244: [GC (Allocation Failure) [PSYoungGen: 46112K->32K(46080K)] 46496K->416K(221184K), 0.0003158 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+13.244: Total time for which application threads were stopped: 0.0004933 seconds, Stopping threads took: 0.0000151 seconds
+13.270: [GC (Allocation Failure) [PSYoungGen: 45600K->32K(55296K)] 45984K->416K(230400K), 0.0003776 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+13.271: Total time for which application threads were stopped: 0.0005725 seconds, Stopping threads took: 0.0000150 seconds
+13.305: [GC (Allocation Failure) [PSYoungGen: 54816K->32K(66560K)] 55200K->416K(241664K), 0.0005124 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+13.306: Total time for which application threads were stopped: 0.0008908 seconds, Stopping threads took: 0.0000160 seconds
+13.343: [GC (Allocation Failure) [PSYoungGen: 66080K->32K(65024K)] 66464K->416K(240128K), 0.0002995 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+13.343: Total time for which application threads were stopped: 0.0004720 seconds, Stopping threads took: 0.0000137 seconds
+13.379: [GC (Allocation Failure) [PSYoungGen: 64544K->32K(63488K)] 64928K->416K(238592K), 0.0003252 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+13.380: Total time for which application threads were stopped: 0.0005580 seconds, Stopping threads took: 0.0000156 seconds
+13.415: [GC (Allocation Failure) [PSYoungGen: 63008K->32K(61952K)] 63392K->416K(237056K), 0.0003194 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+13.416: Total time for which application threads were stopped: 0.0004939 seconds, Stopping threads took: 0.0000148 seconds
+13.452: [GC (Allocation Failure) [PSYoungGen: 61472K->32K(60928K)] 61856K->416K(236032K), 0.0003012 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+13.452: Total time for which application threads were stopped: 0.0004832 seconds, Stopping threads took: 0.0000140 seconds
+13.486: [GC (Allocation Failure) [PSYoungGen: 60448K->32K(59904K)] 60832K->416K(235008K), 0.0003180 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+13.487: Total time for which application threads were stopped: 0.0005397 seconds, Stopping threads took: 0.0000178 seconds
+13.521: [GC (Allocation Failure) [PSYoungGen: 59424K->32K(58880K)] 59808K->416K(233984K), 0.0003068 secs] [Times: user=0.01 sys=0.00, real=0.00 secs] 
+13.521: Total time for which application threads were stopped: 0.0004695 seconds, Stopping threads took: 0.0000113 seconds
+13.556: [GC (Allocation Failure) [PSYoungGen: 58400K->32K(57856K)] 58784K->416K(232960K), 0.0005025 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+13.556: Total time for which application threads were stopped: 0.0006850 seconds, Stopping threads took: 0.0000133 seconds
+13.590: [GC (Allocation Failure) [PSYoungGen: 57376K->32K(69632K)] 57760K->416K(244736K), 0.0005628 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+13.591: Total time for which application threads were stopped: 0.0007642 seconds, Stopping threads took: 0.0000120 seconds
+13.632: [GC (Allocation Failure) [PSYoungGen: 69152K->32K(68096K)] 69536K->416K(243200K), 0.0003420 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+13.632: Total time for which application threads were stopped: 0.0004990 seconds, Stopping threads took: 0.0000124 seconds
+13.673: [GC (Allocation Failure) [PSYoungGen: 67616K->32K(66560K)] 68000K->416K(241664K), 0.0004361 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+13.673: Total time for which application threads were stopped: 0.0007797 seconds, Stopping threads took: 0.0000254 seconds
+13.713: [GC (Allocation Failure) [PSYoungGen: 66080K->32K(65024K)] 66464K->416K(240128K), 0.0003744 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+13.714: Total time for which application threads were stopped: 0.0005264 seconds, Stopping threads took: 0.0000115 seconds
+13.751: Total time for which application threads were stopped: 0.0007045 seconds, Stopping threads took: 0.0002286 seconds
+13.752: Total time for which application threads were stopped: 0.0003912 seconds, Stopping threads took: 0.0003358 seconds
+13.752: Total time for which application threads were stopped: 0.0005195 seconds, Stopping threads took: 0.0004620 seconds
+13.755: [GC (Allocation Failure) [PSYoungGen: 64544K->64K(78336K)] 64928K->448K(253440K), 0.0012688 secs] [Times: user=0.00 sys=0.01, real=0.00 secs] 
+13.756: Total time for which application threads were stopped: 0.0016328 seconds, Stopping threads took: 0.0000257 seconds
+13.803: [GC (Allocation Failure) [PSYoungGen: 77888K->32K(94208K)] 78272K->416K(269312K), 0.0002970 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+13.803: Total time for which application threads were stopped: 0.0005123 seconds, Stopping threads took: 0.0000165 seconds
+13.858: [GC (Allocation Failure) [PSYoungGen: 93728K->32K(91648K)] 94112K->416K(266752K), 0.0003107 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+13.858: Total time for which application threads were stopped: 0.0004980 seconds, Stopping threads took: 0.0000137 seconds
+13.916: [GC (Allocation Failure) [PSYoungGen: 91168K->0K(89088K)] 91552K->384K(264192K), 0.0004840 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+13.917: Total time for which application threads were stopped: 0.0007386 seconds, Stopping threads took: 0.0000167 seconds
+13.971: [GC (Allocation Failure) [PSYoungGen: 88576K->32K(87040K)] 88960K->416K(262144K), 0.0005005 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+13.972: Total time for which application threads were stopped: 0.0009522 seconds, Stopping threads took: 0.0000264 seconds
+14.026: [GC (Allocation Failure) [PSYoungGen: 86560K->32K(84992K)] 86944K->416K(260096K), 0.0003368 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+14.026: Total time for which application threads were stopped: 0.0005490 seconds, Stopping threads took: 0.0000187 seconds
+14.078: [GC (Allocation Failure) [PSYoungGen: 84512K->32K(82944K)] 84896K->416K(258048K), 0.0004353 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+14.078: Total time for which application threads were stopped: 0.0006965 seconds, Stopping threads took: 0.0000136 seconds
+14.146: [GC (Allocation Failure) [PSYoungGen: 82464K->32K(80896K)] 82848K->416K(256000K), 0.0006175 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+14.147: Total time for which application threads were stopped: 0.0010207 seconds, Stopping threads took: 0.0000120 seconds
+14.219: [GC (Allocation Failure) [PSYoungGen: 80416K->0K(78848K)] 80800K->384K(253952K), 0.0007407 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+14.220: Total time for which application threads were stopped: 0.0011651 seconds, Stopping threads took: 0.0000202 seconds
+14.324: [GC (Allocation Failure) [PSYoungGen: 78336K->32K(76800K)] 78720K->416K(251904K), 0.0007415 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+14.325: Total time for which application threads were stopped: 0.0010967 seconds, Stopping threads took: 0.0000164 seconds
+14.383: [GC (Allocation Failure) [PSYoungGen: 76320K->32K(74752K)] 76704K->416K(249856K), 0.0005585 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+14.383: Total time for which application threads were stopped: 0.0007547 seconds, Stopping threads took: 0.0000146 seconds
+14.445: [GC (Allocation Failure) [PSYoungGen: 74272K->32K(73216K)] 74656K->416K(248320K), 0.0002842 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+14.445: Total time for which application threads were stopped: 0.0004736 seconds, Stopping threads took: 0.0000150 seconds
+14.498: [GC (Allocation Failure) [PSYoungGen: 72736K->32K(71680K)] 73120K->416K(246784K), 0.0003568 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+14.498: Total time for which application threads were stopped: 0.0006235 seconds, Stopping threads took: 0.0000195 seconds
+14.547: [GC (Allocation Failure) [PSYoungGen: 71200K->32K(70144K)] 71584K->416K(245248K), 0.0003165 secs] [Times: user=0.01 sys=0.00, real=0.00 secs] 
+14.548: Total time for which application threads were stopped: 0.0005294 seconds, Stopping threads took: 0.0000147 seconds
+14.592: [GC (Allocation Failure) [PSYoungGen: 69664K->0K(68608K)] 70048K->384K(243712K), 0.0002994 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+14.592: Total time for which application threads were stopped: 0.0005008 seconds, Stopping threads took: 0.0000157 seconds
+14.652: [GC (Allocation Failure) [PSYoungGen: 68096K->32K(82432K)] 68480K->416K(257536K), 0.0077127 secs] [Times: user=0.01 sys=0.00, real=0.01 secs] 
+14.660: Total time for which application threads were stopped: 0.0080204 seconds, Stopping threads took: 0.0000181 seconds
+14.722: [GC (Allocation Failure) [PSYoungGen: 81952K->32K(98816K)] 82336K->416K(273920K), 0.0014846 secs] [Times: user=0.01 sys=0.01, real=0.00 secs] 
+14.723: Total time for which application threads were stopped: 0.0018655 seconds, Stopping threads took: 0.0000187 seconds
+14.811: [GC (Allocation Failure) [PSYoungGen: 98336K->32K(118784K)] 98720K->416K(293888K), 0.0010556 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+14.812: Total time for which application threads were stopped: 0.0012929 seconds, Stopping threads took: 0.0000151 seconds
+14.910: [GC (Allocation Failure) [PSYoungGen: 118304K->32K(142848K)] 118688K->416K(317952K), 0.0003070 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+14.910: Total time for which application threads were stopped: 0.0005248 seconds, Stopping threads took: 0.0000150 seconds
+15.016: [GC (Allocation Failure) [PSYoungGen: 142368K->32K(169984K)] 142752K->416K(345088K), 0.0003462 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+15.016: Total time for which application threads were stopped: 0.0005521 seconds, Stopping threads took: 0.0000142 seconds
+15.160: [GC (Allocation Failure) [PSYoungGen: 169504K->32K(169984K)] 169888K->416K(345088K), 0.0004217 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+15.160: Total time for which application threads were stopped: 0.0006823 seconds, Stopping threads took: 0.0000161 seconds
+15.308: [GC (Allocation Failure) [PSYoungGen: 169504K->32K(164352K)] 169888K->416K(339456K), 0.0003980 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+15.309: Total time for which application threads were stopped: 0.0007199 seconds, Stopping threads took: 0.0000137 seconds
+15.410: [GC (Allocation Failure) [PSYoungGen: 163872K->32K(158720K)] 164256K->416K(333824K), 0.0003329 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+15.411: Total time for which application threads were stopped: 0.0005215 seconds, Stopping threads took: 0.0000113 seconds
+15.503: [GC (Allocation Failure) [PSYoungGen: 158240K->0K(153600K)] 158624K->384K(328704K), 0.0003022 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+15.503: Total time for which application threads were stopped: 0.0005165 seconds, Stopping threads took: 0.0000146 seconds
+15.596: [GC (Allocation Failure) [PSYoungGen: 153088K->32K(148480K)] 153472K->416K(323584K), 0.0016700 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+15.597: Total time for which application threads were stopped: 0.0020590 seconds, Stopping threads took: 0.0000182 seconds
+15.712: [GC (Allocation Failure) [PSYoungGen: 148000K->32K(143360K)] 148384K->416K(318464K), 0.0004555 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+15.713: Total time for which application threads were stopped: 0.0008498 seconds, Stopping threads took: 0.0000145 seconds
+15.812: [GC (Allocation Failure) [PSYoungGen: 142880K->0K(172032K)] 143264K->384K(347136K), 0.0077298 secs] [Times: user=0.00 sys=0.00, real=0.01 secs] 
+15.820: Total time for which application threads were stopped: 0.0080444 seconds, Stopping threads took: 0.0000172 seconds
+15.946: [GC (Allocation Failure) [PSYoungGen: 171520K->32K(174080K)] 171904K->416K(349184K), 0.0003151 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+15.946: Total time for which application threads were stopped: 0.0005217 seconds, Stopping threads took: 0.0000137 seconds
+16.058: [GC (Allocation Failure) [PSYoungGen: 173600K->32K(174080K)] 173984K->416K(349184K), 0.0004224 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+16.058: Total time for which application threads were stopped: 0.0006287 seconds, Stopping threads took: 0.0000150 seconds
+16.157: [GC (Allocation Failure) [PSYoungGen: 173600K->32K(174080K)] 173984K->416K(349184K), 0.0003760 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+16.158: Total time for which application threads were stopped: 0.0005829 seconds, Stopping threads took: 0.0000138 seconds
+16.256: [GC (Allocation Failure) [PSYoungGen: 173600K->32K(167936K)] 173984K->416K(343040K), 0.0003890 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+16.257: Total time for which application threads were stopped: 0.0005920 seconds, Stopping threads took: 0.0000145 seconds
+16.351: [GC (Allocation Failure) [PSYoungGen: 167456K->0K(162304K)] 167840K->384K(337408K), 0.0003284 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+16.351: Total time for which application threads were stopped: 0.0005383 seconds, Stopping threads took: 0.0000207 seconds
+16.444: [GC (Allocation Failure) [PSYoungGen: 161792K->0K(156672K)] 162176K->384K(331776K), 0.0002922 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+16.444: Total time for which application threads were stopped: 0.0004978 seconds, Stopping threads took: 0.0000133 seconds
+16.534: [GC (Allocation Failure) [PSYoungGen: 156160K->32K(151552K)] 156544K->416K(326656K), 0.0003293 secs] [Times: user=0.00 sys=0.00, real=0.01 secs] 
+16.534: Total time for which application threads were stopped: 0.0005394 seconds, Stopping threads took: 0.0000200 seconds
+16.617: [GC (Allocation Failure) [PSYoungGen: 151072K->32K(146432K)] 151456K->416K(321536K), 0.0003261 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+16.618: Total time for which application threads were stopped: 0.0005148 seconds, Stopping threads took: 0.0000157 seconds
+16.701: [GC (Allocation Failure) [PSYoungGen: 145952K->32K(141824K)] 146336K->416K(316928K), 0.0003778 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+16.701: Total time for which application threads were stopped: 0.0006282 seconds, Stopping threads took: 0.0000158 seconds
+16.781: [GC (Allocation Failure) [PSYoungGen: 141344K->32K(137216K)] 141728K->416K(312320K), 0.0003167 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+16.781: Total time for which application threads were stopped: 0.0005301 seconds, Stopping threads took: 0.0000115 seconds
+16.858: [GC (Allocation Failure) [PSYoungGen: 136736K->32K(132608K)] 137120K->416K(307712K), 0.0004225 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+16.858: Total time for which application threads were stopped: 0.0007619 seconds, Stopping threads took: 0.0000152 seconds
+16.932: [GC (Allocation Failure) [PSYoungGen: 132128K->32K(128512K)] 132512K->416K(303616K), 0.0003297 secs] [Times: user=0.01 sys=0.00, real=0.00 secs] 
+16.932: Total time for which application threads were stopped: 0.0005212 seconds, Stopping threads took: 0.0000146 seconds
+17.005: [GC (Allocation Failure) [PSYoungGen: 128032K->32K(124416K)] 128416K->416K(299520K), 0.0005482 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+17.005: Total time for which application threads were stopped: 0.0009515 seconds, Stopping threads took: 0.0000207 seconds
+17.081: [GC (Allocation Failure) [PSYoungGen: 123936K->32K(120832K)] 124320K->416K(295936K), 0.0002983 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+17.081: Total time for which application threads were stopped: 0.0004834 seconds, Stopping threads took: 0.0000149 seconds
+17.159: [GC (Allocation Failure) [PSYoungGen: 120352K->32K(117248K)] 120736K->416K(292352K), 0.0004455 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+17.160: Total time for which application threads were stopped: 0.0007268 seconds, Stopping threads took: 0.0000165 seconds
+17.243: [GC (Allocation Failure) [PSYoungGen: 116768K->32K(113664K)] 117152K->416K(288768K), 0.0004044 secs] [Times: user=0.01 sys=0.00, real=0.00 secs] 
+17.243: Total time for which application threads were stopped: 0.0005999 seconds, Stopping threads took: 0.0000162 seconds
+17.333: [GC (Allocation Failure) [PSYoungGen: 113184K->32K(110592K)] 113568K->416K(285696K), 0.0006447 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+17.333: Total time for which application threads were stopped: 0.0010148 seconds, Stopping threads took: 0.0000168 seconds
+17.406: [GC (Allocation Failure) [PSYoungGen: 110112K->32K(107520K)] 110496K->416K(282624K), 0.0003419 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+17.407: Total time for which application threads were stopped: 0.0005558 seconds, Stopping threads took: 0.0000149 seconds
+17.476: [GC (Allocation Failure) [PSYoungGen: 107040K->32K(104448K)] 107424K->416K(279552K), 0.0003260 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+17.476: Total time for which application threads were stopped: 0.0005353 seconds, Stopping threads took: 0.0000156 seconds
+17.537: [GC (Allocation Failure) [PSYoungGen: 103968K->32K(101376K)] 104352K->416K(276480K), 0.0003189 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+17.537: Total time for which application threads were stopped: 0.0005270 seconds, Stopping threads took: 0.0000150 seconds
+17.595: [GC (Allocation Failure) [PSYoungGen: 100896K->32K(98816K)] 101280K->416K(273920K), 0.0003075 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+17.595: Total time for which application threads were stopped: 0.0005025 seconds, Stopping threads took: 0.0000144 seconds
+17.652: [GC (Allocation Failure) [PSYoungGen: 98336K->32K(96256K)] 98720K->416K(271360K), 0.0003572 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+17.652: Total time for which application threads were stopped: 0.0005648 seconds, Stopping threads took: 0.0000190 seconds
+17.707: [GC (Allocation Failure) [PSYoungGen: 95776K->32K(93696K)] 96160K->416K(268800K), 0.0003162 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+17.707: Total time for which application threads were stopped: 0.0005142 seconds, Stopping threads took: 0.0000123 seconds
+17.759: [GC (Allocation Failure) [PSYoungGen: 93216K->32K(91136K)] 93600K->416K(266240K), 0.0002807 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+17.760: Total time for which application threads were stopped: 0.0004816 seconds, Stopping threads took: 0.0000141 seconds
+17.811: [GC (Allocation Failure) [PSYoungGen: 90656K->32K(88576K)] 91040K->416K(263680K), 0.0003186 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+17.812: Total time for which application threads were stopped: 0.0005302 seconds, Stopping threads took: 0.0000161 seconds
+17.861: [GC (Allocation Failure) [PSYoungGen: 88096K->32K(86528K)] 88480K->416K(261632K), 0.0003356 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+17.861: Total time for which application threads were stopped: 0.0005238 seconds, Stopping threads took: 0.0000155 seconds
+17.909: [GC (Allocation Failure) [PSYoungGen: 86048K->32K(84480K)] 86432K->416K(259584K), 0.0003471 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+17.910: Total time for which application threads were stopped: 0.0005502 seconds, Stopping threads took: 0.0000138 seconds
+17.956: [GC (Allocation Failure) [PSYoungGen: 84000K->32K(82432K)] 84384K->416K(257536K), 0.0005043 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+17.957: Total time for which application threads were stopped: 0.0007527 seconds, Stopping threads took: 0.0000152 seconds
+18.003: [GC (Allocation Failure) [PSYoungGen: 81952K->32K(80384K)] 82336K->416K(255488K), 0.0003263 secs] [Times: user=0.01 sys=0.00, real=0.00 secs] 
+18.003: Total time for which application threads were stopped: 0.0005987 seconds, Stopping threads took: 0.0000242 seconds
+18.048: [GC (Allocation Failure) [PSYoungGen: 79904K->32K(78336K)] 80288K->416K(253440K), 0.0003167 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+18.048: Total time for which application threads were stopped: 0.0005061 seconds, Stopping threads took: 0.0000137 seconds
+18.092: [GC (Allocation Failure) [PSYoungGen: 77856K->32K(76288K)] 78240K->416K(251392K), 0.0002735 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+18.092: Total time for which application threads were stopped: 0.0004492 seconds, Stopping threads took: 0.0000124 seconds
+18.134: [GC (Allocation Failure) [PSYoungGen: 75808K->32K(74752K)] 76192K->416K(249856K), 0.0003174 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+18.135: Total time for which application threads were stopped: 0.0005223 seconds, Stopping threads took: 0.0000151 seconds
+18.177: [GC (Allocation Failure) [PSYoungGen: 74272K->32K(73216K)] 74656K->416K(248320K), 0.0003018 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+18.177: Total time for which application threads were stopped: 0.0004820 seconds, Stopping threads took: 0.0000126 seconds
+18.218: [GC (Allocation Failure) [PSYoungGen: 72736K->32K(71680K)] 73120K->416K(246784K), 0.0003247 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+18.218: Total time for which application threads were stopped: 0.0005345 seconds, Stopping threads took: 0.0000165 seconds
+18.258: [GC (Allocation Failure) [PSYoungGen: 71200K->32K(70144K)] 71584K->416K(245248K), 0.0003977 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+18.258: Total time for which application threads were stopped: 0.0006566 seconds, Stopping threads took: 0.0000188 seconds
+18.297: [GC (Allocation Failure) [PSYoungGen: 69664K->32K(68608K)] 70048K->416K(243712K), 0.0003494 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+18.297: Total time for which application threads were stopped: 0.0005190 seconds, Stopping threads took: 0.0000129 seconds
+18.336: [GC (Allocation Failure) [PSYoungGen: 68128K->32K(67072K)] 68512K->416K(242176K), 0.0003124 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+18.336: Total time for which application threads were stopped: 0.0005069 seconds, Stopping threads took: 0.0000137 seconds
+18.373: [GC (Allocation Failure) [PSYoungGen: 66592K->32K(65536K)] 66976K->416K(240640K), 0.0003386 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+18.374: Total time for which application threads were stopped: 0.0006165 seconds, Stopping threads took: 0.0000164 seconds
+18.410: [GC (Allocation Failure) [PSYoungGen: 65056K->32K(64000K)] 65440K->416K(239104K), 0.0002905 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+18.411: Total time for which application threads were stopped: 0.0004690 seconds, Stopping threads took: 0.0000129 seconds
+18.447: [GC (Allocation Failure) [PSYoungGen: 63520K->32K(62464K)] 63904K->416K(237568K), 0.0002994 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+18.447: Total time for which application threads were stopped: 0.0004824 seconds, Stopping threads took: 0.0000144 seconds
+18.482: [GC (Allocation Failure) [PSYoungGen: 61984K->32K(61440K)] 62368K->416K(236544K), 0.0002772 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+18.482: Total time for which application threads were stopped: 0.0004813 seconds, Stopping threads took: 0.0000148 seconds
+18.517: [GC (Allocation Failure) [PSYoungGen: 60960K->32K(60416K)] 61344K->416K(235520K), 0.0003163 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+18.517: Total time for which application threads were stopped: 0.0004983 seconds, Stopping threads took: 0.0000166 seconds
+18.550: [GC (Allocation Failure) [PSYoungGen: 59936K->32K(59392K)] 60320K->416K(234496K), 0.0003651 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+18.551: Total time for which application threads were stopped: 0.0005707 seconds, Stopping threads took: 0.0000147 seconds
+18.584: [GC (Allocation Failure) [PSYoungGen: 58912K->32K(58368K)] 59296K->416K(233472K), 0.0003435 secs] [Times: user=0.00 sys=0.00, real=0.01 secs] 
+18.584: Total time for which application threads were stopped: 0.0006279 seconds, Stopping threads took: 0.0000168 seconds
+18.617: [GC (Allocation Failure) [PSYoungGen: 57888K->32K(57344K)] 58272K->416K(232448K), 0.0002983 secs] [Times: user=0.01 sys=0.00, real=0.00 secs] 
+18.617: Total time for which application threads were stopped: 0.0004685 seconds, Stopping threads took: 0.0000154 seconds
+18.649: [GC (Allocation Failure) [PSYoungGen: 56864K->32K(56320K)] 57248K->416K(231424K), 0.0003241 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+18.649: Total time for which application threads were stopped: 0.0005091 seconds, Stopping threads took: 0.0000153 seconds
+18.681: [GC (Allocation Failure) [PSYoungGen: 55840K->32K(55296K)] 56224K->416K(230400K), 0.0003179 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+18.681: Total time for which application threads were stopped: 0.0004868 seconds, Stopping threads took: 0.0000163 seconds
+18.712: [GC (Allocation Failure) [PSYoungGen: 54816K->32K(54272K)] 55200K->416K(229376K), 0.0002913 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+18.712: Total time for which application threads were stopped: 0.0004804 seconds, Stopping threads took: 0.0000167 seconds
+18.743: [GC (Allocation Failure) [PSYoungGen: 53792K->32K(53248K)] 54176K->416K(228352K), 0.0002976 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+18.743: Total time for which application threads were stopped: 0.0004797 seconds, Stopping threads took: 0.0000123 seconds
+18.772: [GC (Allocation Failure) [PSYoungGen: 52768K->32K(52224K)] 53152K->416K(227328K), 0.0003479 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+18.773: Total time for which application threads were stopped: 0.0005492 seconds, Stopping threads took: 0.0000125 seconds
+18.802: [GC (Allocation Failure) [PSYoungGen: 51744K->32K(51200K)] 52128K->416K(226304K), 0.0003173 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+18.802: Total time for which application threads were stopped: 0.0004991 seconds, Stopping threads took: 0.0000148 seconds
+18.831: [GC (Allocation Failure) [PSYoungGen: 50720K->32K(50176K)] 51104K->416K(225280K), 0.0002853 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+18.831: Total time for which application threads were stopped: 0.0004893 seconds, Stopping threads took: 0.0000195 seconds
+18.859: [GC (Allocation Failure) [PSYoungGen: 49696K->32K(49152K)] 50080K->416K(224256K), 0.0002924 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+18.860: Total time for which application threads were stopped: 0.0004805 seconds, Stopping threads took: 0.0000149 seconds
+18.887: [GC (Allocation Failure) [PSYoungGen: 48672K->32K(48128K)] 49056K->416K(223232K), 0.0003539 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+18.887: Total time for which application threads were stopped: 0.0005318 seconds, Stopping threads took: 0.0000140 seconds
+18.914: [GC (Allocation Failure) [PSYoungGen: 47648K->32K(47616K)] 48032K->416K(222720K), 0.0003050 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+18.915: Total time for which application threads were stopped: 0.0004902 seconds, Stopping threads took: 0.0000159 seconds
+18.942: [GC (Allocation Failure) [PSYoungGen: 47136K->32K(47104K)] 47520K->416K(222208K), 0.0003247 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+18.942: Total time for which application threads were stopped: 0.0005646 seconds, Stopping threads took: 0.0000339 seconds
+18.968: [GC (Allocation Failure) [PSYoungGen: 46624K->32K(46592K)] 47008K->416K(221696K), 0.0003127 secs] [Times: user=0.01 sys=0.01, real=0.00 secs] 
+18.969: Total time for which application threads were stopped: 0.0005539 seconds, Stopping threads took: 0.0000167 seconds
+18.995: [GC (Allocation Failure) [PSYoungGen: 46112K->32K(46080K)] 46496K->416K(221184K), 0.0003075 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+18.995: Total time for which application threads were stopped: 0.0005165 seconds, Stopping threads took: 0.0000178 seconds
+19.021: [GC (Allocation Failure) [PSYoungGen: 45600K->32K(45568K)] 45984K->416K(220672K), 0.0003770 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+19.022: Total time for which application threads were stopped: 0.0005852 seconds, Stopping threads took: 0.0000142 seconds
+19.047: [GC (Allocation Failure) [PSYoungGen: 45088K->32K(45056K)] 45472K->416K(220160K), 0.0002909 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+19.048: Total time for which application threads were stopped: 0.0004671 seconds, Stopping threads took: 0.0000162 seconds
+19.073: [GC (Allocation Failure) [PSYoungGen: 44576K->0K(44544K)] 44960K->384K(219648K), 0.0003126 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+19.073: Total time for which application threads were stopped: 0.0004820 seconds, Stopping threads took: 0.0000129 seconds
+19.098: [GC (Allocation Failure) [PSYoungGen: 44032K->32K(44032K)] 44416K->416K(219136K), 0.0002816 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+19.098: Total time for which application threads were stopped: 0.0004445 seconds, Stopping threads took: 0.0000145 seconds
+19.123: [GC (Allocation Failure) [PSYoungGen: 43552K->32K(43520K)] 43936K->416K(218624K), 0.0003424 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+19.123: Total time for which application threads were stopped: 0.0005278 seconds, Stopping threads took: 0.0000133 seconds
+19.148: [GC (Allocation Failure) [PSYoungGen: 43040K->32K(43008K)] 43424K->416K(218112K), 0.0003077 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+19.148: Total time for which application threads were stopped: 0.0004847 seconds, Stopping threads took: 0.0000160 seconds
+19.172: [GC (Allocation Failure) [PSYoungGen: 42528K->32K(42496K)] 42912K->416K(217600K), 0.0003235 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+19.173: Total time for which application threads were stopped: 0.0005037 seconds, Stopping threads took: 0.0000141 seconds
+19.196: [GC (Allocation Failure) [PSYoungGen: 42016K->32K(41984K)] 42400K->416K(217088K), 0.0002912 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+19.197: Total time for which application threads were stopped: 0.0004658 seconds, Stopping threads took: 0.0000146 seconds
+19.220: [GC (Allocation Failure) [PSYoungGen: 41504K->32K(41472K)] 41888K->416K(216576K), 0.0003079 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+19.221: Total time for which application threads were stopped: 0.0005544 seconds, Stopping threads took: 0.0000169 seconds
+19.244: [GC (Allocation Failure) [PSYoungGen: 40992K->32K(40960K)] 41376K->416K(216064K), 0.0003059 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+19.244: Total time for which application threads were stopped: 0.0005010 seconds, Stopping threads took: 0.0000128 seconds
+19.267: [GC (Allocation Failure) [PSYoungGen: 40480K->32K(49152K)] 40864K->416K(224256K), 0.0003261 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+19.268: Total time for which application threads were stopped: 0.0005368 seconds, Stopping threads took: 0.0000198 seconds
+19.297: [GC (Allocation Failure) [PSYoungGen: 48672K->32K(48128K)] 49056K->416K(223232K), 0.0003346 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+19.297: Total time for which application threads were stopped: 0.0005098 seconds, Stopping threads took: 0.0000146 seconds
+19.324: [GC (Allocation Failure) [PSYoungGen: 47648K->32K(47616K)] 48032K->416K(222720K), 0.0003068 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+19.325: Total time for which application threads were stopped: 0.0005674 seconds, Stopping threads took: 0.0000176 seconds
+19.399: [GC (Allocation Failure) [PSYoungGen: 47136K->32K(47104K)] 47520K->416K(222208K), 0.0003583 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+19.400: Total time for which application threads were stopped: 0.0005853 seconds, Stopping threads took: 0.0000182 seconds
+19.434: [GC (Allocation Failure) [PSYoungGen: 46624K->32K(46592K)] 47008K->416K(221696K), 0.0002922 secs] [Times: user=0.00 sys=0.00, real=0.01 secs] 
+19.434: Total time for which application threads were stopped: 0.0004713 seconds, Stopping threads took: 0.0000166 seconds
+19.461: [GC (Allocation Failure) [PSYoungGen: 46112K->32K(46080K)] 46496K->416K(221184K), 0.0003082 secs] [Times: user=0.00 sys=0.01, real=0.00 secs] 
+19.461: Total time for which application threads were stopped: 0.0004946 seconds, Stopping threads took: 0.0000115 seconds
+19.488: [GC (Allocation Failure) [PSYoungGen: 45600K->32K(45568K)] 45984K->416K(220672K), 0.0004725 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+19.489: Total time for which application threads were stopped: 0.0009585 seconds, Stopping threads took: 0.0000327 seconds
+19.515: [GC (Allocation Failure) [PSYoungGen: 45088K->32K(45056K)] 45472K->416K(220160K), 0.0003241 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+19.515: Total time for which application threads were stopped: 0.0005147 seconds, Stopping threads took: 0.0000145 seconds
+19.541: [GC (Allocation Failure) [PSYoungGen: 44576K->0K(44544K)] 44960K->384K(219648K), 0.0003242 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+19.542: Total time for which application threads were stopped: 0.0005351 seconds, Stopping threads took: 0.0000174 seconds
+19.567: [GC (Allocation Failure) [PSYoungGen: 44032K->32K(44032K)] 44416K->416K(219136K), 0.0002952 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+19.567: Total time for which application threads were stopped: 0.0004763 seconds, Stopping threads took: 0.0000145 seconds
+19.593: [GC (Allocation Failure) [PSYoungGen: 43552K->32K(43520K)] 43936K->416K(218624K), 0.0003136 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+19.593: Total time for which application threads were stopped: 0.0005284 seconds, Stopping threads took: 0.0000161 seconds
+19.618: [GC (Allocation Failure) [PSYoungGen: 43040K->32K(43008K)] 43424K->416K(218112K), 0.0003517 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+19.619: Total time for which application threads were stopped: 0.0005683 seconds, Stopping threads took: 0.0000133 seconds
+19.644: [GC (Allocation Failure) [PSYoungGen: 42528K->32K(42496K)] 42912K->416K(217600K), 0.0003151 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+19.645: Total time for which application threads were stopped: 0.0005123 seconds, Stopping threads took: 0.0000109 seconds
+19.669: [GC (Allocation Failure) [PSYoungGen: 42016K->32K(41984K)] 42400K->416K(217088K), 0.0003364 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+19.669: Total time for which application threads were stopped: 0.0005638 seconds, Stopping threads took: 0.0000153 seconds
+19.693: [GC (Allocation Failure) [PSYoungGen: 41504K->32K(41472K)] 41888K->416K(216576K), 0.0002957 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+19.694: Total time for which application threads were stopped: 0.0004874 seconds, Stopping threads took: 0.0000130 seconds
+19.717: [GC (Allocation Failure) [PSYoungGen: 40992K->32K(49664K)] 41376K->416K(224768K), 0.0003145 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+19.717: Total time for which application threads were stopped: 0.0005178 seconds, Stopping threads took: 0.0000159 seconds
+19.746: [GC (Allocation Failure) [PSYoungGen: 49184K->32K(48640K)] 49568K->416K(223744K), 0.0003176 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+19.746: Total time for which application threads were stopped: 0.0005010 seconds, Stopping threads took: 0.0000185 seconds
+19.773: [GC (Allocation Failure) [PSYoungGen: 48160K->32K(48128K)] 48544K->416K(223232K), 0.0003666 secs] [Times: user=0.01 sys=0.00, real=0.00 secs] 
+19.774: Total time for which application threads were stopped: 0.0005972 seconds, Stopping threads took: 0.0000147 seconds
+19.801: [GC (Allocation Failure) [PSYoungGen: 47648K->32K(47616K)] 48032K->416K(222720K), 0.0002998 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+19.801: Total time for which application threads were stopped: 0.0005102 seconds, Stopping threads took: 0.0000160 seconds
+19.829: [GC (Allocation Failure) [PSYoungGen: 47136K->32K(47104K)] 47520K->416K(222208K), 0.0002980 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+19.829: Total time for which application threads were stopped: 0.0004904 seconds, Stopping threads took: 0.0000132 seconds
+19.857: [GC (Allocation Failure) [PSYoungGen: 46624K->32K(56832K)] 47008K->416K(231936K), 0.0004486 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+19.857: Total time for which application threads were stopped: 0.0007225 seconds, Stopping threads took: 0.0000140 seconds
+19.891: [GC (Allocation Failure) [PSYoungGen: 56352K->32K(68096K)] 56736K->416K(243200K), 0.0005173 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+19.891: Total time for which application threads were stopped: 0.0007128 seconds, Stopping threads took: 0.0000136 seconds
+19.931: [GC (Allocation Failure) [PSYoungGen: 67616K->32K(66560K)] 68000K->416K(241664K), 0.0003520 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+19.931: Total time for which application threads were stopped: 0.0005014 seconds, Stopping threads took: 0.0000121 seconds
+19.971: [GC (Allocation Failure) [PSYoungGen: 66080K->32K(65024K)] 66464K->416K(240128K), 0.0003621 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+19.971: Total time for which application threads were stopped: 0.0005995 seconds, Stopping threads took: 0.0000138 seconds
+20.011: [GC (Allocation Failure) [PSYoungGen: 64544K->32K(63488K)] 64928K->416K(238592K), 0.0003885 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+20.011: Total time for which application threads were stopped: 0.0005606 seconds, Stopping threads took: 0.0000131 seconds
+20.014: Total time for which application threads were stopped: 0.0002550 seconds, Stopping threads took: 0.0001135 seconds
+20.014: Total time for which application threads were stopped: 0.0004504 seconds, Stopping threads took: 0.0003962 seconds
+20.015: Total time for which application threads were stopped: 0.0004415 seconds, Stopping threads took: 0.0003168 seconds
+20.097: [GC (Allocation Failure) [PSYoungGen: 63008K->32K(61952K)] 63392K->416K(237056K), 0.0003579 secs] [Times: user=0.00 sys=0.00, real=0.00 secs] 
+20.098: Total time for which application threads were stopped: 0.0005415 seconds, Stopping threads took: 0.0000134 seconds
+Heap
+ PSYoungGen      total 61952K, used 11092K [0x00000007b5580000, 0x00000007c0000000, 0x00000007c0000000)
+  eden space 61440K, 18% used [0x00000007b5580000,0x00000007b604d140,0x00000007b9180000)
+  from space 512K, 6% used [0x00000007bff00000,0x00000007bff08000,0x00000007bff80000)
+  to   space 512K, 0% used [0x00000007bff80000,0x00000007bff80000,0x00000007c0000000)
+ ParOldGen       total 175104K, used 384K [0x00000007a0000000, 0x00000007aab00000, 0x00000007b5580000)
+  object space 175104K, 0% used [0x00000007a0000000,0x00000007a0060050,0x00000007aab00000)
+ Metaspace       used 2789K, capacity 4550K, committed 4864K, reserved 1056768K
+  class space    used 298K, capacity 386K, committed 512K, reserved 1048576K

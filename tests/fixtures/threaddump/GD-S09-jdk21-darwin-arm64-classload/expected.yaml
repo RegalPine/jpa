@@ -1,0 +1,36 @@
+# 本文件由 scripts/collect-scenarios.sh 从 workload/MvpWorkload.expected.yaml
+# **原样拆出**（仅整体左移 4 空格），勿单独编辑副本——改口径请改主表后重新采集。
+# 拆分目的：让每个样本目录自带判定依据（JPA-09-002 §16.3）。
+scenario: GD-S09
+mode: classload
+duration_seconds: 60
+workers: 2
+intent: 运行时手写 class 文件字节，**300 个从磁盘经 URLClassLoader 加载 + 300 个纯
+  defineClass**，共 600 个类到独立类加载器 ⇒ 已加载类数增量确定可见，且
+  jdk.ClassLoad / jdk.ClassDefine 两个事件同时有正例。
+structure:
+  classes_defined: 600
+  classes_disk_loaded: 300            # jpa.diskgen.Load######（发 ClassLoad + ClassDefine）
+  classes_define_only: 300            # jpa.generated.Gen######（只发 ClassDefine）
+  class_name_pattern: "jpa.generated.Gen###### / jpa.diskgen.Load######"
+  loader_class: MvpWorkload$GeneratedLoader
+  disk_loader_class: java.net.URLClassLoader
+  # 实测推翻的假设（Temurin 21.0.13.1/arm64）：`defineClass` **不**发 jdk.ClassLoad，
+  # 只发 jdk.ClassDefine；首轮因此得到 63 条全为 `jdk.jfr.internal.*` 的噪声。
+  jfr_settings: "profile + jdk.ClassLoad#enabled=true + jdk.ClassDefine#enabled=true"
+  class_file_major: 52                 # Java 8 目标，JDK 8~21 均可加载
+lower_bound:
+  loaded_class_delta: 500
+  jfr_class_load_count: 100            # 磁盘那 300 个会进 ClassLoad（实测 12s 负例：156）
+  jfr_class_define_count: 300          # defineClass 那 300 个只进 ClassDefine
+analysis_must:
+  - "已加载类数在时间轴上呈台阶式增长，增长起点与 classload worker 启动时刻对齐（跨源时间关联）"
+  - "类加载器链必须可见 `MvpWorkload$GeneratedLoader`，不得把生成类归到 AppClassLoader"
+  - "磁盘那批必须归到 `URLClassLoader`，与 defineClass 那批是两个不同的 defining loader"
+  - "类计数以 `(loader, name)` 维度统计，重复加载同一名字不得重复计数"
+  - "归一化必须同时吃 ClassLoad 与 ClassDefine：只归一个会漏掉一半真实场景"
+analysis_must_not:
+  - "不得把类加载增长报成内存泄漏（堆驻留平坦：600 个空类，元数据不是堆）"
+  - "不得把 `jdk.jfr.internal.*` 的 bootstrap 加载当作本负载产生的类增长"
+verified: "2026-12-01 实测：旧单路径负载 classes=600 但 jdk.ClassLoad=63 且 0 条 jpa.generated；
+  双路径后 defineClass/URLClassLoader 分开计数才能同时钉住两个事件"

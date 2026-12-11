@@ -1,0 +1,5 @@
+# cargo fmt --all -- --check (UTC 2026-11-30T02:23:14Z)（stdout+stderr 合并采集）
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+exit=0

@@ -1,0 +1,164 @@
+# 由 tests/fixtures/scripts/gen-hprof-golden.py 生成，请勿手改。
+# 数字来源：tests/fixtures/hprof/facts.tsv + hprof-census.py + jcmd GC.class_histogram + dominator_ref.py
+# 度量名 = verify.sh 的 compute_metrics(DS-HPROF) 词表，改词表必须同步本表。
+id: GD-P10
+scale_tier: h0
+jdk_label: jdk21
+dump_variant: all
+type: DS-HPROF
+scenario: baseline
+hprof_file: fixtures/hprof/GD-P10-jdk21-macos-aarch64-small/raw/heap-jdk21-all.hprof
+committed: true
+regenerate: 已入库（本文件随仓库版本化）
+size_bytes: 17646243
+sha256: 4f68f134e0d297e4b4910b84595b23142fabbe1b27bf0ddcda4d4b8261a90850
+identifier_size: 8
+four_dimensions:
+  object_count: 72037
+  reference_edge_count: 136277
+  file_size_bytes: 17646243
+  gc_root_record_count: 989
+structure:
+  instances: 44365
+  object_arrays: 4470
+  primitive_arrays: 22188
+  class_dumps: 1014
+  unique_classes: 1014
+  class_loaders: 1
+  heap_dump_segments: 19
+  dangling_references: 597
+  unknown_records: 7
+  malformed_records: 7
+  degraded: 1
+roots_by_type:
+  unknown: 0
+  jni_global: 54
+  jni_local: 0
+  java_frame: 68
+  native_stack: 0
+  sticky_class: 856
+  thread_block: 0
+  monitor_used: 0
+  thread_object: 11
+  interned_string: 0
+  finalizing: 0
+  debugger: 0
+  reference_cleanup: 0
+  vm_internal: 0
+  jni_monitor: 0
+edges_by_origin:
+  instance_field: 58344
+  object_array_element: 75392
+  class_static_field: 1494
+  class_link: 1047
+shallow_bytes:
+  payload_only: 13808357
+  hotspot_including_header: 15009968
+  by_kind:
+    instance: 1706088
+    object_array: 924544
+    primitive_array: 12363112
+    class_dump: 16224
+  accounting_caveat: "两口径不等价：payload 只算字段/元素字节，hotspot 另加 align8(12|16 + payload)。报告必须标注用了哪一臂。"
+workload_declared:
+  mode: h0
+  pid: 24698
+  app_objects: 14446
+  app_edges: 30722
+  array_bytes: 8505120
+  unreachable_objects: 10000
+  chain: 1000
+  tree_nodes: 4681
+  tree_internal: 585
+  tree_fanout: 8
+  tree_depth: 4
+  parents: 500
+  leaves: 100
+  cycle: 500
+  dom_levels: 20
+  object_array_slots: 20000
+  prim_arrays: 8
+  strings: 1000
+  ref_holders: 1000
+  class_loaders: 3
+  threads: 4
+workload_declared_caveat: "app_objects/app_edges/unreachable_objects 是 MemoryWorkload 自报的**应用侧**构造量；解析得到的 object_count 含 JVM 内部对象，两者之差是运行时噪声，不是解析缺陷。"
+top_classes:
+- class: "[B"
+  instances: 19209
+  bytes: 2882592
+- class: java/lang/String
+  instances: 11107
+  bytes: 355424
+- class: MemoryWorkload$GarbageNode
+  instances: 5000
+  bytes: 160000
+- class: MemoryWorkload$TreeNode
+  instances: 4681
+  bytes: 149792
+- class: "[I"
+  instances: 2943
+  bytes: 6942264
+- class: "[Ljava/lang/Object;"
+  instances: 1714
+  bytes: 564792
+- class: java/util/concurrent/ConcurrentHashMap$Node
+  instances: 1547
+  bytes: 61880
+- class: jdk/internal/org/objectweb/asm/SymbolTable$Entry
+  instances: 1445
+  bytes: 104040
+- class: java/lang/StringBuilder
+  instances: 1359
+  bytes: 43488
+- class: jdk/internal/util/StrongReferenceKey
+  instances: 1247
+  bytes: 29928
+- class: MemoryWorkload$SharedLeaf
+  instances: 1100
+  bytes: 26400
+- class: java/lang/ref/SoftReference
+  instances: 1082
+  bytes: 60592
+- class: java/util/HashMap$Node
+  instances: 1079
+  bytes: 43160
+- class: java/lang/ref/WeakReference
+  instances: 1008
+  bytes: 48384
+- class: MemoryWorkload$ChainNode
+  instances: 1000
+  bytes: 32000
+arm2_python_reference:
+  tool: poc/poc-09-objectgraph/reference/dominator_ref.py
+  object_count: 72037
+  reference_edge_count: 136277
+  root_record_count: 989
+  reachable_object_count: 43577
+  unreachable_object_count: 28460
+  total_shallow_bytes: 15009968
+  retained_bytes_super_root: 10757408
+  dominator_tree_edges: 43577
+  invariants_ok: true
+  lt_vs_bruteforce: "SKIPPED reachable=43578 > --brute-max=4000"
+  peak_rss_bytes: 129171456
+  agrees_with_arm1: true
+per_node_truth:
+  available: false
+  reason: "真实 heap_dump 无外部 oracle 给出逐对象 idom/retained；本机无 Eclipse MAT / jhat（jhat 自 JDK 9 移除）。逐节点期望值见 tests/golden/memory/synthetic-h0-id{4,8}.expected.yaml（第 ① 臂按定义算，第 ② 臂 Python LT 逐数字对账通过）。"
+  cross_arm_check: arm2_python_reference 的四维 + shallow + retained 一致性
+expected:   # 由 verify.sh DS-HPROF 分支逐条求值；一条不满足即 FAIL
+  - "hprof_object_count == 72037"
+  - "hprof_instance_dump_count == 44365"
+  - "hprof_object_array_dump_count == 4470"
+  - "hprof_primitive_array_dump_count == 22188"
+  - "hprof_class_dump_count == 1014"
+  - "hprof_unique_class_count == 1014"
+  - "hprof_root_count == 989"
+  - "hprof_reference_edge_count == 136277"
+  - "hprof_reachable_object_count == 43577"
+  - "hprof_unreachable_object_count == 28460"
+  - "hprof_identifier_size == 8"
+  - "hprof_size_bytes == 17646243"
+  - "hprof_malformed_subrecord_count == 0"
+  - "hprof_unreachable_object_count >= 10000"

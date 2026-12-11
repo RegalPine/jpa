@@ -1,0 +1,36 @@
+[0.207s][info][jfr,startup] Started recording 1. The result will be written to:
+[0.207s][info][jfr,startup] 
+[0.207s][info][jfr,startup] /private<COLLECT>/s01-baseline/recording.jfr
+WORKLOAD-BEGIN|mode=baseline|duration=30|workers=2|seed=20261201|java=21.0.13.1|vm=OpenJDK 64-Bit Server VM|arch=aarch64|maxmem=201326592
+WORKLOAD-TICK|elapsed_ms=1005|iterations=5|bytes=0|threads_alive=10|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=2010|iterations=10|bytes=0|threads_alive=10|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=3016|iterations=15|bytes=0|threads_alive=10|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=4020|iterations=19|bytes=0|threads_alive=10|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=5023|iterations=24|bytes=0|threads_alive=10|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=6026|iterations=29|bytes=0|threads_alive=10|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=7031|iterations=34|bytes=0|threads_alive=10|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=8033|iterations=38|bytes=0|threads_alive=10|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=9038|iterations=43|bytes=0|threads_alive=10|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=10043|iterations=48|bytes=0|threads_alive=10|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=11048|iterations=53|bytes=0|threads_alive=10|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=12054|iterations=58|bytes=0|threads_alive=11|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=13059|iterations=62|bytes=0|threads_alive=11|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=14061|iterations=67|bytes=0|threads_alive=11|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=15066|iterations=72|bytes=0|threads_alive=11|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=16067|iterations=77|bytes=0|threads_alive=11|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=17068|iterations=81|bytes=0|threads_alive=11|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=18074|iterations=86|bytes=0|threads_alive=11|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=19078|iterations=91|bytes=0|threads_alive=11|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=20082|iterations=95|bytes=0|threads_alive=11|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=21088|iterations=100|bytes=0|threads_alive=11|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=22090|iterations=105|bytes=0|threads_alive=11|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=23095|iterations=110|bytes=0|threads_alive=11|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=24100|iterations=115|bytes=0|threads_alive=11|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=25106|iterations=119|bytes=0|threads_alive=11|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=26107|iterations=124|bytes=0|threads_alive=11|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=27112|iterations=129|bytes=0|threads_alive=11|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=28117|iterations=134|bytes=0|threads_alive=11|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=29121|iterations=138|bytes=0|threads_alive=11|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=30126|iterations=142|bytes=0|threads_alive=10|queue=0|classes=0
+WORKLOAD-SUMMARY|mode=baseline|iterations=142|bytes=0|alloc_bytes_per_s=0|checksum=976451846220661280|threads_alive=10|classes=0|pool_active=0|pool_queue=0|pool_active_peak=0|pool_queue_peak=0|deadlock_pairs=0
+WORKLOAD-END|ok=true

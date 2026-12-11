@@ -1,0 +1,22 @@
+[package]
+name = "jpa-query"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "JPA 统一查询服务、数据质量框架与关联基础设施（JPA-07-005 §12、§17；JPA-02-012 §21；JPA-02-011 §15；WP-P2-011~013）"
+
+[dependencies]
+jpa-kernel = { workspace = true }
+jpa-domain = { workspace = true }
+jpa-storage = { workspace = true }
+jpa-data-access = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

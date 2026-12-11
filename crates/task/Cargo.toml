@@ -1,0 +1,31 @@
+[package]
+name = "jpa-task"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "任务系统：状态机 / 调度 / 取消 / 超时 / 进度 / 资源预算 / 持久化契约（JPA-07-006、WP-P1-006、WP-P1-007）"
+
+[features]
+default = ["sqlite"]
+# 关闭后仅保留内存仓储，用于不需要 SQLite C 依赖的最小构建
+sqlite = ["dep:rusqlite"]
+# 导出仓储契约一致性夹具（WP-P2-010）：`jpa-data-access` 的 storage 实现必须
+# 跑过与 `SqliteTaskRepository` 完全相同的断言，测试代码不进生产构建。
+testkit = []
+
+[dependencies]
+jpa-kernel = { workspace = true }
+jpa-domain = { workspace = true }
+jpa-contracts = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+rusqlite = { workspace = true, optional = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util", "time", "rt-multi-thread"] }
+tempfile = { workspace = true }

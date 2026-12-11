@@ -1,0 +1,55 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {
+        "attributes": [            {"key":"service.name","value":{"stringValue":"poc-12-trace-app"}},            {"key":"service.instance.id","value":{"stringValue":"jpa-poc-12-instance"}},            {"key":"jvm.version","value":{"stringValue":"21.0.13.1"}},            {"key":"process.pid","value":{"intValue":12407}}          ]
+      },
+      "scopeSpans": [
+        {
+          "scope": {"name": "jpa-poc-12", "version": "0.1.0"},
+          "spans": [
+            {
+              "traceId": "xQ5BQM3n0l0et73orbk/WA==",
+              "spanId": "uHZD6OqLSwo=",
+              "name": "housekeeping",
+              "kind": "SPAN_KIND_INTERNAL",
+              "startTimeUnixNano": "1796275267975842917",
+              "endTimeUnixNano": "1796275268021139959",
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "If/A2E4Hsd/tTApWrVBhPQ==",
+              "spanId": "JHjHkIv7ZN0=",
+              "name": "aqs-holder-window",
+              "kind": "SPAN_KIND_INTERNAL",
+              "startTimeUnixNano": "1796275267975953667",
+              "endTimeUnixNano": "1796275273976216250",
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.LockHolder#holdWindow"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.lock.holds","value":{"stringValue":"1"}},                {"key":"jpa.lock.aqs","value":{"stringValue":"0x256fff34"}},                {"key":"jpa.thread","value":{"stringValue":"aqs-holder-0"}},                {"key":"jpa.tid","value":{"intValue":33}}              ]
+            },
+            {
+              "traceId": "H7MsNOBYYx1WjGSdjymD0A==",
+              "spanId": "gJVBN06FwB8=",
+              "name": "caller POST /order",
+              "kind": "SPAN_KIND_INTERNAL",
+              "startTimeUnixNano": "1796275267976795625",
+              "endTimeUnixNano": "1796275268100963000",
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderController#submit"}},                {"key":"jpa.propagation","value":{"stringValue":"origin"}},                {"key":"jpa.thread","value":{"stringValue":"caller-0"}},                {"key":"jpa.tid","value":{"intValue":36}}              ]
+            },
+            {
+              "traceId": "H7MsNOBYYx1WjGSdjymD0A==",
+              "spanId": "U7atDe5/8gU=",
+              "parentSpanId": "gJVBN06FwB8=",
+              "name": "http-client GET /order",
+              "kind": "SPAN_KIND_CLIENT",
+              "startTimeUnixNano": "1796275267976803875",
+              "endTimeUnixNano": "1796275268088811542",
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderController#submit"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"jpa.thread","value":{"stringValue":"caller-0"}},                {"key":"jpa.tid","value":{"intValue":36}},                {"key":"http.response.status_code","value":{"intValue":200}}              ]
+            },
+            {
+              "traceId": "vJb8DCFssskywarpDJcnzg==",
+              "spanId": "maC/lg2Kzuk=",
+              "name": "contender-churn",
+              "kind": "SPAN_KIND_INTERNAL",
+              "startTimeUnixNano": "1796275267983701084",
+              "endTimeUnixNano": "1796275267985761292",
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Churn#run"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"str

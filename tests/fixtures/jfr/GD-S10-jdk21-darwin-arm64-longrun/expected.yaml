@@ -1,0 +1,27 @@
+# 本文件由 scripts/collect-scenarios.sh 从 workload/MvpWorkload.expected.yaml
+# **原样拆出**（仅整体左移 4 空格），勿单独编辑副本——改口径请改主表后重新采集。
+# 拆分目的：让每个样本目录自带判定依据（JPA-09-002 §16.3）。
+scenario: GD-S10
+mode: longrun
+duration_seconds: 600
+workers: 3
+intent: 10 分钟低强度稳态（分配 + CPU + 一个长期 PARKING 线程），作趋势与误报对照。
+structure:
+  thread_names: [workload-longrun-churn, workload-longrun-cpu, workload-longrun-idle]
+  duration_default_note: "不带 --duration 时程序自身取 600 s（P3 计划 §5 的时长偏差，D-25）"
+  # JDK 21 **没有**内置 continuous settings（只有 default / profile / minimum），
+  # 首轮传 settings=continuous 得到「Could not find file 'continuous'」且 VM
+  # 初始化失败 ⇒ 清单 D-25 原先的处置作废，改用下面的长窗口专用裁剪。
+  jfr_settings: "default + 关 phase 树/采样逐事件分配 + maxsize=4m（ring 满则丢最旧 chunk）"
+  gc_log_tags: "gc,safepoint（实测 600 s 下 gc* 明细会到 4.2 MB，逼近上限）"
+lower_bound:
+  workload_ticks: 500
+  gc_events: 10
+analysis_must:
+  - "稳态判定必须基于 ≥ 5 分钟窗口；窗口不足时必须输出「样本不足」而不是结论"
+  - "必须给出堆使用量的**趋势区间**（含置信描述），而不是单点最大值"
+  - "workload-longrun-idle 的 WAITING 必须有明确解释（等待 latch，非卡死）"
+analysis_must_not:
+  - "不得用单点峰值断言内存泄漏（GD-S04 的锯齿证明峰值可以来自显式 GC 前夜）"
+  - "不得把长期 WAITING 直接判为死锁候选（无持锁关系）"
+verified: "2026-12-01 烟测 duration=3：rc=0、threads_alive=7、三类线程齐；600 s 全量采证留待采集轮执行"

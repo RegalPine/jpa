@@ -1,0 +1,110 @@
+# GD-P20 —— POC-06 的 synthetic OTLP Trace fixture 元数据。
+# 字段依据：JPA-09-003 §10.3（7 项）+ JPA-08-004 §5.2（10 项）。
+# 与 GD-001/002/003 的**根本区别**：本样本不是采集得来的，而是本项目手写的，
+# 因此 quality=RAW、不进入 Golden 验收集，只用于验证统一事件模型能否承载 Span 语义。
+#
+# 放置方式说明：GD-001/002/003 用「目录 + raw/ + meta.yaml」结构（二进制负载需要 raw/ 归档），
+# 本样本只有一个 JSON，故采用同级 `*.meta.yaml` 命名，INDEX.csv 的 file 列直接指向该 JSON。
+#
+# ⚠ 该平铺命名曾使本 sidecar **长期不被 A 类校验**：verify.sh 原扫描式是
+# `find -name meta.yaml`，匹配不到 `*.meta.yaml`；且 `file:` 相对 FIXTURES 根，与
+# `$dir/$file` 的解析不兼容——即便被扫到也会报「样本文件缺失」。P6 Stage 0.5 已把
+# 扫描式扩为 `\( -name meta.yaml -o -name '*.meta.yaml' \)` 并加 `$FIXTURES/$file`
+# 回退，本文件自此真正参与 A 类校验（⇒ 入口文档 PD-24）。
+
+# --- 标识 --------------------------------------------------------------
+id: GD-P20
+version: 1
+type: DS-TRACE
+scenario: synthetic-otlp-spans
+used_by: [POC-06, WP-P2-001]
+
+# --- 来源 --------------------------------------------------------------
+source: hand-crafted
+source_program: 手工编写（无产生程序）；时间轴取自 GD-001/GD-002/GD-003 同一次 workload 运行
+source_upstream: null
+generated_at: 2026-11-29T01:05:00+08:00
+
+# --- JVM / OS（均为「声明值」，非实测）--------------------------------
+# resource.attributes 里写了 jvm.version=21.0.2 / host.arch=aarch64，
+# 只是让 fixture 语义自洽；本样本没有真实 JVM 产生它，故一律带「(声明)」。
+jdk_version: "21.0.2(声明)"
+jdk_distribution: synthetic-handcrafted
+jvm_impl: HotSpot(声明)
+jvm_bits: 64
+release: 21
+os_name: macOS
+os_version: "26.6.2"
+os_arch: aarch64
+cpu_model: null
+physical_cores: null
+container: false
+
+# --- 采集工具与参数 ---------------------------------------------------
+collector: synthetic-otlp-json
+collector_version: "OTLP-JSON-1.1"
+collect_command: |
+  # 无采集命令：文件由本项目直接写入仓库。
+  # 复现方式 = git 里的文件本身 + sha256 校验（见 INDEX.csv）。
+  # 消费方（POC-06）读取命令：
+  cargo run --release --manifest-path poc/Cargo.toml -p poc-06-unified-event -- \
+    --fixtures ../tests/fixtures --out reports/data
+jvm_args: []
+sampling_settings: null
+duration_s: null
+
+# --- 文件事实 ---------------------------------------------------------
+file: trace/GD-P20-synthetic-otlp-spans.json
+size_bytes: 7081
+sha256: "fe06154b3162af3c4a9228d3426c9454966a3650e6e77ae5510e2249f967ac5b"
+record_count: 8                # resourceSpans[0].scopeSpans[0].spans 数量
+format: OTLP/JSON 1.1（单 resourceSpans、单 scopeSpans）
+structure_features:
+  - "2 个 traceId：d4e5f6a7b8c90123456789abcdef0123（6 span）、0f1e2d3c4b5a69788796a5b4c3d2e1f0（2 span）"
+  - "时间轴对齐真实窗口：JVM 启动 2026-11-28T22:28:54.610+0800，thread dump 22:29:04，span 落在 22:29:04.100–22:29:05.120"
+  - "线程名取自 GD-003 中真实出现的线程：workload-worker-2 / workload-lock-holder / ForkJoinPool-1-worker-1 / workload-virtual-launcher"
+  - "刻意负样本 4 项，见 expected"
+compression: none
+external: false
+location: null
+
+# --- 数据质量 ---------------------------------------------------------
+quality: RAW                   # 未人工核对真实性（不可能真实：手写），故不得标 GOLDEN/VERIFIED
+verified_by: null
+reviewed: false
+
+# --- 预期结果（POC-06 实际逐条断言，见 poc/reports/data/POC-06-*.json）-----
+expected:
+  - "span_count == 8"
+  - "orphan_parent_span_count == 1"          # a1b2c3d4e5f60005 的 parentSpanId=ffffffffffffffff 不存在
+  - "span_without_thread_name_count == 1"    # a1b2c3d4e5f60006 无 thread.name → subject=None
+  - "resource_has_jvm_instance_id == false"  # 因此 JVM 实例关联对 GD-P20 必须保持 None
+  - "explicit_link_count == 1"               # b1b2b3b4b5b6b7b1 → a1b2c3d4e5f60003 的 OTLP links[]
+
+# --- 需要跨来源输入的断言（verify.sh 的 A 类**不**校验，见下方理由）---------
+# 口径：A 类是「样本自身的结构事实」，写了就必须由单文件算得出（verify.sh 里 rc 2
+# 直接判 FAIL）。而下面这条的语义是「该线程名在**任何来源**里都不存在」，它的
+# 真值取决于第二个夹具（GD-003 的 thread dump），不是本文件的内在事实。
+# 把它留在 `expected:` 里只有两种下场：要么 verify.sh 报红（度量算不出），要么
+# 为凑绿而给清单器编一个「看起来像」的定义——后者正是 R-23 / PD-24 禁止的假验证。
+# 因此单列此块，由消费方（POC-06）在有跨来源输入时逐条断言，其结果见
+# `poc/reports/data/POC-06-*.json`。
+expected_cross_source:
+  - "unresolvable_thread_name_count == 1"    # b1b2b3b4b5b6b7b1 的 ghost-thread-not-present 在任何来源都不存在
+notes: |
+  为何需要这个样本：JPA-09-004 §9.2 要求统一事件模型覆盖 TRACE_SPAN 一类，
+  但本机没有可用的 OTLP 导出器，且 §11 明确「不安装新依赖」。
+  伪造一个「真实采集」的 trace 会污染 Golden 集，故按 JPA-08-004 §5.2 的
+  诚实口径标 quality=RAW，并在 README、fixture 头部 `_comment`、INDEX.csv 三处声明 synthetic。
+
+  刻意保留的负样本是样本的主要价值：它们让 §9.5 第 5 条「无法关联者必须保持
+  unlinked」有可执行的反例，而不是只在真实数据里碰运气。
+
+# --- 许可与脱敏 -------------------------------------------------------
+license: self-generated
+license_text: 由本项目手写，权利归本项目。
+sanitised: true
+sanitise_rules:
+  - "不含任何真实用户名/主目录/token：文件内出现的字符串均为项目自拟或取自已脱敏的 GD-003 线程名"
+contains_personal_data: false
+redistributable: true

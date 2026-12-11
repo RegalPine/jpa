@@ -1,0 +1,6 @@
+[0.221s][info][jfr,startup] Started recording 1. The result will be written to:
+[0.221s][info][jfr,startup] 
+[0.221s][info][jfr,startup] /Users/wangqingsong/Documents/JPA/poc/poc-17-diagnosis/fixtures/S04/recording.jfr
+FAULTAPP mode=contendLock seconds=20
+OTLP_WRITTEN /Users/wangqingsong/Documents/JPA/poc/poc-17-diagnosis/java/../fixtures/S04/otlp.json spans=0
+FAULTAPP DONE mode=contendLock spans=0

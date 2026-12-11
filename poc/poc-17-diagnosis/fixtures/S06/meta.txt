@@ -1,0 +1,10 @@
+scenario=S06
+case=tailLatency
+jvm_major=21
+os_arch=aarch64
+window_seconds=20
+exit_code=0
+artifacts=otlp.json,threaddump,jfr.txt
+jvm_args=-Xmx512m -XX:+UnlockDiagnosticVMOptions -XX:+SafepointTimeout -XX:SafepointTimeoutDelay=200
+gc_args=-Xlog:gc*,safepoint:file=/Users/wangqingsong/Documents/JPA/poc/poc-17-diagnosis/java/../fixtures/S06/gc.log:time,uptime,level,tags
+java_version=openjdk version "21.0.13.1" 2026-11-17 LTS

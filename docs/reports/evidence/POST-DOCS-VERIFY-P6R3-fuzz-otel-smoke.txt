@@ -1,0 +1,42 @@
+INCREMENT=1（非门禁轮，不作为 DoD 证据；JPA-09-002 §16.3）
+标识：P6R3 fuzz 第 6 目标烟雾测（提前自证；正式基线轮在计划 §6.3）
+UTC：2026-12-03T10:27:36Z
+HEAD：69b89b6（工作树含尚未提交的 Stage 3 改动，故本件与 POST-DOCS-VERIFY-P6R3.txt 同轮）
+工具链：rustc 1.97.0-nightly (cb40c25f6 2026-05-04) / cargo-fuzz 0.13.1
+src_digest=e5a319ca9f81cb12（与 POST-DOCS-VERIFY-P6R3.txt 的 start/end 同值 → 覆盖本轮代码）
+
+命令：cd fuzz && cargo +nightly fuzz run parse_otel -s none -- -max_total_time=30
+说明：-s none 只验「第 6 目标可构建、可执行、入库语料可回放」这一件事；
+      sanitizer 臂与全目标 ≥120 s 留给计划 §6.3 的基线轮，不用本件代替它。
+
+结果：Done 38766 runs in 31 second(s)
+panic / ERROR: 崩溃签名命中行数：0
+  （第一次统计把命令行里的 `-artifact_prefix=` 也算成命中，已按
+    `panicked\|ERROR: ` 重算；`fuzz/artifacts/parse_otel/` 实测 0 个文件）
+FUZZ_TARGETS 与 fuzz/fuzz_targets/ 集合相等：OK（6/6）
+parse_otel 入库种子数：27
+
+—— 一步纪律自纠（⇒ PD-27）——
+本步直接对 `fuzz/corpus/parse_otel/` 跑 `cargo fuzz run`，libFuzzer 把 fuzz 过程
+发现的语料回写进了入库目录（27 → 865 个文件）。而 `scripts/quality-gate.sh` 的
+20-fuzz-smoke 早就写明「语料从 `fuzz/corpus/` 复制到 `fuzz/sessions/<stamp>/` 再喂，
+保证入库种子不被 libFuzzer 回写」——本步没走那条路径，等于用门禁明令禁止的方式
+跑了一次门禁步骤。处置与复核：
+
+| 动作 | 结果 |
+|---|---|
+| `git clean -fd fuzz/corpus/parse_otel` | 清掉 838 个派生文件 |
+| 目录文件数 | 27（与索引内 27 个 `A` 状态种子一致） |
+| `bash fuzz/seed-corpus.sh` 复跑 | 「已生成 124 个种子（2313775 字节）」，`git diff fuzz/corpus/README.txt` 为空 → 幂等 |
+| 其余五个语料目录 | 未被本步触碰（18/20/18/22/19 个，与入库数一致） |
+
+后续 §6.3 基线轮必须走 `scripts/quality-gate.sh --fuzz`（即 `run_fuzz_smoke()` 的
+sessions 复制路径 + 集合相等断言），不得再用本件那种直跑方式出结论。
+
+—— 日志末 6 行（已脱敏）——
+"\017\000" # Uses: 6
+"\012\000\000\000" # Uses: 1
+"\001/\024\231\002\361I\221" # Uses: 0
+"\000\012" # Uses: 0
+###### End of recommended dictionary. ######
+Done 38766 runs in 31 second(s)

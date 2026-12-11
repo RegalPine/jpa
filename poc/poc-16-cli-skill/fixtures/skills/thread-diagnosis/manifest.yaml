@@ -1,0 +1,30 @@
+skill:
+  id: jpa.thread-diagnosis
+  name: Thread Diagnosis
+  version: 1.0.0
+  description: Analyze thread states, pools and deadlock candidates (06-003 §7.5).
+  category: diagnosis
+  compatibility:
+    product:
+      min_version: 2.0.0
+  capabilities:
+    - diagnostic.thread
+  permissions:
+    - dataset.read
+    - metrics.read
+  risk_level: L1
+  inputs:
+    - name: dataset_id
+      type: string
+      required: true
+  outputs:
+    - name: thread_analysis
+      type: thread_analysis
+  execution:
+    mode: request_response
+    timeout_seconds: 120
+  resources:
+    max_memory_mb: 512
+    max_cpu_percent: 50
+  audit:
+    enabled: true

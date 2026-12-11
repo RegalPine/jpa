@@ -1,0 +1,29 @@
+# WP-P4-010 真实数据独立复核（JDK 官方 jfr 工具 vs poc-05 取证文件）
+# 目的：证明 tests/real_format.rs 的期望值不来自被测代码（JPA-09-002 §16.3 第 4 条）
+# UTC: 2026-12-02T06:16:46Z  HEAD: f35bc41
+# 输入: tests/fixtures/jfr/GD-S02-jdk21-darwin-arm64-cpu/raw/recording.jfr
+# 交叉对象: poc/reports/data/POC-05-real-chains.txt
+
+$ $JAVA_HOME/bin/jfr -version
+21.0.13.1
+
+--- 1) jfr summary 的 ExecutionSample 计数（独立 oracle）---
+
+ Version: 2.1
+ Chunks: 1
+ Start: 2026-12-01 03:41:18 (UTC)
+ Duration: 30 s
+
+ Event Type                              Count  Size (bytes) 
+=============================================================
+ jdk.ExecutionSample                     10371        103691
+
+--- 2) jfr print 聚合出的栈链分布（叶子在前的原始顺序，未反转）---
+10369 ;MvpWorkload.hotRoot(int);MvpWorkload.access$400(int);MvpWorkload$2.run();java.lang.Thread.run();...
+   1 ;MvpWorkload.hotMid(long);MvpWorkload.hotRoot(int);MvpWorkload.access$400(int);MvpWorkload$2.run();java.lang.Thread.run()
+   1 ;MvpWorkload$2.run();java.lang.Thread.run()
+
+--- 3) 判定 ---
+jfr 工具: distinct=3, 10369 / 1 / 1, total=10371
+POC-05 取证文件: distinct=3, 10369 / 1 / 1, total=10371
+=> 一致。real_format.rs 用的期望值由第三方工具独立给出，非被测代码返回值。

@@ -1,0 +1,14 @@
+本轮不作为交付证据（人工终止于 17-poc-08 之前）。两条独立原因：
+
+1) 04-test=FAIL(rc=101)：crates/task/src/worker.rs 的 worker_host_cancels_by_task
+   竞态失败（⇒ D-24，第二次于门禁全量跑中出现，首次为 ABORTED-20261130T230505Z）。
+   单测失败使整轮结论必须为 FAIL，不得以「环境抖动」结案。
+
+2) 12-poc-07=DEFERRED：起测前负载门以 load(1m) ≤ ncpu/4 = 2 为判据，等待预算 15 分钟
+   耗尽仍未达标（读数序列 7.75 → 2.05 → 2.30）。同期实测证明该判据与真实 CPU 争用脱钩：
+   load(1m)=2.10 时 top 第二次采样 %idle=88.16、iostat %idle=86~87，前五名 CPU 消费者
+   （Qoder Helper 33.1% / WindowServer 27.6% 等）合计不足 1 核 ⇒ D-26（门槛口径改 busy%）。
+
+已确认的有效信息（不因作废而丢失）：
+  - 16-poc-03 在 redact_file 修复后连续两轮 PASS(rc=2) 且判定表已产出 ⇒ D-20 关闭成立。
+  - DEFERRED 语义按 O8 生效：既不判 PASS 也不判 FAIL，日志留痕。

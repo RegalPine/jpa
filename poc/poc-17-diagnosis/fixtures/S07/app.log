@@ -1,0 +1,7 @@
+[0.229s][info][jfr,startup] Started recording 1. The result will be written to:
+[0.229s][info][jfr,startup] 
+[0.229s][info][jfr,startup] /Users/wangqingsong/Documents/JPA/poc/poc-17-diagnosis/fixtures/S07/recording.jfr
+FAULTAPP mode=inflateCallCost seconds=20
+sink=1221739412136116
+OTLP_WRITTEN /Users/wangqingsong/Documents/JPA/poc/poc-17-diagnosis/java/../fixtures/S07/otlp.json spans=0
+FAULTAPP DONE mode=inflateCallCost spans=0

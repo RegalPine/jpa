@@ -1,0 +1,85 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.02s
+     Running `poc/target/release/poc-03-jfr run tests/fixtures/jfr/GD-001-jdk21-darwin-arm64-baseline/raw/recording.jfr --golden-dir poc/poc-03-jfr/golden --corpora poc/poc-03-jfr/corpora --jfr-bin /Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home/bin/jfr --export poc/reports/data/POC-03-gd001-export.json --console poc/reports/data/POC-03-gd001-gates.txt --json poc/reports/data/POC-03-gd001-gates.json`
+文件大小 = 651633 B
+chunks = 1
+  #0 start=0 size=651633 v2.1 md=8261 cp=651538 finished=true finalChunk=false types=279/事件类型=183 池块=135 事件=18530 status=ok
+记录 = 事件 18530 + checkpoint 135 + metadata 1（未知 type id 0 种 / 非事件 0 条 / 解析失败 0 条）
+自洽 = overrun 0 zeroSize 0 headerErrors 0 sizeMismatch 0 比率 1.0000；越前 0 B
+抽取 = 带线程 13804/18530 带栈 10345 帧数 72810 未解帧 0 截断栈 0 未解析引用 0 时间异常 0
+池 = typeId 36 个 / 项 3855 块 135 flush 88 跨chunk复用 0 待解残留 0
+串 = utf8 0 charArray 2044 latin1 0 常量池 0 空 0 null 0
+divisors = [1]
+metadataIds = [1]（相邻同 id 0 次；按表内容摘要真正未变 0 次）
+Top 10 事件类型：
+  type   1598 jdk.ThreadSleep                       4824 条 /     88739 B
+  type     73 jdk.GCPhaseParallel                   3729 条 /     91315 B
+  type     93 jdk.ObjectAllocationSample            3512 条 /     49206 B
+  type     10 jdk.ThreadPark                        1628 条 /     60774 B
+  type    121 jdk.NativeLibrary                     1046 条 /     91438 B
+  type    123 jdk.ModuleExport                       505 条 /      4891 B
+  type    133 jdk.BooleanFlag                        489 条 /     14895 B
+  type   1585 jdk.ActiveSetting                      359 条 /     10361 B
+  type     60 jdk.PromoteObjectOutsidePLAB           342 条 /      5472 B
+  type    118 jdk.ExecutionSample                    284 条 /      2841 B
+  信息 chunk=None @254205 ScanHeaderSnapshot 区间 [0x44,0x9f171) 内 30 份 chunk 头快照（首份 Some(
+    254205,
+)、末份 651565，绝对位置形态，随 flush 追加在 in-stream checkpoint 记录里）；有与 chunk 头逐字节相同的快照=true（GD-001 实测同一形态，非损坏）
+  信息 chunk=Some(0) @67 LastChunkBySize 末 chunk flagByte=0x01 未置 MASK_FINAL_CHUNK，但 fileState=0 且声明尾 == 文件大小 651633 ⇒ JDK isLastChunk() 同样判末尾（信息）
+问题 0 条 / 信息 2 条（信息项为 JDK 参考实现同字节同结论的形态说明，不计入损坏）
+层 (2) jfr summary：version=2.1 chunks=1 行=185 差异=0
+层 (3) RecordingFile 读到 18530 条（自研 18530 条）；导出 1836 条，配对 1836 条，差异 0 项
+层 (3) 线程对账：比对 745 对（同名对同名：javaName/osName/javaThreadId/osThreadId/virtual），
+               无线程字段跳过 1091 条，null≡空串归一 0 次
+  corpora C-10-md-beyond.jfr: 部分解析 chunks=1 事件=0 问题=3/实质=1 ScanNoMetadata
+  corpora C-13-flip-mid.jfr: 部分解析 chunks=1 事件=18529 问题=2/实质=0 ⇒ 静默接受（仅信息项）
+  corpora C-07-chunksize-zero.jfr: 部分解析 chunks=2 事件=2668 问题=8/实质=7 ScanSizeMismatch,ScanUnexpectedMagic,ScanHeaderUnreadable,EventsAborted,NotFinished,NoFinalFlag,MetadataFailed
+  corpora C-18-second-chunk-bad.jfr: 部分解析 chunks=1 事件=18530 问题=4/实质=3 ScanUnexpectedMagic,ScanHeaderUnreadable,NoFinalFlag
+  corpora C-15-truncate-metadata-tail.jfr: 部分解析 chunks=1 事件=2668 问题=4/实质=3 ScanSizeMismatch,PoolsFailed,EventsAborted
+  corpora C-16-tail-garbage.jfr: 部分解析 chunks=1 事件=18530 问题=4/实质=3 ScanUnexpectedMagic,ScanHeaderUnreadable,NoFinalFlag
+  corpora C-02-short-1.jfr: 显式拒绝（chunk 头不完整（文件小于 68 字节））
+  corpora C-03-short-30.jfr: 显式拒绝（chunk 头不完整（文件小于 68 字节））
+  corpora C-12-truncate-tail.jfr: 部分解析 chunks=2 事件=2668 问题=9/实质=8 ScanSizeMismatch,ScanUnexpectedMagic,ScanHeaderUnreadable,PoolsFailed,EventsAborted,NotFinished,NoFinalFlag,MetadataFailed
+  corpora C-17-two-chunks.jfr: 部分解析 chunks=2 事件=37060 问题=3/实质=0 ⇒ 静默接受（仅信息项）
+  corpora C-04-header-only.jfr: 部分解析 chunks=1 事件=0 问题=3/实质=2 ScanSizeMismatch,ScanNoMetadata
+  corpora C-14-zero-size-record.jfr: 部分解析 chunks=1 事件=0 问题=4/实质=2 PoolsFailed,EventsAborted
+  corpora C-01-empty.jfr: 显式拒绝（文件无可读数据）
+  corpora C-11-truncate-50pct.jfr: 部分解析 chunks=7 事件=2668 问题=22/实质=22 ScanSizeMismatch,ScanSizeMismatch,ScanSizeMismatch,ScanSizeMismatch,ScanSizeMismatch,ScanSizeMismatch,ScanSizeMismatch,ScanNoMetadata,PoolsFailed,EventsAborted,NotFinished,MetadataFailed,NotFinished,MetadataFailed,NotFinished,MetadataFailed,NotFinished,MetadataFailed,NotFinished,MetadataFailed,NotFinished,NoFinalFlag
+  corpora C-08-chunksize-huge.jfr: 部分解析 chunks=2 事件=2668 问题=8/实质=7 ScanSizeMismatch,ScanUnexpectedMagic,ScanHeaderUnreadable,EventsAborted,NotFinished,NoFinalFlag,MetadataFailed
+  corpora C-06-version-99.jfr: 显式拒绝（不支持的 JFR 版本 99.99（仅 1.x/2.x））
+  corpora C-09-cp-beyond.jfr: 部分解析 chunks=1 事件=18530 问题=3/实质=1 PoolsFailed
+  corpora C-05-bad-magic.jfr: 显式拒绝（偏移 0 处魔数不是 FLR\0，实际 [b9, 4c, 52, 00]）
+时间窗口 [1795876134884637000, 1795876164895722000]：越前 0 条（最大 0 ns），越后 1221 条（最大 1057000 ns）
+层 (4) golden：29 条用例，失败 0 条
+门槛判定（JPA-09-004 §6.5 + 四层交叉验证）
+------------------------------------------------------------
+[     PASS] #1 正常文件解析结果与对照结果一致
+            层 (2) 185 行计数逐行相等（自研 chunks=1 事件=18530）
+[     PASS] #2 不支持的事件能够明确标记
+            未知 type id 0 种（无）合计 0 条；非事件 0 条；字段解析失败后以 UnresolvedRef 留证 0 条；均计数不丢弃
+[     PASS] #3 损坏文件不会导致进程崩溃
+            18 份样本 0 panic；显式拒绝 5 份；实质问题检出 11 份；仅信息项（未检出实质问题）2 份 —— 计入限制，不写成本门槛的检出证据
+[  NOT_RUN] #4 大文件能够流式解析
+            样本仅 651633 B < 50 MiB（且 --limit None 分窗可用）
+[     PASS] #5 解析结果保留原始来源信息
+            18530/18530 事件带 (chunk, position, declaredSize, consumed)；size 自洽率 1.000
+[     PASS] #6 事件时间语义正确
+            18530 条事件无一条早于 chunk 起始；首 1795876134887639166 ⇒ 2026-11-28T14:28:54.887639166Z；末 1795876164896779000 ⇒ 2026-11-28T14:29:24.896779000Z；divisor=1；质量异常 0
+[     PASS] #7 字节级 golden 期望（独立证据）全部命中
+            29 条手算期望全部命中
+[     PASS] #8 层 (3) 字段值逐条相等
+            1836/1836 条配对事件的 startNanos/duration/javaName/osName/标量字段无差异
+               （线程 null≡空串归一 0 次，无线程字段跳过 1091 条）
+[     PASS] #9 chunk 数与层 (2) 一致
+            1 chunk 双方一致
+[     PASS] #10 层 (3) 事件总数与自研相等
+            RecordingFile 18530 == 自研 18530
+------------------------------------------------------------
+整体结论：CONDITIONAL（未跑门槛 1 条，限制项 2 条）
+  - 限制：本轮最大 JFR 只有 636 KiB；规模与流式上限结论由 POC-08 承担
+  - 限制：1221 条事件晚于 header.startNanos+durationNanos（最大 1057000 ns）：chunk 头的 duration 在封块时写入，不约束事件上界（JDK Summary/ChunkParser 均不校验），只上报不判红
+注：层 (2) `jfr summary` 与层 (3) `jdk.jfr.consumer` 与自研解码器同源，
+只证明「同一格式理解下两处实现一致」；格式理解本身由层 (4) golden 承担。
+

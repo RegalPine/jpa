@@ -1,0 +1,20 @@
+[package]
+name = "poc-08-scale"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+description = "POC-08: 大规模数据处理验证（JPA-09-004 §11：流式解析 / 内存预算 / 溢写 / 分区 / 索引 / 中断恢复 / 并行 / 资源竞争）"
+
+# PoC 阶段不引 jpa-* Crate（JPA-09-005 §4.1）。对 `poc-07-storage` 的依赖只取
+# 它已经验证过的**资源采样口径**（驻留集差值，见 POC-07 报告 §12 第 1 条），
+# 避免在第二个 PoC 里重写一遍 mach `task_info` 的平台细节并再次踩 `ru_maxrss`
+# 高水位不可比的坑。这属于 PoC 之间的工具复用，不构成产品依赖边。
+[dependencies]
+poc-07-storage = { path = "../poc-07-storage" }
+memmap2 = "0.9"
+crc32fast = "1.5"
+byteorder = "1.5"
+libc = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

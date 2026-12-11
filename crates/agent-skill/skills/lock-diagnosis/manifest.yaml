@@ -1,0 +1,33 @@
+skill:
+  id: jpa.lock-diagnosis
+  name: Lock Diagnosis
+  version: 1.0.0
+  description: "Analyze lock contention: waiters, holders, hotspots (06-003 §7.5)."
+  category: diagnosis
+  compatibility:
+    product:
+      min_version: 2.0.0
+  capabilities:
+    - diagnostic.lock
+  permissions:
+    - dataset.read
+    - metrics.read
+  risk_level: L1
+  inputs:
+    - name: dataset_id
+      type: string
+      required: true
+    - name: top
+      type: string
+      required: false
+  outputs:
+    - name: lock_analysis
+      type: lock_analysis
+  execution:
+    mode: request_response
+    timeout_seconds: 120
+  resources:
+    max_memory_mb: 512
+    max_cpu_percent: 50
+  audit:
+    enabled: true

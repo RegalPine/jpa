@@ -1,0 +1,145 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.04s
+     Running `poc/target/release/poc-05-profile run --json poc/reports/data/POC-05-result.json --console poc/reports/data/POC-05-console.txt`
+JFR 臂：13722 事件 / 10371 条 jdk.ExecutionSample / state 分布 {"STATE_RUNNABLE": 10371}
+采样间隔：kind=Actual 值=Some(11450875)ns 实测中位=Some(11450875)ns（配对 10367）
+  ! 采样周期声明不可归属（共 60 条、10 种取值）：period=beginChunk×22, period=everyChunk×11, period=1000 ms×8, period=endChunk×6, period=10 s×4, period=30 s×4……。`jdk.ActiveSetting.name` 只给短名（`period` 同时属于多个事件类），所属事件类需解析 `id`→ActiveSettingDescriptor（POC-03 把 id 解成 long、未支持），故本臂取 Actual 口径 Some(11450875)ns 而非 Configured
+  字段实形 jdk.ExecutionSample: sampledThread:struct, stackTrace:struct, state:string
+  字段实形 jdk.ActiveSetting: eventThread:struct, stackTrace:null, id:long, name:string, value:string
+  字段实形 jdk.ActiveRecording: eventThread:struct, stackTrace:null, id:long, name:string, destination:string, disk:boolean, maxAge:long, flushInterval:long, maxSize:long, recordingStart:long, recordingDuration:long
+  字段实形 jdk.CPULoad: jvmUser:float, jvmSystem:float, machineTotal:float
+解析面：12
+语义裁决：CpuSampling（basis=Inferred）
+统一模型：会话 $HOME/Documents/JPA/tests/fixtures/profile/GD-P12-jdk21-macos-aarch64-cpu/raw/cpu.collapsed · recording 1 · 样本 17 · 缺陷 0
+JFR 会话：profile_type=CpuSampling basis=Inferred 样本 10371
+JFR(CPU) + GD-P13(wall) 相加判定：REJECTED：profile_type 不同：CpuSampling vs WallClockSampling / 权重语义不同：Count/SampleCount vs Millisecond/WallTimeEstimate
+POC-05 CPU Profile 解析验证 · $HOME/Documents/JPA/tests/fixtures/jfr/GD-S02-jdk21-darwin-arm64-cpu/raw/recording.jfr
+夹具目录：$HOME/Documents/JPA/tests/fixtures/profile
+
+── §8.2 输入来源三臂 ──
+[      NOT_RUN] async-profiler-binary    二进制不可得（无网络、无本地安装）
+[         PASS] jfr-execution-sample     $HOME/Documents/JPA/tests/fixtures/jfr/GD-S02-jdk21-darwin-arm64-cpu/raw/recording.jfr：全事件 13722 条，jdk.ExecutionSample 10371 条，唯一线程 4，最大深度 6，栈截断 0，无栈 0
+[         PASS] collapsed-text           $HOME/Documents/JPA/tests/fixtures/profile/GD-P12-jdk21-macos-aarch64-cpu/raw/cpu.collapsed：17 行 → 17 样本（缺陷 0），权重合计 385，深度 1~50，线程前缀=false，时间戳前缀=false
+[         PASS] hand-crafted             hc-01-inline-native.collapsed：7 样本 / 0 缺陷 / marker 帧 6
+[         PASS] hand-crafted             hc-02-truncated-unwalkable.collapsed：4 样本 / 0 缺陷 / marker 帧 3
+[         PASS] hand-crafted             hc-03-thread-prefix.collapsed：6 样本 / 0 缺陷 / marker 帧 0
+[         PASS] hand-crafted             hc-04-malformed.collapsed：3 样本 / 6 缺陷 / marker 帧 0
+[         PASS] hand-crafted             hc-05-wall-clock.collapsed：7 样本 / 0 缺陷 / marker 帧 0
+
+── §8.3 十二解析面 ──
+ 1. Profile Session    Partial         会话级信息（起止时间、采集参数、环境）只能由 JFR 侧提供；collapsed 侧必须显式记 NotExpressible
+      · collapsed                NotExpressible  文本里没有会话概念：一次导出即一个会话，只能由调用方赋 id
+      · jfr                      Observed  chunk 数与 jfr#13722 recording 可构成会话边界（10371 条样本）
+ 2. Recording          Observed        产品侧对应 `data-access/src/entity_store/jfr.rs` 已落地的 Recording 映射
+      · collapsed                Partial  由文件合成为 recording（cpu），id 是人为分配
+      · jfr                      Observed  recording 边界由 chunk 头给出；文件 $HOME/Documents/JPA/tests/fixtures/jfr/GD-S02-jdk21-darwin-arm64-cpu/raw/recording.jfr
+ 3. Sample             Observed        两臂产出同一 `model::Sample` 类型，是 §8.5-1 的直接证据
+      · collapsed                Observed  17 行 → 17 条样本
+      · jfr                      Observed  10371 条 jdk.ExecutionSample
+ 4. Weight             Observed        §8.5-2：值 + 单位 + 语义 + 来源 + 原文五要素齐备，且文本来源的单位明确标为推断
+      · collapsed                Observed  尾列原样保留（合计 385，小数行 0），单位标 unit_inferred=true
+      · jfr                      Observed  事件无 weight 字段：1 事件 = 1 样本（Count/SampleCount，共 10371 条）
+ 5. Sample Type        Observed        事件类型名一律「记录不解释」，语义由 §8.4 证据判据负责
+      · collapsed                NotExpressible  collapsed 文本没有事件类型、采样间隔与单位字段；这些只能来自调用方声明或另一臂
+      · jfr                      Observed  raw_type=jdk.ExecutionSample 原样保留（只记录不解释）；判定走 state 直方图（1 种取值）
+ 6. Sampling Interval  Observed        不同采样周期不得直接比原始 count（POC-10 §13.4 依赖此字段）
+      · collapsed                NotExpressible  文本无周期字段
+      · jfr                      Observed  kind=Actual 声明=Some(11450875) 实测中位=Some(11450875)（配对 10367 次）
+ 7. Thread             Observed        §16.2.5：Mapped 不具备线程级结论资格，报告必须把它算进 unattributed
+      · collapsed                Partial  -t 判定=false，线程 0 个，一律 ThreadAttribution::Mapped（无 id）
+      · jfr                      Observed  线程 4 个，归属=Direct（解不出线程结构时只能 Unattributed），virtual=Some(false)
+ 8. Stack              Observed        两臂帧序方向相反，收敛到同一约定是本次验证的关键发现（见报告 §结论）
+      · collapsed                Observed  深度 1~50，来源标 ReconstructedFromText
+      · jfr                      Observed  最大深度 6，来源 DirectCapture，leaf→root 已翻转为 root→leaf
+ 9. Frame              Observed        §18.1-5：只有类名+方法名不足以确立身份；descriptor 缺失必须反映成不可采纳
+      · collapsed                Partial  类型分布 {"MethodFrame": 2, "NativeFrame": 2, "UnknownFrame": 99}；无 descriptor ⇒ 多数帧 identity_is_admissible=false
+      · jfr                      Observed  帧 51854 个，带 descriptor 51854 个（100%），未解析 0
+10. Native Frame       Observed        JFR CPU 采样不含原生栈是采集器能力边界，不是解析缺陷
+      · collapsed                Observed  marker 命中 {"inline.": 2, "native.": 2}；有 native./Java_/C++ 签名/内核四种形态
+      · jfr                      Partial  jdk.ExecutionSample 只给 Java 帧（本文件 Java 帧占比 100%），native 栈需 jfr-sync/async-profiler
+      · handcrafted              Observed  2 个变体含 native/kernel 证据
+11. Java Frame         Observed        同一 `Frame` 结构在两臂的差别被 inline_status 与 method_reference 显式承载
+      · collapsed                Partial  FQN 命名习惯推断 ⇒ InferredFrame（不得当直接采集）
+      · jfr                      Observed  class/method/descriptor/line 四要素齐备，帧型 MethodFrame + ObservedMachineFrame
+12. Inline Frame       Partial         §8.5-5 只能靠 marker 约定成立 ⇒ 本面是本轮判 CONDITIONAL 的直接原因
+      · collapsed                Observed  inline. marker 命中 4 次 ⇒ RecoveredInlineFrame，与物理帧可区分
+      · jfr                      NotExpressible  jdk.types.Frame 无内联标记字段：本臂给不出内联证据
+      · async-profiler-binary    NotRun  无二进制，无法验证 `--output=collapsed` 的真实内联 marker 形态
+
+── §8.4 采样语义裁决 ──
+profile_type=CpuSampling basis=Inferred overridden_name=None
+口径：CPU 样本数不等于 CPU 占用率；样本反映的是采样时刻的执行栈，不是调用次数或耗时总和
+   证据：collapsed 文本没有事件类型、采样间隔与单位字段；这些只能来自调用方声明或另一臂
+   证据：profile_type 取自外部声明：tests/fixtures/profile/GD-P12*/meta.yaml + GD-P13*/meta.yaml
+   证据：文本内证据：marker 帧 4 个、推断帧 0 个（都不构成采样语义证据）
+   证据：collapsed 文本没有事件类型、采样间隔与单位字段；这些只能来自调用方声明或另一臂
+   证据：profile_type 取自外部声明：tests/fixtures/profile/GD-P12*/meta.yaml + GD-P13*/meta.yaml
+   证据：文本内证据：marker 帧 6 个、推断帧 2 个（都不构成采样语义证据）
+   证据：collapsed 文本没有事件类型、采样间隔与单位字段；这些只能来自调用方声明或另一臂
+   证据：profile_type 取自外部声明：tests/fixtures/profile/GD-P12*/meta.yaml + GD-P13*/meta.yaml
+   证据：文本内证据：marker 帧 3 个、推断帧 4 个（都不构成采样语义证据）
+   证据：collapsed 文本没有事件类型、采样间隔与单位字段；这些只能来自调用方声明或另一臂
+   证据：profile_type 取自外部声明：tests/fixtures/profile/GD-P12*/meta.yaml + GD-P13*/meta.yaml
+   证据：文本内证据：marker 帧 0 个、推断帧 10 个（都不构成采样语义证据）
+   证据：collapsed 文本没有事件类型、采样间隔与单位字段；这些只能来自调用方声明或另一臂
+   证据：profile_type 取自外部声明：tests/fixtures/profile/GD-P12*/meta.yaml + GD-P13*/meta.yaml
+   证据：文本内证据：marker 帧 0 个、推断帧 4 个（都不构成采样语义证据）
+   证据：state=STATE_RUNNABLE 出现 10371 次（占 100.0%）
+   证据：运行态合计 10371，非运行态合计 0，词表外取值合计 0
+   证据：period = 1000 ms（归属事件类不明）
+   证据：enabled = true（归属事件类不明）
+   证据：stackTrace = true（归属事件类不明）
+   证据：enabled = true（归属事件类不明）
+   证据：enabled = true（归属事件类不明）
+   证据：threshold = 10 ms（归属事件类不明）
+   证据：取证：采样周期声明不可归属（共 60 条、10 种取值）：period=beginChunk×22, period=everyChunk×11, period=1000 ms×8, period=endChunk×6, period=10 s×4, period=30 s×4……。`jdk.ActiveSetting.name` 只给短名（`period` 同时属于多个事件类），所属事件类需解析 `id`→ActiveSettingDescriptor（POC-03 把 id 解成 long、未支持），故本臂取 Actual 口径 Some(11450875)ns 而非 Configured
+   证据：jdk.ExecutionSample 共 10371 条；事件名本身不参与判定（§8.4）
+   负对照（不参与主体裁决）：
+   · hc-05-wall-clock.collapsed         WallClockSampling basis=Inferred
+
+── 计数族（§8.5-3）──
+   collapsed              样本 17 条 / 权重合计 385 / 唯一栈链 17 条；invocation count=无（Profile 采样数据不含调用次数信息；样本数不等于调用次数，任何 invocation count 必须由权重估算派生并记录估算依据）
+   hc-01-inline-native.collapsed 样本 7 条 / 权重合计 30 / 唯一栈链 7 条；invocation count=无（Profile 采样数据不含调用次数信息；样本数不等于调用次数，任何 invocation count 必须由权重估算派生并记录估算依据）
+   hc-02-truncated-unwalkable.collapsed 样本 4 条 / 权重合计 9 / 唯一栈链 4 条；invocation count=无（Profile 采样数据不含调用次数信息；样本数不等于调用次数，任何 invocation count 必须由权重估算派生并记录估算依据）
+   hc-03-thread-prefix.collapsed 样本 6 条 / 权重合计 50 / 唯一栈链 4 条；invocation count=无（Profile 采样数据不含调用次数信息；样本数不等于调用次数，任何 invocation count 必须由权重估算派生并记录估算依据）
+   hc-04-malformed.collapsed 样本 3 条 / 权重合计 8 / 唯一栈链 2 条；invocation count=无（Profile 采样数据不含调用次数信息；样本数不等于调用次数，任何 invocation count 必须由权重估算派生并记录估算依据）
+   hc-05-wall-clock.collapsed 样本 7 条 / 权重合计 2350 / 唯一栈链 7 条；invocation count=无（Profile 采样数据不含调用次数信息；样本数不等于调用次数，任何 invocation count 必须由权重估算派生并记录估算依据）
+   jfr                    样本 10371 条 / 权重合计 10371 / 唯一栈链 3 条；invocation count=无（Profile 采样数据不含调用次数信息；样本数不等于调用次数，任何 invocation count 必须由权重估算派生并记录估算依据）
+
+── Golden 表头对账（tests/golden/profile）──
+   GD-P12    样本 17 / 权重 385 / 最大深度 50 / 声明类型 CpuSampling —— 一致
+   GD-P13    样本 7 / 权重 2350 / 最大深度 3 / 声明类型 WallClockSampling —— 一致
+
+── 质量摘要 ──
+   collapsed              样本 17 · 线程不确定 17 · 身份不可采纳帧 101 · 推断帧 101 · 非法权重 0 · 截断栈 0 · 无法走栈帧 99 · 丢弃行 0
+   hc-01-inline-native.collapsed 样本 7 · 线程不确定 7 · 身份不可采纳帧 14 · 推断帧 14 · 非法权重 0 · 截断栈 0 · 无法走栈帧 10 · 丢弃行 0
+   hc-02-truncated-unwalkable.collapsed 样本 4 · 线程不确定 4 · 身份不可采纳帧 10 · 推断帧 10 · 非法权重 0 · 截断栈 0 · 无法走栈帧 6 · 丢弃行 0
+   hc-03-thread-prefix.collapsed 样本 6 · 线程不确定 6 · 身份不可采纳帧 10 · 推断帧 10 · 非法权重 0 · 截断栈 0 · 无法走栈帧 0 · 丢弃行 0
+   hc-04-malformed.collapsed 样本 3 · 线程不确定 3 · 身份不可采纳帧 7 · 推断帧 7 · 非法权重 0 · 截断栈 0 · 无法走栈帧 3 · 丢弃行 6
+   hc-05-wall-clock.collapsed 样本 7 · 线程不确定 7 · 身份不可采纳帧 20 · 推断帧 20 · 非法权重 0 · 截断栈 0 · 无法走栈帧 7 · 丢弃行 0
+   jfr                    样本 10371 · 线程不确定 0 · 身份不可采纳帧 0 · 推断帧 0 · 非法权重 0 · 截断栈 0 · 无法走栈帧 0 · 丢弃行 0
+
+── §8.5 通过条件 ──
+------------------------------------------------------------
+[         PASS] #1 不同来源映射到统一模型
+               collapsed 17 条 + jfr 10371 条样本落到同一 `model::Sample`；栈来源分别标 ReconstructedFromText / DirectCapture
+[         PASS] #2 Weight 保留原始单位与解释方式
+               权重全部 is_valid；collapsed 原文留存的 raw 非空；文本来源 unit_inferred=true（共 17 条）
+[         PASS] #3 Sample Count 与 Invocation Count 严格区分
+               invocation_count 恒为 None 且带原因；样本数≠栈链数的事实被度量到（3 处不同）
+[         PASS] #4 CPU 与 Wall-clock 不混用
+               跨 profile_type 相加被拒（真实文件 hc-05-wall-clock.collapsed；理由 2 条：profile_type 不同：CpuSampling vs WallClockSampling / 权重语义不同：Count/SampleCount vs Millisecond/WallTimeEstimate）；同型相加放行
+[  CONDITIONAL] #5 Inline Frame 与物理栈帧可区分
+               marker 命中 4 次即可区分（同栈内 RecoveredInlineFrame 与 InferredFrame 并存）；但真实工具的内联 marker 形态未验证（async-profiler NOT_RUN），JFR 亦无内联字段——结论限于「模型能表达」而非「采集器给了」
+[         PASS] #6 丢样与采样偏差可记录
+               全部 7 个来源的 SamplingLoss 均留有证据（丢样计数一律 None 而非 0）
+------------------------------------------------------------
+整体结论：CONDITIONAL
+  - 限制：本机无 async-profiler 二进制也无网络：§8.2 第一臂 NOT_RUN。本轮的 collapsed 语义证据全部来自合成/手工文本，只能证明**格式解析与模型映射**成立，不能证明真实采集器的字段填法。
+  - 限制：1 个负对照文件被排除出主体语义裁决（它们声明的类型不是 CpuSampling），已逐件给出自己的结论
+  - 限制：§8.5-5 只证明统一模型能区分内联与物理帧（靠显式 marker）；JFR `jdk.types.Frame` 无内联字段、async-profiler 产物未采集，故真实采集器的内联可用性仍未验证。
+  - 限制：§8.4 语义判定最终 basis=Inferred，未达到 Declared：因为 async-profiler 采集参数不可得，profile_type 只能来自文件外部声明或 state 直方图观测。
+
+退出码 2（CONDITIONAL）

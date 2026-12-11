@@ -1,0 +1,31 @@
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+   Compiling jpa-kernel v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/kernel)
+warning: jpa-agent-jvmti@0.5.0: JPA_AGENT_JVMTI_HEADER_FROM=/usr/libexec/java_home
+   Compiling jpa-domain v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/domain)
+   Compiling jpa-parser-core v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-core)
+   Compiling jpa-storage v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/storage)
+   Compiling jpa-security v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/security)
+   Compiling jpa-audit v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/audit)
+   Compiling jpa-parser-otel v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-otel)
+   Compiling jpa-parser-gc-log v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-gc-log)
+   Compiling jpa-parser-jfr v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-jfr)
+   Compiling jpa-parser-thread-dump v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-thread-dump)
+   Compiling jpa-parser-profile v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-profile)
+   Compiling jpa-parser-hprof v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/parser-hprof)
+   Compiling jpa-data-format v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/data-format)
+   Compiling jpa-contracts v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/contracts)
+   Compiling jpa-analysis-thread v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-thread)
+   Compiling jpa-analysis-lock v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-lock)
+   Compiling jpa-task v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/task)
+   Compiling jpa-analysis-root-cause v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-root-cause)
+   Compiling jpa-analysis-gc v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-gc)
+   Compiling jpa-visualization v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/visualization)
+   Compiling jpa-analysis-cpu v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-cpu)
+   Compiling jpa-analysis-trace v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-trace)
+error: could not compile `jpa-visualization` (lib)
+
+Caused by:
+  process didn't exit successfully: `/Users/wangqingsong/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc --crate-name jpa_visualization --edition=2021 crates/visualization/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C opt-level=3 -C embed-bitcode=no -C debuginfo=1 -C split-debuginfo=unpacked --check-cfg 'cfg(docsrs,test)' --check-cfg 'cfg(feature, values())' -C metadata=5cc1825b1a06741f -C extra-filename=-83e14aaf26808e27 --out-dir /Users/wangqingsong/Documents/JPA/target/release/deps -L dependency=/Users/wangqingsong/Documents/JPA/target/release/deps --extern jpa_domain=/Users/wangqingsong/Documents/JPA/target/release/deps/libjpa_domain-ae053399188eb720.rmeta --extern jpa_kernel=/Users/wangqingsong/Documents/JPA/target/release/deps/libjpa_kernel-b295f36145717e94.rmeta --extern serde=/Users/wangqingsong/Documents/JPA/target/release/deps/libserde-dbf4458665a9ac10.rmeta` (signal: 9, SIGKILL: kill)
+warning: build failed, waiting for other jobs to finish...

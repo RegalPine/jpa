@@ -1,0 +1,18 @@
+WORKLOAD-BEGIN|mode=young-gc|duration=15|workers=4|seed=20261201|java=1.8.0_202|vm=Java HotSpot(TM) 64-Bit Server VM|arch=x86_64|maxmem=268435456
+WORKLOAD-TICK|elapsed_ms=1002|iterations=648|bytes=1358954496|threads_alive=8|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=2013|iterations=1330|bytes=2789212160|threads_alive=8|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=3023|iterations=1997|bytes=4190896128|threads_alive=8|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=4031|iterations=2667|bytes=5593104384|threads_alive=8|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=5041|iterations=3337|bytes=6999244800|threads_alive=8|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=6050|iterations=4008|bytes=8407089152|threads_alive=8|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=7052|iterations=4676|bytes=9809821696|threads_alive=8|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=8061|iterations=5347|bytes=11213471744|threads_alive=8|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=9071|iterations=6018|bytes=12622102528|threads_alive=8|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=10077|iterations=6679|bytes=14008057856|threads_alive=8|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=11083|iterations=7346|bytes=15405678592|threads_alive=8|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=12091|iterations=8025|bytes=16829644800|threads_alive=8|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=13098|iterations=8698|bytes=18241028096|threads_alive=8|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=14106|iterations=9366|bytes=19641925632|threads_alive=8|queue=0|classes=0
+WORKLOAD-TICK|elapsed_ms=15115|iterations=9956|bytes=20879245312|threads_alive=4|queue=0|classes=0
+WORKLOAD-SUMMARY|mode=young-gc|iterations=9956|bytes=20879245312|alloc_bytes_per_s=1391949687|checksum=1098752|threads_alive=4|classes=0|pool_active=0|pool_queue=0|pool_active_peak=0|pool_queue_peak=0|deadlock_pairs=0
+WORKLOAD-END|ok=true

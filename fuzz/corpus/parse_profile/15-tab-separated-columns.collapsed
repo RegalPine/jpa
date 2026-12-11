@@ -1,0 +1,16 @@
+main;a;b;c 10
+main;a;b;d 5
+main;a;e 3
+main 1
+worker-1;task;compute 20
+worker-1;task;wait 2
+worker-2;task;compute 20
+worker-3;task;serialize 7
+deep.d0;deep.d1;deep.d2;deep.d3;deep.d4;deep.d5;deep.d6;deep.d7;deep.d8;deep.d9;deep.d10;deep.d11;deep.d12;deep.d13;deep.d14;deep.d15;deep.d16;deep.d17;deep.d18;deep.d19;deep.d20;deep.d21;deep.d22;deep.d23;deep.d24;deep.d25;deep.d26;deep.d27;deep.d28;deep.d2main	;sub	;leaf	9
+io-1;handle;read 120
+io-1;handle;parse 30
+io-1;block;lock_wait 500
+io-2;handle;read 90
+io-2;block;pool_queue 410
+main;runloop 200
+main;block;sleep 1000

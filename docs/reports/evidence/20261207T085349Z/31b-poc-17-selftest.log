@@ -1,0 +1,22 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running `poc/target/debug/poc-17-diagnosis selftest --console $HOME/Documents/JPA/docs/reports/evidence/20261207T085349Z/POC-17-selftest.txt`
+## POC-17 构造面反证表（不读夹具）
+
+| # | 用例 | 断言 | 结果 | 详情 |
+|---|---|---|---|---|
+| 1 | `injector_branch_count_matches_scenario_count` | FaultApp.java 的 case 分支数 == 场景数 == 11，且分支名逐字 == source_line | PASS | case 分支 11 / 注入方法 18 / 场景 11 / 名字一致 true |
+| 2 | `the_detector_actually_fires` | 越界必命中且命中由阈值决定（阈值放宽十倍必须全哑） | PASS | 命中 4 类；放宽阈值后命中 0 类 |
+| 3 | `a_negative_control_yields_no_conclusion` | S11 健康负载下既不产异常也不排根因（R-75 主证据） | PASS | 异常 0 条 / 根因 0 个 / 负样本 1 条 |
+| 4 | `not_comparable_blocks_a_latency_verdict` | 同一份 p99 数据，可比时出延迟异常、不可比时必须不出 | PASS | 可比命中 true / 不可比命中 false |
+| 5 | `a_missing_artifact_is_not_run_not_clean` | 空盘 → 全批 NOT_RUN + 计数全零 + 判定不是 PASS | PASS | 场景 11 / 判定 PASS(CONDITIONAL)(11) |
+| 6 | `every_threshold_has_a_written_provenance` | 八个阈值逐个带规范节号出处，且清单与 Thresholds 字段名严格同序 | PASS | 登记 8 条，同序 true，全部含节号 true |
+| 7 | `breaking_a_truth_row_flips_a_metric` | 改真值 → 漏检集双向变向（指标真的吃真值表）且冻结指纹逐字不变 | PASS | S02 原表漏检 2 项 / 改后 0 项；S11 原表 0 / 改后 1；checksum 4355ede99ac7f43f |
+| 8 | `ranking_ties_break_deterministically` | 两次运行逐元素相同；等强度段内按 kind 名字典序（全序 + 确定 tie-break，不是 push 序） | PASS | 命中 3 条：LATENCY_DEGRADATION<SAFEPOINT_STALL<THREAD_BLOCKAGE |
+| 9 | `the_conclusion_lexicon_matches_the_normative_source` | 结论态六名逐字 = JPA-04-012 §16.2，且不复制 JPA-09-005 的 UNKNOWN/REJECTED | PASS | CONFIRMED,STRONGLY_SUPPORTED,PROBABLE,POSSIBLE,INCONCLUSIVE,UNDETERMINED |
+| 10 | `coverage_is_never_folded_into_confidence` | 覆盖不同 → 档位不同；任何档位都不越过 CONFIRMED（原型臂无验证计划）；可比较性不改结论态而是单独成列 | PASS | 满覆盖 70 / 半覆盖 55 / 不可比 70 |
+
+POC-17 SELFTEST PASS（10 项 / 失败 0 项）
+

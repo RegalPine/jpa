@@ -1,0 +1,124 @@
+# P6 plan 逐条完成度终审计（只读；命令：bash .scratch/p6-final-audit.sh，生成件住 .scratch/）
+# 生成时间(UTC): 2026-12-04T00:43:32Z  HEAD: d02c9b3（先跑检查后 --amend，故本哈希为 amend 前）
+# 定稿版：初版 17 项 FAIL、二版 6 项、三版 1 项、四版 0 项——前 24 项逐条回代码证实全为审计命令自身缺陷（清单 §5.3 第 9 条）
+# 四版另把三条本来等于没断言的检查改硬：evidence 非空护栏点名真用例、三条新实体逐个点名往返用例、verify.sh --index 读归档件 rc + DS-TRACE 分支存在
+
+──────── Stage 0 ────────
+PASS | 0.1 头两行自述 JPA-04-007（标题 + 文档编号） | 2
+PASS | 0.1 与 04-006 内容独立（md5 不同） | yes
+PASS | 0.1 节数 ≥24（对齐 04-009 节序） | yes
+PASS | 0.1 三节占位 + 归属轮次 | 3
+PASS | 0.1 死锁与锁竞争章节在位 | yes
+PASS | 0.1 LockType 九值（ALL 数组长度） | 9
+PASS | 0.1 JPA-P0-001:91 GAP-1 已补齐 | yes
+PASS | 0.1 矩阵 :39 缺项标记解除 | yes
+PASS | 0.1 矩阵 §4 第 3 条改写为已解除+时点 | yes
+PASS | 0.1 R-12 行状态已更新（部分闭环 ⇒ D-103） | yes
+PASS | 0.2 poc members 12 → 13 | 13
+PASS | 0.2 poc-12 模块 ≥6 | yes
+PASS | 0.2 门禁 25 + 25b 两步 | yes
+PASS | 0.2 §15.2 八项组件（java 侧注释标注 1~8 全在位） | 8
+PASS | 0.2 组件 6/7/8 的真实实现体在位（dbAccess / MQ+CONSUMER / newVirtualThreadPerTaskExecutor） | 3
+PASS | 0.2 OTLP/JSON 与 OTLP/Protobuf 双臂 | yes
+PASS | 0.3 POC-11 补章 §17 | yes
+PASS | 0.3 tid 交叠断言保留 | yes
+PASS | 0.3 身份判定双路径两侧都有用例 | yes
+PASS | 0.3 三项补验（时序/Pinning 时长/组合语义） | 3
+PASS | 0.4 入口文档 §0~§7 八节 | 8
+PASS | 0.5 GD-P25~29 五件 | 5
+PASS | 0.5 每件配 sidecar（≥5 个 meta.yaml） | yes
+PASS | 0.5 INDEX.csv 55 → 60 行 | 60
+PASS | 0.5 golden：trace 3 + thread 2 | 3|2
+PASS | 0.5 GD-P20 保持 quality: RAW | yes
+PASS | 0.5 verify.sh --index rc 0 且 DS-TRACE 分支实校（归档件） | yes
+──────── Stage 1 ────────
+PASS | 1 crate 24 → 28 | 28
+PASS | 1 Cargo.lock 里 jpa-* 全 0.5.0（无半 bump） | 0
+PASS | 1 根 Cargo.toml 四条 path | 4
+PASS | 1 四个新 crate 的 jpa 依赖全在白名单内 | 4
+PASS | 1.1 roster = 28 | yes
+PASS | 1.2 parser 名单含 jpa-parser-otel | yes
+PASS | 1.3 analysis 名单含三个新包 | 3
+PASS | 1.4 newcomer 纳管四个新包 | yes
+PASS | 1.5 mapped 下限 24 | yes
+PASS | 1 architecture_guard 用例数 10 → 11 | 11
+PASS | 1.6 builtin 第 6 解析器 | yes
+PASS | 1 存储 DOMAIN_TABLES 46 → 49 | yes
+PASS | 1 存储两处 pinned assert（49 / 60） | 2
+PASS | 1 INFRA_TABLES 未动 | yes
+PASS | 1 三表名按 JPA-02-006 §20 钉住 | yes
+──────── Stage 2 ────────
+PASS | 2 lock.rs 九个计划类型齐 | 9
+PASS | 2 lib.rs pub mod lock | yes
+PASS | 2 thread.rs 三项扩充 | 3
+PASS | 2 trace.rs 三项扩充 | 3
+PASS | 2 owner 允许未知（Option<ThreadId>） | yes
+PASS | 2 LockContention.evidence 非空强约束（代码护栏 + 专门用例） | yes
+PASS | 2 enum_cardinality 登记 LockType | yes
+PASS | 2 serde_contract 登记 LockType | yes
+PASS | 2 data-access 新增三条 EntityMapping | 3
+PASS | 2 EntityMapping 总数 21 → 24 | 24
+PASS | 2 三条新实体各有往返用例 | 3
+──────── Stage 3 ────────
+PASS | 3 五模块 + lib 在位 | 6
+PASS | 3 未知字段保留 | yes
+PASS | 3 深度/长度上限 | yes
+PASS | 3 base64/hex 非法不 panic | yes
+PASS | 3 Metrics/Logs 显式 Unsupported 计数 | yes
+PASS | 3 GD-P20 resource_has_jvm_instance_id == false 不破 | yes
+PASS | 3 三件集成测试 | 3
+PASS | 3 fuzz 第 6 目标 | 6
+PASS | 3 FUZZ_TARGETS 六名 | 6
+PASS | 3 seed-corpus 含 parse_otel 段 + 语料目录 | yes
+PASS | 3 data-format 门面重导出 | yes
+PASS | 3 thread-dump §16.4 反喂负例 | yes
+──────── Stage 4 ────────
+PASS | 4 analysis-thread 五模块 | 5
+PASS | 4 analysis-lock 三模块 | 3
+PASS | 4 不建第二套图类型（analysis-lock 无自有 Graph 结构体） | 0
+PASS | 4 graph.rs 借用 domain 的 WaitForGraph | yes
+PASS | 4 护栏 RUNNABLE ≠ CPU | yes
+PASS | 4 guardrails 集成测试 | yes
+PASS | 4 死锁逐跳 thread→lock→owner 证据 | yes
+PASS | 4 单快照只出候选不断言长期阻塞 | yes
+PASS | 4 jstack -l 缺段读 ABSENT | yes
+PASS | 4 POC-11 11 份 dump 对账用例 | yes
+──────── Stage 5 ────────
+PASS | 5 五模块 | 5
+PASS | 5 golden_trace.rs 逐数对账 | yes
+PASS | 5 伪造闸门常量 false | yes
+PASS | 5 重叠≠调用机械检 | yes
+PASS | 5 四桶分区 + unlinked 保持 | yes
+PASS | 5 analysis-trace 只依赖 kernel+domain | yes
+──────── Stage 6 ────────
+PASS | 6.1 三个子命令枚举 4+2+3 | 9
+PASS | 6.1 thread_lock_trace.rs 黑盒 | yes
+PASS | 6.1 confidence_limit 出口 | yes
+PASS | 6.2 report 三节 + mod.rs 接线 | 3
+PASS | 6.2 三个 service + lib.rs 接线 | 3
+PASS | 6.2 免责段前置用例 | yes
+PASS | 6.3 Fuzz 基线报告含受控注入反证 | yes
+PASS | 6.4 权威轮 30 步 | 30
+PASS | 6.4 FAIL/ERROR 计数 | 0
+PASS | 6.4 结论=PASS 且 FRESH | yes
+PASS | 6.4 15-redact-scan PASS | yes
+PASS | 6.5 清单 §0~§8 九节齐 | yes
+PASS | 6.5 末段「本轮没有做」 | yes
+PASS | 6.6 台账 14 行 | 14
+PASS | 6.6 矩阵 §3.7 新开 | yes
+PASS | 6.6 风险表 R-56~R-65 十行 | yes
+PASS | 6.6 机械核验归档 rc 0（0 未归因，P6R6+P6R7 两件） | 2
+PASS | 6.7 八轮增量复验件（P6R0~P6R7） | 8
+PASS | 6.8 提交节奏 8 个 commit | 8
+──────── Assumptions / 明确不做 ────────
+PASS | 零新增外部依赖（Cargo.lock 新增名全是 jpa-*） | yes
+PASS | 依赖块里没有 prost/tonic/opentelemetry-proto | yes
+PASS | parser-otel 无 build.rs | yes
+PASS | 版本停 0.5.0 | 0.5.0
+PASS | nav View 仍三项 | 3
+PASS | collector-otel 未建 | yes
+PASS | analysis-core 未建 | yes
+PASS | report 未独立成 crate | yes
+PASS | WP-P3-008 未并（仍挂 P5 可见性轮） | yes
+
+总项=109 PASS=109 FAIL=0

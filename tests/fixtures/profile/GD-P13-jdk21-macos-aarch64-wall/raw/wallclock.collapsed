@@ -1,0 +1,7 @@
+io-1;handle;read 120
+io-1;handle;parse 30
+io-1;block;lock_wait 500
+io-2;handle;read 90
+io-2;block;pool_queue 410
+main;runloop 200
+main;block;sleep 1000

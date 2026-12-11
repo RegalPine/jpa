@@ -1,0 +1,39 @@
+version: 1
+id: GD-V2
+type: DS-GCLOG
+scenario: gc-variant-g1
+source: self-generated
+purpose: GC Log 版本 × 收集器适配矩阵（JPA-09-002 WP-P3-006）
+jdk_distribution: "Oracle JDK"
+jdk_version: "1.8.0_202"
+jvm_impl: HotSpot
+os_name: "Darwin"
+os_version: "26.6.2"
+os_arch: "x86_64"
+generated_at: "2026-12-01T06:31:31Z"
+format: "legacy"
+collector: g1
+jvm_flags: "-XX:+UseG1GC -Xmx256m -Xloggc + PrintGCDetails/PrintGCTimeStamps/PrintGCCause"
+duration_s: 15
+workload_mode: young-gc
+workload_seed: 20261201
+used_by: [WP-P3-006, WP-P3-007, P3 验收]
+file: raw/gc.log
+size_bytes: 223005
+sha256: "579ddb422d94098fc12a80c8f0909813b7fdcda26ca9f7941ee7f5805bc9a694"
+line_count: 4061
+expected:
+  - "legacy_pause_count>=674"
+  - "unparsed_line_count<=3971"
+quality: VERIFIED
+verified_by: scripts/verify.sh
+license: self-generated
+sanitised: true
+contains_personal_data: false
+rosetta: true
+caveats:
+  - "rosetta=true：JDK 8 为 x86_64 发行版，经 Rosetta 运行，不代表真实 x86 硬件行为（JPA-09-001 §6）"
+  - "本机无 JDK 9/10/11/17 ⇒ 该三档的 Unified 早期/中期语法未在真实 JVM 上验证（JPA-09-001 §11 记限制）"
+correlation:
+  run_id: "20261201T063131Z"
+  stdout_sha256: "540856ce755f34e82adceea56368c8ed130e8ead55ca20767165aa6d6ce8001d"

@@ -1,0 +1,59 @@
+INCREMENT=1（非门禁轮，不作为 DoD 证据；JPA-09-002 §16.3）
+标识：P6R4
+UTC：2026-12-03T13:27:48Z
+HEAD：1fcb509
+工具链：rustc 1.99.1 (58cf8f9c3 2026-10-13) / cargo 1.99.1 (5f94df478 2026-08-27) / clippy 0.1.99 (58cf8f9c35 2026-10-13)
+src_digest_start=0297a5229f1b97e2
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+fmt=PASS clippy=PASS(rc=0) test=PASS(rc=0)
+测试总量：2244 passed / 118 个测试目标 / 5 ignored / 0 failed
+src_digest_end=0297a5229f1b97e2
+证据时效=FRESH
+基线对比：基线 docs/reports/evidence/POST-DOCS-VERIFY-P6R3-test.log
+用例总数：基线 2149 → 本次 2244
+全名差异行：95（含模块路径变化，逐条需可归因）
+叶子名差异行：95（0 即用例未增未减，计划 §5 的判据）
+叶子名差异明细（< 仅基线有 / > 仅本次有）：
+  > a_closed_interval_gives_an_exact_span
+  > a_dangling_edge_stays_visible_as_an_unowned_lock
+  > a_growth_of_queue_at_maximum_is_a_capacity_shortfall
+  > a_holder_on_the_same_lock_is_used_and_self_lock_is_skipped
+  > a_holder_that_is_also_waiting_is_flagged_not_removed
+  > a_jfr_duration_is_a_lower_bound_not_an_exact_wait
+  > a_missing_ownable_section_is_absent_not_zero
+  > a_missing_state_is_absent_in_the_census_not_zero
+  > a_record_without_a_locator_still_carries_its_event_id
+  > a_single_caliber_does_publish_a_total
+  > a_single_pool_snapshot_produces_no_trend
+  > a_single_snapshot_gives_no_trend
+  > a_single_snapshot_yields_no_aggregatable_record
+  > a_single_snapshot_yields_no_durations_only_a_carrier_census
+  > a_state_change_between_snapshots_is_inferred_not_observed
+  > absent_state_maps_to_unknown_stage_not_runnable
+  > an_absent_active_count_leaves_the_pool_cause_insufficient
+  > an_absent_counter_is_indeterminate_not_zero
+  > an_absent_reason_of_known_empty_does_not_lower_completeness
+  > an_address_without_an_identity_is_not_invented
+  > an_empty_graph_projects_to_nothing_and_keeps_the_budget_check
+  > an_empty_locator_is_refused_and_the_record_is_dropped
+  > an_open_interval_is_a_lower_bound_not_a_duration
+  > an_unbounded_backlog_is_never_reported_as_rejection_risk
+  > an_unchanged_snapshot_produces_no_lifecycle_event
+  > an_unknown_owner_stays_unknown
+  > an_unobserved_state_stays_unobserved
+  > an_unread_pool_counter_yields_no_utilization
+  > an_unset_budget_is_reported_instead_of_running_unbounded
+  > appearance_counts_as_creation_only_with_an_in_window_timestamp
+  > carrier_cpu_never_moves_to_a_virtual_thread
+  > conflicting_lock_identities_make_the_graph_unusable
+  > contention_cause_needs_an_evidence_reference_not_just_a_claim
+  > counters_that_move_backwards_are_a_reset_not_a_negative
+  > cycle_budget_is_declared_not_silently_truncated
+  > dangling_wait_edges_are_counted_and_downgrade_the_graph
+  > declared_locks_without_edges_are_reported_separately
+  > disappearance_is_never_read_as_termination
+  > duplicate_names_are_reported_instead_of_paired
+  > edges_without_evidence_are_not_cycle_admissible
+集合等价判定=DRIFT —— 必须逐条归因后才可继续

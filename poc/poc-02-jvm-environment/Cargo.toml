@@ -1,0 +1,18 @@
+[package]
+name = "poc-02-jvm-environment"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "POC-02: JVM 运行环境识别验证（JPA-09-004 §5）"
+
+# 独立于正式产品 Crate：PoC 阶段只用最基础的序列化与身份生成能力，
+# 不引入 jpa-*（JPA-09-005 §4.1「PoC 不建正式 Crate」）。
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v7"] }
+libc = "0.2"
+
+[[bin]]
+name = "poc-02-jvm-environment"
+path = "src/main.rs"

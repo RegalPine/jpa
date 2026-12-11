@@ -1,0 +1,91 @@
+id: GD-S03
+type: DS-THREAD
+scenario: young-gc
+used_by: [WP-P3-009, P3 验收]
+collector: "jcmd Thread.print -l + jstack -l（并采，R-31）"
+collector_version: "21.0.13.1"
+collect_command: |
+  TMPDIR=/tmp jcmd <pid> Thread.print -l > raw/thread-dump.txt      # 快照 1（t=24s）
+  TMPDIR=/tmp jstack -l      <pid>       > raw/thread-dump-l.txt    # 同刻，独立通道互校
+  TMPDIR=/tmp jcmd <pid> Thread.print -l > raw/thread-dump-2.txt    # 快照 2（t=42s）
+  # TMPDIR 必须与被采 JVM 一致（本例 /tmp），否则 attach socket 寻址失败。
+jvm_args: [-Xmx192m, -XX:+UseG1GC, -XX:MaxGCPauseMillis=50, -Duser.name=jpa-fixture, -Duser.home=/home/jpa-fixture,]
+sampling_settings: null
+file: raw/thread-dump.txt
+size_bytes: 11512
+sha256: "5ad946d1459e27ec508d9ce4f8a772873fe917f465b0069eaf2e254dee480c40"
+record_count: 32
+format: HotSpot thread dump (full stack + -l lock info)
+extra_files:
+  - { path: raw/thread-dump-2.txt, size_bytes: 11490, sha256: "eb0866b383ed3aaa62bac4dd80a1758796d170559d614d5901492a22114e739f", threads: 32, purpose: "跨快照对齐（单次快照只能出候选）" }
+  - { path: raw/thread-dump-l.txt, size_bytes: 11479, sha256: "5864135f51564c2bd929fb71bcbc93441d38995df5bd88dee32b0578707bf774", ownable_headers: 18, ownable_held: 0, purpose: "独立通道的逐线程 Locked ownable synchronizers（-l 才给，与 thread-dump.txt 互校）" }
+  - { path: raw/stdout.txt, size_bytes: 6594, sha256: "a539ad58f773610892d95cd588536fc0817c32a80f70d70694530afcb04bbbdd", purpose: "负载协议行（WORKLOAD-BEGIN/TICK/SUMMARY），已知答案的直接来源" }
+structure_features:
+  - "线程总数: 32"
+  - "RUNNABLE: 9 / WAITING: 1 / TIMED_WAITING: 8 / BLOCKED: 0"
+  - "锁与等待行（locked/waiting to lock/parking）: 7"
+  - "死锁报告段（Found one Java-level deadlock）: 0"
+  - "ownable 头行数: 18（非 None: 0）"
+  - "池指标峰值: active=0 queue=0（SUMMARY 瞬时值 0/0，池已排空故常为 0）"
+expected:
+  - "thread_count >= 32"
+  - "blocked_count >= 0"
+  - "deadlock_sections >= 0"
+  - "ownable_held_threads >= 0"
+notes: |
+  ownable_held_threads 由同目录的 raw/thread-dump-l.txt 计算（verify.sh 会自动
+  探测该文件并在 ownable_source 里写出它用的哪份）。两份都是 -l 采集，实测每场景 ownable 头数一致
+  （GD-S06 各 24 处、GD-S07 各 21 处）；不带 -l 才给 0 处，那种情况必须读成
+  「通道未报该段」而非「无锁持有」（R-31）。
+  计数口径实测补充：ownable 头行
+  带**三个空缩进**，不是顶格；用 ^Locked 锚定会让所有场景的 ownable 头恒 0（首轮就是这样
+  报了 9 个假 FAIL）。同理 AQS 等待在 dump 里是「parking to wait for …
+  ReentrantLock$FairSync」，不是「waiting to lock」（后者只用于 monitor）。
+  实测的计数写在这里作为**回归下界**；真正的验收断言在 expected.yaml 的
+  analysis_must / analysis_must_not（含负样本：不得把有序取锁报成死锁等）。
+version: 1
+source: self-generated
+jdk_distribution: "Temurin"
+source_program: workload/MvpWorkload.java
+source_upstream: null
+generated_at: "2026-12-01T02:41:05Z"
+jdk_version: "21.0.13.1"
+jvm_impl: HotSpot
+jvm_bits: 64
+release: 21
+os_name: "Darwin"
+os_version: "26.6.2"
+os_arch: "arm64"
+cpu_model: "Apple M1"
+physical_cores: 8
+container: false
+duration_s: 60
+compression: none
+external: false
+location: null
+quality: VERIFIED
+verified_by: scripts/verify.sh
+reviewed: false
+license: self-generated
+license_text: 由本项目自研负载 MvpWorkload 产生，权利归本项目。
+sanitised: true
+sanitise_rules:
+  - "文本样本：用户主目录 -> <HOME>，主机名 -> <HOST>（仅当足够独特时），采集目录 -> <COLLECT>"
+  - "JFR 二进制不重写（会破坏 chunk 结构）：/tmp 下相对路径采集 + env -i 注入中性环境变量 + 关闭 jdk.SystemProcess"
+  - "入库前执行个人信息扫描（用户名 / $HOME / 主机名 / /Users/）"
+  - "已知代价：jdk.SystemProcess 事件被禁用，样本不覆盖该事件类型"
+personal_data_scan: PASS
+contains_personal_data: false
+redistributable: true
+correlation:
+  run_id: "20261201T024003Z"
+  scenario: young-gc
+  started_at_utc: "2026-12-01T02:41:05Z"
+  workload_mode: "young-gc"
+  workload_seed: 20261201
+  jvm_pid_host_local: 86995
+  stdout_sha256: "a539ad58f773610892d95cd588536fc0817c32a80f70d70694530afcb04bbbdd"
+  sibling_dirs:
+    jfr: ""
+    gclog: ""
+    threaddump: ""

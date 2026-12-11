@@ -1,0 +1,17 @@
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+   Compiling jpa-kernel v0.3.0 (/Users/wangqingsong/Documents/JPA/crates/kernel)
+   Compiling jpa-domain v0.3.0 (/Users/wangqingsong/Documents/JPA/crates/domain)
+   Compiling jpa-security v0.3.0 (/Users/wangqingsong/Documents/JPA/crates/security)
+   Compiling jpa-audit v0.3.0 (/Users/wangqingsong/Documents/JPA/crates/audit)
+   Compiling jpa-storage v0.3.0 (/Users/wangqingsong/Documents/JPA/crates/storage)
+   Compiling jpa-contracts v0.3.0 (/Users/wangqingsong/Documents/JPA/crates/contracts)
+   Compiling jpa-task v0.3.0 (/Users/wangqingsong/Documents/JPA/crates/task)
+   Compiling jpa-data-format v0.3.0 (/Users/wangqingsong/Documents/JPA/crates/data-format)
+   Compiling jpa-data-access v0.3.0 (/Users/wangqingsong/Documents/JPA/crates/data-access)
+   Compiling jpa-application v0.3.0 (/Users/wangqingsong/Documents/JPA/crates/application)
+   Compiling jpa-query v0.3.0 (/Users/wangqingsong/Documents/JPA/crates/query)
+   Compiling jpa-app-desktop v0.3.0 (/Users/wangqingsong/Documents/JPA/crates/app-desktop)
+   Compiling jpa-app-cli v0.3.0 (/Users/wangqingsong/Documents/JPA/crates/app-cli)
+    Finished `release` profile [optimized + debuginfo] target(s) in 26.07s

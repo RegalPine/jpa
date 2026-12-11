@@ -1,0 +1,633 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.02s
+     Running `poc/target/release/poc-09-objectgraph run tests/fixtures/hprof/synthetic/synthetic-h0-id8.hprof --synthetic --policy strong --compare-policy --golden tests/golden/memory/synthetic-h0-id8.expected.yaml --ref-script poc/poc-09-objectgraph/reference/dominator_ref.py --census-json poc/reports/data/POC-04-result.json --resource-log poc/reports/data/POC-09-resource-h2h3.txt`
+POC-09 run｜file=tests/fixtures/hprof/synthetic/synthetic-h0-id8.hprof｜policy=strong｜header=16 class=16 array=16
+图：records=88 segments=6 nodes=169 objects=168 edges=198 roots=24 root_records=27 null_roots=0
+LT：dfs=125 reachable=124 unreachable=44 root_retained=4496 耗时 0 ms
+golden：objects=168 paths=168 shapes=9 summary=12
+第 ② 臂：rc=0 收到 ref_* 行 15 / ref_node 行 168
+
+§12.3 八项算法 + 三臂对账判定表
+| ID | 项目 | 期望 | 实测 | 判定 |
+|---|---|---|---|---|
+| G-1 | 逐节点 Shallow Size 一致 | 168 | 168 | PASS |
+| G-2 | 逐节点 Immediate Dominator 一致 | 168 | 168 | PASS |
+| G-3 | 逐节点 Retained Size 一致 | 168 | 168 | PASS |
+| G-4 | 逐节点可达性一致 | 168 | 168 | PASS |
+| G-5 | 逐节点出边数一致 | 168 | 168 | PASS |
+| G-6 | 最近引用路径 hops 一致 | 168 | 168 | PASS |
+| G-7 | 多解声明 shortest_path_count 一致 | 124（其中同层多解 8 个） | 124 | PASS |
+| G-8 | 样本路径序列逐 id 一致 | 124 | 124 | PASS |
+| G-S | summary[class_dumps] | 29 | 29 | PASS |
+| G-S | summary[gc_root_objects] | 24 | 24 | PASS |
+| G-S | summary[gc_root_records] | 27 | 27 | PASS |
+| G-S | summary[instances] | 106 | 106 | PASS |
+| G-S | summary[object_arrays] | 18 | 18 | PASS |
+| G-S | summary[objects_total] | 168 | 168 | PASS |
+| G-S | summary[primitive_arrays] | 15 | 15 | PASS |
+| G-S | summary[reachable_objects] | 124 | 124 | PASS |
+| G-S | summary[reference_edges] | 198 | 198 | PASS |
+| G-S | summary[retained_bytes_super_root] | 4496 | 4496 | PASS |
+| G-S | summary[shallow_bytes_total] | 5896 | 5896 | PASS |
+| G-S | summary[unreachable_objects] | 44 | 44 | PASS |
+| SH-1 | 单链：节点数与后缀全支配 | 10 节点 / 后缀支配=true | 10 节点 / 后缀支配=true | PASS |
+| SH-2 | 循环引用：环内无支配点（断言取自第 ① 臂的定义法结果） | 5 节点 / 环外=Some(true) / 入口 Some(5) | 5 节点 / 环外=true / 入口=5 | PASS |
+| SH-3 | 不可达对象数（形状断言） | 44 | 44 | PASS |
+| SH-4 | 共享叶子 retained == shallow | 断言=true / 命中 1 个 | 成立=true / 命中 1 | PASS |
+| SH-5 | 树形引用节点数 | 40 | 40 | PASS |
+| X-REF | 聚合对照 ref_bruteforce_mismatches | 0 | 0 | PASS |
+| X-REF | 聚合对照 ref_bruteforce_nodes | 125 | 125 | PASS |
+| X-REF | 聚合对照 ref_dominator_tree_edges | 124 | 124 | PASS |
+| X-REF | 聚合对照 ref_identifier_size | 8 | 8 | PASS |
+| X-REF | 聚合对照 ref_invariants_ok | 1 | 1 | PASS |
+| X-REF | 聚合对照 ref_object_count | 168 | 168 | PASS |
+| X-REF | 聚合对照 ref_reachable_object_count | 124 | 124 | PASS |
+| X-REF | 聚合对照 ref_reference_edge_count | 198 | 198 | PASS |
+| X-REF | 聚合对照 ref_root_count | 24 | 24 | PASS |
+| X-REF | 聚合对照 ref_root_record_count | 27 | 27 | PASS |
+| X-REF | 聚合对照 ref_total_retained_bytes | 4496 | 4496 | PASS |
+| X-REF | 聚合对照 ref_total_shallow_bytes | 5896 | 5896 | PASS |
+| X-REF | 聚合对照 ref_unreachable_object_count | 44 | 44 | PASS |
+| X-REF | 聚合对照 ref_unresolved_layout_instances | 0 | 0 | PASS |
+| X-REF | 聚合对照 ref_weak_edge_count | 0 | 0 | PASS |
+| X-NODE | 逐节点 shallow | 168 | 差异 0；168 节点 × 5 字段全等 | PASS |
+| X-NODE | 逐节点 retained | 168 | 差异 0 | PASS |
+| X-NODE | 逐节点 idom | 168 | 差异 0 | PASS |
+| X-NODE | 逐节点 hops（含 null 语义） | 168 | 差异 0 | PASS |
+| X-NODE | 逐节点最短路径条数 | 168 | 差异 0 | PASS |
+| X-NODE | ref 节点在本臂全部可定位 | 168 | 未建节点 0 | PASS |
+| X-POLICY | 第 ② 臂的 policy 与本臂一致 | strong | strong | PASS |
+| A-1 | 对象节点构建 | 唯一对象 id 数 = 节点数 − 1（超级根） | nodes=169 objects=168 重复 id 命中=29 悬空根=0 | PASS |
+| A-2 | 引用边构建 | 分类之和 = 总边 198 + 悬空 0 = 198 | instance=87 array=95 static=1 class-link=15 合计=198 | PASS |
+| A-3 | Root Reachability | reachable + unreachable = 对象总数 | reachable=124 unreachable=44 objects=168 | PASS |
+| A-4 | Immediate Dominator | DFS 覆盖=125 可达=125 | 1 行全 PASS | PASS |
+| A-5 | Dominator Tree | 支配树边数 = 可达对象数（每可达点一条入边） | dom_edges=124 reachable=124 dfs=125 | PASS |
+| A-6 | Shallow Size | 逐节点与第 ① 臂一致 | 总量=5896 B；1 行全 PASS | PASS |
+| A-7 | Retained Size | 超级根 = 可达 shallow 之和 4496 | root_retained=4496 逐节点：1 行全 PASS | PASS |
+| A-8 | Reference Path | hops / 多解 / 样本路径逐节点一致 | 1 行全 PASS；1 行全 PASS；1 行全 PASS | PASS |
+| INV | idom 构成以超级根为根的树 | 成立 | 124 可达节点全部挂上 | PASS |
+| INV | retained ≥ shallow ∧ 超级根 = 可达 shallow 和 | 成立 | root_retained=4496 sum_reachable=4496 | PASS |
+| INV | DFS 每节点仅入一次（环不导致无限遍历） | 成立 | dfs=125 nodes=169 | PASS |
+| E1 | 支配树 = 定义法（删点后不可达） | 第 ① 臂按 JPA-04-005 §2.1 定义算出的 idom 全量一致 | 1 行全 PASS | PASS |
+| E2 | LT 与定义法在环上不破裂 | 环内节点互不支配（idom 落在环外） | 5 节点 / 环外=true / 入口=5 | PASS |
+| E3 | 多父节点：retained 归支配者 | 共享叶子 retained == shallow | 成立=true / 命中 1 | PASS |
+| E4 | 不可达对象不计入 retained | 超级根 retained < 全图 shallow 5896 | root_retained=4496 unreachable=44 | PASS |
+| E5 | Retained top-N 单调（支配树子树） | 子节点 retained ≤ 父节点 retained | 124 | PASS |
+| E6 | 引用强度只作证据、不改支配（裁定 §5） | strong 与 weak-in 的 idom/retained 全等 | policy=0 idom 差异=0 retained 差异=0 | PASS |
+| E7 | 两遍扫描与 census 臂对象数一致 | poc-04-hprof JSON：对象 168 / 边 198 | 本臂：对象 168 / 边 198（= 建图 198 + 悬空 0） | PASS |
+| E8 | GC Root 分类与悬空根可区分 | 根记录数 ≥ 有效根数；null root 单独计数 | root_records=27 roots=24 null_roots=0 | PASS |
+| E9 | 多解显式声明（不拿任取一条冒充唯一） | 同层多解节点的 shortest_path_count > 1 | 1 行全 PASS | PASS |
+| E10 | 预算超限走拒绝而不是继续吃内存 | max_nodes 收紧时返回 Budget 错误而不是 OOM | 探针（max_nodes=3）：Budget 拒绝 what=节点 have=30 limit=3 | PASS |
+| P-1 | 算法结果与已知测试图一致 | golden 对账 25 行全 PASS ∧ selftest 0 失败 | PASS 25/25（未测 0）/ selftest 失败 0 | PASS |
+| P-2 | Retained Size 计算正确 | 逐节点（第 ① 臂）+ 聚合与逐节点（第 ② 臂）三证 | golden=PASS（1 行全 PASS）；ref 聚合=PASS（1 行全 PASS）；ref 逐节点=PASS（1 行全 PASS） | PASS |
+| P-3 | 循环引用不导致无限遍历 | 环内无支配点 ∧ DFS 每节点仅入一次 | 循环引用：环内无支配点（断言取自第 ① 臂的定义法结果）=5 节点 / 环外=true / 入口=5；dfs_invariant=true | PASS |
+| P-4 | 大图处理符合资源预算 | 16 GiB 内达到 H2/H3 档并给出上界 | R-FILE 全 PASS：最大 n=11094134，累计峰值 1697351897 B ≤ 16 GiB；上界见 R-BIND（保守口径），R-FIT 只是解析口径下限；来源 poc/reports/data/POC-09-resource-h2h3.txt | PASS |
+| P-5 | 无法解析的对象不会静默丢弃 | 每类不可解析项都有计数器 + 留痕 | unresolved=0 dangling_edges=0 malformed=0 unknown_sub=0 notes=0 留痕=false | PASS |
+§12.3 八项算法 + 三臂对账判定表 汇总：PASS 73 / CONDITIONAL 0 / FAIL 0 / NOT_*+MEASURED 0（共 73）
+
+top-retained（rank,retained,shallow,id,class）
+1,1800,32,0x11a8,?
+2,1768,40,0x11b0,?
+3,576,32,0x12c8,?
+4,576,32,0x1240,?
+5,576,32,0x11b8,?
+6,544,40,0x12d0,?
+7,544,40,0x1248,?
+8,544,40,0x11c0,?
+9,488,40,0x13e0,?
+10,416,416,0x1438,?
+notes（前 5 条，共 0 条）
+
+JSON
+```json
+{
+  "edges": 198,
+  "failed": 0,
+  "file": "tests/fixtures/hprof/synthetic/synthetic-h0-id8.hprof",
+  "nodes": 169,
+  "not_run": 0,
+  "objects": 168,
+  "policy": "strong",
+  "reachable": 124,
+  "root_retained": 4496,
+  "roots": 24,
+  "rows": [
+    {
+      "actual": "168",
+      "expected": "168",
+      "id": "G-1",
+      "name": "逐节点 Shallow Size 一致",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "168",
+      "expected": "168",
+      "id": "G-2",
+      "name": "逐节点 Immediate Dominator 一致",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "168",
+      "expected": "168",
+      "id": "G-3",
+      "name": "逐节点 Retained Size 一致",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "168",
+      "expected": "168",
+      "id": "G-4",
+      "name": "逐节点可达性一致",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "168",
+      "expected": "168",
+      "id": "G-5",
+      "name": "逐节点出边数一致",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "168",
+      "expected": "168",
+      "id": "G-6",
+      "name": "最近引用路径 hops 一致",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "124",
+      "expected": "124（其中同层多解 8 个）",
+      "id": "G-7",
+      "name": "多解声明 shortest_path_count 一致",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "124",
+      "expected": "124",
+      "id": "G-8",
+      "name": "样本路径序列逐 id 一致",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "29",
+      "expected": "29",
+      "id": "G-S",
+      "name": "summary[class_dumps]",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "24",
+      "expected": "24",
+      "id": "G-S",
+      "name": "summary[gc_root_objects]",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "27",
+      "expected": "27",
+      "id": "G-S",
+      "name": "summary[gc_root_records]",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "106",
+      "expected": "106",
+      "id": "G-S",
+      "name": "summary[instances]",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "18",
+      "expected": "18",
+      "id": "G-S",
+      "name": "summary[object_arrays]",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "168",
+      "expected": "168",
+      "id": "G-S",
+      "name": "summary[objects_total]",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "15",
+      "expected": "15",
+      "id": "G-S",
+      "name": "summary[primitive_arrays]",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "124",
+      "expected": "124",
+      "id": "G-S",
+      "name": "summary[reachable_objects]",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "198",
+      "expected": "198",
+      "id": "G-S",
+      "name": "summary[reference_edges]",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "4496",
+      "expected": "4496",
+      "id": "G-S",
+      "name": "summary[retained_bytes_super_root]",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "5896",
+      "expected": "5896",
+      "id": "G-S",
+      "name": "summary[shallow_bytes_total]",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "44",
+      "expected": "44",
+      "id": "G-S",
+      "name": "summary[unreachable_objects]",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "10 节点 / 后缀支配=true",
+      "expected": "10 节点 / 后缀支配=true",
+      "id": "SH-1",
+      "name": "单链：节点数与后缀全支配",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "5 节点 / 环外=true / 入口=5",
+      "expected": "5 节点 / 环外=Some(true) / 入口 Some(5)",
+      "id": "SH-2",
+      "name": "循环引用：环内无支配点（断言取自第 ① 臂的定义法结果）",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "44",
+      "expected": "44",
+      "id": "SH-3",
+      "name": "不可达对象数（形状断言）",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "成立=true / 命中 1",
+      "expected": "断言=true / 命中 1 个",
+      "id": "SH-4",
+      "name": "共享叶子 retained == shallow",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "40",
+      "expected": "40",
+      "id": "SH-5",
+      "name": "树形引用节点数",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "0",
+      "expected": "0",
+      "id": "X-REF",
+      "name": "聚合对照 ref_bruteforce_mismatches",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "125",
+      "expected": "125",
+      "id": "X-REF",
+      "name": "聚合对照 ref_bruteforce_nodes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "124",
+      "expected": "124",
+      "id": "X-REF",
+      "name": "聚合对照 ref_dominator_tree_edges",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "8",
+      "expected": "8",
+      "id": "X-REF",
+      "name": "聚合对照 ref_identifier_size",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "1",
+      "expected": "1",
+      "id": "X-REF",
+      "name": "聚合对照 ref_invariants_ok",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "168",
+      "expected": "168",
+      "id": "X-REF",
+      "name": "聚合对照 ref_object_count",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "124",
+      "expected": "124",
+      "id": "X-REF",
+      "name": "聚合对照 ref_reachable_object_count",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "198",
+      "expected": "198",
+      "id": "X-REF",
+      "name": "聚合对照 ref_reference_edge_count",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "24",
+      "expected": "24",
+      "id": "X-REF",
+      "name": "聚合对照 ref_root_count",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "27",
+      "expected": "27",
+      "id": "X-REF",
+      "name": "聚合对照 ref_root_record_count",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "4496",
+      "expected": "4496",
+      "id": "X-REF",
+      "name": "聚合对照 ref_total_retained_bytes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "5896",
+      "expected": "5896",
+      "id": "X-REF",
+      "name": "聚合对照 ref_total_shallow_bytes",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "44",
+      "expected": "44",
+      "id": "X-REF",
+      "name": "聚合对照 ref_unreachable_object_count",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "0",
+      "expected": "0",
+      "id": "X-REF",
+      "name": "聚合对照 ref_unresolved_layout_instances",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "0",
+      "expected": "0",
+      "id": "X-REF",
+      "name": "聚合对照 ref_weak_edge_count",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "差异 0；168 节点 × 5 字段全等",
+      "expected": "168",
+      "id": "X-NODE",
+      "name": "逐节点 shallow",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "差异 0",
+      "expected": "168",
+      "id": "X-NODE",
+      "name": "逐节点 retained",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "差异 0",
+      "expected": "168",
+      "id": "X-NODE",
+      "name": "逐节点 idom",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "差异 0",
+      "expected": "168",
+      "id": "X-NODE",
+      "name": "逐节点 hops（含 null 语义）",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "差异 0",
+      "expected": "168",
+      "id": "X-NODE",
+      "name": "逐节点最短路径条数",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "未建节点 0",
+      "expected": "168",
+      "id": "X-NODE",
+      "name": "ref 节点在本臂全部可定位",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "strong",
+      "expected": "strong",
+      "id": "X-POLICY",
+      "name": "第 ② 臂的 policy 与本臂一致",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "nodes=169 objects=168 重复 id 命中=29 悬空根=0",
+      "expected": "唯一对象 id 数 = 节点数 − 1（超级根）",
+      "id": "A-1",
+      "name": "对象节点构建",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "instance=87 array=95 static=1 class-link=15 合计=198",
+      "expected": "分类之和 = 总边 198 + 悬空 0 = 198",
+      "id": "A-2",
+      "name": "引用边构建",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "reachable=124 unreachable=44 objects=168",
+      "expected": "reachable + unreachable = 对象总数",
+      "id": "A-3",
+      "name": "Root Reachability",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "1 行全 PASS",
+      "expected": "DFS 覆盖=125 可达=125",
+      "id": "A-4",
+      "name": "Immediate Dominator",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "dom_edges=124 reachable=124 dfs=125",
+      "expected": "支配树边数 = 可达对象数（每可达点一条入边）",
+      "id": "A-5",
+      "name": "Dominator Tree",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "总量=5896 B；1 行全 PASS",
+      "expected": "逐节点与第 ① 臂一致",
+      "id": "A-6",
+      "name": "Shallow Size",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "root_retained=4496 逐节点：1 行全 PASS",
+      "expected": "超级根 = 可达 shallow 之和 4496",
+      "id": "A-7",
+      "name": "Retained Size",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "1 行全 PASS；1 行全 PASS；1 行全 PASS",
+      "expected": "hops / 多解 / 样本路径逐节点一致",
+      "id": "A-8",
+      "name": "Reference Path",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "124 可达节点全部挂上",
+      "expected": "成立",
+      "id": "INV",
+      "name": "idom 构成以超级根为根的树",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "root_retained=4496 sum_reachable=4496",
+      "expected": "成立",
+      "id": "INV",
+      "name": "retained ≥ shallow ∧ 超级根 = 可达 shallow 和",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "dfs=125 nodes=169",
+      "expected": "成立",
+      "id": "INV",
+      "name": "DFS 每节点仅入一次（环不导致无限遍历）",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "1 行全 PASS",
+      "expected": "第 ① 臂按 JPA-04-005 §2.1 定义算出的 idom 全量一致",
+      "id": "E1",
+      "name": "支配树 = 定义法（删点后不可达）",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "5 节点 / 环外=true / 入口=5",
+      "expected": "环内节点互不支配（idom 落在环外）",
+      "id": "E2",
+      "name": "LT 与定义法在环上不破裂",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "成立=true / 命中 1",
+      "expected": "共享叶子 retained == shallow",
+      "id": "E3",
+      "name": "多父节点：retained 归支配者",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "root_retained=4496 unreachable=44",
+      "expected": "超级根 retained < 全图 shallow 5896",
+      "id": "E4",
+      "name": "不可达对象不计入 retained",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "124",
+      "expected": "子节点 retained ≤ 父节点 retained",
+      "id": "E5",
+      "name": "Retained top-N 单调（支配树子树）",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "policy=0 idom 差异=0 retained 差异=0",
+      "expected": "strong 与 weak-in 的 idom/retained 全等",
+      "id": "E6",
+      "name": "引用强度只作证据、不改支配（裁定 §5）",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "本臂：对象 168 / 边 198（= 建图 198 + 悬空 0）",
+      "expected": "poc-04-hprof JSON：对象 168 / 边 198",
+      "id": "E7",
+      "name": "两遍扫描与 census 臂对象数一致",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "root_records=27 roots=24 null_roots=0",
+      "expected": "根记录数 ≥ 有效根数；null root 单独计数",
+      "id": "E8",
+      "name": "GC Root 分类与悬空根可区分",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "1 行全 PASS",
+      "expected": "同层多解节点的 shortest_path_count > 1",
+      "id": "E9",
+      "name": "多解显式声明（不拿任取一条冒充唯一）",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "探针（max_nodes=3）：Budget 拒绝 what=节点 have=30 limit=3",
+      "expected": "max_nodes 收紧时返回 Budget 错误而不是 OOM",
+      "id": "E10",
+      "name": "预算超限走拒绝而不是继续吃内存",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "PASS 25/25（未测 0）/ selftest 失败 0",
+      "expected": "golden 对账 25 行全 PASS ∧ selftest 0 失败",
+      "id": "P-1",
+      "name": "算法结果与已知测试图一致",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "golden=PASS（1 行全 PASS）；ref 聚合=PASS（1 行全 PASS）；ref 逐节点=PASS（1 行全 PASS）",
+      "expected": "逐节点（第 ① 臂）+ 聚合与逐节点（第 ② 臂）三证",
+      "id": "P-2",
+      "name": "Retained Size 计算正确",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "循环引用：环内无支配点（断言取自第 ① 臂的定义法结果）=5 节点 / 环外=true / 入口=5；dfs_invariant=true",
+      "expected": "环内无支配点 ∧ DFS 每节点仅入一次",
+      "id": "P-3",
+      "name": "循环引用不导致无限遍历",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "R-FILE 全 PASS：最大 n=11094134，累计峰值 1697351897 B ≤ 16 GiB；上界见 R-BIND（保守口径），R-FIT 只是解析口径下限；来源 poc/reports/data/POC-09-resource-h2h3.txt",
+      "expected": "16 GiB 内达到 H2/H3 档并给出上界",
+      "id": "P-4",
+      "name": "大图处理符合资源预算",
+      "verdict": "PASS"
+    },
+    {
+      "actual": "unresolved=0 dangling_edges=0 malformed=0 unknown_sub=0 notes=0 留痕=false",
+      "expected": "每类不可解析项都有计数器 + 留痕",
+      "id": "P-5",
+      "name": "无法解析的对象不会静默丢弃",
+      "verdict": "PASS"
+    }
+  ],
+  "unreachable": 44
+}
+```
+
+SUMMARY|run|failed=0|not_run=0

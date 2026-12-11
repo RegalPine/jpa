@@ -1,0 +1,91 @@
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Finished `release` profile [optimized] target(s) in 0.01s
+     Running `poc/target/release/poc-02-jvm-environment`
+== POC-02 JVM 运行环境识别验证 ==
+开始时间(UTC)：2026-11-28T23:27:36Z
+输出目录：/Users/wangqingsong/Documents/JPA/poc/poc-02-jvm-environment/../reports/data
+PID 复用实验轮数：8
+
+[1/7] 主机环境探测
+  host_id=CC396C8C-FF36-5914-93A7-BD56C0B901EF (IOPlatformUUID) | os=Some("Darwin") Some("26.6.2") | arch=Some("arm64") | rosetta=Some(false) | cores=Some(8) | mem=16384 MiB | euid=Some(501)
+  容器维度：in_container=UNAVAILABLE，docker CLI=Docker version 28.3.2, build 578ccf6，daemon=UNAVAILABLE
+  → 写出 POC-02-host-environment.json（4515 字节）
+
+[2/7] JDK 库存扫描
+  /Library/Java/JavaVirtualMachines/jdk1.8.0_202.jdk/Contents/Home | version=1.8.0_202 (VERIFIED) | vendor=UNKNOWN（ProbeFailed） | arch=x86_64 | java_home -V 列出=true
+  /Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home | version=21.0.13.1 (VERIFIED) | vendor=Eclipse Adoptium Temurin-21.0.13.1+2 | arch=aarch64 | java_home -V 列出=true
+  /opt/homebrew/opt/openjdk@21 | version=openjdk version "21.0.2" 2024-01-16 (OBSERVED) | vendor=UNKNOWN（ProbeFailed） | arch=INFERRED | java_home -V 列出=false
+  /opt/homebrew/Cellar/openjdk/21.0.2/libexec/openjdk.jdk/Contents/Home | version=21.0.2 (VERIFIED) | vendor=Homebrew Homebrew | arch=aarch64 | java_home -V 列出=false
+  /Library/Internet Plug-Ins/JavaAppletPlugin.plugin/Contents/Home | version=1.8.0_202 (VERIFIED) | vendor=UNKNOWN（ProbeFailed） | arch=x86_64 | java_home -V 列出=true
+  java_home -V 报告：["/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home", "/Library/Internet Plug-Ins/JavaAppletPlugin.plugin/Contents/Home", "/Library/Java/JavaVirtualMachines/jdk1.8.0_202.jdk/Contents/Home"]
+  文件系统扫到 5 个可用 JDK，其中 java_home -V 漏检 2 个：/opt/homebrew/opt/openjdk@21, /opt/homebrew/Cellar/openjdk/21.0.2/libexec/openjdk.jdk/Contents/Home
+  → 写出 POC-02-jdk-inventory.json（5929 字节）
+
+[3/7] 编译被测 JVM 程序
+  java=/opt/homebrew/opt/openjdk@21/bin/java javac=/opt/homebrew/opt/openjdk@21/bin/javac jcmd=/opt/homebrew/opt/openjdk@21/bin/jcmd
+  DemoJvm.class → /Users/wangqingsong/Documents/JPA/poc/poc-02-jvm-environment/target/poc-02-classes
+
+[4/7] 权限与特权目标探测
+  真实 root 进程 pid=1 comm=/sbin/launchd：属主可由 ps 读到；euid=501；对非 JVM 的 root 进程执行 jcmd 结果=失败（与判定规则一致）；提权对照：read_dir /var/root → EACCES（EACCES）
+
+[5/7] 启动 3 个 JVM 并执行 13 项探测
+  A-normal → pid=16144 （基线：Attach/JFR/诊断命令应全部可用）
+  B-no-attach → pid=16145 （目标主动禁用 attach，能力必须落到 UNAVAILABLE 而不是猜）
+  C-jmx → pid=16146 （本地 JMX connector 打开，验证 JMX 可用性判定）
+  → 写出 POC-02-concurrent-instances.json（423 字节）
+  同时可见性：ps 命中 3/3，jcmd -l 命中 2（禁用 attach 的那一个不应出现）
+  A-normal：version=21.0.2 vendor=Homebrew attach=VERIFIED jmx=UNAVAILABLE 能力 V8/O0/I0/U0/X1
+  B-no-attach：version=UNKNOWN vendor=INFERRED attach=UNAVAILABLE jmx=UNAVAILABLE 能力 V1/O0/I0/U1/X7
+  C-jmx：version=21.0.2 vendor=Homebrew attach=VERIFIED jmx=VERIFIED 能力 V8/O0/I0/U0/X1
+  → 写出 POC-02-jvm-records.json（16511 字节）
+  → 写出 POC-02-capability-profiles.json（11585 字节）
+  → 写出 POC-02-identities.json（3136 字节）
+  → 写出 POC-02-jcmd-timing.json（9424 字节）
+
+[6/7] 进程退出与 PID 复用
+  终止后 3/3 个 PID 已从进程表消失
+  终止瞬间仍可见的 PID 即为 PID 复用风险的来源
+  → 写出 POC-02-pid-reuse.json（16827 字节）
+  8 轮短命 JVM：不同 PID 8 个，本轮观测到 PID 复用=false；构造同 PID 碰撞：五元组可区分=false，PID-only 碰撞=true，秒级启动时间可区分=false，毫秒级可区分=false
+  碰撞基准：两个存活且均有毫秒级启动时刻的 JVM 实例（存活实例 3 个）
+  区分依据：实例1(pid=16144): start=Sun Nov 29 07:27:43 2026 startms=1795908463424(VERIFIED) | 实例2(pid=16146, 强行对齐 PID=16144): start=Sun Nov 29 07:27:43 2026 startms=1795908463424(VERIFIED)；毫秒分量Δ=0 ms ≤ 不确定半宽±126 ms → 该分量只用于指纹区分，不得用于启动先后排序
+  毫秒分量精度：Δ=0 ms，不确定半宽±=126 ms，落在不确定度内=true（为真时仅可区分、不可排序）
+    指纹：host=CC396C8C-FF36-5914-93A7-BD56C0B901EF(VERIFIED)|pid=16324|start=Sun Nov 29 07:27:49 2026|startms=1795908469696|pidns=
+    指纹：host=CC396C8C-FF36-5914-93A7-BD56C0B901EF(VERIFIED)|pid=16344|start=Sun Nov 29 07:27:50 2026|startms=1795908470307|pidns=
+    指纹：host=CC396C8C-FF36-5914-93A7-BD56C0B901EF(VERIFIED)|pid=16360|start=Sun Nov 29 07:27:50 2026|startms=1795908470943|pidns=
+  存活期完成身份探针的轮次：8/8；实例 ID 全唯一=true；归并规则存在默认归并=false
+    归并判定[实测：轮次 1 vs 轮次 2] → DIFFERENT_INSTANCE（pid 不同：16324 ≠ 16344）
+    归并判定[实测：轮次 2 vs 轮次 3] → DIFFERENT_INSTANCE（pid 不同：16344 ≠ 16360）
+    归并判定[实测：轮次 3 vs 轮次 4] → DIFFERENT_INSTANCE（pid 不同：16360 ≠ 16376）
+    归并判定[实测：轮次 4 vs 轮次 5] → DIFFERENT_INSTANCE（pid 不同：16376 ≠ 16392）
+    归并判定[实测：轮次 5 vs 轮次 6] → DIFFERENT_INSTANCE（pid 不同：16392 ≠ 16408）
+    归并判定[实测：轮次 6 vs 轮次 7] → DIFFERENT_INSTANCE（pid 不同：16408 ≠ 16424）
+    归并判定[实测：轮次 7 vs 轮次 8] → DIFFERENT_INSTANCE（pid 不同：16424 ≠ 16440）
+    归并判定[实测：轮次 1 自身、同会话] → SAME_INSTANCE（同一次探测会话内的 pid=16324，属同一个进程对象）
+    归并判定[构造：强行对齐 PID（保留实测启动时刻）] → INDETERMINATE（pid=16144 同秒启动且 Δ=0 ms ≤ 不确定半宽±126 ms：探针精度不足以判定，保持为两个独立实例并记不确定）
+    归并判定[构造：同 PID、同秒、毫秒差=1260 ms（10× 半宽）] → DIFFERENT_INSTANCE（pid=16144 同秒启动，但毫秒级差 Δ=1260 ms > 不确定半宽±126 ms）
+    归并判定[构造：同 PID、对侧无启动时间证据] → INDETERMINATE（pid=16144 相同但至少一侧无启动时间证据，不得归并为同一实例）
+
+[7/7] §5.5 通过条件与 §5.3 环境矩阵
+  矩阵 Java：要求 8、11、17、21、25，覆盖 见证据 → PARTIAL
+  矩阵 JVM：要求 HotSpot 优先，覆盖 HotSpot → COVERED
+  矩阵 OS：要求 Windows、macOS、Linux，覆盖 macOS → PARTIAL
+  矩阵 架构：要求 x86_64、ARM64，覆盖 arm64 原生 + x86_64 安装（Rosetta） → PARTIAL
+  矩阵 部署：要求 本机、容器，覆盖 本机 → MISSING
+  矩阵 权限：要求 同用户、不同用户、受限权限，覆盖 同用户 + 受限权限（真实 EACCES 对照） → PARTIAL
+  → 写出 POC-02-verdict.json（12468 字节）
+  C1 [PASS_WITH_LIMITATIONS] JVM 实例身份不只依赖 PID
+      依据：规则层：PID-only 键碰撞=true，实例 ID 全唯一=true，存活期探测 8/8 轮，归并规则存在「默认归为同一实例」=false，判定用例数=11；五元组层：碰撞构造=true，五元组可区分=false，秒级启动时间可区分=false，毫秒级启动时间可区分=false；身份分量最少 4 个；实例 ID 去重后 8/8 唯一；本轮真实观测到内核复用 PID=false；实测相邻启动间隔 [611, 636, 639, 649, 614, 626, 633] ms，其中超出不确定半宽的对数=7，最小间隔=Some(611) ms；毫秒分量性质：Δ=0 ms，不确定半宽±=126 ms，落在不确定度内，仅能作区分指纹、不能作启动排序依据（C1 只要求区分，不要求排序，故不影响本条判定）；实例1(pid=16144): start=Sun Nov 29 07:27:43 2026 startms=1795908463424(VERIFIED) | 实例2(pid=16146, 强行对齐 PID=16144): start=Sun Nov 29 07:27:43 2026 startms=1795908463424(VERIFIED)；毫秒分量Δ=0 ms ≤ 不确定半宽±126 ms → 该分量只用于指纹区分，不得用于启动先后排序
+  C2 [PASS_WITH_LIMITATIONS] 能够区分 Host CPU Capacity 与 Container CPU Limit
+      依据：宿主逻辑核=Some(8)（state VERIFIED）；容器 CPU 配额 state=UNAVAILABLE（/proc 不存在（macOS），内核侧容器证据源不可用；/.dockerenv 探测结果=false；docker daemon 不可用：退出码 1：Cannot connect to the Docker daemon at unix:///Users/wangqingsong/.docker/run/docker.sock. Is the docker daemon running? ⏎；§5.3 环境矩阵的「部署=容器」维度按 JPA-02-002 §21.1 记 UNAVAILABLE，不伪装为「已验证非容器」。）。模型里两者是独立字段，本轮无真实容器样本可测，故不判 PASS
+  C3 [PASS] 无权限时返回明确状态
+      依据：真实 EACCES 对照组（read_dir /var/root）被归类为 PermissionDenied；root 进程探针：真实 root 进程 pid=1 comm=/sbin/launchd：属主可由 ps 读到；euid=501；对非 JVM 的 root 进程执行 jcmd 结果=失败（与判定规则一致）；提权对照：read_dir /var/root → EACCES（EACCES）；JDK8 归属校验：5 个安装中 vendor 未知 3 个
+  C4 [PASS] 不支持的能力不伪装成支持
+      依据：被显式标注为不可用/未知的能力共 10 项：A-normal:CONTAINER_AWARENESS(UNAVAILABLE)；B-no-attach:ATTACH(UNAVAILABLE)；B-no-attach:JCMD_DIAGNOSTIC_COMMANDS(UNAVAILABLE)；B-no-attach:JFR_CONTROL(UNAVAILABLE)；B-no-attach:MEMORY_MBEAN(UNAVAILABLE)；B-no-attach:THREAD_INSPECTION(UNAVAILABLE)；B-no-attach:SYSTEM_PROPERTY_INSPECTION(UNAVAILABLE)；B-no-attach:CONTAINER_AWARENESS(UNAVAILABLE)；B-no-attach:INSTANCE_START_TIME_PRECISION(UNKNOWN)；C-jmx:CONTAINER_AWARENESS(UNAVAILABLE)
+  C5 [PASS] 能够输出 JVM Capability Profile
+      依据：为 3 个实例各输出一份档案，能力项数 9/9/9；状态分布 A-normal: V8 O0 I0 U0 X1 C0，B-no-attach: V1 O0 I0 U1 X7 C0，C-jmx: V8 O0 I0 U0 X1 C0
+
+结论：PASS_WITH_LIMITATIONS
+总耗时：17838 ms

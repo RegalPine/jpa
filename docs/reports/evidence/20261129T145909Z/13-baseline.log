@@ -1,0 +1,20 @@
+环境：rustc 1.99.1 (58cf8f9c3 2026-10-13) / cargo 1.99.1 (5f94df478 2026-08-27) / Darwin 25.6.0 arm64 / 8 核 / 16 GiB
+输出：$HOME/Documents/JPA/docs/reports/baseline（原始日志：$HOME/Documents/JPA/docs/reports/baseline/raw/20261129T150226Z）
+▶ build/hot-noop：cargo build --offline --workspace --release
+  hot-noop = 0 s（PASS，退出码 0，产物 1281028096 字节）
+▶ build/hot-touched-kernel：cargo build --offline --workspace --release
+  hot-touched-kernel = 26 s（PASS，退出码 0，产物 1292996608 字节）
+○ 跳过冷构建（加 --cold 开启）
+▶ cli/端到端延迟
+  [perf:version] 样本 [566, 3, 3, 2, 2, 3, 3] ms → 中位 3 ms（最小 2 / 最大 566），门槛 20 ms
+  [perf:doctor] 样本 [3, 3, 3, 4, 4, 4, 4] ms → 中位 4 ms（最小 3 / 最大 4），门槛 20 ms
+  [perf:task-submit-demo] 样本 [42, 36, 36, 36, 38, 32, 36] ms → 中位 36 ms（最小 32 / 最大 42），门槛 46 ms
+▶ kernel/类型微基准
+  采集条数: 22
+▶ task/RSS 双源实测校准
+  [WP-P1-007 实测校准] 缓冲 128 MiB → RSS 增量 128 MiB / 计数增量 127 MiB / 增量偏差 1.00x / 页大小 16384
+────────────────────────────
+基线采集：完成（原始日志见 $HOME/Documents/JPA/docs/reports/baseline/raw/20261129T150226Z）
+  CSV: build-time.csv
+  CSV: cli-latency.csv
+  CSV: kernel-types.csv

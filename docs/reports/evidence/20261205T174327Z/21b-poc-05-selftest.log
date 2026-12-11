@@ -1,0 +1,113 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.05s
+     Running `poc/target/release/poc-05-profile selftest`
+collapsed 自检：3 样本 / 0 缺陷 / 权重 18 / 深度 2~4
+wall 自检：1 样本 / 单位 Millisecond（与 CPU 权重不可相加：true）
+畸形自检：[MissingWeight, NonNumericWeight, EmptyFrame]
+跨 profile_type 相加：REJECTED：profile_type 不同：CpuSampling vs WallClockSampling / 权重语义不同：Count/SampleCount vs Millisecond/WallTimeEstimate
+同型相加：ALLOWED
+计数：样本 3 条 / 权重合计 18 / 唯一栈链 3 条；invocation count=无（Profile 采样数据不含调用次数信息；样本数不等于调用次数，任何 invocation count 必须由权重估算派生并记录估算依据）
+POC-05 CPU Profile 解析验证 · （selftest 不读夹具）
+夹具目录：（内置字符串）
+
+── §8.2 输入来源三臂 ──
+[      NOT_RUN] async-profiler-binary    二进制不可得（无网络、无本地安装）
+[      NOT_RUN] jfr-execution-sample     未提供 .jfr 输入
+[         PASS] collapsed-text           inline-cpu：3 行 → 3 样本（缺陷 0），权重合计 18，深度 2~4，线程前缀=false，时间戳前缀=false
+[         PASS] hand-crafted             hc-inline：1 样本 / 0 缺陷 / marker 帧 1
+[         PASS] hand-crafted             hc-unwalk：1 样本 / 0 缺陷 / marker 帧 1
+[         PASS] hand-crafted             hc-malformed：0 样本 / 3 缺陷 / marker 帧 0
+
+── §8.3 十二解析面 ──
+ 1. Profile Session    NotExpressible  会话级信息（起止时间、采集参数、环境）只能由 JFR 侧提供；collapsed 侧必须显式记 NotExpressible
+      · collapsed                NotExpressible  文本里没有会话概念：一次导出即一个会话，只能由调用方赋 id
+      · jfr                      NotRun  无 JFR 输入
+ 2. Recording          Partial         产品侧对应 `data-access/src/entity_store/jfr.rs` 已落地的 Recording 映射
+      · collapsed                Partial  由文件合成为 recording（cpu），id 是人为分配
+      · jfr                      NotRun  无 JFR 输入
+ 3. Sample             Observed        两臂产出同一 `model::Sample` 类型，是 §8.5-1 的直接证据
+      · collapsed                Observed  3 行 → 3 条样本
+      · jfr                      NotRun  无 JFR 输入
+ 4. Weight             Observed        §8.5-2：值 + 单位 + 语义 + 来源 + 原文五要素齐备，且文本来源的单位明确标为推断
+      · collapsed                Observed  尾列原样保留（合计 18，小数行 0），单位标 unit_inferred=true
+      · jfr                      Partial  无 JFR 输入
+ 5. Sample Type        NotExpressible  事件类型名一律「记录不解释」，语义由 §8.4 证据判据负责
+      · collapsed                NotExpressible  collapsed 文本没有事件类型、采样间隔与单位字段；这些只能来自调用方声明或另一臂
+      · jfr                      NotRun  无 JFR 输入
+ 6. Sampling Interval  NotExpressible  不同采样周期不得直接比原始 count（POC-10 §13.4 依赖此字段）
+      · collapsed                NotExpressible  文本无周期字段
+      · jfr                      NotRun  无 JFR 输入
+ 7. Thread             Partial         §16.2.5：Mapped 不具备线程级结论资格，报告必须把它算进 unattributed
+      · collapsed                Partial  -t 判定=false，线程 0 个，一律 ThreadAttribution::Mapped（无 id）
+      · jfr                      NotRun  无 JFR 输入
+ 8. Stack              Observed        两臂帧序方向相反，收敛到同一约定是本次验证的关键发现（见报告 §结论）
+      · collapsed                Observed  深度 2~4，来源标 ReconstructedFromText
+      · jfr                      NotRun  无 JFR 输入
+ 9. Frame              Observed        §18.1-5：只有类名+方法名不足以确立身份；descriptor 缺失必须反映成不可采纳
+      · collapsed                Partial  类型分布 {"MethodFrame": 1, "UnknownFrame": 9}；无 descriptor ⇒ 多数帧 identity_is_admissible=false
+      · jfr                      NotRun  无 JFR 输入
+10. Native Frame       Partial         JFR CPU 采样不含原生栈是采集器能力边界，不是解析缺陷
+      · collapsed                Partial  marker 命中 {}；有 native./Java_/C++ 签名/内核四种形态
+      · jfr                      NotRun  无 JFR 输入
+      · handcrafted              NotRun  0 个变体含 native/kernel 证据
+11. Java Frame         Observed        同一 `Frame` 结构在两臂的差别被 inline_status 与 method_reference 显式承载
+      · collapsed                Partial  FQN 命名习惯推断 ⇒ InferredFrame（不得当直接采集）
+      · jfr                      NotRun  无 JFR 输入
+12. Inline Frame       Partial         §8.5-5 只能靠 marker 约定成立 ⇒ 本面是本轮判 CONDITIONAL 的直接原因
+      · collapsed                Observed  inline. marker 命中 1 次 ⇒ RecoveredInlineFrame，与物理帧可区分
+      · jfr                      NotExpressible  jdk.types.Frame 无内联标记字段：本臂给不出内联证据
+      · async-profiler-binary    NotRun  无二进制，无法验证 `--output=collapsed` 的真实内联 marker 形态
+
+── §8.4 采样语义裁决 ──
+profile_type=CpuSampling basis=Inferred overridden_name=None
+口径：CPU 样本数不等于 CPU 占用率；样本反映的是采样时刻的执行栈，不是调用次数或耗时总和
+   证据：collapsed 文本没有事件类型、采样间隔与单位字段；这些只能来自调用方声明或另一臂
+   证据：profile_type 取自外部声明：selftest 内置声明
+   证据：文本内证据：marker 帧 0 个、推断帧 1 个（都不构成采样语义证据）
+   证据：collapsed 文本没有事件类型、采样间隔与单位字段；这些只能来自调用方声明或另一臂
+   证据：profile_type 取自外部声明：selftest 内置声明
+   证据：文本内证据：marker 帧 1 个、推断帧 0 个（都不构成采样语义证据）
+   证据：collapsed 文本没有事件类型、采样间隔与单位字段；这些只能来自调用方声明或另一臂
+   证据：profile_type 取自外部声明：selftest 内置声明
+   证据：文本内证据：marker 帧 1 个、推断帧 0 个（都不构成采样语义证据）
+   证据：collapsed 文本没有事件类型、采样间隔与单位字段；这些只能来自调用方声明或另一臂
+   证据：profile_type 取自外部声明：selftest 内置声明
+   证据：文本内证据：marker 帧 0 个、推断帧 0 个（都不构成采样语义证据）
+
+── 计数族（§8.5-3）──
+   collapsed              样本 3 条 / 权重合计 18 / 唯一栈链 3 条；invocation count=无（Profile 采样数据不含调用次数信息；样本数不等于调用次数，任何 invocation count 必须由权重估算派生并记录估算依据）
+   hc-inline              样本 1 条 / 权重合计 6 / 唯一栈链 1 条；invocation count=无（Profile 采样数据不含调用次数信息；样本数不等于调用次数，任何 invocation count 必须由权重估算派生并记录估算依据）
+   hc-unwalk              样本 1 条 / 权重合计 1 / 唯一栈链 1 条；invocation count=无（Profile 采样数据不含调用次数信息；样本数不等于调用次数，任何 invocation count 必须由权重估算派生并记录估算依据）
+   hc-malformed           样本 0 条 / 权重合计 0 / 唯一栈链 0 条；invocation count=无（Profile 采样数据不含调用次数信息；样本数不等于调用次数，任何 invocation count 必须由权重估算派生并记录估算依据）
+
+── 质量摘要 ──
+   collapsed              样本 3 · 线程不确定 3 · 身份不可采纳帧 10 · 推断帧 10 · 非法权重 0 · 截断栈 0 · 无法走栈帧 9 · 丢弃行 0
+   hc-inline              样本 1 · 线程不确定 1 · 身份不可采纳帧 3 · 推断帧 3 · 非法权重 0 · 截断栈 0 · 无法走栈帧 2 · 丢弃行 0
+   hc-unwalk              样本 1 · 线程不确定 1 · 身份不可采纳帧 3 · 推断帧 3 · 非法权重 0 · 截断栈 0 · 无法走栈帧 3 · 丢弃行 0
+   hc-malformed           样本 0 · 线程不确定 0 · 身份不可采纳帧 0 · 推断帧 0 · 非法权重 0 · 截断栈 0 · 无法走栈帧 0 · 丢弃行 3
+
+── §8.5 通过条件 ──
+------------------------------------------------------------
+[      NOT_RUN] #1 不同来源映射到统一模型
+               只有 collapsed 单臂有输入：JFR 臂缺席，跨来源统一未经真实数据验证（记限制，不记缺陷）
+[         PASS] #2 Weight 保留原始单位与解释方式
+               权重全部 is_valid；collapsed 原文留存的 raw 非空；文本来源 unit_inferred=true（共 3 条）
+[  CONDITIONAL] #3 Sample Count 与 Invocation Count 严格区分
+               invocation_count 恒为 None 且带原因，但本轮每个来源的样本数恰等于唯一栈链数，未出现「多采样同一路径」正例
+[         PASS] #4 CPU 与 Wall-clock 不混用
+               跨 profile_type 相加被拒（内存构造会话；理由 2 条：profile_type 不同：CpuSampling vs WallClockSampling / 权重语义不同：Count/SampleCount vs Millisecond/WallTimeEstimate）；同型相加放行
+[  CONDITIONAL] #5 Inline Frame 与物理栈帧可区分
+               marker 命中 1 次即可区分（同栈内 RecoveredInlineFrame 与 InferredFrame 并存）；但真实工具的内联 marker 形态未验证（async-profiler NOT_RUN），JFR 亦无内联字段——结论限于「模型能表达」而非「采集器给了」
+[         PASS] #6 丢样与采样偏差可记录
+               全部 4 个来源的 SamplingLoss 均留有证据（丢样计数一律 None 而非 0）
+------------------------------------------------------------
+整体结论：CONDITIONAL
+  - 限制：本机无 async-profiler 二进制也无网络：§8.2 第一臂 NOT_RUN。本轮的 collapsed 语义证据全部来自合成/手工文本，只能证明**格式解析与模型映射**成立，不能证明真实采集器的字段填法。
+  - 限制：§8.5-5 只证明统一模型能区分内联与物理帧（靠显式 marker）；JFR `jdk.types.Frame` 无内联字段、async-profiler 产物未采集，故真实采集器的内联可用性仍未验证。
+  - 限制：§8.4 语义判定最终 basis=Inferred，未达到 Declared：因为 async-profiler 采集参数不可得，profile_type 只能来自文件外部声明或 state 直方图观测。
+  - 限制：3 个解析面在至少一臂上属于「格式表达不了」，已逐面写明补位臂
+  - 限制：selftest 不读夹具文件，用于门禁的无外部输入档
+
+退出码 2（CONDITIONAL）

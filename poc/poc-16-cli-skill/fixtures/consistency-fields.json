@@ -1,0 +1,23 @@
+{
+  "case-gc": [
+    "count",
+    "total_pause_ms",
+    "max_pause_ms",
+    "avg_pause_ms",
+    "reclaimed_total_mb",
+    "window_minutes",
+    "freq_per_min"
+  ],
+  "case-anomaly": [
+    "metric",
+    "anomaly_count",
+    "first_anomaly_ms",
+    "critical_count"
+  ],
+  "case-diagnosis": [
+    "top_candidate",
+    "top_status",
+    "rejected_count",
+    "undetermined_count"
+  ]
+}

@@ -1,0 +1,211 @@
+{
+  "frozen_at": "2026-12-05T08:41Z",
+  "checksum": "4355ede99ac7f43f",
+  "scenario_count": 11,
+  "rows": [
+    {
+      "scenario_id": "S01",
+      "fault": "CPU_HOTSPOT",
+      "expected": [
+        "CPU_UTILIZATION",
+        "METHOD_HOTSPOT"
+      ],
+      "acceptable": [
+        "CPU_HOTSPOT"
+      ],
+      "split": "CALIBRATION",
+      "artifacts": [
+        "jfr.txt",
+        "threaddump"
+      ],
+      "basis": "单方法内自采样占比由纯计算循环决定，JFR ExecutionSample 的 self 计数集中在该方法 ⇒ CPU_UTILIZATION 与 METHOD_HOTSPOT 必然同现",
+      "source_line": "spinCpuHotSpot"
+    },
+    {
+      "scenario_id": "S02",
+      "fault": "GC_PRESSURE",
+      "expected": [
+        "GC_OVERHEAD",
+        "ALLOCATION_RATE"
+      ],
+      "acceptable": [
+        "GC_PRESSURE"
+      ],
+      "split": "CALIBRATION",
+      "artifacts": [
+        "gc.log",
+        "jfr.txt"
+      ],
+      "basis": "小堆 + 高分配率短命对象 ⇒ GC 次数与暂停占比同时抬高，分配速率是二者的共同上游，故期望两类",
+      "source_line": "churnGarbage"
+    },
+    {
+      "scenario_id": "S03",
+      "fault": "MEMORY_RETENTION",
+      "expected": [
+        "HEAP_PRESSURE",
+        "GC_OVERHEAD"
+      ],
+      "acceptable": [
+        "MEMORY_RETENTION"
+      ],
+      "split": "EVALUATION",
+      "artifacts": [
+        "gc.log",
+        "histogram.txt",
+        "jfr.txt"
+      ],
+      "basis": "活引用挂在静态集合上且每轮只增不减 ⇒ 老年代占用单调上升、回收后谷底不回落，这是保留异常的定义性特征（堆上限钉 256m，规模外推受 R-79 限制）",
+      "source_line": "retainObjects"
+    },
+    {
+      "scenario_id": "S04",
+      "fault": "LOCK_CONTENTION",
+      "expected": [
+        "THREAD_BLOCKAGE",
+        "LATENCY_DEGRADATION"
+      ],
+      "acceptable": [
+        "LOCK_CONTENTION"
+      ],
+      "split": "CALIBRATION",
+      "artifacts": [
+        "threaddump",
+        "jfr.txt"
+      ],
+      "basis": "多线程抢同一把显式锁且持锁段做慢工作 ⇒ jdk.JavaMonitorEnter 与 Thread BLOCKED 计数同时上升",
+      "source_line": "contendLock"
+    },
+    {
+      "scenario_id": "S05",
+      "fault": "THREAD_POOL_SATURATION",
+      "expected": [
+        "THREAD_POOL_SATURATION",
+        "LATENCY_DEGRADATION",
+        "THROUGHPUT_DROP"
+      ],
+      "acceptable": [
+        "THREAD_POOL_SATURATION"
+      ],
+      "split": "EVALUATION",
+      "artifacts": [
+        "threaddump",
+        "jfr.txt",
+        "otlp.json"
+      ],
+      "basis": "固定线程数 + 无界队列 + 每任务睡眠 ⇒ 队列深度与任务等待时间上升而吞吐下降，三者是同一条边上的三个观测面",
+      "source_line": "saturatePool"
+    },
+    {
+      "scenario_id": "S06",
+      "fault": "DOWNSTREAM_LATENCY",
+      "expected": [
+        "LATENCY_DEGRADATION"
+      ],
+      "acceptable": [
+        "DOWNSTREAM_LATENCY",
+        "SAFEPOINT_STALL"
+      ],
+      "split": "EVALUATION",
+      "artifacts": [
+        "otlp.json",
+        "threaddump",
+        "jfr.txt"
+      ],
+      "basis": "尾延迟由少量请求的长尾造成；注入里同时有下游睡眠与一次 STW 型操作，因此**可接受根因是两个**——只把其中一个当唯一真值就是编造（§4.9 不强制唯一根因）",
+      "source_line": "tailLatency"
+    },
+    {
+      "scenario_id": "S07",
+      "fault": "METHOD_OVERHEAD",
+      "expected": [
+        "METHOD_HOTSPOT"
+      ],
+      "acceptable": [
+        "METHOD_OVERHEAD",
+        "CPU_HOTSPOT"
+      ],
+      "split": "EVALUATION",
+      "artifacts": [
+        "jfr.txt",
+        "threaddump"
+      ],
+      "basis": "被调方法数量不变但单次调用做了更贵的工作 ⇒ 总耗时上升而 CPU 采样占比未必破线，这一档正是「按调用量归因」与「按自采样归因」的分歧点，故两态可接受",
+      "source_line": "inflateCallCost"
+    },
+    {
+      "scenario_id": "S08",
+      "fault": "DOWNSTREAM_LATENCY",
+      "expected": [
+        "LATENCY_DEGRADATION"
+      ],
+      "acceptable": [
+        "DOWNSTREAM_LATENCY"
+      ],
+      "split": "EVALUATION",
+      "artifacts": [
+        "otlp.json"
+      ],
+      "basis": "子 Span 时长占父 Span 的比例被人为拉高而本地工作不变 ⇒ 根因必须落在下游实体上，本服务侧不应给出自身根因结论",
+      "source_line": "slowDownstream"
+    },
+    {
+      "scenario_id": "S09",
+      "fault": "SAFEPOINT_STALL",
+      "expected": [
+        "SAFEPOINT_STALL",
+        "LATENCY_DEGRADATION"
+      ],
+      "acceptable": [
+        "SAFEPOINT_STALL"
+      ],
+      "split": "EVALUATION",
+      "artifacts": [
+        "gc.log",
+        "jfr.txt",
+        "threaddump"
+      ],
+      "basis": "在 safepoint 临界区里做一段可延迟的遍历 ⇒ jdk.SafepointBegin/Sync 的同步时间上升而 GC 暂停不升，这一对差值是区分 Safepoint 与 GC 的唯一可靠信号",
+      "source_line": "stallSafepoint"
+    },
+    {
+      "scenario_id": "S10",
+      "fault": "MIXED_FACTORS",
+      "expected": [
+        "GC_OVERHEAD",
+        "CPU_UTILIZATION",
+        "THREAD_BLOCKAGE"
+      ],
+      "acceptable": [
+        "GC_PRESSURE",
+        "CPU_HOTSPOT",
+        "LOCK_CONTENTION",
+        "MIXED_FACTORS"
+      ],
+      "split": "EVALUATION",
+      "artifacts": [
+        "gc.log",
+        "jfr.txt",
+        "threaddump"
+      ],
+      "basis": "三种故障同时注入 ⇒ Top-K 允许并列且并列必须有确定 tie-break（R-78）；只报一个根因就是过度自信，计入不合理确定性输出",
+      "source_line": "mixFaults"
+    },
+    {
+      "scenario_id": "S11",
+      "fault": "NO_FAULT",
+      "expected": [],
+      "acceptable": [
+        "NO_FAULT"
+      ],
+      "split": "CALIBRATION",
+      "artifacts": [
+        "gc.log",
+        "jfr.txt",
+        "threaddump"
+      ],
+      "basis": "轻载、无阻塞、堆占用平稳 ⇒ 任何异常检出与任何根因结论都是误报。本场景是 R-75 的主要证据来源，也是「先射箭再画靶」的唯一解药（阈值调歪这里必然变红）",
+      "source_line": "healthyBaseline"
+    }
+  ]
+}

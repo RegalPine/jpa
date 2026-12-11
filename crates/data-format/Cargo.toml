@@ -1,0 +1,43 @@
+[package]
+name = "jpa-data-format"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "列式后端契约与解析器门面：装配 parser-core / parser-jfr / parser-gc-log / parser-thread-dump / parser-profile / parser-hprof / parser-otel（JPA-07-004、JPA-07-005 §7/§8；WP-P2-009、P3 计划 §5、P4/P5/P6 计划 §Stage 1）"
+
+[dependencies]
+jpa-kernel = { workspace = true }
+# 不依赖 jpa-domain：解析层只产出列式 IR，领域对象映射统一住在
+# `jpa-data-access::entity_store`（JPA-09-003 §5.1）。
+jpa-storage = { workspace = true }
+# P3 Stage B-1（计划 §5）：解析实现拆到四个 parser crate，本 crate 只做
+# 列式契约 + 兼容门面 + 内置解析器清单（`builtin`）。
+# P4 Stage 1（计划 §Stage 1）：第五个 parser crate `parser-profile` 加入，同时
+# 架构守护的 `parser_crates_do_not_reach_each_other_or_the_storage_layer` 规则 4
+# 要求本 crate 必须重导出它（门面否则对该解析器空转）。
+jpa-parser-core = { workspace = true }
+jpa-parser-jfr = { workspace = true }
+jpa-parser-gc-log = { workspace = true }
+jpa-parser-thread-dump = { workspace = true }
+jpa-parser-profile = { workspace = true }
+# P5 Stage 1（计划 §Stage 1）：第六个 parser crate `parser-hprof` 加入，同一架构守护
+# 规则 4 要求门面重导出它（`jpa_data_format::hprof` 旧路径可用）。
+jpa-parser-hprof = { workspace = true }
+# P6 Stage 1（计划 §Stage 1、JPA-03-009 §18）：第七个 parser crate `parser-otel` 加入，
+# 同一架构守护规则 4 要求门面重导出它（`jpa_data_format::otel` 旧路径可用）。
+# 内置清单由此从五个变**六个**（`builtin.rs`），WP-P3-001 的「OTLP 一律不识别
+# （P4~P6）」限制行随之解除。
+jpa-parser-otel = { workspace = true }
+serde = { workspace = true }
+thiserror = { workspace = true }
+sha2 = { workspace = true }
+
+[dev-dependencies]
+# 夹具对账要用与 `tests/fixtures/scripts/verify.sh` **逐字同式**的正则复算 GC Log
+# 度量（WP-P3-006）：pattern 能从 shell 原样搬过来逐字比对，手写 `starts_with`
+# 近似实现只会造出第三套口径。`regex` 已在 workspace 依赖表中（application 在用），
+# 离线可解析。
+regex = { workspace = true }

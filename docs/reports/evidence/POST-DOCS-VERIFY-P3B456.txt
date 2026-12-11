@@ -1,0 +1,92 @@
+INCREMENT=1（非门禁轮，不作为 DoD 证据；JPA-09-002 §16.3）
+标识：P3B456
+UTC：2026-12-01T09:38:49Z
+HEAD：25ce913
+工具链：rustc 1.99.1 (58cf8f9c3 2026-10-13) / cargo 1.99.1 (5f94df478 2026-08-27) / clippy 0.1.99 (58cf8f9c35 2026-10-13)
+src_digest_start=8e3ee276ae9ac62f
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+Diff in $HOME/Documents/JPA/crates/parser-thread-dump/tests/fuzz_regressions.rs:129:
+             "截断的括号内容不得当成栈地址：{line:?}"
+         );
+         assert!(
+[31m-            header.description.as_deref().is_some_and(|text| text.contains('[')),
+(B[m[32m+            header
+(B[m[32m+                .description
+(B[m[32m+                .as_deref()
+(B[m[32m+                .is_some_and(|text| text.contains('[')),
+(B[m             "截断内容必须原文留在描述里，不能静默丢失：实际={:?}",
+             header.description
+         );
+Diff in $HOME/Documents/JPA/crates/parser-thread-dump/tests/fuzz_regressions.rs:136:
+     }
+ 
+     // 闭合形态不受影响（防止“为了不崩一律丢弃”）。
+[31m-    let closed = ThreadHeader::parse("\"worker-1\" #21 prio=5 nid=0x2 runnable [0x000000016b8f2000]")
+(B[m[31m-        .expect("正常线程头");
+(B[m[32m+    let closed =
+(B[m[32m+        ThreadHeader::parse("\"worker-1\" #21 prio=5 nid=0x2 runnable [0x000000016b8f2000]")
+(B[m[32m+            .expect("正常线程头");
+(B[m     assert_eq!(
+         closed.stack_address.as_deref(),
+         Some("0x000000016b8f2000"),
+Diff in $HOME/Documents/JPA/crates/parser-thread-dump/tests/fuzz_regressions.rs:148:
+     assert_eq!(numbered.bracket_id, Some(789));
+ }
+ 
+[31m-/// 同一形态走完整解析入口：fuzz 现场就是这条路（`Parser::validate` → 
+(B[m[32m+/// 同一形态走完整解析入口：fuzz 现场就是这条路（`Parser::validate` →
+(B[m /// `ThreadHeader::parse`），两种模式都必须不 panic。
+ #[test]
+ fn unterminated_bracket_survives_the_full_parse_in_both_modes() {
+fmt=FAIL clippy=PASS(rc=0) test=PASS(rc=0)
+测试总量：1403 passed / 74 个测试目标 / 3 ignored / 0 failed
+src_digest_end=8e3ee276ae9ac62f
+证据时效=FRESH
+基线对比：基线 docs/reports/evidence/POST-DOCS-VERIFY-P3B23F-test.log
+用例总数：基线 1190 → 本次 1403
+全名差异行：213（含模块路径变化，逐条需可归因）
+叶子名差异行：213（0 即用例未增未减，计划 §5 的判据）
+叶子名差异明细（< 仅基线有 / > 仅本次有）：
+  > a_cancel_after_the_final_progress_report_does_not_keep_100_percent
+  > a_cancel_keeps_partial_progress_as_reported
+  > a_deadline_hit_mid_drain_still_delivers_the_fetched_pages
+  > a_full_line_with_junk_after_the_arrow_still_parses_end_to_end
+  > a_record_budget_clamps_the_delivery_to_the_remaining_allowance
+  > all_eight_primitive_types_use_declared_widths
+  > anomaly_also_fires_when_first_field_is_not_start_time
+  > aqs_contention_is_not_reported_as_monitor_blocked
+  > array_element_inherits_constant_pool_flag
+  > array_length_beyond_buffer_is_truncation_before_allocating
+  > assumed_offset_far_future_year_is_also_unrepresentable
+  > bare_tag_declaration_line_is_metadata_not_phase
+  > batch_span_survives_a_huge_declared_byte_length
+  > both_chunk_views_reachable_and_they_agree_on_the_sample
+  > both_deadlock_sections_survive_and_match_the_jvm_declared_total
+  > chunk_boundaries_neither_duplicate_nor_drop_events
+  > chunk_index_comes_from_the_record_and_missing_stays_missing
+  > chunk_rows_become_epoch_windows_and_nothing_else
+  > chunk_window_prevents_reading_past_chunk_end
+  > collector_detection_uses_the_jvm_own_words
+  > collector_is_normalized_on_cycles_and_metadata
+  > compact_truncates_long_arrays_and_keeps_count
+  > composite_reads_fields_in_declaration_order
+  > concatenated_recordings_are_reported_as_structural_issues
+  > constant_key_zero_is_null_without_pool_lookup
+  > constant_pool_type_ids_include_checkpoint
+  > cross_chunk_reuse_keeps_previous_value_but_counts_it
+  > cursor_paged_timelines_are_rejected_instead_of_silently_losing_the_order
+  > cycle_counts_agree_with_a_direct_text_scan
+  > deadlock_rings_are_rebuildable_from_per_thread_lock_records
+  > deadlock_section_stack_repetition_does_not_duplicate_participants
+  > declared_length_beyond_buffer_is_truncation
+  > depth_limit_breaks_self_referencing_type
+  > depth_measures_value_tree_not_field_count
+  > distinct_counts_only_observed_encodings
+  > divisor_is_integer_division_of_ticks_per_second
+  > each_planned_category_has_its_own_domain_home
+  > element_attribute_helpers_match_java_semantics
+  > empty_buffer_is_fatal_error
+  > empty_event_region_yields_no_events_and_no_errors
+集合等价判定=DRIFT —— 必须逐条归因后才可继续

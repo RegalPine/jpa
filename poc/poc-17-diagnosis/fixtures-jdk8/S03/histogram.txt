@@ -1,0 +1,8 @@
+53854:
+java.io.IOException: No such process
+	at sun.tools.attach.BsdVirtualMachine.sendQuitTo(Native Method)
+	at sun.tools.attach.BsdVirtualMachine.<init>(BsdVirtualMachine.java:76)
+	at sun.tools.attach.BsdAttachProvider.attachVirtualMachine(BsdAttachProvider.java:63)
+	at com.sun.tools.attach.VirtualMachine.attach(VirtualMachine.java:208)
+	at sun.tools.jcmd.JCmd.executeCommandForPid(JCmd.java:147)
+	at sun.tools.jcmd.JCmd.main(JCmd.java:131)

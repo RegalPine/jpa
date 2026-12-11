@@ -1,0 +1,57 @@
+P3 Fuzz 修复后复跑证据（计划 §10 门槛：每目标 ≥120 s 零新崩溃）
+生成时间(UTC): 2026-12-01T09:48:54Z
+会话目录: fuzz/sessions/20261201-173839/（该目录按 .gitignore 不入库，本文件是其可入库摘要）
+命令: scripts/quality-gate.sh 的 run_fuzz_smoke() 隔离实跑, FUZZ_SECONDS=130
+工具链: rustc 1.97.0-nightly (cb40c25f6 2026-05-04) / cargo-fuzz 0.13.1 / libfuzzer-sys 0.4.13 / 主 workspace rustc 1.99.1
+flags: -max_len=65536 -timeout=60 -rss_limit_mb=4096 -max_total_time=130
+语料: fuzz/corpus 复制到会话目录后喂入, 54 条种子 (三目标各 18)
+HEAD: 25ce913 + 未提交 Stage B 改动 (src_digest 见 POST-DOCS-VERIFY-P3B456F.txt)
+
+===== parse_jfr =====
+unrecognized_flag_lines=0
+crash_markers=0
+last_progress=#972	DONE   cov: 1858 ft: 3100 corp: 99/3999Kb lim: 65536 exec/s: 7 rss: 404Mb
+exit_line=Done 972 runs in 131 second(s)
+
+===== parse_gc_log =====
+unrecognized_flag_lines=0
+crash_markers=0
+last_progress=#2661	DONE   cov: 2748 ft: 12405 corp: 611/16Mb lim: 65536 exec/s: 20 rss: 647Mb
+exit_line=Done 2661 runs in 131 second(s)
+
+===== parse_thread_dump =====
+unrecognized_flag_lines=0
+crash_markers=0
+last_progress=#19519	DONE   cov: 3281 ft: 13542 corp: 1096/10423Kb lim: 18048 exec/s: 149 rss: 538Mb
+exit_line=Done 19519 runs in 131 second(s)
+
+===== 驱动侧判定 =====
+driver: ▶ fuzz parse_jfr：-max_total_time=130
+driver:   ✓ parse_jfr 实跑 132 s（时限触发退出）
+driver: ▶ fuzz parse_gc_log：-max_total_time=130
+driver:   ✓ parse_gc_log 实跑 132 s（时限触发退出）
+driver: ▶ fuzz parse_thread_dump：-max_total_time=130
+driver:   ✓ parse_thread_dump 实跑 132 s（时限触发退出）
+driver: Done: 54 个入库种子喂三目标各 130 s（时限由 -max_total_time 触发），新增崩溃 0 个
+driver: RUN_FUZZ_SMOKE_RC=0
+
+===== 附：中间复跑 20261201-173013（首处修复后、复跑暴露 2 个新崩溃的那一次）=====
+该轮判定: RUN_FUZZ_SMOKE_RC=1（新增崩溃 2 个），是 §4.3 两处修复的现场来源
+--- parse_jfr
+  Done 1411 runs in 131 second(s)
+--- parse_gc_log
+  ==58873== ERROR: libFuzzer: deadly signal
+  thread '<unnamed>' (25924590) panicked at $HOME/Documents/JPA/crates/parser-gc-log/src/grammar.rs:240:42:
+  start byte index 29 is not a char boundary; it is inside '�' (bytes 28..31 of string)
+--- parse_thread_dump
+  ==60306== ERROR: libFuzzer: deadly signal
+  thread '<unnamed>' (25926414) panicked at $HOME/Documents/JPA/crates/parser-thread-dump/src/grammar.rs:298:33:
+  byte range starts at 239 but ends at 238
+崩溃现场（不入库, 尺寸供复核）:
+  fuzz/artifacts/parse_gc_log:
+  crash-112121426430ab161cec692aece115fd77061e7b
+  crash-788e7e705aeee7ec5b27987c72804e84eadf3c85
+  
+  fuzz/artifacts/parse_thread_dump:
+  crash-2c75ab67fa628ce93f1b1b531ff72aebc468eda0
+  crash-c7b54a59a8fef4a119dc9b9694c15e74624b0228

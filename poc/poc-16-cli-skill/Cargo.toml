@@ -1,0 +1,18 @@
+[package]
+name = "poc-16-cli-skill"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+description = "POC-16: CLI 与 Agent Skill 集成验证（JPA-09-004 §19：§19.2 CLI 实验 + §19.3 Skill 实验 + §19.4 安全验证 + §19.5 三入口一致；P9 入口 CONDITIONAL 臂）"
+
+# PoC 阶段不引 jpa-* Crate（JPA-09-005 §4.1），与其余 poc crate 同口径。
+# 零新增外部依赖：serde/serde_json 既有；YAML 解析（serde_yaml_ng）属正式臂
+# （crates/agent-skill，Stage 5）——原型臂读冻结的 manifest.json 规范式，
+# 并用 frozen-manifests.sha256 把 manifest.yaml 逐字节钉死，正式臂必须
+# 用 YAML 解出与冻结 JSON 语义一致的对象（P9 入口文档 C1 双格式同源）。
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+# 与根 `Cargo.toml` 同口径启用 `float_roundtrip`（产品侧登记为 **D-283**）：
+# 冻结集里的期望值与三入口渲染必须同法解析，否则差分混进口径差异。
+serde_json = { version = "1", features = ["float_roundtrip"] }

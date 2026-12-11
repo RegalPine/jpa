@@ -1,0 +1,69 @@
+id: GD-001
+type: DS-JFR
+scenario: baseline
+used_by: [POC-03, POC-07]
+collector: jdk.JFRRecorder
+collector_version: "21.0.2"
+collect_command: |
+  java -Xmx192m -XX:+UseG1GC -XX:MaxGCPauseMillis=50 \
+    -Duser.name=jpa-fixture -Duser.home=/home/jpa-fixture \
+    -XX:StartFlightRecording=settings=profile,duration=30s,filename=recording.jfr,maxsize=64m \
+    -Xlog:gc*,gc+age=trace,safepoint:file=gc.log:time,uptime,level,tags \
+    -cp classes FixedWorkload 30 6 20260101
+jvm_args: [-Xmx192m, -XX:+UseG1GC, -XX:MaxGCPauseMillis=50, -Duser.name=jpa-fixture, -Duser.home=/home/jpa-fixture,]
+sampling_settings: profile
+file: raw/recording.jfr
+size_bytes: 651633
+sha256: "7c952df9b84df2a27ffbcdd3f140b37ef39064fa8fd3e2e5ed0f0d4e0a190d74"
+record_count: 18666
+format: JFR binary (chunk version 2)
+structure_features:
+  - "chunks: 1"
+  - "jdk.GarbageCollection: 11"
+  - "jdk.ExecutionSample: 284"
+  - "jdk.CPULoad: 28"
+  - "G1 收集器 + MaxGCPauseMillis=50"
+  - "同一负载同时产出 GD-002 / GD-003（可跨源对齐）"
+expected:
+  - "chunk_count >= 1"
+  - "gc_pause_count >= 3"
+  - "jdk_execution_sample_count >= 20"
+  - "record_count >= 1000"
+notes: |
+  预期依据：负载运行 30s，6 个 worker 每轮分配 4~7 x 64 KB，
+  -Xmx192m 下 G1 Young GC 约 1~2 次/秒；profile 采样设置下 ExecutionSample 周期 10 ms。
+  人工核对方式：jfr summary raw/recording.jfr，并与 GD-002 的 Pause 时间戳交叉比对。
+version: 1
+source: self-generated
+jdk_distribution: "Homebrew OpenJDK"
+source_program: workload/FixedWorkload.java
+source_upstream: null
+generated_at: "2026-11-28T14:28:54Z"
+jdk_version: "21.0.2"
+jvm_impl: HotSpot
+jvm_bits: 64
+release: 21
+os_name: "Darwin"
+os_version: "26.6.2"
+os_arch: "arm64"
+cpu_model: "Apple M1"
+physical_cores: 8
+container: false
+duration_s: 30
+compression: none
+external: false
+location: null
+quality: VERIFIED
+verified_by: scripts/verify.sh
+reviewed: false
+license: self-generated
+license_text: 由本项目自研负载 FixedWorkload 产生，权利归本项目。
+sanitised: true
+sanitise_rules:
+  - "文本样本：用户主目录 -> <HOME>，主机名 -> <HOST>，采集目录 -> <COLLECT>"
+  - "JFR 二进制不重写（会破坏 chunk 结构）：在 /tmp 下以相对路径采集， 只注入中性环境变量，并关闭 jdk.SystemProcess（全系统进程列表会带入其他进程的用户路径）"
+  - "入库前执行个人信息扫描（用户名 / $HOME / 主机名 / /Users/）"
+  - "已知代价：jdk.SystemProcess 事件被禁用，样本不覆盖该事件类型"
+personal_data_scan: PASS
+contains_personal_data: false
+redistributable: true

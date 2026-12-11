@@ -1,0 +1,38 @@
+JPA 质量门禁原始输出
+时间(UTC)   : 20261202T134056Z
+主机        : Darwin 25.6.0 arm64
+rustc       : rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo       : cargo 1.99.1 (5f94df478 2026-08-27)
+clippy      : clippy 0.1.99 (58cf8f9c35 2026-10-13)
+cargo 参数  : --offline
+Git 提交    : 0a5cedef27d3ed2225040a856a53f342d9696a89
+Git 分支    : main
+工作树状态  : 206 个未提交变更
+主 workspace: analysis-cpu analysis-method app-cli app-desktop application audit contracts data-access data-format domain kernel parser-core parser-gc-log parser-jfr parser-profile parser-thread-dump query security storage task visualization 
+poc 成员    : poc-01-execution-model poc-02-jvm-environment poc-03-jfr poc-04-hprof poc-05-profile poc-06-unified-event poc-07-storage poc-08-scale poc-09-objectgraph poc-10-flame poc-11-analysis poc-15-egui 
+01-fmt=PASS
+02-check=PASS
+03-clippy=PASS
+04-test=PASS
+05-build-release=PASS
+06-poc-fmt=FAIL(rc=1)
+07-poc-clippy=FAIL(rc=101)
+08-poc-test=PASS
+09-poc-01=PASS
+10-poc-02=PASS
+11-poc-06=PASS
+12-poc-07=PASS
+16-poc-03=PASS(CONDITIONAL)
+17-poc-08=PASS
+18-poc-11=PASS
+19-poc-15=PASS
+21-poc-05=PASS(CONDITIONAL)
+21b-poc-05-selftest=PASS(CONDITIONAL)
+22-poc-10=PASS(CONDITIONAL)
+22b-poc-10-selftest=PASS(CONDITIONAL)
+23-poc-04=PASS
+23b-poc-04-selftest=PASS
+24-poc-09=PASS(CONDITIONAL)
+24b-poc-09-selftest=PASS
+13-baseline=SKIPPED(需 --baseline)
+14-console-sync=PASS

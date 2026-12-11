@@ -1,0 +1,38 @@
+[2026-12-01T10:44:55.373+0800][0.003s][info][gc,init] CardTable entry size: 512
+[2026-12-01T10:44:55.374+0800][0.003s][info][gc     ] Using G1
+[2026-12-01T10:44:55.374+0800][0.004s][info][gc,init] Version: 21.0.13.1+2-LTS (release)
+[2026-12-01T10:44:55.374+0800][0.004s][info][gc,init] CPUs: 8 total, 8 available
+[2026-12-01T10:44:55.374+0800][0.004s][info][gc,init] Memory: 16384M
+[2026-12-01T10:44:55.374+0800][0.004s][info][gc,init] Large Page Support: Disabled
+[2026-12-01T10:44:55.374+0800][0.004s][info][gc,init] NUMA Support: Disabled
+[2026-12-01T10:44:55.374+0800][0.004s][info][gc,init] Compressed Oops: Enabled (Zero based)
+[2026-12-01T10:44:55.374+0800][0.004s][info][gc,init] Heap Region Size: 1M
+[2026-12-01T10:44:55.374+0800][0.004s][info][gc,init] Heap Min Capacity: 8M
+[2026-12-01T10:44:55.374+0800][0.004s][info][gc,init] Heap Initial Capacity: 192M
+[2026-12-01T10:44:55.374+0800][0.004s][info][gc,init] Heap Max Capacity: 192M
+[2026-12-01T10:44:55.374+0800][0.004s][info][gc,init] Pre-touch: Disabled
+[2026-12-01T10:44:55.374+0800][0.004s][info][gc,init] Parallel Workers: 8
+[2026-12-01T10:44:55.374+0800][0.004s][info][gc,init] Concurrent Workers: 2
+[2026-12-01T10:44:55.374+0800][0.004s][info][gc,init] Concurrent Refinement Workers: 8
+[2026-12-01T10:44:55.374+0800][0.004s][info][gc,init] Periodic GC: Disabled
+[2026-12-01T10:44:55.378+0800][0.008s][info][gc,metaspace] CDS archive(s) mapped at: [0x000000d800000000-0x000000d800c98000-0x000000d800c98000), size 13205504, SharedBaseAddress: 0x000000d800000000, ArchiveRelocationMode: 1.
+[2026-12-01T10:44:55.378+0800][0.008s][info][gc,metaspace] Compressed class space mapped at: 0x000000d801000000-0x000000d841000000, reserved size: 1073741824
+[2026-12-01T10:44:55.378+0800][0.008s][info][gc,metaspace] Narrow klass base: 0x000000d800000000, Narrow klass shift: 0, Narrow klass range: 0x100000000
+[2026-12-01T10:44:55.438+0800][0.068s][info][safepoint   ] Safepoint "SetNotifyJvmtiEventsMode", Time since last: 58460792 ns, Reaching safepoint: 2042 ns, Cleanup: 36541 ns, At safepoint: 1000 ns, Leaving safepoint: 250 ns, Total: 39833 ns
+[2026-12-01T10:44:55.486+0800][0.116s][info][gc,start    ] GC(0) Pause Young (Normal) (G1 Evacuation Pause)
+[2026-12-01T10:44:55.487+0800][0.116s][info][gc,task     ] GC(0) Using 4 workers of 8 for evacuation
+[2026-12-01T10:44:55.488+0800][0.117s][info][gc,phases   ] GC(0)   Pre Evacuate Collection Set: 0.05ms
+[2026-12-01T10:44:55.488+0800][0.117s][info][gc,phases   ] GC(0)   Merge Heap Roots: 0.02ms
+[2026-12-01T10:44:55.488+0800][0.117s][info][gc,phases   ] GC(0)   Evacuate Collection Set: 0.80ms
+[2026-12-01T10:44:55.488+0800][0.117s][info][gc,phases   ] GC(0)   Post Evacuate Collection Set: 0.10ms
+[2026-12-01T10:44:55.488+0800][0.117s][info][gc,phases   ] GC(0)   Other: 0.14ms
+[2026-12-01T10:44:55.488+0800][0.117s][info][gc,heap     ] GC(0) Eden regions: 9->0(7)
+[2026-12-01T10:44:55.488+0800][0.117s][info][gc,heap     ] GC(0) Survivor regions: 0->2(2)
+[2026-12-01T10:44:55.488+0800][0.117s][info][gc,heap     ] GC(0) Old regions: 2->2
+[2026-12-01T10:44:55.488+0800][0.117s][info][gc,heap     ] GC(0) Humongous regions: 0->0
+[2026-12-01T10:44:55.488+0800][0.117s][info][gc,metaspace] GC(0) Metaspace: 2812K(2944K)->2812K(2944K) NonClass: 2514K(2560K)->2514K(2560K) Class: 297K(384K)->297K(384K)
+[2026-12-01T10:44:55.488+0800][0.117s][info][gc          ] GC(0) Pause Young (Normal) (G1 Evacuation Pause) 10M->2M(192M) 1.269ms
+[2026-12-01T10:44:55.488+0800][0.117s][info][gc,cpu      ] GC(0) User=0.00s Sys=0.00s Real=0.00s
+[2026-12-01T10:44:55.488+0800][0.117s][info][safepoint   ] Safepoint "G1CollectForAllocation", Time since last: 47970709 ns, Reaching safepoint: 20208 ns, Cleanup: 39792 ns, At safepoint: 1289666 ns, Leaving safepoint: 4209 ns, Total: 1353875 ns
+[2026-12-01T10:44:55.515+0800][0.145s][info][safepoint   ] Safepoint "ICBufferFull", Time since last: 27226666 ns, Reaching safepoint: 12542 ns, Cleanup: 52250 ns, At safepoint: 375 ns, Leaving safepoint: 6208 ns, Total: 71375 ns
+[2026-12-01T10:44:55.542+0800][0.172s][info][gc,start    ] GC(1) Pause Young

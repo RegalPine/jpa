@@ -1,0 +1,29 @@
+[package]
+name = "jpa-collector-jmx"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "JMX 采集适配器：九个标准 MBean + HotSpotDiagnostic 实时采样、采样调度与背压、MBean 值归一为 MetricPoint（JPA-03-002 §3.1/§4/§8；WP-P7-003 / WP-P7-005 / WP-P7-007）"
+
+# 依赖面（P7 计划 §Stage 1 依赖表的允许组合）：只有 collector-core + kernel + domain。
+# **不声明 serde / serde_json**：Bridge 帧的编解码只住在 `jpa-collector-core::protocol`，
+# 本 crate 通过 `jpa_collector_core::json`（core 的复导出）拿解码结果——这样协议版本
+# 升级时只有 core 一处需要改（计划 §Stage 1 依赖表把外部依赖位只开给 core 的后果，
+# 不是遗漏）。
+#
+# 硬禁边：
+# · **不得直连 `jpa-collector-attach`**（计划 §Stage 1 表格原文「兄弟互不可见，与 parser
+#   族同构」）。JMX 需要 local connector address 时，由 attach 侧把地址作为**参数**
+#   传进来（application 组合根编排），不建 crate 间边；
+# · 不得碰 storage / data-access / query / application / app-* / parser-* / analysis-*；
+# · 不得依赖 `jpa-parser-*`：JMX 快照的解析与采集是两件事（JPA-09-003 §4.4.3 同口径）。
+[dependencies]
+jpa-kernel = { workspace = true }
+jpa-domain = { workspace = true }
+jpa-collector-core = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

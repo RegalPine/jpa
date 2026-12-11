@@ -1,0 +1,22 @@
+[package]
+name = "jpa-analysis-gc"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "GC 深度分析：分配/晋升/占用/Cause 指标、吞吐与开销、回收效果、跨域关联与差分（JPA-04-006）"
+
+# 依赖面（JPA-09-003 §4.6 独立职责行、P5 计划 §Stage 1）：只有 kernel + domain + serde。
+# **不得**依赖 parser-*（架构守护规则 5）、**绝不** `use jpa_analysis_memory::`
+# 或 `use jpa_analysis_cpu::`（JPA-09-003 §5.3 禁 Analysis A→B；P5 计划 Stage 6.2
+# 明令「跨域读 profile 数据只能以 domain 对象为参数」）、
+# 不得依赖入口 crate（`parser_and_analysis_crates_may_not_reach_the_entry_points`）。
+[dependencies]
+jpa-kernel = { workspace = true }
+jpa-domain = { workspace = true }
+serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

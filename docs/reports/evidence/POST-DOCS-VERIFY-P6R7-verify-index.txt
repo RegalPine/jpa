@@ -1,0 +1,345 @@
+# tests/fixtures/scripts/verify.sh --index 全量 B 类断言复跑（命令同标题，stdout+stderr）
+# 生成时间(UTC): 2026-12-04T00:41:20Z  HEAD: b4bf0bc
+# 用途：清单 §1「夹具与 golden」行与 §6「独立清单器与夹具自校验」行的 rc 0 证据（含 GD-P25~29 五件新夹具）
+
+══ B 类：逐行执行 INDEX.csv 的 expected_summary
+── GD-P10/DS-HPROF  raw  quality=VERIFIED status=COLLECTED
+   [NOTE] small HPROF（JPA-08-004 §5.3 必备项；POC-04/09 输入。非断言，四变体全字段见 meta.yaml）
+   [OK]   hprof_object_count==72037  (actual=72037)
+   [OK]   hprof_reference_edge_count==136277  (actual=136277)
+   [OK]   hprof_root_count==989  (actual=989)
+   [OK]   hprof_identifier_size==8  (actual=8)
+   [OK]   hprof_unreachable_object_count==28460  (actual=28460)
+   [OK]   hprof_malformed_subrecord_count==0  (actual=0)
+   [OK]   hprof_size_bytes==17646243  (actual=17646243)
+── GD-P11/DS-HPROF  [EXTERNAL 本机就位] 按登记断言实校
+── GD-P11/DS-HPROF  raw  quality=RAW status=EXTERNAL
+   [NOTE] 中大型 HPROF + 多种对象图结构（支配树可人工核对）；**文件不入库**（57 MB 二进制 × 4 变体），重采命令 collect-hprof.sh h1。非断言
+   [OK]   hprof_object_count==534635  (actual=534635)
+   [OK]   hprof_reference_edge_count==852709  (actual=852709)
+   [OK]   hprof_root_count==989  (actual=989)
+   [OK]   hprof_identifier_size==8  (actual=8)
+   [OK]   hprof_unreachable_object_count==213518  (actual=213518)
+── GD-P12/DS-PROFILE  raw  quality=VERIFIED status=COLLECTED
+   [OK]   collapsed_stack_count==17  (actual=17)
+   [OK]   collapsed_weight_total==385  (actual=385)
+   [OK]   collapsed_stack_depth_max==50  (actual=50)
+── GD-P13/DS-PROFILE  raw  quality=VERIFIED status=COLLECTED
+   [OK]   collapsed_stack_count==7  (actual=7)
+   [OK]   collapsed_weight_total==2350  (actual=2350)
+   [OK]   collapsed_stack_depth_max==3  (actual=3)
+── GD-001/DS-JFR  raw  quality=VERIFIED status=COLLECTED
+   [OK]   chunk_count>=1  (actual=1)
+   [OK]   gc_pause_count>=3  (actual=11)
+   [OK]   jdk_execution_sample_count>=20  (actual=284)
+   [OK]   record_count>=1000  (actual=18666)
+── GD-002/DS-GCLOG  raw  quality=VERIFIED status=COLLECTED
+   [OK]   gc_pause_count>=3  (actual=26)
+   [OK]   log_line_count>=50  (actual=327)
+   [OK]   safepoint_line_count>=1  (actual=31)
+   [OK]   has_unified_decor>=1  (actual=327)
+── GD-003/DS-THREAD  raw  quality=VERIFIED status=COLLECTED
+   [OK]   thread_count>=10  (actual=44)
+   [OK]   state_line_count>=10  (actual=34)
+   [OK]   blocked_count>=1  (actual=2)
+   [OK]   workload_thread_count>=6  (actual=11)
+   [OK]   timed_waiting_count>=1  (actual=13)
+── GD-P20/DS-TRACE  trace  quality=RAW status=COLLECTED
+   [NOTE] synthetic（self-generated，POC-06 §9.5 第 1/4/5 条负样本载体，不作 Golden 验收）
+   [OK]   span_count==8  (actual=8)
+   [OK]   orphan_parent_span_count==1  (actual=1)
+   [OK]   span_without_thread_name_count==1  (actual=1)
+   [MISS] unresolvable_thread_name_count==1（DS-TRACE 不产出该度量）
+   [UNVERIFIED] unresolvable_thread_name_count==1
+   [OK]   resource_has_jvm_instance_id==false  (actual=false)
+── GD-P21/DS-GCLOG  raw  quality=RAW status=COLLECTED
+   [NOTE] synthetic（self-generated；列式基准与端到端精确对账用；不作 Golden 验收；刻意掺入的未闭合周期 1 个属解析侧事实，由 import_e2e 的 CYCLE_UNCLOSED 条数断言接管）
+   [OK]   record_count==6081  (actual=6081)
+   [OK]   gc_pause_count==803  (actual=803)
+   [OK]   safepoint_line_count==459  (actual=459)
+   [OK]   has_unified_decor==6078  (actual=6078)
+   [OK]   undecorated_line_count==3  (actual=3)
+   [OK]   unit_unknown_line_count==2  (actual=2)
+── GD-S01/DS-JFR  raw  quality=VERIFIED status=COLLECTED
+   [OK]   chunk_count>=1  (actual=1)
+   [OK]   gc_pause_count>=0  (actual=0)
+   [OK]   jdk_execution_sample_count>=1  (actual=1)
+   [OK]   jdk_object_allocation_count>=3  (actual=3)
+   [OK]   jdk_class_load_count>=0  (actual=0)
+── GD-S01/DS-GCLOG  raw  quality=VERIFIED status=COLLECTED
+   [OK]   gc_pause_count>=4  (actual=4)
+   [OK]   pause_young_count>=4  (actual=4)
+   [OK]   pause_full_count>=0  (actual=0)
+   [OK]   has_unified_decor>=1  (actual=73)
+── GD-S01/DS-THREAD  raw  quality=VERIFIED status=COLLECTED
+   [OK]   thread_count>=25  (actual=25)
+   [OK]   blocked_count>=0  (actual=0)
+   [OK]   deadlock_sections>=0  (actual=0)
+   [OK]   ownable_held_threads>=0  (actual=0)
+── GD-S03/DS-JFR  raw  quality=VERIFIED status=COLLECTED
+   [OK]   chunk_count>=1  (actual=1)
+   [OK]   gc_pause_count>=953  (actual=953)
+   [OK]   jdk_execution_sample_count>=2  (actual=2)
+   [OK]   jdk_object_allocation_count>=8538  (actual=8538)
+   [OK]   jdk_class_load_count>=0  (actual=0)
+── GD-S03/DS-GCLOG  raw  quality=VERIFIED status=COLLECTED
+   [OK]   gc_pause_count>=1910  (actual=1910)
+   [OK]   pause_young_count>=1910  (actual=1910)
+   [OK]   pause_full_count>=0  (actual=0)
+   [OK]   has_unified_decor>=1  (actual=14369)
+── GD-S03/DS-THREAD  raw  quality=VERIFIED status=COLLECTED
+   [OK]   thread_count>=32  (actual=32)
+   [OK]   blocked_count>=0  (actual=0)
+   [OK]   deadlock_sections>=0  (actual=0)
+   [OK]   ownable_held_threads>=0  (actual=0)
+── GD-S04/DS-JFR  raw  quality=VERIFIED status=COLLECTED
+   [OK]   chunk_count>=1  (actual=1)
+   [OK]   gc_pause_count>=2215  (actual=2215)
+   [OK]   jdk_execution_sample_count>=0  (actual=0)
+   [OK]   jdk_object_allocation_count>=8723  (actual=8723)
+   [OK]   jdk_class_load_count>=0  (actual=0)
+── GD-S04/DS-GCLOG  raw  quality=VERIFIED status=COLLECTED
+   [OK]   gc_pause_count>=5030  (actual=5030)
+   [OK]   pause_young_count>=3668  (actual=3668)
+   [OK]   pause_full_count>=130  (actual=130)
+   [OK]   has_unified_decor>=1  (actual=36645)
+── GD-S04/DS-THREAD  raw  quality=VERIFIED status=COLLECTED
+   [OK]   thread_count>=32  (actual=32)
+   [OK]   blocked_count>=0  (actual=0)
+   [OK]   deadlock_sections>=0  (actual=0)
+   [OK]   ownable_held_threads>=0  (actual=0)
+── GD-S05/DS-JFR  raw  quality=VERIFIED status=COLLECTED
+   [OK]   chunk_count>=1  (actual=1)
+   [OK]   gc_pause_count>=907  (actual=907)
+   [OK]   jdk_execution_sample_count>=6  (actual=6)
+   [OK]   jdk_object_allocation_count>=10080  (actual=10080)
+   [OK]   jdk_class_load_count>=0  (actual=0)
+── GD-S05/DS-GCLOG  raw  quality=VERIFIED status=COLLECTED
+   [OK]   gc_pause_count>=2074  (actual=2074)
+   [OK]   pause_young_count>=1076  (actual=1076)
+   [OK]   pause_full_count>=330  (actual=330)
+   [OK]   has_unified_decor>=1  (actual=15963)
+── GD-S05/DS-THREAD  raw  quality=VERIFIED status=COLLECTED
+   [OK]   thread_count>=33  (actual=33)
+   [OK]   blocked_count>=0  (actual=0)
+   [OK]   deadlock_sections>=0  (actual=0)
+   [OK]   ownable_held_threads>=0  (actual=0)
+── GD-S06/DS-JFR  raw  quality=VERIFIED status=COLLECTED
+   [OK]   chunk_count>=1  (actual=1)
+   [OK]   gc_pause_count>=0  (actual=0)
+   [OK]   jdk_execution_sample_count>=0  (actual=0)
+   [OK]   jdk_object_allocation_count>=2  (actual=2)
+   [OK]   jdk_class_load_count>=0  (actual=0)
+── GD-S06/DS-GCLOG  raw  quality=VERIFIED status=COLLECTED
+   [OK]   gc_pause_count>=4  (actual=4)
+   [OK]   pause_young_count>=4  (actual=4)
+   [OK]   pause_full_count>=0  (actual=0)
+   [OK]   has_unified_decor>=1  (actual=74)
+── GD-S06/DS-THREAD  raw  quality=VERIFIED status=COLLECTED
+   [OK]   thread_count>=34  (actual=34)
+   [OK]   blocked_count>=4  (actual=4)
+   [OK]   deadlock_sections>=0  (actual=0)
+   [OK]   ownable_held_threads>=1  (actual=1)
+── GD-S07/DS-JFR  raw  quality=VERIFIED status=COLLECTED
+   [OK]   chunk_count>=1  (actual=1)
+   [OK]   gc_pause_count>=0  (actual=0)
+   [OK]   jdk_execution_sample_count>=2  (actual=2)
+   [OK]   jdk_object_allocation_count>=3  (actual=3)
+   [OK]   jdk_class_load_count>=0  (actual=0)
+── GD-S07/DS-GCLOG  raw  quality=VERIFIED status=COLLECTED
+   [OK]   gc_pause_count>=4  (actual=4)
+   [OK]   pause_young_count>=4  (actual=4)
+   [OK]   pause_full_count>=0  (actual=0)
+   [OK]   has_unified_decor>=1  (actual=72)
+── GD-S07/DS-THREAD  raw  quality=VERIFIED status=COLLECTED
+   [OK]   thread_count>=39  (actual=39)
+   [OK]   blocked_count>=2  (actual=2)
+   [OK]   deadlock_sections>=2  (actual=2)
+   [OK]   ownable_held_threads>=2  (actual=2)
+── GD-S08/DS-JFR  raw  quality=VERIFIED status=COLLECTED
+   [OK]   chunk_count>=1  (actual=1)
+   [OK]   gc_pause_count>=240  (actual=240)
+   [OK]   jdk_execution_sample_count>=0  (actual=0)
+   [OK]   jdk_object_allocation_count>=17277  (actual=17277)
+   [OK]   jdk_class_load_count>=0  (actual=0)
+── GD-S08/DS-GCLOG  raw  quality=VERIFIED status=COLLECTED
+   [OK]   gc_pause_count>=484  (actual=484)
+   [OK]   pause_young_count>=484  (actual=484)
+   [OK]   pause_full_count>=0  (actual=0)
+   [OK]   has_unified_decor>=1  (actual=3670)
+── GD-S08/DS-THREAD  raw  quality=VERIFIED status=COLLECTED
+   [OK]   thread_count>=32  (actual=32)
+   [OK]   blocked_count>=0  (actual=0)
+   [OK]   deadlock_sections>=0  (actual=0)
+   [OK]   ownable_held_threads>=3  (actual=3)
+── GD-S10/DS-JFR  raw  quality=VERIFIED status=COLLECTED
+   [OK]   chunk_count>=1  (actual=1)
+   [OK]   gc_pause_count>=2353  (actual=2353)
+   [OK]   jdk_execution_sample_count>=24718  (actual=24718)
+   [OK]   jdk_object_allocation_count>=0  (actual=0)
+   [OK]   jdk_class_load_count>=0  (actual=0)
+── GD-S10/DS-GCLOG  raw  quality=VERIFIED status=COLLECTED
+   [OK]   gc_pause_count>=2355  (actual=2355)
+   [OK]   pause_young_count>=2355  (actual=2355)
+   [OK]   pause_full_count>=0  (actual=0)
+   [OK]   has_unified_decor>=1  (actual=4730)
+── GD-S10/DS-THREAD  raw  quality=VERIFIED status=COLLECTED
+   [OK]   thread_count>=29  (actual=29)
+   [OK]   blocked_count>=0  (actual=0)
+   [OK]   deadlock_sections>=0  (actual=0)
+   [OK]   ownable_held_threads>=0  (actual=0)
+── GD-S02/DS-JFR  raw  quality=VERIFIED status=COLLECTED
+   [OK]   chunk_count>=1  (actual=1)
+   [OK]   gc_pause_count>=0  (actual=0)
+   [OK]   jdk_execution_sample_count>=10371  (actual=10371)
+   [OK]   jdk_object_allocation_count>=3  (actual=3)
+   [OK]   jdk_class_load_count>=0  (actual=0)
+── GD-S02/DS-GCLOG  raw  quality=VERIFIED status=COLLECTED
+   [OK]   gc_pause_count>=4  (actual=4)
+   [OK]   pause_young_count>=4  (actual=4)
+   [OK]   pause_full_count>=0  (actual=0)
+   [OK]   has_unified_decor>=1  (actual=73)
+── GD-S02/DS-THREAD  raw  quality=VERIFIED status=COLLECTED
+   [OK]   thread_count>=28  (actual=28)
+   [OK]   blocked_count>=0  (actual=0)
+   [OK]   deadlock_sections>=0  (actual=0)
+   [OK]   ownable_held_threads>=0  (actual=0)
+── GD-S09/DS-JFR  raw  quality=VERIFIED status=COLLECTED
+   [OK]   chunk_count>=1  (actual=1)
+   [OK]   gc_pause_count>=0  (actual=0)
+   [OK]   jdk_execution_sample_count>=4544  (actual=4544)
+   [OK]   jdk_object_allocation_count>=31  (actual=31)
+   [OK]   jdk_class_load_count>=391  (actual=391)
+── GD-S09/DS-GCLOG  raw  quality=VERIFIED status=COLLECTED
+   [OK]   gc_pause_count>=4  (actual=4)
+   [OK]   pause_young_count>=4  (actual=4)
+   [OK]   pause_full_count>=0  (actual=0)
+   [OK]   has_unified_decor>=1  (actual=74)
+── GD-S09/DS-THREAD  raw  quality=VERIFIED status=COLLECTED
+   [OK]   thread_count>=25  (actual=25)
+   [OK]   blocked_count>=0  (actual=0)
+   [OK]   deadlock_sections>=0  (actual=0)
+   [OK]   ownable_held_threads>=0  (actual=0)
+── GD-V1/DS-GCLOG  raw  quality=VERIFIED status=COLLECTED
+   [OK]   legacy_pause_count>=304  (actual=338)
+   [OK]   unparsed_line_count<=16  (actual=13)
+── GD-V2/DS-GCLOG  raw  quality=VERIFIED status=COLLECTED
+   [OK]   legacy_pause_count>=674  (actual=750)
+   [OK]   unparsed_line_count<=3971  (actual=3309)
+── GD-V3/DS-GCLOG  raw  quality=VERIFIED status=COLLECTED
+   [OK]   collector_pause_count>=449  (actual=500)
+   [OK]   has_unified_decor>=3173  (actual=3526)
+   [OK]   unparsed_line_count<=1  (actual=0)
+── GD-V4/DS-GCLOG  raw  quality=VERIFIED status=COLLECTED
+   [OK]   collector_pause_count>=407  (actual=453)
+   [OK]   has_unified_decor>=5504  (actual=6116)
+   [OK]   unparsed_line_count<=1  (actual=0)
+── GD-V5/DS-GCLOG  raw  quality=VERIFIED status=COLLECTED
+   [OK]   collector_pause_count>=345  (actual=384)
+   [OK]   has_unified_decor>=11213  (actual=12459)
+   [OK]   unparsed_line_count<=1  (actual=0)
+── GD-V6/DS-GCLOG  raw  quality=VERIFIED status=COLLECTED
+   [OK]   collector_pause_count>=273  (actual=304)
+   [OK]   has_unified_decor>=1936  (actual=2152)
+   [OK]   unparsed_line_count<=1  (actual=0)
+── GD-P22/DS-HPROF  [EXTERNAL 本机就位] 按登记断言实校
+── GD-P22/DS-HPROF  raw  quality=RAW status=EXTERNAL
+   [NOTE] POC-04 H0–H4 规模档（JPA-08-004 §6.1 / P5 裁定 §3）。**文件不入库**（h4 达 2.2 GB，且 .gitignore:33 排除 raw/*.hprof）；本行按裁定只登记 sha256 + size + 四维事实（对象数/引用边数/文件大小/Root 数，四维同源 tests/fixtures/hprof/facts.tsv），重采命令 tests/fixtures/scripts/collect-hprof.sh h2|h3|h4。**无 meta.yaml**（可再生件，不入库就不写全字段登记）。非断言
+   [OK]   hprof_object_count==980639  (actual=980639)
+   [OK]   hprof_reference_edge_count==2395081  (actual=2395081)
+   [OK]   hprof_root_count==988  (actual=988)
+   [OK]   hprof_identifier_size==8  (actual=8)
+── GD-P23/DS-HPROF  [EXTERNAL 本机就位] 按登记断言实校
+── GD-P23/DS-HPROF  raw  quality=RAW status=EXTERNAL
+   [NOTE] POC-04 H0–H4 规模档（JPA-08-004 §6.1 / P5 裁定 §3）。**文件不入库**（h4 达 2.2 GB，且 .gitignore:33 排除 raw/*.hprof）；本行按裁定只登记 sha256 + size + 四维事实（对象数/引用边数/文件大小/Root 数，四维同源 tests/fixtures/hprof/facts.tsv），重采命令 tests/fixtures/scripts/collect-hprof.sh h2|h3|h4。**无 meta.yaml**（可再生件，不入库就不写全字段登记）。非断言
+   [OK]   hprof_object_count==11094134  (actual=11094134)
+   [OK]   hprof_reference_edge_count==19518981  (actual=19518981)
+   [OK]   hprof_root_count==988  (actual=988)
+   [OK]   hprof_identifier_size==8  (actual=8)
+── GD-P24/DS-HPROF  [EXTERNAL 本机就位] 按登记断言实校
+── GD-P24/DS-HPROF  raw  quality=RAW status=EXTERNAL
+   [NOTE] POC-04 H0–H4 规模档（JPA-08-004 §6.1 / P5 裁定 §3）。**文件不入库**（h4 达 2.2 GB，且 .gitignore:33 排除 raw/*.hprof）；本行按裁定只登记 sha256 + size + 四维事实（对象数/引用边数/文件大小/Root 数，四维同源 tests/fixtures/hprof/facts.tsv），重采命令 tests/fixtures/scripts/collect-hprof.sh h2|h3|h4。**无 meta.yaml**（可再生件，不入库就不写全字段登记）。非断言
+   [OK]   hprof_object_count==41581506  (actual=41581506)
+   [OK]   hprof_reference_edge_count==74106218  (actual=74106218)
+   [OK]   hprof_root_count==988  (actual=988)
+   [OK]   hprof_identifier_size==8  (actual=8)
+── GD-P25/DS-TRACE  raw  quality=VERIFIED status=COLLECTED
+   [NOTE] POC-12 同窗共采的 OTLP/JSON 主件（**两编码各一件**之 JSON 臂）。自产导出器产生；quality=VERIFIED 而非 GOLDEN（未经第二人复核）。逐数字锚点与 GD-P26/GD-P28/GD-P29 同集；跨域关联（线程/锁/GC/Profile）的逐数锚点在 tests/golden/trace/GD-P25-jdk21-otlp-json-spans.yaml。非断言部分见行尾。
+   [OK]   span_count==180  (actual=180)
+   [OK]   trace_id_count==96  (actual=96)
+   [OK]   root_span_count==90  (actual=90)
+   [OK]   orphan_parent_span_count==6  (actual=6)
+   [OK]   span_without_thread_name_count==6  (actual=6)
+   [OK]   span_without_thread_id_count==0  (actual=0)
+   [OK]   span_event_count==12  (actual=12)
+   [OK]   explicit_link_count==6  (actual=6)
+   [OK]   resource_has_jvm_instance_id==false  (actual=false)
+   [OK]   unknown_field_count==0  (actual=0)
+   [OK]   span_id_set_sha=='4cad6d4a85118f4a'  (actual=4cad6d4a85118f4a)
+   [OK]   base64_style_id_span_count==180  (actual=180)
+   [OK]   hex_style_id_span_count==0  (actual=0)
+── GD-P26/DS-TRACE  raw  quality=VERIFIED status=COLLECTED
+   [NOTE] POC-12 同一次运行的 OTLP/Protobuf 臂（trace.proto v1 字段号 attributes=9/events=11/links=13/status=15）。**首轮此件非规范编码**（attributes 误写 14），已修导出器并重采（⇒ 入口文档 D-98 / PD-24 / R-63）。与 GD-P25 的 span 集合摘要同值即跨编码无损的证明。
+   [OK]   span_count==180  (actual=180)
+   [OK]   trace_id_count==96  (actual=96)
+   [OK]   root_span_count==90  (actual=90)
+   [OK]   orphan_parent_span_count==6  (actual=6)
+   [OK]   span_without_thread_name_count==6  (actual=6)
+   [OK]   span_without_thread_id_count==0  (actual=0)
+   [OK]   span_event_count==12  (actual=12)
+   [OK]   explicit_link_count==6  (actual=6)
+   [OK]   resource_has_jvm_instance_id==false  (actual=false)
+   [OK]   unknown_field_count==0  (actual=0)
+   [OK]   span_id_set_sha=='4cad6d4a85118f4a'  (actual=4cad6d4a85118f4a)
+   [OK]   bytes_style_id_span_count==180  (actual=180)
+   [OK]   base64_style_id_span_count==0  (actual=0)
+── GD-P27/DS-TRACE  raw  quality=VERIFIED status=COLLECTED
+   [NOTE] OTLP 负样本集（§15.5 五通过条件的解析侧载体）：非法 base64 id / 重复 spanId / 缺起止时间戳 / 未识别 kind 四类刻意坏样本。断言的是「不伪造」纪律：缺失不得读成 0（zero_start 计数与 missing_required 计数并存）、未识别枚举不得回落零值、逐条拒收而非整份失败。
+   [OK]   span_count==3  (actual=3)
+   [OK]   trace_id_count==1  (actual=1)
+   [OK]   duplicate_span_id_count==1  (actual=1)
+   [OK]   invalid_id_length_span_count==1  (actual=1)
+   [OK]   missing_required_field_span_count==3  (actual=3)
+   [OK]   zero_start_time_span_count==3  (actual=3)
+   [OK]   unsupported_span_kind_span_count==3  (actual=3)
+   [OK]   end_before_start_span_count==0  (actual=0)
+   [OK]   orphan_parent_span_count==0  (actual=0)
+   [OK]   span_without_thread_name_count==3  (actual=3)
+   [OK]   unknown_field_count==3  (actual=3)
+   [OK]   resource_has_jvm_instance_id==false  (actual=false)
+   [OK]   span_id_set_sha=='2087011eaba5a743'  (actual=2087011eaba5a743)
+   [OK]   base64_style_id_span_count==2  (actual=2)
+── GD-P28/DS-TRACE  raw  quality=VERIFIED status=COLLECTED
+   [NOTE] OTLP/JSON 的数值枚举变体臂（kind 写整数、UnixNano 写字符串）：与 GD-P25 同世界，两臂集合摘要同值才算「枚举名↔整数」与「64 位字符串↔整数」双向无损。
+   [OK]   span_count==180  (actual=180)
+   [OK]   trace_id_count==96  (actual=96)
+   [OK]   root_span_count==90  (actual=90)
+   [OK]   orphan_parent_span_count==6  (actual=6)
+   [OK]   span_without_thread_name_count==6  (actual=6)
+   [OK]   span_without_thread_id_count==0  (actual=0)
+   [OK]   span_event_count==12  (actual=12)
+   [OK]   explicit_link_count==6  (actual=6)
+   [OK]   resource_has_jvm_instance_id==false  (actual=false)
+   [OK]   unknown_field_count==0  (actual=0)
+   [OK]   span_id_set_sha=='4cad6d4a85118f4a'  (actual=4cad6d4a85118f4a)
+   [OK]   base64_style_id_span_count==180  (actual=180)
+── GD-P29/DS-TRACE  raw  quality=VERIFIED status=COLLECTED
+   [NOTE] OTLP/Protobuf 未知字段臂（JPA-03-009 §18.2 第 3 条「未知字段保留」的夹具侧可检形式）：每条 Span 注入 200/201/202/203（4×180=720）+ 容器层 100 两处 = 722；三份独立证据同值（otlp-census.py / protoc --decode_raw / POC-12 Rust 解码器）。除 unknown 外锚点与 GD-P26 逐字相同。
+   [OK]   span_count==180  (actual=180)
+   [OK]   trace_id_count==96  (actual=96)
+   [OK]   root_span_count==90  (actual=90)
+   [OK]   orphan_parent_span_count==6  (actual=6)
+   [OK]   span_without_thread_name_count==6  (actual=6)
+   [OK]   span_without_thread_id_count==0  (actual=0)
+   [OK]   span_event_count==12  (actual=12)
+   [OK]   explicit_link_count==6  (actual=6)
+   [OK]   resource_has_jvm_instance_id==false  (actual=false)
+   [OK]   unknown_field_count==722  (actual=722)
+   [OK]   span_id_set_sha=='4cad6d4a85118f4a'  (actual=4cad6d4a85118f4a)
+   [OK]   bytes_style_id_span_count==180  (actual=180)
+   小计：校了 53 行，QUARANTINE 0 行，PLANNED 跳过 6 行，UNVERIFIED 1 条，EXTERNAL 4 行
+
+verify: EXTERNAL 样本 meta 0 个 / INDEX 行 4 行 —— 它们**未被验证**，
+        不得据此声明夹具已完成验收（重采命令：tests/fixtures/scripts/collect-hprof.sh）
+verify: 全部通过（断言 264 条）
+verify-index rc=0

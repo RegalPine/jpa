@@ -1,0 +1,67 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.03s
+     Running `poc/target/release/poc-04-hprof selftest`
+selftest：内存构造的最小 HPROF（class + static + instance + obj[] + int[] + sticky root）
+度量 | 构造真值 | Rust 解析 | 判定
+---|---|---|---
+hprof_identifier_size | 8 | 8 | OK
+hprof_object_count | 4 | 4 | OK
+hprof_class_dump_count | 1 | 1 | OK
+hprof_instance_dump_count | 1 | 1 | OK
+hprof_object_array_dump_count | 1 | 1 | OK
+hprof_primitive_array_dump_count | 1 | 1 | OK
+hprof_root_count | 1 | 1 | OK
+hprof_root_sticky_class_count | 1 | 1 | OK
+hprof_reference_edge_count | 3 | 3 | OK
+hprof_edge_static_field_count | 1 | 1 | OK
+hprof_edge_instance_field_count | 1 | 1 | OK
+hprof_edge_object_array_count | 1 | 1 | OK
+hprof_reachable_object_count | 3 | 3 | OK
+hprof_unreachable_object_count | 1 | 1 | OK
+hprof_heap_dump_end_count | 1 | 1 | OK
+hprof_malformed_record_count | 0 | 0 | OK
+hprof_malformed_subrecord_count | 0 | 0 | OK
+hprof_degraded | 0 | 0 | OK
+截断自检 | 声明长度超出字节数 → 判不完整 1 条，degraded=1 | OK
+
+── §7.2 解析面判定（11 面）──
+面 | 判定 | 证据
+---|------|---
+HPROF Header | PASS | JAVA PROFILE 1.0.2 / idsize=8 / ts=1767225600
+Identifier Size | PASS | 全部 id 按 8 B 读取，UTF8=1 LOAD_CLASS=1
+Record | PASS | 共 4 条；未知 {}；不完整 0
+Class Dump | PASS | 1 个；含字段表类 1 个；super 链 0 条
+Instance Dump | PASS | 1 个；布局未知类 0 个；实例字段边 1
+Object Array | PASS | 1 个；元素边 1
+Primitive Array | PASS | 1 个；元素类型分布 [("int", 1)]
+GC Root | PASS | 共 1 条 / 去重 1 个对象；[("sticky_class", 1)]
+Heap Dump Segment | PASS | HEAP_DUMP=0 SEGMENT=1 END=1；段内不完整 0
+Constant Pool | PASS | 常量池条目 0 条；静态字段 1 条；实例字段声明 1 条（按类型码宽度跳读，与段边界自洽）
+Class Loader 信息 | DEGRADED | LOAD_CLASS=1；loader=0；无 LOAD_CLASS 且无 CLASS_DUMP 的类 1 个
+
+── §7.4 关键实验（10 项）──
+# | 实验 | 判定 | 证据
+---|---|------|---
+E0 | 内存最小件（selftest 专用） | PASS | 18 项构造真值逐数字对账
+
+── §7.5 通过条件 ──
+# | 条目 | 判定 | 证据
+---|---|------|---
+C1 | 对象身份解析正确 | NOT_MEASURED | 合成臂未运行
+C2 | 引用关系完整 | NOT_MEASURED | 合成臂未运行
+C3 | GC Root 分类正确 | NOT_MEASURED | 合成臂未运行
+C4 | 不因超大对象数组导致不可控内存分配 | NOT_MEASURED(selftest 不读外部夹具) | E4 判定 None；payload 缓冲按记录复用（峰值 [] B，逐臂）；声明元素数先与段内剩余对账再读，不按声明分配
+C5 | 能够报告不完整数据 | NOT_MEASURED(selftest 不读外部夹具) | 畸形件 E3/E9 判定 None/None；真实臂畸形留痕=false；不完整记录与 note 逐臂 []（degraded 与 malformed 分档计数，不用 Ok 掩盖）
+C6 | 解析过程具备内存预算和进度信息 | PASS | 预算：max_payload 硬上限 + 段内声明长度先对账；进度：每 4096 条记录采一次 (bytes,records,objects)，真实臂样本数 []；驻留估计 []
+
+── §7.6 快照约束负例（REFUSED 即通过）──
+# | 条目 | 判定 | 证据
+---|---|------|---
+P1 | 从 HPROF 单独推断对象历史分配次数 | REFUSED | 快照只记录 dump 时刻存活的对象，被回收的对象不留痕。能给的是「当前快照存活实例数」（histogram 的 instances 列）；要分配次数必须走 JFR `jdk.ObjectAllocationInNewTLAB`/采样事件，那是另一个数据源。
+P2 | 从 HPROF 单独推断对象的完整生命周期 | REFUSED | 快照没有 created/last-reachable 时间轴。能给的是支配关系与引用路径（谁让它活着）；生命周期需要 GC 日志或 JFR 对象生命周期事件配合，且仍受采样率限制。
+P3 | 断言某对象一定存在内存泄漏 | REFUSED | 「持续增长」是跨快照的时序命题，单快照不可判。出口只产 `LeakCandidate`（候选 + 证据链 + 置信度 + **反证条件**），文案级禁令写进测试断言。
+P4 | 从 HPROF 单独推断对象在历史时间点的分配调用栈 | REFUSED | 标准 `GC.heap_dump` 产物不含逐对象分配栈（HPROF 的 ALLOCATION_REQUEST/STACK_TRACE 记录仅在有分配追踪时才有内容）。需要 JFR 分配事件或 profiler，且不能把两者的栈混为同一语义。
+
+文案禁令：判定段不含泄漏断言 = 符合；四条禁令全部 REFUSED 且给出 LeakCandidate 替代出口 = 符合

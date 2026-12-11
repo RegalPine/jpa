@@ -1,0 +1,73 @@
+[2026-12-01T11:41:18.576+0800][0.003s][info][gc,init] CardTable entry size: 512
+[2026-12-01T11:41:18.576+0800][0.003s][info][gc     ] Using G1
+[2026-12-01T11:41:18.576+0800][0.004s][info][gc,init] Version: 21.0.13.1+2-LTS (release)
+[2026-12-01T11:41:18.576+0800][0.004s][info][gc,init] CPUs: 8 total, 8 available
+[2026-12-01T11:41:18.576+0800][0.004s][info][gc,init] Memory: 16384M
+[2026-12-01T11:41:18.576+0800][0.004s][info][gc,init] Large Page Support: Disabled
+[2026-12-01T11:41:18.576+0800][0.004s][info][gc,init] NUMA Support: Disabled
+[2026-12-01T11:41:18.576+0800][0.004s][info][gc,init] Compressed Oops: Enabled (Zero based)
+[2026-12-01T11:41:18.576+0800][0.004s][info][gc,init] Heap Region Size: 1M
+[2026-12-01T11:41:18.576+0800][0.004s][info][gc,init] Heap Min Capacity: 8M
+[2026-12-01T11:41:18.576+0800][0.004s][info][gc,init] Heap Initial Capacity: 192M
+[2026-12-01T11:41:18.576+0800][0.004s][info][gc,init] Heap Max Capacity: 192M
+[2026-12-01T11:41:18.576+0800][0.004s][info][gc,init] Pre-touch: Disabled
+[2026-12-01T11:41:18.576+0800][0.004s][info][gc,init] Parallel Workers: 8
+[2026-12-01T11:41:18.576+0800][0.004s][info][gc,init] Concurrent Workers: 2
+[2026-12-01T11:41:18.576+0800][0.004s][info][gc,init] Concurrent Refinement Workers: 8
+[2026-12-01T11:41:18.577+0800][0.004s][info][gc,init] Periodic GC: Disabled
+[2026-12-01T11:41:18.580+0800][0.007s][info][gc,metaspace] CDS archive(s) mapped at: [0x0000007000000000-0x0000007000c98000-0x0000007000c98000), size 13205504, SharedBaseAddress: 0x0000007000000000, ArchiveRelocationMode: 1.
+[2026-12-01T11:41:18.580+0800][0.007s][info][gc,metaspace] Compressed class space mapped at: 0x0000007001000000-0x0000007041000000, reserved size: 1073741824
+[2026-12-01T11:41:18.580+0800][0.007s][info][gc,metaspace] Narrow klass base: 0x0000007000000000, Narrow klass shift: 0, Narrow klass range: 0x100000000
+[2026-12-01T11:41:18.641+0800][0.069s][info][safepoint   ] Safepoint "SetNotifyJvmtiEventsMode", Time since last: 59544584 ns, Reaching safepoint: 2125 ns, Cleanup: 35166 ns, At safepoint: 1084 ns, Leaving safepoint: 291 ns, Total: 38666 ns
+[2026-12-01T11:41:18.691+0800][0.118s][info][gc,start    ] GC(0) Pause Young (Normal) (G1 Evacuation Pause)
+[2026-12-01T11:41:18.691+0800][0.118s][info][gc,task     ] GC(0) Using 4 workers of 8 for evacuation
+[2026-12-01T11:41:18.692+0800][0.119s][info][gc,phases   ] GC(0)   Pre Evacuate Collection Set: 0.06ms
+[2026-12-01T11:41:18.692+0800][0.119s][info][gc,phases   ] GC(0)   Merge Heap Roots: 0.03ms
+[2026-12-01T11:41:18.692+0800][0.119s][info][gc,phases   ] GC(0)   Evacuate Collection Set: 0.94ms
+[2026-12-01T11:41:18.692+0800][0.119s][info][gc,phases   ] GC(0)   Post Evacuate Collection Set: 0.12ms
+[2026-12-01T11:41:18.692+0800][0.119s][info][gc,phases   ] GC(0)   Other: 0.14ms
+[2026-12-01T11:41:18.692+0800][0.119s][info][gc,heap     ] GC(0) Eden regions: 9->0(7)
+[2026-12-01T11:41:18.692+0800][0.119s][info][gc,heap     ] GC(0) Survivor regions: 0->2(2)
+[2026-12-01T11:41:18.692+0800][0.119s][info][gc,heap     ] GC(0) Old regions: 2->2
+[2026-12-01T11:41:18.692+0800][0.119s][info][gc,heap     ] GC(0) Humongous regions: 0->0
+[2026-12-01T11:41:18.692+0800][0.119s][info][gc,metaspace] GC(0) Metaspace: 2814K(3008K)->2814K(3008K) NonClass: 2516K(2624K)->2516K(2624K) Class: 297K(384K)->297K(384K)
+[2026-12-01T11:41:18.692+0800][0.119s][info][gc          ] GC(0) Pause Young (Normal) (G1 Evacuation Pause) 10M->2M(192M) 1.475ms
+[2026-12-01T11:41:18.692+0800][0.120s][info][gc,cpu      ] GC(0) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-01T11:41:18.692+0800][0.120s][info][safepoint   ] Safepoint "G1CollectForAllocation", Time since last: 49440959 ns, Reaching safepoint: 1791 ns, Cleanup: 34000 ns, At safepoint: 1498584 ns, Leaving safepoint: 2666 ns, Total: 1537041 ns
+[2026-12-01T11:41:18.728+0800][0.156s][info][safepoint   ] Safepoint "ICBufferFull", Time since last: 36061084 ns, Reaching safepoint: 2000 ns, Cleanup: 84583 ns, At safepoint: 500 ns, Leaving safepoint: 1542 ns, Total: 88625 ns
+[2026-12-01T11:41:18.744+0800][0.172s][info][gc,start    ] GC(1) Pause Young (Normal) (G1 Evacuation Pause)
+[2026-12-01T11:41:18.745+0800][0.172s][info][gc,task     ] GC(1) Using 4 workers of 8 for evacuation
+[2026-12-01T11:41:18.746+0800][0.173s][info][gc,phases   ] GC(1)   Pre Evacuate Collection Set: 0.05ms
+[2026-12-01T11:41:18.746+0800][0.173s][info][gc,phases   ] GC(1)   Merge Heap Roots: 0.02ms
+[2026-12-01T11:41:18.746+0800][0.173s][info][gc,phases   ] GC(1)   Evacuate Collection Set: 1.10ms
+[2026-12-01T11:41:18.746+0800][0.173s][info][gc,phases   ] GC(1)   Post Evacuate Collection Set: 0.11ms
+[2026-12-01T11:41:18.746+0800][0.173s][info][gc,phases   ] GC(1)   Other: 0.02ms
+[2026-12-01T11:41:18.746+0800][0.173s][info][gc,heap     ] GC(1) Eden regions: 7->0(14)
+[2026-12-01T11:41:18.746+0800][0.173s][info][gc,heap     ] GC(1) Survivor regions: 2->1(2)
+[2026-12-01T11:41:18.746+0800][0.173s][info][gc,heap     ] GC(1) Old regions: 2->4
+[2026-12-01T11:41:18.746+0800][0.173s][info][gc,heap     ] GC(1) Humongous regions: 0->0
+[2026-12-01T11:41:18.746+0800][0.173s][info][gc,metaspace] GC(1) Metaspace: 3627K(3776K)->3627K(3776K) NonClass: 3276K(3328K)->3276K(3328K) Class: 351K(448K)->351K(448K)
+[2026-12-01T11:41:18.746+0800][0.173s][info][gc          ] GC(1) Pause Young (Normal) (G1 Evacuation Pause) 9M->3M(192M) 1.450ms
+[2026-12-01T11:41:18.746+0800][0.173s][info][gc,cpu      ] GC(1) User=0.01s Sys=0.00s Real=0.00s
+[2026-12-01T11:41:18.746+0800][0.173s][info][safepoint   ] Safepoint "G1CollectForAllocation", Time since last: 16086000 ns, Reaching safepoint: 1750 ns, Cleanup: 34625 ns, At safepoint: 1469250 ns, Leaving safepoint: 2333 ns, Total: 1507958 ns
+[2026-12-01T11:41:18.760+0800][0.187s][info][safepoint   ] Safepoint "RedefineClasses", Time since last: 10501125 ns, Reaching safepoint: 2833 ns, Cleanup: 14792 ns, At safepoint: 3591792 ns, Leaving safepoint: 5583 ns, Total: 3615000 ns
+[2026-12-01T11:41:18.779+0800][0.207s][info][safepoint   ] Safepoint "JFRSafepointClear", Time since last: 19304042 ns, Reaching safepoint: 18666 ns, Cleanup: 25459 ns, At safepoint: 1125 ns, Leaving safepoint: 1166 ns, Total: 46416 ns
+[2026-12-01T11:41:18.781+0800][0.209s][info][safepoint   ] Safepoint "JFROldObject", Time since last: 2052834 ns, Reaching safepoint: 17625 ns, Cleanup: 2583 ns, At safepoint: 1583 ns, Leaving safepoint: 875 ns, Total: 22666 ns
+[2026-12-01T11:41:18.783+0800][0.211s][info][safepoint   ] Safepoint "ClassLoaderStatsOperation", Time since last: 1746000 ns, Reaching safepoint: 16000 ns, Cleanup: 834 ns, At safepoint: 81666 ns, Leaving safepoint: 792 ns, Total: 99292 ns
+[2026-12-01T11:41:19.788+0800][1.216s][info][safepoint   ] Safepoint "Cleanup", Time since last: 1005040083 ns, Reaching safepoint: 56834 ns, Cleanup: 23000 ns, At safepoint: 2166 ns, Leaving safepoint: 6834 ns, Total: 88834 ns
+[2026-12-01T11:41:28.819+0800][10.247s][info][safepoint   ] Safepoint "Cleanup", Time since last: 9030648791 ns, Reaching safepoint: 69417 ns, Cleanup: 12208 ns, At safepoint: 1625 ns, Leaving safepoint: 4000 ns, Total: 87250 ns
+[2026-12-01T11:41:30.850+0800][12.277s][info][safepoint   ] Safepoint "PrintThreads", Time since last: 2028986917 ns, Reaching safepoint: 54208 ns, Cleanup: 5792 ns, At safepoint: 1694542 ns, Leaving safepoint: 7416 ns, Total: 1761958 ns
+[2026-12-01T11:41:30.850+0800][12.277s][info][safepoint   ] Safepoint "FindDeadlocks", Time since last: 57167 ns, Reaching safepoint: 50292 ns, Cleanup: 3916 ns, At safepoint: 2500 ns, Leaving safepoint: 7875 ns, Total: 64583 ns
+[2026-12-01T11:41:30.992+0800][12.420s][info][safepoint   ] Safepoint "PrintThreads", Time since last: 140892209 ns, Reaching safepoint: 70000 ns, Cleanup: 6291 ns, At safepoint: 1599417 ns, Leaving safepoint: 5458 ns, Total: 1681166 ns
+[2026-12-01T11:41:30.992+0800][12.420s][info][safepoint   ] Safepoint "FindDeadlocks", Time since last: 55834 ns, Reaching safepoint: 53791 ns, Cleanup: 7042 ns, At safepoint: 2042 ns, Leaving safepoint: 2916 ns, Total: 65791 ns
+[2026-12-01T11:41:40.128+0800][21.555s][info][safepoint   ] Safepoint "PrintThreads", Time since last: 9133699792 ns, Reaching safepoint: 84458 ns, Cleanup: 4959 ns, At safepoint: 1590208 ns, Leaving safepoint: 9292 ns, Total: 1688917 ns
+[2026-12-01T11:41:40.128+0800][21.556s][info][safepoint   ] Safepoint "FindDeadlocks", Time since last: 65541 ns, Reaching safepoint: 35792 ns, Cleanup: 2542 ns, At safepoint: 1791 ns, Leaving safepoint: 7584 ns, Total: 47709 ns
+[2026-12-01T11:41:44.136+0800][25.564s][info][safepoint   ] Safepoint "Cleanup", Time since last: 4008800250 ns, Reaching safepoint: 44208 ns, Cleanup: 14750 ns, At safepoint: 1625 ns, Leaving safepoint: 5000 ns, Total: 65583 ns
+[2026-12-01T11:41:48.784+0800][30.212s][info][safepoint   ] Safepoint "ClassLoaderStatsOperation", Time since last: 4647034333 ns, Reaching safepoint: 54542 ns, Cleanup: 2917 ns, At safepoint: 124416 ns, Leaving safepoint: 6084 ns, Total: 187959 ns
+[2026-12-01T11:41:48.784+0800][30.212s][info][safepoint   ] Safepoint "JFRSafepointWrite", Time since last: 421333 ns, Reaching safepoint: 39500 ns, Cleanup: 1792 ns, At safepoint: 38958 ns, Leaving safepoint: 4792 ns, Total: 85042 ns
+[2026-12-01T11:41:48.785+0800][30.213s][info][safepoint   ] Safepoint "JFROldObject", Time since last: 883166 ns, Reaching safepoint: 23959 ns, Cleanup: 750 ns, At safepoint: 2291 ns, Leaving safepoint: 5375 ns, Total: 32375 ns
+[2026-12-01T11:41:48.901+0800][30.329s][info][gc,heap,exit] Heap
+[2026-12-01T11:41:48.901+0800][30.329s][info][gc,heap,exit]  garbage-first heap   total 196608K, used 11150K [0x000000059e800000, 0x00000005aa800000)
+[2026-12-01T11:41:48.901+0800][30.329s][info][gc,heap,exit]   region size 1024K, 9 young (9216K), 1 survivors (1024K)
+[2026-12-01T11:41:48.901+0800][30.329s][info][gc,heap,exit]  Metaspace       used 4058K, committed 4224K, reserved 1114112K
+[2026-12-01T11:41:48.901+0800][30.329s][info][gc,heap,exit]   class space    used 395K, committed 448K, reserved 1048576K

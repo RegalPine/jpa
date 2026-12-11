@@ -1,0 +1,43 @@
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+   Compiling serde_core v1.0.229
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.229
+   Compiling thiserror-impl v2.0.21
+   Compiling thiserror v2.0.21
+   Compiling uuid v1.29.3
+   Compiling serde_json v1.0.154
+   Compiling serde v1.0.229
+   Compiling jpa-kernel v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/kernel)
+    Finished `release` profile [optimized + debuginfo] target(s) in 7.65s
+     Running tests/bench_types.rs (target/release/deps/bench_types-6720b362889597af)
+
+running 1 test
+[bench:release] id.uuid_v7_new: 200000 iters → 1016.2 ns/op（哨兵 5000 ns）
+[bench:release] id.parse_valid: 500000 iters → 9.2 ns/op（哨兵 200 ns）
+[bench:release] id.parse_invalid: 200000 iters → 800.3 ns/op（哨兵 4000 ns）
+[bench:release] id.display_string: 500000 iters → 49.7 ns/op（哨兵 300 ns）
+[bench:release] id.serde_to_string: 200000 iters → 52.4 ns/op（哨兵 300 ns）
+[bench:release] id.serde_from_str: 200000 iters → 36.5 ns/op（哨兵 300 ns）
+[bench:release] timestamp.now: 200000 iters → 47.8 ns/op（哨兵 500 ns）
+[bench:release] timestamp.unix_millis: 1000000 iters → 1.1 ns/op（哨兵 50 ns）
+[bench:release] timestamp.with_uncertainty: 500000 iters → 52.4 ns/op（哨兵 300 ns）
+[bench:release] timestamp.compare: 1000000 iters → 7.6 ns/op（哨兵 100 ns）
+[bench:release] timestamp.clock_domain_probe: 1000000 iters → 0.8 ns/op（哨兵 50 ns）
+[bench:release] duration.from_unit_and_as_millis: 1000000 iters → 0.4 ns/op（哨兵 50 ns）
+[bench:release] duration.human: 200000 iters → 80.5 ns/op（哨兵 500 ns）
+[bench:release] datasize.as_unit: 1000000 iters → 0.5 ns/op（哨兵 50 ns）
+[bench:release] severity.label_and_parse: 1000000 iters → 26.8 ns/op（哨兵 200 ns）
+[bench:release] error.construct_with_context: 200000 iters → 809.0 ns/op（哨兵 4000 ns）
+[bench:release] error.exit_code_mapping: 1000000 iters → 30.2 ns/op（哨兵 200 ns）
+[bench:release] sanitize.len_256: 20000 iters → 2782.9 ns/op（哨兵 4000 ns）
+[bench:release] sanitize.len_1024: 10000 iters → 8081.7 ns/op（哨兵 15000 ns）
+[bench:release] sanitize.len_4096: 5000 iters → 31855.7 ns/op（哨兵 60000 ns）
+[bench:release] paging.new_and_offset: 1000000 iters → 0.8 ns/op（哨兵 50 ns）
+[bench:release] version.parse: 200000 iters → 144.5 ns/op（哨兵 800 ns）
+已写出 22 行测量到 /Users/wangqingsong/Documents/JPA/docs/reports/baseline/kernel-types.csv
+test kernel_type_operations_are_measured_and_written_to_csv ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.21s
+

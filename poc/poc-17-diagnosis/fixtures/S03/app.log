@@ -1,0 +1,21 @@
+[0.296s][info][jfr,startup] Started recording 1. The result will be written to:
+[0.296s][info][jfr,startup] 
+[0.296s][info][jfr,startup] /Users/wangqingsong/Documents/JPA/poc/poc-17-diagnosis/fixtures/S03/recording.jfr
+FAULTAPP mode=retainObjects seconds=20
+retained=1024
+retained=2048
+retained=3072
+retained=4096
+retained=5120
+retained=6144
+retained=7168
+retained=8192
+retained=9216
+retained=10240
+retained=11264
+retained=12288
+retained=13312
+retained=14336
+retained=15360
+
+Exception: java.lang.OutOfMemoryError thrown from the UncaughtExceptionHandler in thread "main"

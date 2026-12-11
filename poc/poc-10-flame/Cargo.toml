@@ -1,0 +1,22 @@
+[package]
+name = "poc-10-flame"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+description = "POC-10: Profile 聚合与火焰图验证（JPA-09-004 §13：九类数据 / 九项算法 / 五条约束 / Self-Total 对账 / egui 渲染可行性）"
+
+# PoC 阶段不引 jpa-* Crate（JPA-09-005 §4.1）。
+#
+# 复用 `poc-05-profile` 是**PoC 间工具复用**（先例 POC-08→POC-07、POC-05→POC-03）：
+# 它提供 collapsed 解析与统一模型（含 §18 守卫判据），POC-10 的全部算法都跑在
+# 同一个 `model::Sample` 上——这样「解析正确」与「聚合正确」共用一份真相，
+# 不会出现两套样本结构各自漂移。
+#
+# egui 只用于 §13 的**渲染可行性专项**（POC-15 §14 明确 NOT_RUN 的高风险缺口）：
+# 离屏 `Context::run_ui`，不开窗口、不碰 GPU。版本与根 Cargo.lock 一致（0.37）。
+[dependencies]
+poc-05-profile = { path = "../poc-05-profile" }
+egui = "0.37"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

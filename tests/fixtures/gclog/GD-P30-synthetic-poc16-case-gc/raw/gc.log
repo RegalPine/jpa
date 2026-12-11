@@ -1,0 +1,8 @@
+[2026-12-07T10:00:00.000+0800][0.000s][info][gc     ] Using G1
+[2026-12-07T10:00:00.000+0800][0.000s][info][gc,init] Version: 11.0.20+2 (release)
+[2026-12-07T10:00:00.000+0800][0.000s][info][gc,init] CPUs: 8 total, 8 available
+[2026-12-07T10:00:00.000+0800][0.000s][info][gc,init] Heap Max Capacity: 1024M
+[2026-12-07T10:00:01.000+0800][1.000s][info][gc     ] GC(0) Pause Young (Allocation Failure) 200M->120M(1024M) 12.500ms
+[2026-12-07T10:00:31.000+0800][31.000s][info][gc     ] GC(1) Pause Young (Allocation Failure) 260M->130M(1024M) 9.000ms
+[2026-12-07T10:01:01.000+0800][61.000s][info][gc     ] GC(2) Pause Young (Allocation Failure) 300M->140M(1024M) 18.500ms
+[2026-12-07T10:01:31.000+0800][91.000s][info][gc     ] GC(3) Pause Young (Allocation Failure) 280M->150M(1024M) 7.500ms

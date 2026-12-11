@@ -1,0 +1,26 @@
+# 本文件由 scripts/collect-scenarios.sh 从 workload/MvpWorkload.expected.yaml
+# **原样拆出**（仅整体左移 4 空格），勿单独编辑副本——改口径请改主表后重新采集。
+# 拆分目的：让每个样本目录自带判定依据（JPA-09-002 §16.3）。
+scenario: GD-S07
+mode: deadlock
+duration_seconds: 45
+workers: 2
+intent: 两个独立死锁环（monitor 环、ReentrantLock 环）+ 两个不成环反例（有序取锁、同锁重入）。
+structure:
+  deadlock_pairs: 2
+  ring_monitor_threads: [workload-deadlock-m-1, workload-deadlock-m-2]
+  ring_sync_threads: [workload-deadlock-s-1, workload-deadlock-s-2]
+  negative_control_threads: [workload-ordered-1, workload-ordered-2, workload-reentrant]
+  dedicated_locks: "死锁环与反例使用彼此独立的锁对象（DEADLOCK_* vs ORDER_*/REENTRANT_SELF），否则反例被永久饿死"
+lower_bound:
+  blocked_or_waiting_pairs: 2
+analysis_must:
+  - "必须重建出 2 个环：monitor 环从 `- waiting to lock <0x…>` / `- locked <0x…>` 行推得；AQS 环从 `parking to wait for <0x…>(ReentrantLock$FairSync)` + 每线程 ownable 持有清单推得"
+  - "死锁报告里的线程对必须与 SUMMARY 的 deadlock_pairs=2 一致；不一致时报「来源冲突」而不是取其一"
+  - "环上线程的栈顶必须落在 MvpWorkload 的业务帧，不能只报 JDK 帧"
+analysis_must_not:
+  - "不得把 workload-ordered-1/2（有序取锁，同一顺序）报进死锁候选"
+  - "不得把 workload-reentrant（同一线程重入同一 monitor）报成自死锁"
+  - "不得宣称「已定位根因」而不给出成环的两把锁与两个线程名作为证据"
+evidence_channel: "jcmd 与 jstack -l 两份都要：实测 `Thread.print` 给出两处 `Found one Java-level deadlock`（第二处为 `waiting for ownable synchronizer … held by`），但**没有**每线程 ownable 段 ⇒ 逐线程持锁清单只能来自 jstack -l"
+verified: "2026-12-01 实测（Temurin 21.0.13.1 / macOS arm64）：BLOCKED=2、jcmd 死锁段 2 处、jstack -l ownable 头 18 处且非 None 2 条（s-1/s-2 各持一把）"

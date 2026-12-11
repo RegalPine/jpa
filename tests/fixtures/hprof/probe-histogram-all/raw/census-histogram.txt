@@ -1,0 +1,6 @@
+usage: hprof-census.py [-h] [--light] [--header HEADER]
+                       [--array-header ARRAY_HEADER] [--metrics] [--facets]
+                       [--histogram HISTOGRAM] [--json] [--check KNOWN_YAML]
+                       [--strict] [--limit LIMIT]
+                       file
+hprof-census.py: error: argument --histogram: expected one argument

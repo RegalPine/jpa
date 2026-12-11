@@ -1,0 +1,34 @@
+[package]
+name = "jpa-parser-otel"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "OTLP 离线接入解析器：protobuf wire 自研解码 / proto3 JSON 映射 / 无魔数内容识别 / Span 归一（JPA-03-009 §18、JPA-09-003 §4.5；WP-P6-009）"
+
+# 依赖面（P6 计划 §Stage 1 的允许组合、裁定 O3「零新增外部依赖」）：
+# 只有 kernel + parser-core + serde/serde_json。**不得**依赖 domain / storage /
+# 兄弟解析器 crate（JPA-09-003 §5.3；架构守护
+# `parser_crates_do_not_reach_each_other_or_the_storage_layer` 逐条守这四分子断言）。
+#
+# 刻意**不引** prost / opentelemetry-proto / tonic，也**不产** build.rs：
+# 偏离 `JPA-03-009 §18.2`「建议用 Protobuf 代码生成」，按 §1 冲突处理原则登记为
+# 偏差 **D-93**（P6 计划 §0 口径 O3），落点见 `JPA-P6-入口门禁判定与合规偏差.md §5`。
+# 注意**不是 D-92**：D-92 是口径 O4「不建 `collector-otel`」（在线接入归 P7）。
+# 三条理由：① 本仓库 JFR / HPROF 皆自研解码，引代码生成会让两种解析范式并存；
+# ② `.proto` 生成物要 protoc 参与构建，CI 的「离线可复现」口径随即失效；
+# ③ 零新外部依赖是 O3 的硬约束（protoc 35.1 虽在本机但不参与构建）。
+[dependencies]
+jpa-kernel = { workspace = true }
+jpa-parser-core = { workspace = true }
+serde = { workspace = true }
+# OTLP/JSON 臂复用 workspace 已有的 serde_json（P6 计划 Assumptions：全程 --offline，
+# 新外部依赖为零）。proto3 JSON 的映射语义（base64 id、64 位整数的字符串形式、
+# 枚举名与整数双接受）在 `json.rs` 自己实现，不引 protobuf-json 类 crate。
+serde_json = { workspace = true }
+
+[dev-dependencies]
+# 两编码双臂与 GD-P25~P29 逐数字对账要用夹具路径常量与 sha 校验。
+sha2 = { workspace = true }

@@ -1,0 +1,14 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running `poc/target/debug/poc-16-cli-skill --selftest`
+POC-16 原型臂报告（JPA-09-004 §19；冻结集 fixtures/，Stage 0 冻结）
+[PASS] arm=selftest.sha256_known_vectors
+[PASS] arm=selftest.frozen_hashes_verify
+[PASS] arm=selftest.tamper_manifest_rejected
+[PASS] arm=selftest.tamper_hash_rejected
+[PASS] arm=selftest.tamper_contract_rejected
+[PASS] arm=selftest.tamper_expected_rejected
+POC-16-PROTOTYPE=PASS
+POC-16-SELFTEST-ONLY PASS（反证 6 臂单跑，无磁盘冻结集依赖）

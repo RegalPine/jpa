@@ -1,0 +1,6 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.03s
+     Running `poc/target/release/poc-14-diag-safety --arm e1 --reps 1 --out $HOME/Documents/JPA/docs/reports/evidence/20261205T163616Z/POC-14-E-arm-lite`
+SKIPPED: 找不到 libjpa_agent_jvmti.dylib（先 `cargo build --offline -p jpa-agent-jvmti`，或用 POC14_AGENT 指路）

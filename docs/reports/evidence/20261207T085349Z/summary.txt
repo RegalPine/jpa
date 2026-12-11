@@ -1,0 +1,57 @@
+JPA 质量门禁原始输出
+时间(UTC)   : 20261207T085349Z
+主机        : Darwin 25.6.0 arm64
+rustc       : rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo       : cargo 1.99.1 (5f94df478 2026-08-27)
+clippy      : clippy 0.1.99 (58cf8f9c35 2026-10-13)
+cargo 参数  : --offline
+Git 提交    : f278bc854935bf64987e3894987b126226c34cee
+Git 分支    : main
+工作树状态  : 6 个未提交变更
+主 workspace: agent-jvmti analysis-anomaly analysis-cpu analysis-gc analysis-lock analysis-memory analysis-method analysis-root-cause analysis-thread analysis-trace app-cli app-desktop application audit collector-attach collector-core collector-jfr collector-jmx collector-otel contracts data-access data-format diagnostics domain kernel parser-core parser-gc-log parser-hprof parser-jfr parser-otel parser-profile parser-thread-dump query security storage task visualization 
+poc 成员    : poc-01-execution-model poc-02-jvm-environment poc-03-jfr poc-04-hprof poc-05-profile poc-06-unified-event poc-07-storage poc-08-scale poc-09-objectgraph poc-10-flame poc-11-analysis poc-12-trace poc-13-jvm-online poc-14-diag-safety poc-15-egui poc-16-cli-skill poc-17-diagnosis poc-18-cross-platform 
+01-fmt=PASS
+02-check=PASS
+03-clippy=PASS
+04-test=PASS
+05-build-release=PASS
+06-poc-fmt=PASS
+07-poc-clippy=PASS
+08-poc-test=PASS
+09-poc-01=PASS
+10-poc-02=PASS
+11-poc-06=PASS
+12-poc-07=PASS
+16-poc-03=PASS(CONDITIONAL)
+17-poc-08=PASS
+18-poc-11=PASS
+19-poc-15=PASS
+21-poc-05=PASS(CONDITIONAL)
+21b-poc-05-selftest=PASS(CONDITIONAL)
+22-poc-10=PASS(CONDITIONAL)
+22b-poc-10-selftest=PASS(CONDITIONAL)
+23-poc-04=PASS
+23b-poc-04-selftest=PASS
+24-poc-09=PASS
+24b-poc-09-selftest=PASS
+25-poc-12=PASS(CONDITIONAL)
+25b-poc-12-selftest=PASS
+13-baseline=PASS
+14-console-sync=PASS
+26-bridge-build=PASS
+27-poc-13=PASS(CONDITIONAL)
+27b-poc-13-selftest=PASS
+28-poc-14=PASS
+28b-poc-14-selftest=PASS
+29-poc-18=PASS
+30-live-smoke=PASS(CONDITIONAL)
+31-poc-17=PASS
+31b-poc-17-selftest=PASS
+32-diagnosis-eval=PASS(CONDITIONAL)
+20-fuzz-smoke=PASS
+15-redact-scan=PASS
+latest_code_mtime=1796633312
+archive_started=1796633629
+src_digest=493ee34fa67efe87
+证据时效=FRESH
+结论=PASS

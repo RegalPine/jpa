@@ -1,0 +1,583 @@
+[2026-12-01T14:32:34.027+0800][0.001s][info][gc] Min heap equals to max heap, disabling ShenandoahUncommit
+[2026-12-01T14:32:34.029+0800][0.003s][info][gc] Heuristics ergonomically sets -XX:+ExplicitGCInvokesConcurrent
+[2026-12-01T14:32:34.029+0800][0.003s][info][gc] Heuristics ergonomically sets -XX:+ShenandoahImplicitGCInvokesConcurrent
+[2026-12-01T14:32:34.029+0800][0.003s][info][gc] Using Shenandoah
+[2026-12-01T14:32:34.029+0800][0.004s][info][gc,ergo] Pacer for Idle. Initial: 5242K, Alloc Tax Rate: 1.0x
+[2026-12-01T14:32:34.029+0800][0.004s][info][gc,init] Version: 21.0.13.1+2-LTS (release)
+[2026-12-01T14:32:34.029+0800][0.004s][info][gc,init] CPUs: 8 total, 8 available
+[2026-12-01T14:32:34.029+0800][0.004s][info][gc,init] Memory: 16384M
+[2026-12-01T14:32:34.029+0800][0.004s][info][gc,init] Large Page Support: Disabled
+[2026-12-01T14:32:34.029+0800][0.004s][info][gc,init] NUMA Support: Disabled
+[2026-12-01T14:32:34.029+0800][0.004s][info][gc,init] Compressed Oops: Enabled (Zero based)
+[2026-12-01T14:32:34.029+0800][0.004s][info][gc,init] Heap Min Capacity: 6656K
+[2026-12-01T14:32:34.029+0800][0.004s][info][gc,init] Heap Initial Capacity: 256M
+[2026-12-01T14:32:34.029+0800][0.004s][info][gc,init] Heap Max Capacity: 256M
+[2026-12-01T14:32:34.029+0800][0.004s][info][gc,init] Pre-touch: Disabled
+[2026-12-01T14:32:34.029+0800][0.004s][info][gc,init] Mode: Snapshot-At-The-Beginning (SATB)
+[2026-12-01T14:32:34.029+0800][0.004s][info][gc,init] Heuristics: Adaptive
+[2026-12-01T14:32:34.029+0800][0.004s][info][gc,init] Heap Region Count: 1024
+[2026-12-01T14:32:34.029+0800][0.004s][info][gc,init] Heap Region Size: 256K
+[2026-12-01T14:32:34.029+0800][0.004s][info][gc,init] TLAB Size Max: 256K
+[2026-12-01T14:32:34.029+0800][0.004s][info][gc,init] Humongous Object Threshold: 256K
+[2026-12-01T14:32:34.029+0800][0.004s][info][gc,init] Parallel Workers: 4
+[2026-12-01T14:32:34.029+0800][0.004s][info][gc,init] Concurrent Workers: 2
+[2026-12-01T14:32:34.030+0800][0.004s][info][gc,metaspace] CDS archive(s) mapped at: [0x0000000800000000-0x0000000800c98000-0x0000000800c98000), size 13205504, SharedBaseAddress: 0x0000000800000000, ArchiveRelocationMode: 1.
+[2026-12-01T14:32:34.030+0800][0.004s][info][gc,metaspace] Compressed class space mapped at: 0x0000000801000000-0x0000000841000000, reserved size: 1073741824
+[2026-12-01T14:32:34.030+0800][0.004s][info][gc,metaspace] Narrow klass base: 0x0000000800000000, Narrow klass shift: 0, Narrow klass range: 0x100000000
+[2026-12-01T14:32:34.108+0800][0.082s][info][gc          ] Trigger: Learning 1 of 5. Free (176M) is below initial threshold (179M)
+[2026-12-01T14:32:34.108+0800][0.083s][info][gc,ergo     ] Free: 175M, Max: 256K regular, 175M humongous, Frag: 0% external, 0% internal; Reserve: 13312K, Max: 256K
+[2026-12-01T14:32:34.108+0800][0.083s][info][gc,start    ] GC(0) Concurrent reset
+[2026-12-01T14:32:34.108+0800][0.083s][info][gc,task     ] GC(0) Using 2 of 4 workers for concurrent reset
+[2026-12-01T14:32:34.108+0800][0.083s][info][gc,ergo     ] GC(0) Pacer for Reset. Non-Taxable: 256M
+[2026-12-01T14:32:34.108+0800][0.083s][info][gc          ] GC(0) Concurrent reset 0.107ms
+[2026-12-01T14:32:34.108+0800][0.083s][info][gc,start    ] GC(0) Pause Init Mark (unload classes)
+[2026-12-01T14:32:34.108+0800][0.083s][info][gc,task     ] GC(0) Using 4 of 4 workers for init marking
+[2026-12-01T14:32:34.108+0800][0.083s][info][gc,ergo     ] GC(0) Pacer for Mark. Expected Live: 26214K, Free: 175M, Non-Taxable: 17983K, Alloc Tax Rate: 0.2x
+[2026-12-01T14:32:34.108+0800][0.083s][info][gc          ] GC(0) Pause Init Mark (unload classes) 0.091ms
+[2026-12-01T14:32:34.108+0800][0.083s][info][safepoint   ] Safepoint "ShenandoahInitMark", Time since last: 77306542 ns, Reaching safepoint: 2708 ns, Cleanup: 11875 ns, At safepoint: 102792 ns, Leaving safepoint: 250 ns, Total: 117625 ns
+[2026-12-01T14:32:34.108+0800][0.083s][info][gc,start    ] GC(0) Concurrent marking roots
+[2026-12-01T14:32:34.108+0800][0.083s][info][gc,task     ] GC(0) Using 2 of 4 workers for concurrent marking roots
+[2026-12-01T14:32:34.109+0800][0.083s][info][gc          ] GC(0) Concurrent marking roots 0.135ms
+[2026-12-01T14:32:34.109+0800][0.083s][info][gc,start    ] GC(0) Concurrent marking (unload classes)
+[2026-12-01T14:32:34.109+0800][0.083s][info][gc,task     ] GC(0) Using 2 of 4 workers for concurrent marking
+[2026-12-01T14:32:34.109+0800][0.083s][info][gc          ] GC(0) Concurrent marking (unload classes) 0.255ms
+[2026-12-01T14:32:34.109+0800][0.083s][info][gc,start    ] GC(0) Pause Final Mark (unload classes)
+[2026-12-01T14:32:34.109+0800][0.083s][info][gc,task     ] GC(0) Using 4 of 4 workers for final marking
+[2026-12-01T14:32:34.109+0800][0.083s][info][gc,ergo     ] GC(0) Collectable Garbage: 33156K (93%), Immediate: 33156K (93%), CSet: 0B (0%)
+[2026-12-01T14:32:34.109+0800][0.083s][info][gc          ] GC(0) Pause Final Mark (unload classes) 0.065ms
+[2026-12-01T14:32:34.109+0800][0.083s][info][safepoint   ] Safepoint "ShenandoahFinalMarkStartEvac", Time since last: 437166 ns, Reaching safepoint: 459 ns, Cleanup: 541 ns, At safepoint: 70584 ns, Leaving safepoint: 208 ns, Total: 71792 ns
+[2026-12-01T14:32:34.109+0800][0.083s][info][gc,start    ] GC(0) Concurrent weak references
+[2026-12-01T14:32:34.109+0800][0.083s][info][gc,task     ] GC(0) Using 2 of 4 workers for concurrent weak references
+[2026-12-01T14:32:34.109+0800][0.083s][info][gc,ref      ] GC(0) Encountered references: Soft: 1, Weak: 6, Final: 0, Phantom: 1
+[2026-12-01T14:32:34.109+0800][0.083s][info][gc,ref      ] GC(0) Discovered  references: Soft: 0, Weak: 0, Final: 0, Phantom: 1
+[2026-12-01T14:32:34.109+0800][0.083s][info][gc,ref      ] GC(0) Enqueued    references: Soft: 0, Weak: 0, Final: 0, Phantom: 0
+[2026-12-01T14:32:34.109+0800][0.083s][info][gc          ] GC(0) Concurrent weak references 0.036ms
+[2026-12-01T14:32:34.109+0800][0.083s][info][gc,start    ] GC(0) Concurrent weak roots
+[2026-12-01T14:32:34.109+0800][0.083s][info][gc,task     ] GC(0) Using 2 of 4 workers for concurrent weak root
+[2026-12-01T14:32:34.109+0800][0.083s][info][gc          ] GC(0) Concurrent weak roots 0.052ms
+[2026-12-01T14:32:34.109+0800][0.083s][info][gc,start    ] GC(0) Concurrent cleanup
+[2026-12-01T14:32:34.109+0800][0.083s][info][gc          ] GC(0) Concurrent cleanup 35M->2M(256M) 0.019ms
+[2026-12-01T14:32:34.109+0800][0.083s][info][gc,ergo     ] GC(0) Free: 240M, Max: 256K regular, 240M humongous, Frag: 0% external, 0% internal; Reserve: 13312K, Max: 256K
+[2026-12-01T14:32:34.109+0800][0.083s][info][gc,start    ] GC(0) Concurrent class unloading
+[2026-12-01T14:32:34.109+0800][0.083s][info][gc,task     ] GC(0) Using 2 of 4 workers for concurrent class unloading
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc          ] GC(0) Concurrent class unloading 0.085ms
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,start    ] GC(0) Pause Final Roots
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc          ] GC(0) Pause Final Roots 0.009ms
+[2026-12-01T14:32:34.109+0800][0.084s][info][safepoint   ] Safepoint "ShenandoahFinalRoots", Time since last: 262167 ns, Reaching safepoint: 541 ns, Cleanup: 459 ns, At safepoint: 15416 ns, Leaving safepoint: 125 ns, Total: 16541 ns
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,ergo     ] Free: 240M, Max: 256K regular, 240M humongous, Frag: 0% external, 0% internal; Reserve: 13312K, Max: 256K
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ] 
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ] All times are wall-clock times, except per-root-class counters, that are sum over
+[2026-12-01T14:32:34.109+0800][0.084s][info][safepoint   ] Safepoint "CleanClassLoaderDataMetaspaces", Time since last: 20500 ns, Reaching safepoint: 792 ns, Cleanup: 1042 ns, At safepoint: 12750 ns, Leaving safepoint: 166 ns, Total: 14750 ns
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ] all workers. Dividing the <total> over the root stage time estimates parallelism.
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ] 
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ] Concurrent Reset                    126 us
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ] Pause Init Mark (G)                 142 us
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ] Pause Init Mark (N)                 102 us
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ]   Update Region States                3 us
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ] Concurrent Mark Roots               156 us, parallelism: 1.30x
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ]   CMR: <total>                      202 us
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ]   CMR: Thread Roots                 181 us, workers (us):  91,  89, ---, ---, 
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ]   CMR: VM Strong Roots               11 us, workers (us):   7,   3, ---, ---, 
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ]   CMR: CLDG Roots                    10 us, workers (us):  10, ---, ---, ---, 
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ] Concurrent Marking                  263 us
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ] Pause Final Mark (G)                 87 us
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ] Pause Final Mark (N)                 70 us
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ]   Finish Mark                        33 us
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ]   Update Region States                4 us
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ]   Choose Collection Set              11 us
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ]   Rebuild Free Set                    4 us
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ] Concurrent Weak References           41 us, parallelism: 0.02x
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ]   CWRF: <total>                       1 us
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ]   CWRF: Weak References               1 us, workers (us):   1,   0, ---, ---, 
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ] Concurrent Weak Roots                69 us
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ]   Roots                              31 us, parallelism: 0.97x
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ]     CWR: <total>                     30 us
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ]     CWR: Code Cache Roots            16 us, workers (us):   4,  12, ---, ---, 
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ]     CWR: VM Weak Roots               14 us, workers (us):  10,   4, ---, ---, 
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ]     CWR: CLDG Roots                   0 us, workers (us):   0, ---, ---, ---, 
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ]   Rendezvous                         10 us
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ] Concurrent Cleanup                   30 us
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ] Concurrent Class Unloading           93 us
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ]   Unlink Stale                       54 us
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ]     System Dictionary                 3 us
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ]     Weak Class Links                  0 us
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ]     Code Roots                       51 us
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ]   Rendezvous                          9 us
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ]   Purge Unlinked                      7 us
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ]     Code Roots                        4 us
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ]     CLDG                              2 us
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ]     Exception Caches                  0 us
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ] Pause Final Roots (G)                31 us
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ] Pause Final Roots (N)                15 us
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ] Pacing                           175119 us
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ] 
+[2026-12-01T14:32:34.109+0800][0.084s][info][gc,stats    ] Allocation pacing accrued:
+[2026-12-01T14:32:34.110+0800][0.084s][info][gc,stats    ]      33 of    80 ms ( 40.7%): workload-young-0
+[2026-12-01T14:32:34.110+0800][0.084s][info][gc,stats    ]      51 of    80 ms ( 63.0%): workload-young-1
+[2026-12-01T14:32:34.110+0800][0.084s][info][gc,stats    ]      50 of    80 ms ( 62.9%): workload-young-2
+[2026-12-01T14:32:34.110+0800][0.084s][info][gc,stats    ]      41 of    80 ms ( 51.6%): workload-young-3
+[2026-12-01T14:32:34.110+0800][0.084s][info][gc,stats    ]     175 of    80 ms (218.2%): <total>
+[2026-12-01T14:32:34.110+0800][0.084s][info][gc,stats    ]      13 of    80 ms ( 15.6%): <average total>
+[2026-12-01T14:32:34.110+0800][0.084s][info][gc,stats    ]      44 of    80 ms ( 54.5%): <average non-zero>
+[2026-12-01T14:32:34.110+0800][0.084s][info][gc,stats    ] 
+[2026-12-01T14:32:34.110+0800][0.084s][info][gc,metaspace] Metaspace: 208K(384K)->208K(384K) NonClass: 196K(256K)->196K(256K) Class: 12K(128K)->12K(128K)
+[2026-12-01T14:32:34.110+0800][0.084s][info][gc,ergo     ] Pacer for Idle. Initial: 5242K, Alloc Tax Rate: 1.0x
+[2026-12-01T14:32:34.158+0800][0.132s][info][gc          ] Trigger: Learning 2 of 5. Free (178M) is below initial threshold (179M)
+[2026-12-01T14:32:34.158+0800][0.132s][info][gc,ergo     ] Free: 175M, Max: 256K regular, 175M humongous, Frag: 0% external, 0% internal; Reserve: 13312K, Max: 256K
+[2026-12-01T14:32:34.158+0800][0.132s][info][gc,start    ] GC(1) Concurrent reset
+[2026-12-01T14:32:34.158+0800][0.132s][info][gc,task     ] GC(1) Using 2 of 4 workers for concurrent reset
+[2026-12-01T14:32:34.158+0800][0.132s][info][gc,ergo     ] GC(1) Pacer for Reset. Non-Taxable: 256M
+[2026-12-01T14:32:34.158+0800][0.132s][info][gc          ] GC(1) Concurrent reset 0.060ms
+[2026-12-01T14:32:34.158+0800][0.132s][info][gc,start    ] GC(1) Pause Init Mark (unload classes)
+[2026-12-01T14:32:34.158+0800][0.132s][info][gc,task     ] GC(1) Using 4 of 4 workers for init marking
+[2026-12-01T14:32:34.158+0800][0.132s][info][gc,ergo     ] GC(1) Pacer for Mark. Expected Live: 460K, Free: 175M, Non-Taxable: 18009K, Alloc Tax Rate: 0.0x
+[2026-12-01T14:32:34.158+0800][0.132s][info][gc          ] GC(1) Pause Init Mark (unload classes) 0.030ms
+[2026-12-01T14:32:34.158+0800][0.132s][info][safepoint   ] Safepoint "ShenandoahInitMark", Time since last: 48716042 ns, Reaching safepoint: 2750 ns, Cleanup: 2167 ns, At safepoint: 38000 ns, Leaving safepoint: 166 ns, Total: 43083 ns
+[2026-12-01T14:32:34.158+0800][0.132s][info][gc,start    ] GC(1) Concurrent marking roots
+[2026-12-01T14:32:34.158+0800][0.132s][info][gc,task     ] GC(1) Using 2 of 4 workers for concurrent marking roots
+[2026-12-01T14:32:34.158+0800][0.132s][info][gc          ] GC(1) Concurrent marking roots 0.051ms
+[2026-12-01T14:32:34.158+0800][0.132s][info][gc,start    ] GC(1) Concurrent marking (unload classes)
+[2026-12-01T14:32:34.158+0800][0.132s][info][gc,task     ] GC(1) Using 2 of 4 workers for concurrent marking
+[2026-12-01T14:32:34.158+0800][0.133s][info][gc          ] GC(1) Concurrent marking (unload classes) 0.298ms
+[2026-12-01T14:32:34.158+0800][0.133s][info][gc,start    ] GC(1) Pause Final Mark (unload classes)
+[2026-12-01T14:32:34.158+0800][0.133s][info][gc,task     ] GC(1) Using 4 of 4 workers for final marking
+[2026-12-01T14:32:34.158+0800][0.133s][info][gc,ergo     ] GC(1) Collectable Garbage: 33539K (93%), Immediate: 33539K (93%), CSet: 0B (0%)
+[2026-12-01T14:32:34.158+0800][0.133s][info][gc          ] GC(1) Pause Final Mark (unload classes) 0.063ms
+[2026-12-01T14:32:34.158+0800][0.133s][info][safepoint   ] Safepoint "ShenandoahFinalMarkStartEvac", Time since last: 398167 ns, Reaching safepoint: 792 ns, Cleanup: 708 ns, At safepoint: 70042 ns, Leaving safepoint: 291 ns, Total: 71833 ns
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,start    ] GC(1) Concurrent weak references
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,task     ] GC(1) Using 2 of 4 workers for concurrent weak references
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,ref      ] GC(1) Encountered references: Soft: 1, Weak: 6, Final: 0, Phantom: 1
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,ref      ] GC(1) Discovered  references: Soft: 0, Weak: 1, Final: 0, Phantom: 1
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,ref      ] GC(1) Enqueued    references: Soft: 0, Weak: 0, Final: 0, Phantom: 0
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc          ] GC(1) Concurrent weak references 0.052ms
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,start    ] GC(1) Concurrent weak roots
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,task     ] GC(1) Using 2 of 4 workers for concurrent weak root
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc          ] GC(1) Concurrent weak roots 0.056ms
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,start    ] GC(1) Concurrent cleanup
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc          ] GC(1) Concurrent cleanup 35M->2M(256M) 0.019ms
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,ergo     ] GC(1) Free: 240M, Max: 256K regular, 240M humongous, Frag: 0% external, 0% internal; Reserve: 13312K, Max: 256K
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,start    ] GC(1) Concurrent class unloading
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,task     ] GC(1) Using 2 of 4 workers for concurrent class unloading
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc          ] GC(1) Concurrent class unloading 0.086ms
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,start    ] GC(1) Pause Final Roots
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc          ] GC(1) Pause Final Roots 0.011ms
+[2026-12-01T14:32:34.159+0800][0.133s][info][safepoint   ] Safepoint "ShenandoahFinalRoots", Time since last: 270292 ns, Reaching safepoint: 792 ns, Cleanup: 541 ns, At safepoint: 17375 ns, Leaving safepoint: 125 ns, Total: 18833 ns
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,ergo     ] Free: 240M, Max: 256K regular, 240M humongous, Frag: 0% external, 0% internal; Reserve: 13312K, Max: 256K
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ] 
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ] All times are wall-clock times, except per-root-class counters, that are sum over
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ] all workers. Dividing the <total> over the root stage time estimates parallelism.
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ] 
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ] Concurrent Reset                     75 us
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ] Pause Init Mark (G)                  68 us
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ] Pause Init Mark (N)                  37 us
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]   Update Region States                3 us
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ] Concurrent Mark Roots                68 us, parallelism: 0.62x
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]   CMR: <total>                       42 us
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]   CMR: Thread Roots                  31 us, workers (us):  13,  18, ---, ---, 
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]   CMR: VM Strong Roots                2 us, workers (us):   2,   0, ---, ---, 
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]   CMR: CLDG Roots                     9 us, workers (us):   9, ---, ---, ---, 
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ] Concurrent Marking                  309 us
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ] Pause Final Mark (G)                 89 us
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ] Pause Final Mark (N)                 69 us
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]   Finish Mark                        27 us
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]   Update Region States                4 us
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]   Choose Collection Set              12 us
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]   Rebuild Free Set                    5 us
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ] Concurrent Weak References           58 us, parallelism: 0.02x
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]   CWRF: <total>                       1 us
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]   CWRF: Weak References               1 us, workers (us):   1,   0, ---, ---, 
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ] Concurrent Weak Roots                67 us
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]   Roots                              33 us, parallelism: 0.96x
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]     CWR: <total>                     32 us
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]     CWR: Code Cache Roots            17 us, workers (us):   3,  14, ---, ---, 
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]     CWR: VM Weak Roots               15 us, workers (us):  11,   4, ---, ---, 
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]     CWR: CLDG Roots                   0 us, workers (us): ---,   0, ---, ---, 
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]   Rendezvous                         11 us
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ] Concurrent Cleanup                   25 us
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ] Concurrent Class Unloading           94 us
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]   Unlink Stale                       59 us
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]     System Dictionary                 1 us
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]     Weak Class Links                  0 us
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]     Code Roots                       58 us
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]   Rendezvous                         12 us
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]   Purge Unlinked                      2 us
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]     Code Roots                        1 us
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]     CLDG                              2 us
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]     Exception Caches                  0 us
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ] Pause Final Roots (G)                35 us
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ] Pause Final Roots (N)                16 us
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ] Pacing                            98770 us
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ] 
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ] Allocation pacing accrued:
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]      15 of    50 ms ( 29.8%): workload-young-0
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]      26 of    50 ms ( 51.9%): workload-young-1
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]      31 of    50 ms ( 63.6%): workload-young-2
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]      27 of    50 ms ( 54.0%): workload-young-3
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]      99 of    50 ms (199.3%): <total>
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]       7 of    50 ms ( 14.2%): <average total>
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ]      25 of    50 ms ( 49.8%): <average non-zero>
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,stats    ] 
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,metaspace] Metaspace: 208K(384K)->208K(384K) NonClass: 196K(256K)->196K(256K) Class: 12K(128K)->12K(128K)
+[2026-12-01T14:32:34.159+0800][0.133s][info][gc,ergo     ] Pacer for Idle. Initial: 5242K, Alloc Tax Rate: 1.0x
+[2026-12-01T14:32:34.198+0800][0.172s][info][gc          ] Trigger: Learning 3 of 5. Free (175M) is below initial threshold (179M)
+[2026-12-01T14:32:34.198+0800][0.172s][info][gc,ergo     ] Free: 175M, Max: 256K regular, 175M humongous, Frag: 0% external, 0% internal; Reserve: 13312K, Max: 256K
+[2026-12-01T14:32:34.198+0800][0.172s][info][gc,start    ] GC(2) Concurrent reset
+[2026-12-01T14:32:34.198+0800][0.172s][info][gc,task     ] GC(2) Using 2 of 4 workers for concurrent reset
+[2026-12-01T14:32:34.198+0800][0.172s][info][gc,ergo     ] GC(2) Pacer for Reset. Non-Taxable: 256M
+[2026-12-01T14:32:34.198+0800][0.172s][info][gc          ] GC(2) Concurrent reset 0.122ms
+[2026-12-01T14:32:34.198+0800][0.172s][info][gc,start    ] GC(2) Pause Init Mark (unload classes)
+[2026-12-01T14:32:34.198+0800][0.172s][info][gc,task     ] GC(2) Using 4 of 4 workers for init marking
+[2026-12-01T14:32:34.198+0800][0.172s][info][gc,ergo     ] GC(2) Pacer for Mark. Expected Live: 460K, Free: 175M, Non-Taxable: 17958K, Alloc Tax Rate: 0.0x
+[2026-12-01T14:32:34.198+0800][0.173s][info][gc          ] GC(2) Pause Init Mark (unload classes) 0.085ms
+[2026-12-01T14:32:34.198+0800][0.173s][info][safepoint   ] Safepoint "ShenandoahInitMark", Time since last: 39260375 ns, Reaching safepoint: 3875 ns, Cleanup: 3000 ns, At safepoint: 94542 ns, Leaving safepoint: 250 ns, Total: 101667 ns
+[2026-12-01T14:32:34.198+0800][0.173s][info][gc,start    ] GC(2) Concurrent marking roots
+[2026-12-01T14:32:34.198+0800][0.173s][info][gc,task     ] GC(2) Using 2 of 4 workers for concurrent marking roots
+[2026-12-01T14:32:34.198+0800][0.173s][info][gc          ] GC(2) Concurrent marking roots 0.090ms
+[2026-12-01T14:32:34.198+0800][0.173s][info][gc,start    ] GC(2) Concurrent marking (unload classes)
+[2026-12-01T14:32:34.198+0800][0.173s][info][gc,task     ] GC(2) Using 2 of 4 workers for concurrent marking
+[2026-12-01T14:32:34.199+0800][0.173s][info][gc          ] GC(2) Concurrent marking (unload classes) 0.356ms
+[2026-12-01T14:32:34.199+0800][0.173s][info][gc,start    ] GC(2) Pause Final Mark (unload classes)
+[2026-12-01T14:32:34.199+0800][0.173s][info][gc,task     ] GC(2) Using 4 of 4 workers for final marking
+[2026-12-01T14:32:34.199+0800][0.173s][info][gc,ergo     ] GC(2) Collectable Garbage: 33796K (93%), Immediate: 33796K (93%), CSet: 0B (0%)
+[2026-12-01T14:32:34.199+0800][0.173s][info][gc          ] GC(2) Pause Final Mark (unload classes) 0.110ms
+[2026-12-01T14:32:34.199+0800][0.173s][info][safepoint   ] Safepoint "ShenandoahFinalMarkStartEvac", Time since last: 493625 ns, Reaching safepoint: 750 ns, Cleanup: 750 ns, At safepoint: 118500 ns, Leaving safepoint: 250 ns, Total: 120250 ns
+[2026-12-01T14:32:34.199+0800][0.173s][info][gc,start    ] GC(2) Concurrent weak references
+[2026-12-01T14:32:34.199+0800][0.173s][info][gc,task     ] GC(2) Using 2 of 4 workers for concurrent weak references
+[2026-12-01T14:32:34.199+0800][0.173s][info][gc,ref      ] GC(2) Encountered references: Soft: 1, Weak: 6, Final: 0, Phantom: 1
+[2026-12-01T14:32:34.199+0800][0.173s][info][gc,ref      ] GC(2) Discovered  references: Soft: 0, Weak: 1, Final: 0, Phantom: 1
+[2026-12-01T14:32:34.199+0800][0.173s][info][gc,ref      ] GC(2) Enqueued    references: Soft: 0, Weak: 0, Final: 0, Phantom: 0
+[2026-12-01T14:32:34.199+0800][0.173s][info][gc          ] GC(2) Concurrent weak references 0.054ms
+[2026-12-01T14:32:34.199+0800][0.173s][info][gc,start    ] GC(2) Concurrent weak roots
+[2026-12-01T14:32:34.199+0800][0.173s][info][gc,task     ] GC(2) Using 2 of 4 workers for concurrent weak root
+[2026-12-01T14:32:34.199+0800][0.173s][info][gc          ] GC(2) Concurrent weak roots 0.068ms
+[2026-12-01T14:32:34.199+0800][0.173s][info][gc,start    ] GC(2) Concurrent cleanup
+[2026-12-01T14:32:34.199+0800][0.173s][info][gc          ] GC(2) Concurrent cleanup 35M->2M(256M) 0.023ms
+[2026-12-01T14:32:34.199+0800][0.173s][info][gc,ergo     ] GC(2) Free: 240M, Max: 256K regular, 240M humongous, Frag: 0% external, 0% internal; Reserve: 13312K, Max: 256K
+[2026-12-01T14:32:34.199+0800][0.173s][info][gc,start    ] GC(2) Concurrent class unloading
+[2026-12-01T14:32:34.199+0800][0.173s][info][gc,task     ] GC(2) Using 2 of 4 workers for concurrent class unloading
+[2026-12-01T14:32:34.199+0800][0.173s][info][gc          ] GC(2) Concurrent class unloading 0.120ms
+[2026-12-01T14:32:34.199+0800][0.173s][info][gc,start    ] GC(2) Pause Final Roots
+[2026-12-01T14:32:34.199+0800][0.173s][info][gc          ] GC(2) Pause Final Roots 0.008ms
+[2026-12-01T14:32:34.199+0800][0.173s][info][safepoint   ] Safepoint "ShenandoahFinalRoots", Time since last: 329792 ns, Reaching safepoint: 541 ns, Cleanup: 417 ns, At safepoint: 14500 ns, Leaving safepoint: 208 ns, Total: 15666 ns
+[2026-12-01T14:32:34.199+0800][0.173s][info][gc,ergo     ] Free: 240M, Max: 256K regular, 240M humongous, Frag: 0% external, 0% internal; Reserve: 13312K, Max: 256K
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ] 
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ] All times are wall-clock times, except per-root-class counters, that are sum over
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ] all workers. Dividing the <total> over the root stage time estimates parallelism.
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ] 
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ] Concurrent Reset                    133 us
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ] Pause Init Mark (G)                 131 us
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ] Pause Init Mark (N)                  92 us
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]   Update Region States               16 us
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ] Concurrent Mark Roots               104 us, parallelism: 0.67x
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]   CMR: <total>                       70 us
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]   CMR: Thread Roots                  56 us, workers (us):  46,  10, ---, ---, 
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]   CMR: VM Strong Roots                3 us, workers (us):   3,   0, ---, ---, 
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]   CMR: CLDG Roots                    11 us, workers (us):  11, ---, ---, ---, 
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ] Concurrent Marking                  368 us
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ] Pause Final Mark (G)                138 us
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ] Pause Final Mark (N)                117 us
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]   Finish Mark                        67 us
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]   Update Region States                4 us
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]   Choose Collection Set              17 us
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]   Rebuild Free Set                    5 us
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ] Concurrent Weak References           60 us, parallelism: 0.02x
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]   CWRF: <total>                       1 us
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]   CWRF: Weak References               1 us, workers (us):   1,   0, ---, ---, 
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ] Concurrent Weak Roots                76 us
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]   Roots                              45 us, parallelism: 1.02x
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]     CWR: <total>                     46 us
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]     CWR: Code Cache Roots            29 us, workers (us):  20,   9, ---, ---, 
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]     CWR: VM Weak Roots               17 us, workers (us):  11,   6, ---, ---, 
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]     CWR: CLDG Roots                   0 us, workers (us):   0, ---, ---, ---, 
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]   Rendezvous                         10 us
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ] Concurrent Cleanup                   30 us
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ] Concurrent Class Unloading          128 us
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]   Unlink Stale                       72 us
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]     System Dictionary                 1 us
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]     Weak Class Links                  0 us
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]     Code Roots                       71 us
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]   Rendezvous                         14 us
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]   Purge Unlinked                      3 us
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]     Code Roots                        1 us
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]     CLDG                              2 us
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]     Exception Caches                  0 us
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ] Pause Final Roots (G)                37 us
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ] Pause Final Roots (N)                13 us
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ] Pacing                            72648 us
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ] 
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ] Allocation pacing accrued:
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]      25 of    40 ms ( 62.2%): workload-young-0
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]      23 of    40 ms ( 58.0%): workload-young-1
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]      25 of    40 ms ( 61.1%): workload-young-2
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]      11 of    40 ms ( 26.8%): workload-young-3
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]      84 of    40 ms (208.1%): <total>
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]       6 of    40 ms ( 14.9%): <average total>
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ]      21 of    40 ms ( 52.0%): <average non-zero>
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,stats    ] 
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,metaspace] Metaspace: 208K(384K)->208K(384K) NonClass: 196K(256K)->196K(256K) Class: 12K(128K)->12K(128K)
+[2026-12-01T14:32:34.199+0800][0.174s][info][gc,ergo     ] Pacer for Idle. Initial: 5242K, Alloc Tax Rate: 1.0x
+[2026-12-01T14:32:34.228+0800][0.202s][info][gc          ] Trigger: Learning 4 of 5. Free (177M) is below initial threshold (179M)
+[2026-12-01T14:32:34.228+0800][0.202s][info][gc,ergo     ] Free: 177M, Max: 256K regular, 177M humongous, Frag: 0% external, 0% internal; Reserve: 13312K, Max: 256K
+[2026-12-01T14:32:34.228+0800][0.202s][info][gc,start    ] GC(3) Concurrent reset
+[2026-12-01T14:32:34.228+0800][0.202s][info][gc,task     ] GC(3) Using 2 of 4 workers for concurrent reset
+[2026-12-01T14:32:34.228+0800][0.202s][info][gc,ergo     ] GC(3) Pacer for Reset. Non-Taxable: 256M
+[2026-12-01T14:32:34.228+0800][0.202s][info][gc          ] GC(3) Concurrent reset 0.076ms
+[2026-12-01T14:32:34.228+0800][0.202s][info][gc,start    ] GC(3) Pause Init Mark (unload classes)
+[2026-12-01T14:32:34.228+0800][0.202s][info][gc,task     ] GC(3) Using 4 of 4 workers for init marking
+[2026-12-01T14:32:34.228+0800][0.202s][info][gc,ergo     ] GC(3) Pacer for Mark. Expected Live: 460K, Free: 177M, Non-Taxable: 18214K, Alloc Tax Rate: 0.0x
+[2026-12-01T14:32:34.228+0800][0.202s][info][gc          ] GC(3) Pause Init Mark (unload classes) 0.040ms
+[2026-12-01T14:32:34.228+0800][0.202s][info][safepoint   ] Safepoint "ShenandoahInitMark", Time since last: 28969709 ns, Reaching safepoint: 3375 ns, Cleanup: 2083 ns, At safepoint: 48292 ns, Leaving safepoint: 166 ns, Total: 53916 ns
+[2026-12-01T14:32:34.228+0800][0.203s][info][gc,start    ] GC(3) Concurrent marking roots
+[2026-12-01T14:32:34.228+0800][0.203s][info][gc,task     ] GC(3) Using 2 of 4 workers for concurrent marking roots
+[2026-12-01T14:32:34.228+0800][0.203s][info][gc          ] GC(3) Concurrent marking roots 0.071ms
+[2026-12-01T14:32:34.228+0800][0.203s][info][gc,start    ] GC(3) Concurrent marking (unload classes)
+[2026-12-01T14:32:34.228+0800][0.203s][info][gc,task     ] GC(3) Using 2 of 4 workers for concurrent marking
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc          ] GC(3) Concurrent marking (unload classes) 0.314ms
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,start    ] GC(3) Pause Final Mark (unload classes)
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,task     ] GC(3) Using 4 of 4 workers for final marking
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,ergo     ] GC(3) Collectable Garbage: 32515K (93%), Immediate: 32515K (93%), CSet: 0B (0%)
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc          ] GC(3) Pause Final Mark (unload classes) 0.065ms
+[2026-12-01T14:32:34.229+0800][0.203s][info][safepoint   ] Safepoint "ShenandoahFinalMarkStartEvac", Time since last: 419459 ns, Reaching safepoint: 458 ns, Cleanup: 458 ns, At safepoint: 72250 ns, Leaving safepoint: 167 ns, Total: 73333 ns
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,start    ] GC(3) Concurrent weak references
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,task     ] GC(3) Using 2 of 4 workers for concurrent weak references
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,ref      ] GC(3) Encountered references: Soft: 1, Weak: 6, Final: 0, Phantom: 1
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,ref      ] GC(3) Discovered  references: Soft: 0, Weak: 1, Final: 0, Phantom: 1
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,ref      ] GC(3) Enqueued    references: Soft: 0, Weak: 0, Final: 0, Phantom: 0
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc          ] GC(3) Concurrent weak references 0.038ms
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,start    ] GC(3) Concurrent weak roots
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,task     ] GC(3) Using 2 of 4 workers for concurrent weak root
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc          ] GC(3) Concurrent weak roots 0.058ms
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,start    ] GC(3) Concurrent cleanup
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc          ] GC(3) Concurrent cleanup 34M->2M(256M) 0.021ms
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,ergo     ] GC(3) Free: 240M, Max: 256K regular, 240M humongous, Frag: 0% external, 0% internal; Reserve: 13312K, Max: 256K
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,start    ] GC(3) Concurrent class unloading
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,task     ] GC(3) Using 2 of 4 workers for concurrent class unloading
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc          ] GC(3) Concurrent class unloading 0.098ms
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,start    ] GC(3) Pause Final Roots
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc          ] GC(3) Pause Final Roots 0.010ms
+[2026-12-01T14:32:34.229+0800][0.203s][info][safepoint   ] Safepoint "ShenandoahFinalRoots", Time since last: 281958 ns, Reaching safepoint: 1500 ns, Cleanup: 500 ns, At safepoint: 17042 ns, Leaving safepoint: 125 ns, Total: 19167 ns
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,ergo     ] Free: 240M, Max: 256K regular, 240M humongous, Frag: 0% external, 0% internal; Reserve: 13312K, Max: 256K
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,stats    ] 
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,stats    ] All times are wall-clock times, except per-root-class counters, that are sum over
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,stats    ] all workers. Dividing the <total> over the root stage time estimates parallelism.
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,stats    ] 
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,stats    ] Concurrent Reset                     92 us
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,stats    ] Pause Init Mark (G)                  78 us
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,stats    ] Pause Init Mark (N)                  47 us
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,stats    ]   Update Region States                3 us
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,stats    ] Concurrent Mark Roots                78 us, parallelism: 0.59x
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,stats    ]   CMR: <total>                       46 us
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,stats    ]   CMR: Thread Roots                  35 us, workers (us):  15,  20, ---, ---, 
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,stats    ]   CMR: VM Strong Roots                2 us, workers (us):   2,   0, ---, ---, 
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,stats    ]   CMR: CLDG Roots                    10 us, workers (us):  10, ---, ---, ---, 
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,stats    ] Concurrent Marking                  322 us
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,stats    ] Pause Final Mark (G)                 91 us
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,stats    ] Pause Final Mark (N)                 71 us
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,stats    ]   Finish Mark                        27 us
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,stats    ]   Update Region States                4 us
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,stats    ]   Choose Collection Set              13 us
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,stats    ]   Rebuild Free Set                    5 us
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,stats    ] Concurrent Weak References           44 us, parallelism: 0.02x
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,stats    ]   CWRF: <total>                       1 us
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,stats    ]   CWRF: Weak References               1 us, workers (us):   1,   0, ---, ---, 
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,stats    ] Concurrent Weak Roots                71 us
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,stats    ]   Roots                              33 us, parallelism: 0.88x
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,stats    ]     CWR: <total>                     29 us
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,stats    ]     CWR: Code Cache Roots            13 us, workers (us):   0,  12, ---, ---, 
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,stats    ]     CWR: VM Weak Roots               16 us, workers (us):  12,   4, ---, ---, 
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,stats    ]     CWR: CLDG Roots                   0 us, workers (us): ---,   0, ---, ---, 
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,stats    ]   Rendezvous                         12 us
+[2026-12-01T14:32:34.229+0800][0.203s][info][gc,stats    ] Concurrent Cleanup                   28 us
+[2026-12-01T14:32:34.229+0800][0.204s][info][gc,stats    ] Concurrent Class Unloading          106 us
+[2026-12-01T14:32:34.229+0800][0.204s][info][gc,stats    ]   Unlink Stale                       71 us
+[2026-12-01T14:32:34.229+0800][0.204s][info][gc,stats    ]     System Dictionary                 1 us
+[2026-12-01T14:32:34.229+0800][0.204s][info][gc,stats    ]     Weak Class Links                  0 us
+[2026-12-01T14:32:34.229+0800][0.204s][info][gc,stats    ]     Code Roots                       69 us
+[2026-12-01T14:32:34.229+0800][0.204s][info][gc,stats    ]   Rendezvous                         12 us
+[2026-12-01T14:32:34.229+0800][0.204s][info][gc,stats    ]   Purge Unlinked                      2 us
+[2026-12-01T14:32:34.229+0800][0.204s][info][gc,stats    ]     Code Roots                        1 us
+[2026-12-01T14:32:34.229+0800][0.204s][info][gc,stats    ]     CLDG                              1 us
+[2026-12-01T14:32:34.229+0800][0.204s][info][gc,stats    ]     Exception Caches                  0 us
+[2026-12-01T14:32:34.229+0800][0.204s][info][gc,stats    ] Pause Final Roots (G)                35 us
+[2026-12-01T14:32:34.229+0800][0.204s][info][gc,stats    ] Pause Final Roots (N)                16 us
+[2026-12-01T14:32:34.229+0800][0.204s][info][gc,stats    ] Pacing                            20706 us
+[2026-12-01T14:32:34.229+0800][0.204s][info][gc,stats    ] 
+[2026-12-01T14:32:34.229+0800][0.204s][info][gc,stats    ] Allocation pacing accrued:
+[2026-12-01T14:32:34.229+0800][0.204s][info][gc,stats    ]      10 of    30 ms ( 34.7%): workload-young-0
+[2026-12-01T14:32:34.229+0800][0.204s][info][gc,stats    ]      10 of    30 ms ( 34.7%): workload-young-2
+[2026-12-01T14:32:34.229+0800][0.204s][info][gc,stats    ]      21 of    30 ms ( 69.5%): <total>
+[2026-12-01T14:32:34.229+0800][0.204s][info][gc,stats    ]       1 of    30 ms (  5.0%): <average total>
+[2026-12-01T14:32:34.229+0800][0.204s][info][gc,stats    ]      10 of    30 ms ( 34.7%): <average non-zero>
+[2026-12-01T14:32:34.229+0800][0.204s][info][gc,stats    ] 
+[2026-12-01T14:32:34.229+0800][0.204s][info][gc,metaspace] Metaspace: 208K(384K)->208K(384K) NonClass: 196K(256K)->196K(256K) Class: 12K(128K)->12K(128K)
+[2026-12-01T14:32:34.229+0800][0.204s][info][gc,ergo     ] Pacer for Idle. Initial: 5242K, Alloc Tax Rate: 1.0x
+[2026-12-01T14:32:34.285+0800][0.259s][info][gc          ] Trigger: Learning 5 of 5. Free (176M) is below initial threshold (179M)
+[2026-12-01T14:32:34.285+0800][0.259s][info][gc,ergo     ] Free: 176M, Max: 256K regular, 176M humongous, Frag: 0% external, 0% internal; Reserve: 13312K, Max: 256K
+[2026-12-01T14:32:34.285+0800][0.259s][info][gc,start    ] GC(4) Concurrent reset
+[2026-12-01T14:32:34.285+0800][0.259s][info][gc,task     ] GC(4) Using 2 of 4 workers for concurrent reset
+[2026-12-01T14:32:34.285+0800][0.259s][info][gc,ergo     ] GC(4) Pacer for Reset. Non-Taxable: 256M
+[2026-12-01T14:32:34.285+0800][0.259s][info][gc          ] GC(4) Concurrent reset 0.083ms
+[2026-12-01T14:32:34.285+0800][0.259s][info][gc,start    ] GC(4) Pause Init Mark (unload classes)
+[2026-12-01T14:32:34.285+0800][0.259s][info][gc,task     ] GC(4) Using 4 of 4 workers for init marking
+[2026-12-01T14:32:34.285+0800][0.259s][info][gc,ergo     ] GC(4) Pacer for Mark. Expected Live: 460K, Free: 176M, Non-Taxable: 18060K, Alloc Tax Rate: 0.0x
+[2026-12-01T14:32:34.285+0800][0.259s][info][gc          ] GC(4) Pause Init Mark (unload classes) 0.043ms
+[2026-12-01T14:32:34.285+0800][0.260s][info][safepoint   ] Safepoint "ShenandoahInitMark", Time since last: 56155958 ns, Reaching safepoint: 2792 ns, Cleanup: 2292 ns, At safepoint: 51125 ns, Leaving safepoint: 500 ns, Total: 56709 ns
+[2026-12-01T14:32:34.285+0800][0.260s][info][gc,start    ] GC(4) Concurrent marking roots
+[2026-12-01T14:32:34.285+0800][0.260s][info][gc,task     ] GC(4) Using 2 of 4 workers for concurrent marking roots
+[2026-12-01T14:32:34.285+0800][0.260s][info][gc          ] GC(4) Concurrent marking roots 0.051ms
+[2026-12-01T14:32:34.285+0800][0.260s][info][gc,start    ] GC(4) Concurrent marking (unload classes)
+[2026-12-01T14:32:34.285+0800][0.260s][info][gc,task     ] GC(4) Using 2 of 4 workers for concurrent marking
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc          ] GC(4) Concurrent marking (unload classes) 0.312ms
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,start    ] GC(4) Pause Final Mark (unload classes)
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,task     ] GC(4) Using 4 of 4 workers for final marking
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,ergo     ] GC(4) Collectable Garbage: 33027K (92%), Immediate: 33027K (92%), CSet: 0B (0%)
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc          ] GC(4) Pause Final Mark (unload classes) 0.078ms
+[2026-12-01T14:32:34.286+0800][0.260s][info][safepoint   ] Safepoint "ShenandoahFinalMarkStartEvac", Time since last: 397208 ns, Reaching safepoint: 542 ns, Cleanup: 500 ns, At safepoint: 88375 ns, Leaving safepoint: 375 ns, Total: 89792 ns
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,start    ] GC(4) Concurrent weak references
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,task     ] GC(4) Using 2 of 4 workers for concurrent weak references
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,ref      ] GC(4) Encountered references: Soft: 1, Weak: 6, Final: 0, Phantom: 1
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,ref      ] GC(4) Discovered  references: Soft: 0, Weak: 1, Final: 0, Phantom: 1
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,ref      ] GC(4) Enqueued    references: Soft: 0, Weak: 0, Final: 0, Phantom: 0
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc          ] GC(4) Concurrent weak references 0.062ms
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,start    ] GC(4) Concurrent weak roots
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,task     ] GC(4) Using 2 of 4 workers for concurrent weak root
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc          ] GC(4) Concurrent weak roots 0.065ms
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,start    ] GC(4) Concurrent cleanup
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc          ] GC(4) Concurrent cleanup 35M->3M(256M) 0.024ms
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,ergo     ] GC(4) Free: 240M, Max: 256K regular, 232M humongous, Frag: 4% external, 0% internal; Reserve: 13312K, Max: 256K
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,start    ] GC(4) Concurrent class unloading
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,task     ] GC(4) Using 2 of 4 workers for concurrent class unloading
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc          ] GC(4) Concurrent class unloading 0.102ms
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,start    ] GC(4) Pause Final Roots
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc          ] GC(4) Pause Final Roots 0.011ms
+[2026-12-01T14:32:34.286+0800][0.260s][info][safepoint   ] Safepoint "ShenandoahFinalRoots", Time since last: 333541 ns, Reaching safepoint: 1000 ns, Cleanup: 459 ns, At safepoint: 18083 ns, Leaving safepoint: 125 ns, Total: 19667 ns
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,ergo     ] Free: 240M, Max: 256K regular, 232M humongous, Frag: 4% external, 0% internal; Reserve: 13312K, Max: 256K
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,stats    ] 
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,stats    ] All times are wall-clock times, except per-root-class counters, that are sum over
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,stats    ] all workers. Dividing the <total> over the root stage time estimates parallelism.
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,stats    ] 
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,stats    ] Concurrent Reset                    104 us
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,stats    ] Pause Init Mark (G)                  82 us
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,stats    ] Pause Init Mark (N)                  49 us
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,stats    ]   Update Region States                3 us
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,stats    ] Concurrent Mark Roots                58 us, parallelism: 0.76x
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,stats    ]   CMR: <total>                       45 us
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,stats    ]   CMR: Thread Roots                  32 us, workers (us):  14,  18, ---, ---, 
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,stats    ]   CMR: VM Strong Roots                2 us, workers (us):   2,   0, ---, ---, 
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,stats    ]   CMR: CLDG Roots                    10 us, workers (us):  10, ---, ---, ---, 
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,stats    ] Concurrent Marking                  321 us
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,stats    ] Pause Final Mark (G)                108 us
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,stats    ] Pause Final Mark (N)                 87 us
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,stats    ]   Finish Mark                        29 us
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,stats    ]   Update Region States                4 us
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,stats    ]   Choose Collection Set              24 us
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,stats    ]   Rebuild Free Set                    5 us
+[2026-12-01T14:32:34.286+0800][0.260s][info][gc,stats    ] Concurrent Weak References           68 us, parallelism: 0.02x
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ]   CWRF: <total>                       1 us
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ]   CWRF: Weak References               1 us, workers (us):   1,   0, ---, ---, 
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ] Concurrent Weak Roots                88 us
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ]   Roots                              38 us, parallelism: 1.05x
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ]     CWR: <total>                     40 us
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ]     CWR: Code Cache Roots            22 us, workers (us):   6,  16, ---, ---, 
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ]     CWR: VM Weak Roots               18 us, workers (us):  13,   6, ---, ---, 
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ]     CWR: CLDG Roots                   0 us, workers (us):   0, ---, ---, ---, 
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ]   Rendezvous                         12 us
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ] Concurrent Cleanup                   33 us
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ] Concurrent Class Unloading          112 us
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ]   Unlink Stale                       68 us
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ]     System Dictionary                 1 us
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ]     Weak Class Links                  0 us
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ]     Code Roots                       66 us
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ]   Rendezvous                         13 us
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ]   Purge Unlinked                      6 us
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ]     Code Roots                        4 us
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ]     CLDG                              2 us
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ]     Exception Caches                  0 us
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ] Pause Final Roots (G)                37 us
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ] Pause Final Roots (N)                17 us
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ] Pacing                           143079 us
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ] 
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ] Allocation pacing accrued:
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ]      30 of    57 ms ( 53.3%): workload-young-0
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ]      34 of    57 ms ( 59.6%): workload-young-1
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ]      34 of    57 ms ( 59.9%): workload-young-2
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ]      44 of    57 ms ( 78.0%): workload-young-3
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ]     143 of    57 ms (250.8%): <total>
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ]      10 of    57 ms ( 17.9%): <average total>
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ]      36 of    57 ms ( 62.7%): <average non-zero>
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,stats    ] 
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,metaspace] Metaspace: 208K(384K)->208K(384K) NonClass: 196K(256K)->196K(256K) Class: 12K(128K)->12K(128K)
+[2026-12-01T14:32:34.286+0800][0.261s][info][gc,ergo     ] Pacer for Idle. Initial: 5242K, Alloc Tax Rate: 1.0x
+[2026-12-01T14:32:34.425+0800][0.399s][info][gc          ] Trigger: Free (22399K) is below minimum threshold (26214K)
+[2026-12-01T14:32:34.425+0800][0.399s][info][gc,ergo     ] Free: 22399K, Max: 256K regular, 22272K humongous, Frag: 0% external, 0% internal; Reserve: 13312K, Max: 256K
+[2026-12-01T14:32:34.425+0800][0.399s][info][gc,start    ] GC(5) Concurrent reset
+[2026-12-01T14:32:34.425+0800][0.399s][info][gc,task     ] GC(5) Using 2 of 4 workers for concurrent reset
+[2026-12-01T14:32:34.425+0800][0.399s][info][gc,ergo     ] GC(5) Pacer for Reset. Non-Taxable: 256M
+[2026-12-01T14:32:34.425+0800][0.399s][info][gc          ] GC(5) Concurrent reset 0.074ms
+[2026-12-01T14:32:34.425+0800][0.399s][info][gc,start    ] GC(5) Pause Init Mark (unload classes)
+[2026-12-01T14:32:34.425+0800][0.399s][info][gc,task     ] GC(5) Using 4 of 4 workers for init marking
+[2026-12-01T14:32:34.425+0800][0.399s][info][gc,ergo     ] GC(5) Pacer for Mark. Expected Live: 461K, Free: 22399K, Non-Taxable: 2239K, Alloc Tax Rate: 0.0x
+[2026-12-01T14:32:34.425+0800][0.399s][info][gc          ] GC(5) Pause Init Mark (unload classes) 0.037ms
+[2026-12-01T14:32:34.425+0800][0.399s][info][safepoint   ] Safepoint "ShenandoahInitMark", Time since last: 138744208 ns, Reaching safepoint: 3292 ns, Cleanup: 2042 ns, At safepoint: 46166 ns, Leaving safepoint: 209 ns, Total: 51709 ns
+[2026-12-01T14:32:34.425+0800][0.399s][info][gc,start    ] GC(5) Concurrent marking roots
+[2026-12-01T14:32:34.425+0800][0.399s][info][gc,task     ] GC(5) Using 2 of 4 workers for concurrent marking roots
+[2026-12-01T14:32:34.425+0800][0.399s][info][gc          ] GC(5) Concurrent marking roots 0.061ms
+[2026-12-01T14:32:34.425+0800][0.399s][info][gc,start    ] GC(5) Concurrent marking (unload classes)
+[2026-12-01T14:32:34.425+0800][0.399s][info][gc,task     ] GC(5) Using 2 of 4 workers for concurrent marking
+[2026-12-01T14:32:34.425+0800][0.400s][info][gc          ] GC(5) Concurrent marking (unload classes) 0.356ms
+[2026-12-01T14:32:34.425+0800][0.400s][info][gc,start    ] GC(5) Pause Final Mark (unload classes)
+[2026-12-01T14:32:34.425+0800][0.400s][info][gc,task     ] GC(5) Using 4 of 4 workers for final marking
+[2026-12-01T14:32:34.425+0800][0.400s][info][gc,ergo     ] GC(5) Collectable Garbage: 109M (97%), Immediate: 109M (97%), CSet: 0B (0%)
+[2026-12-01T14:32:34.425+0800][0.400s][info][gc          ] GC(5) Pause Final Mark (unload classes) 0.084ms
+[2026-12-01T14:32:34.425+0800][0.400s][info][safepoint   ] Safepoint "ShenandoahFinalMarkStartEvac", Time since last: 455125 ns, Reaching safepoint: 458 ns, Cleanup: 542 ns, At safepoint: 93458 ns, Leaving safepoint: 375 ns, Total: 94833 ns
+[2026-12-01T14:32:34.425+0800][0.400s][info][gc,start    ] GC(5) Concurrent weak references
+[2026-12-01T14:32:34.425+0800][0.400s][info][gc,task     ] GC(5) Using 2 of 4 workers for concurrent weak references
+[2026-12-01T14:32:34.425+0800][0.400s][info][gc,ref      ] GC(5) Encountered references: Soft: 1, Weak: 6, Final: 0, Phantom: 1
+[2026-12-01T14:32:34.425+0800][0.400s][info][gc,ref      ] GC(5) Discovered  references: Soft: 0, Weak: 1, Final: 0, Phantom: 1
+[2026-12-01T14:32:34.425+0800][0.400s][info][gc,ref      ] GC(5) Enqueued    references: Soft: 0, Weak: 0, Final: 0, Phantom: 0
+[2026-12-01T14:32:34.425+0800][0.400s][info][gc          ] GC(5) Concurrent weak references 0.054ms
+[2026-12-01T14:32:34.425+0800][0.400s][info][gc,start    ] GC(5) Concurrent weak roots
+[2026-12-01T14:32:34.425+0800][0.400s][info][gc,task     ] GC(5) Using 2 of 4 workers for concurrent weak root
+[2026-12-01T14:32:34.425+0800][0.400s][info][gc          ] GC(5) Concurrent weak roots 0.074ms
+[2026-12-01T14:32:34.425+0800][0.400s][info][gc,start    ] GC(5) Concurrent cleanup
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc          ] GC(5) Concurrent cleanup 112M->3M(256M) 0.056ms
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,ergo     ] GC(5) Free: 240M, Max: 256K regular, 232M humongous, Frag: 4% external, 0% internal; Reserve: 13312K, Max: 256K
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,start    ] GC(5) Concurrent class unloading
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,task     ] GC(5) Using 2 of 4 workers for concurrent class unloading
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc          ] GC(5) Concurrent class unloading 0.118ms
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,start    ] GC(5) Pause Final Roots
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc          ] GC(5) Pause Final Roots 0.023ms
+[2026-12-01T14:32:34.426+0800][0.400s][info][safepoint   ] Safepoint "ShenandoahFinalRoots", Time since last: 390042 ns, Reaching safepoint: 1000 ns, Cleanup: 1000 ns, At safepoint: 33416 ns, Leaving safepoint: 375 ns, Total: 35791 ns
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,ergo     ] Free: 240M, Max: 256K regular, 232M humongous, Frag: 4% external, 0% internal; Reserve: 13312K, Max: 256K
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,stats    ] 
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,stats    ] All times are wall-clock times, except per-root-class counters, that are sum over
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,stats    ] all workers. Dividing the <total> over the root stage time estimates parallelism.
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,stats    ] 
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,stats    ] Concurrent Reset                     92 us
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,stats    ] Pause Init Mark (G)                  83 us
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,stats    ] Pause Init Mark (N)                  45 us
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,stats    ]   Update Region States                4 us
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,stats    ] Concurrent Mark Roots                70 us, parallelism: 0.82x
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,stats    ]   CMR: <total>                       58 us
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,stats    ]   CMR: Thread Roots                  44 us, workers (us):  21,  24, ---, ---, 
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,stats    ]   CMR: VM Strong Roots                2 us, workers (us):   2,   0, ---, ---, 
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,stats    ]   CMR: CLDG Roots                    11 us, workers (us):  11, ---, ---, ---, 
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,stats    ] Concurrent Marking                  365 us
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,stats    ] Pause Final Mark (G)                114 us
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,stats    ] Pause Final Mark (N)                 92 us
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,stats    ]   Finish Mark                        32 us
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,stats    ]   Update Region States                6 us
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,stats    ]   Choose Collection Set              22 us
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,stats    ]   Rebuild Free Set                    6 us
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,stats    ] Concurrent Weak References           61 us, parallelism: 0.03x
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,stats    ]   CWRF: <total>                       2 us
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,stats    ]   CWRF: Weak References               2 us, workers (us):   1,   0, ---, ---, 
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,stats    ] Concurrent Weak Roots                86 us
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,stats    ]   Roots                              45 us, parallelism: 0.96x
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,stats    ]     CWR: <total>                     43 us
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,stats    ]     CWR: Code Cache Roots            23 us, workers (us):   6,  17, ---, ---, 
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,stats    ]     CWR: VM Weak Roots               20 us, workers (us):  13,   6, ---, ---, 
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,stats    ]     CWR: CLDG Roots                   0 us, workers (us):   0, ---, ---, ---, 
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,stats    ]   Rendezvous                         15 us
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,stats    ] Concurrent Cleanup                   65 us
+[2026-12-01T14:32:34.426+0800][0.400s][info][gc,stats    ] Concurrent

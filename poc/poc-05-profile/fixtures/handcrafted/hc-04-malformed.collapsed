@@ -1,0 +1,9 @@
+main;a;deep.b.c.d.e.f.g.h.i.j.k.l.m.n.o.p.q.r.s.t.u.v.w.x.y.z 3
+main;a
+main;b notanumber
+main;c -5
+main;;leaf 2
+ 9
+main;d 1e999
+com.acme.Svc.run;com.acme.Svc.tail 2.5
+com.acme.Svc.run;com.acme.Svc.tail 2.5

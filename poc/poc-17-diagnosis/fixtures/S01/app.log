@@ -1,0 +1,7 @@
+[0.298s][info][jfr,startup] Started recording 1. The result will be written to:
+[0.298s][info][jfr,startup] 
+[0.298s][info][jfr,startup] /Users/wangqingsong/Documents/JPA/poc/poc-17-diagnosis/fixtures/S01/recording.jfr
+FAULTAPP mode=spinCpuHotSpot seconds=20
+sink=24170621296
+OTLP_WRITTEN /Users/wangqingsong/Documents/JPA/poc/poc-17-diagnosis/java/../fixtures/S01/otlp.json spans=0
+FAULTAPP DONE mode=spinCpuHotSpot spans=0

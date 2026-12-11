@@ -1,0 +1,14 @@
+[package]
+name = "poc-04-hprof"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+description = "POC-04: HPROF 文件解析验证（JPA-09-004 §7：11 个解析面 / 10 项关键实验 / 6 条通过条件 / §7.6 快照禁令负例）"
+
+# PoC 阶段不引 jpa-* Crate（JPA-09-005 §4.1）；解析器在 crate 内自含实现，
+# 结论固化后迁移到 crates/parser-hprof（计划 Stage 3.1）。依赖全部离线可得
+# （serde/serde_json 已被 poc-11/poc-08 使用，见 poc/Cargo.lock）。
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

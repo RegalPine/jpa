@@ -1,0 +1,12 @@
+[package]
+name = "poc-11-analysis"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+description = "POC-11: GC 与线程分析验证（JPA-09-004 §14：GC 九项 / 线程八项 / 等待环证据 / 虚拟线程身份）"
+
+# PoC 阶段不引 jpa-* Crate（JPA-09-005 §4.1）。依赖全部离线可得。
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

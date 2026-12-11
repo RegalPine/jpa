@@ -1,0 +1,21 @@
+[package]
+name = "poc-17-diagnosis"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+description = "POC-17: 性能异常检测与根因分析验证（JPA-09-004 §20：§20.2 十一故障场景 + §20.3 诊断流程十步 + §20.4 九项评价指标 + §20.5 六条通过条件；P8 入口 CONDITIONAL 臂）"
+
+# PoC 阶段不引 jpa-* Crate（JPA-09-005 §4.1），与其余 poc crate 同口径。
+# 依赖全部离线可得（P7 O4 零新增外部依赖）。
+# 刻意不手写 JFR 二进制解码：原型臂吃的是 JDK 自带 `jfr` 工具的文本导出
+# （见 java/collect.sh 与 detector.rs 头部），这正是「原型臂 ≠ 验收臂」的落点——
+# 正式引擎在 crates/analysis-anomaly 里必须走自研 parser-jfr，两臂差分本身即
+# JPA-08-005 §18 的回归证据（P8 入口文档 C5）。
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+# 与根 `Cargo.toml` 同口径启用 `float_roundtrip`（产品侧登记为 **D-283**）：
+# serde_json 默认的十进制→f64 解析不保证正确舍入。两臂读同一份冻结的
+# observation.json，解析必须同法，否则「两臂差分」里会混进 1 ULP 的口径差异。
+# 该特性只作用于解析侧，输出文本不变。
+serde_json = { version = "1", features = ["float_roundtrip"] }

@@ -1,0 +1,70 @@
+2026-12-05 17:39:44
+Full thread dump Java HotSpot(TM) 64-Bit Server VM (25.202-b08 mixed mode):
+
+"Attach Listener" #10 daemon prio=9 os_prio=31 tid=0x00007fb96d018800 nid=0x7103 waiting on condition [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+
+"Service Thread" #9 daemon prio=9 os_prio=31 tid=0x00007fb9ae02a000 nid=0x5b0b runnable [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+
+"C1 CompilerThread3" #8 daemon prio=9 os_prio=31 tid=0x00007fb9ad00a000 nid=0x7c03 waiting on condition [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+
+"C2 CompilerThread2" #7 daemon prio=9 os_prio=31 tid=0x00007fb9af022800 nid=0x5803 waiting on condition [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+
+"C2 CompilerThread1" #6 daemon prio=9 os_prio=31 tid=0x00007fb9ae85c800 nid=0x5603 waiting on condition [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+
+"C2 CompilerThread0" #5 daemon prio=9 os_prio=31 tid=0x00007fb9af021800 nid=0x7f03 waiting on condition [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+
+"Signal Dispatcher" #4 daemon prio=9 os_prio=31 tid=0x00007fb9af020800 nid=0x4c03 runnable [0x0000000000000000]
+   java.lang.Thread.State: RUNNABLE
+
+"Finalizer" #3 daemon prio=8 os_prio=31 tid=0x00007fb9ae026800 nid=0x4403 in Object.wait() [0x0000000309f6e000]
+   java.lang.Thread.State: WAITING (on object monitor)
+	at java.lang.Object.wait(Native Method)
+	- waiting on <0x00000007b80062f8> (a java.lang.ref.ReferenceQueue$Lock)
+	at java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:144)
+	- locked <0x00000007b80062f8> (a java.lang.ref.ReferenceQueue$Lock)
+	at java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:165)
+	at java.lang.ref.Finalizer$FinalizerThread.run(Finalizer.java:216)
+
+"Reference Handler" #2 daemon prio=10 os_prio=31 tid=0x00007fb9ae849800 nid=0x4123 in Object.wait() [0x0000000309e6b000]
+   java.lang.Thread.State: WAITING (on object monitor)
+	at java.lang.Object.wait(Native Method)
+	- waiting on <0x00000007b800a178> (a java.lang.ref.Reference$Lock)
+	at java.lang.Object.wait(Object.java:502)
+	at java.lang.ref.Reference.tryHandlePending(Reference.java:191)
+	- locked <0x00000007b800a178> (a java.lang.ref.Reference$Lock)
+	at java.lang.ref.Reference$ReferenceHandler.run(Reference.java:153)
+
+"main" #1 prio=5 os_prio=31 tid=0x00007fb9ae014800 nid=0x2203 runnable [0x000000030944d000]
+   java.lang.Thread.State: RUNNABLE
+	at FaultApp.churnGarbage(FaultApp.java:137)
+	at FaultApp.run(FaultApp.java:86)
+	at FaultApp.main(FaultApp.java:70)
+
+"VM Thread" os_prio=31 tid=0x00007fb9ae847000 nid=0x2e03 runnable 
+
+"GC task thread#0 (ParallelGC)" os_prio=31 tid=0x00007fb9ae016000 nid=0x3c93 runnable 
+
+"GC task thread#1 (ParallelGC)" os_prio=31 tid=0x00007fb9ae809800 nid=0x3a03 runnable 
+
+"GC task thread#2 (ParallelGC)" os_prio=31 tid=0x00007fb9ae017000 nid=0x2c03 runnable 
+
+"GC task thread#3 (ParallelGC)" os_prio=31 tid=0x00007fb9ae017800 nid=0x3703 runnable 
+
+"GC task thread#4 (ParallelGC)" os_prio=31 tid=0x00007fb9ae018000 nid=0x3503 runnable 
+
+"GC task thread#5 (ParallelGC)" os_prio=31 tid=0x00007fb9ae024800 nid=0x3303 runnable 
+
+"GC task thread#6 (ParallelGC)" os_prio=31 tid=0x00007fb9ae025000 nid=0x3103 runnable 
+
+"GC task thread#7 (ParallelGC)" os_prio=31 tid=0x00007fb9ae025800 nid=0x3003 runnable 
+
+"VM Periodic Task Thread" os_prio=31 tid=0x00007fb9ae015800 nid=0x5e0f waiting on condition 
+
+JNI global references: 11
+

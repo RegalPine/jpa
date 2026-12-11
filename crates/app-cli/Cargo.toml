@@ -1,0 +1,43 @@
+[package]
+name = "jpa-app-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "CLI 产品入口：命令解析 / 参数校验 / 输出格式 / 退出码（JPA-06-002、JPA-09-003 §4.9、WP-P1-009）"
+
+[[bin]]
+name = "jpa"
+path = "src/main.rs"
+
+[dependencies]
+jpa-kernel = { workspace = true }
+jpa-contracts = { workspace = true }
+jpa-task = { workspace = true }
+jpa-application = { workspace = true }
+# P9 Stage 8 / C10（入口文档 **D-338**）：11 份报告渲染器拆为 `jpa-report`，CLI 直接从
+# 渲染层取文本出口（不再走 application 的兼容 re-export），与 Desktop 共用同一函数。
+jpa-report = { workspace = true }
+# WP-P9-010（计划 §Stage 7）：`jpa skill list/run` 与 `jpa batch run --plan` 的唯一
+# 构造口是 `SkillRuntime`（agent-core）与其调用类型（agent-skill）。依赖方向仍是
+# 入口 -> agent-core -> application -> 下游层，与 app-desktop 的 Agent 页同源；
+# 反向禁边（application 不得依赖 agent-*）由 architecture_guard 守住。
+jpa-agent-core = { workspace = true }
+jpa-agent-skill = { workspace = true }
+clap = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+
+[dev-dependencies]
+assert_cmd = { workspace = true }
+predicates = { workspace = true }
+tempfile = { workspace = true }
+# WP-P9-012（入口文档 **C5**）：`tests/version_surface.rs` 要把 `jpa version` 报出的数字
+# 与**权威源**对账——`SUPPORTED_SCHEMA_VERSION`（迁移代码）、`MIN_BRIDGE_JDK_MAJOR`（运行期
+# 拦截界）、`SCHEMA_VERSION`（数据侧串）。放在 dev-dependencies 而不是 dependencies：入口
+# 的二进制仍只通过 Application Service 取业务能力（architecture_guard 那条分层断言），
+# 只有测试构建期才看得见下游常量。
+jpa-storage = { workspace = true }
+jpa-collector-core = { workspace = true }
+jpa-domain = { workspace = true }

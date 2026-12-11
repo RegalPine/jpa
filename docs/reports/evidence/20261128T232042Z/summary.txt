@@ -1,0 +1,24 @@
+JPA 质量门禁原始输出
+时间(UTC)   : 20261128T232042Z
+主机        : Darwin 25.6.0 arm64
+rustc       : rustc 1.99.1 (58cf8f9c3 2026-10-13)
+cargo       : cargo 1.99.1 (5f94df478 2026-08-27)
+clippy      : clippy 0.1.99 (58cf8f9c35 2026-10-13)
+cargo 参数  : --offline
+Git 提交    : 37b6c806eb641675b36bd5acf86912371bff5d5e
+Git 分支    : main
+工作树状态  : 46 个未提交变更
+主 workspace: app-cli app-desktop application audit contracts domain kernel security task 
+poc 成员    : poc-01-execution-model poc-02-jvm-environment poc-06-unified-event 
+01-fmt=PASS
+02-check=PASS
+03-clippy=PASS
+04-test=PASS
+05-build-release=PASS
+06-poc-fmt=PASS
+07-poc-clippy=PASS
+08-poc-test=PASS
+09-poc-01=PASS
+10-poc-02=PASS
+11-poc-06=PASS
+结论=PASS

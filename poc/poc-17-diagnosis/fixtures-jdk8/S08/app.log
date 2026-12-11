@@ -1,0 +1,7 @@
+FAULTAPP mode=slowDownstream seconds=20
+downstream requests=64
+downstream requests=128
+downstream requests=192
+downstream requests=256
+OTLP_WRITTEN /Users/wangqingsong/Documents/JPA/poc/poc-17-diagnosis/java/../fixtures-jdk8/S08/otlp.json spans=897
+FAULTAPP DONE mode=slowDownstream spans=897

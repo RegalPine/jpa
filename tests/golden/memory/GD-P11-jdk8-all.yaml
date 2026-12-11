@@ -1,0 +1,150 @@
+# 由 tests/fixtures/scripts/gen-hprof-golden.py 生成，请勿手改。
+# 数字来源：tests/fixtures/hprof/facts.tsv + hprof-census.py + jcmd GC.class_histogram + dominator_ref.py
+# 度量名 = verify.sh 的 compute_metrics(DS-HPROF) 词表，改词表必须同步本表。
+id: GD-P11
+scale_tier: h1
+jdk_label: jdk8
+dump_variant: all
+type: DS-HPROF
+scenario: baseline
+hprof_file: fixtures/hprof/GD-P11-jdk21-macos-aarch64-medium/raw/heap-jdk8-all.hprof
+committed: false
+regenerate: tests/fixtures/scripts/collect-hprof.sh h1
+size_bytes: 52979537
+sha256: 4c9a4b402adb0c426058cbb8111cf08cbc8f9c962b1c550041005a43acfec67c
+identifier_size: 8
+four_dimensions:
+  object_count: 494719
+  reference_edge_count: 764005
+  file_size_bytes: 52979537
+  gc_root_record_count: 523
+structure:
+  instances: 362097
+  object_arrays: 2095
+  primitive_arrays: 130010
+  class_dumps: 517
+  unique_classes: 517
+  class_loaders: 1
+  heap_dump_segments: 0
+  dangling_references: 0
+  unknown_records: 7
+  malformed_records: 7
+  degraded: 1
+roots_by_type:
+  unknown: 0
+  jni_global: 45
+  jni_local: 0
+  java_frame: 25
+  native_stack: 0
+  sticky_class: 441
+  thread_block: 0
+  monitor_used: 3
+  thread_object: 9
+  interned_string: 0
+  finalizing: 0
+  debugger: 0
+  reference_cleanup: 0
+  vm_internal: 0
+  jni_monitor: 0
+edges_by_origin:
+  instance_field: 474320
+  object_array_element: 288489
+  class_static_field: 646
+  class_link: 550
+shallow_bytes:
+  payload_only: 40931451
+  hotspot_including_header: 48748424
+  by_kind:
+    instance: 12693912
+    object_array: 2373984
+    primitive_array: 33672256
+    class_dump: 8272
+  accounting_caveat: "两口径不等价：payload 只算字段/元素字节，hotspot 另加 align8(12|16 + payload)。报告必须标注用了哪一臂。"
+workload_declared:
+  mode: h1
+  pid: 25281
+  app_objects: 291972
+  app_edges: 445564
+  array_bytes: 26551200
+  unreachable_objects: 100000
+  chain: 100000
+  tree_nodes: 5461
+  tree_internal: 1365
+  tree_fanout: 4
+  tree_depth: 6
+  parents: 20000
+  leaves: 5000
+  cycle: 20000
+  dom_levels: 50
+  object_array_slots: 200000
+  prim_arrays: 8
+  strings: 20000
+  ref_holders: 20000
+  class_loaders: 5
+  threads: 4
+workload_declared_caveat: "app_objects/app_edges/unreachable_objects 是 MemoryWorkload 自报的**应用侧**构造量；解析得到的 object_count 含 JVM 内部对象，两者之差是运行时噪声，不是解析缺陷。"
+top_classes:
+- class: MemoryWorkload$ChainNode
+  instances: 100000
+  bytes: 3200000
+- class: "[C"
+  instances: 79144
+  bytes: 5412560
+- class: "[B"
+  instances: 50108
+  bytes: 9267496
+- class: MemoryWorkload$GarbageNode
+  instances: 50000
+  bytes: 1600000
+- class: java/lang/String
+  instances: 40626
+  bytes: 975024
+- class: MemoryWorkload$SharedLeaf
+  instances: 25000
+  bytes: 600000
+- class: java/lang/ref/SoftReference
+  instances: 20094
+  bytes: 1125264
+- class: MemoryWorkload$CycleNode
+  instances: 20000
+  bytes: 800000
+- class: MemoryWorkload$ParentNode
+  instances: 20000
+  bytes: 800000
+- class: MemoryWorkload$RefHolder
+  instances: 20000
+  bytes: 960000
+- class: java/lang/ref/PhantomReference
+  instances: 20000
+  bytes: 960000
+- class: java/lang/ref/WeakReference
+  instances: 20000
+  bytes: 960000
+- class: java/lang/StringBuilder
+  instances: 19237
+  bytes: 461688
+- class: MemoryWorkload$TreeNode
+  instances: 5461
+  bytes: 174752
+- class: "[LMemoryWorkload$TreeNode;"
+  instances: 1365
+  bytes: 65520
+per_node_truth:
+  available: false
+  reason: "真实 heap_dump 无外部 oracle 给出逐对象 idom/retained；本机无 Eclipse MAT / jhat（jhat 自 JDK 9 移除）。逐节点期望值见 tests/golden/memory/synthetic-h0-id{4,8}.expected.yaml（第 ① 臂按定义算，第 ② 臂 Python LT 逐数字对账通过）。"
+  cross_arm_check: arm2_python_reference 的四维 + shallow + retained 一致性
+expected:   # 由 verify.sh DS-HPROF 分支逐条求值；一条不满足即 FAIL
+  - "hprof_object_count == 494719"
+  - "hprof_instance_dump_count == 362097"
+  - "hprof_object_array_dump_count == 2095"
+  - "hprof_primitive_array_dump_count == 130010"
+  - "hprof_class_dump_count == 517"
+  - "hprof_unique_class_count == 517"
+  - "hprof_root_count == 523"
+  - "hprof_reference_edge_count == 764005"
+  - "hprof_reachable_object_count == 296999"
+  - "hprof_unreachable_object_count == 197720"
+  - "hprof_identifier_size == 8"
+  - "hprof_size_bytes == 52979537"
+  - "hprof_malformed_subrecord_count == 0"
+  - "hprof_unreachable_object_count >= 100000"

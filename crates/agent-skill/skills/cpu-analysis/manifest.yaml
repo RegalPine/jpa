@@ -1,0 +1,38 @@
+skill:
+  id: jpa.cpu-analysis
+  name: CPU Analysis
+  version: 1.0.0
+  description: Analyze CPU profiling data and identify hot methods (06-003 §7.2).
+  category: profiling
+  compatibility:
+    product:
+      min_version: 2.0.0
+  capabilities:
+    - profile.inspect
+    - profile.cpu
+    - profile.compare
+  permissions:
+    - dataset.read
+    - profile.analyze
+  risk_level: L1
+  inputs:
+    - name: dataset_id
+      type: string
+      required: true
+    - name: top
+      type: string
+      required: false
+    - name: profile_type
+      type: string
+      required: false
+  outputs:
+    - name: cpu_analysis
+      type: cpu_profile_analysis
+  execution:
+    mode: request_response
+    timeout_seconds: 120
+  resources:
+    max_memory_mb: 1024
+    max_cpu_percent: 50
+  audit:
+    enabled: true

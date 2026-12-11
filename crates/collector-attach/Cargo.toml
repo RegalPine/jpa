@@ -1,0 +1,37 @@
+[package]
+name = "jpa-collector-attach"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "JVM 进程发现、Attach 通道、能力探测与 Thread Dump 双通道采集（JPA-ADR-003 D2、JPA-03-004 §5.5、JPA-02-005 §6；WP-P7-001 / WP-P7-002 / WP-P7-004 / WP-P7-009）"
+
+# 依赖面（P7 计划 §Stage 1 依赖表的允许组合）：collector-core + kernel + domain + libc。
+# · `libc` 是**平台 API 的唯一入口**（`sysctl`/`proc_pidpath` 一类进程枚举与 uid 校验），
+#   它已在 workspace 依赖表内（根 Cargo.toml:102，POC/WP-P1-007 起用），不违反口径 **O4**
+#   「零新增外部依赖」；
+# · JSON 走 core 的复导出，理由同 `collector-jmx/Cargo.toml`。
+#
+# 硬禁边：
+# · **不得内嵌 JVMTI 本体**（计划 §Stage 1 表格原文）：agent 的 C 胶水住在
+#   `jpa-agent-jvmti`（cdylib），本 crate 只以**文件路径**装载它并检查返回码，
+#   因此在依赖图里不得出现 `jpa-agent-jvmti`——架构守护另有「agent 不在任何 rlib
+#   依赖图里」的断言，把这条从约定升级成红灯；
+# · 不得碰 storage / data-access / query / application / app-* / parser-* / analysis-*；
+# · Thread Dump 的**解析**不得在这里发生：产出交给 `jpa-parser-thread-dump` 由
+#   application 编排（JPA-09-003 §4.4.3 同口径），故本 crate 亦不得依赖 parser-*。
+[dependencies]
+jpa-kernel = { workspace = true }
+jpa-domain = { workspace = true }
+jpa-collector-core = { workspace = true }
+
+# `geteuid` 只在 unix 侧被调用（`discovery.rs::current_euid` 的 `#[cfg(unix)]` 臂），
+# 故按目标引入——与 `jpa-kernel` 同一口径，避免 Windows 臂白拉一个原生依赖
+# （JPA-07-010 §5.3「Native Dependency 必须逐目标检查」，入口文档 D-343）。
+[target.'cfg(unix)'.dependencies]
+libc = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

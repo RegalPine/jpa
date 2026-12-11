@@ -1,0 +1,11 @@
+class | total | reachable | unreachable
+------|-------|-----------|----------
+[B | 19210 | 9127 | 10083
+[I | 2943 | 546 | 2397
+[J | 11 | 9 | 2
+[C | 10 | 9 | 1
+[S | 8 | 6 | 2
+[D | 3 | 3 | 0
+[Z | 2 | 2 | 0
+[F | 2 | 2 | 0
+arrays_split_rows=8 arrays_split_inconsistent=0

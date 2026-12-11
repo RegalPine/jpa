@@ -1,0 +1,59 @@
+[package]
+name = "jpa-report"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "交付物渲染层：11 域报告渲染器 + 报告 DTO + HTML/PDF 导出（JPA-09-003 §4.2 规划 crate，P9 C10/D-338 自 application 拆出）"
+
+# 依赖面（P9 计划 §Stage 8 / C10，入口文档 **D-338**）：
+# 计划原文写「依赖 domain/visualization/query，不依赖 storage」。实测迁移后真正
+# 被报告 DTO 的字段类型用到的是 kernel + domain + visualization + 八个 analysis
+# crate（DTO 直接持有各域的分析产物类型，见 `src/model/*.rs` 的 use 段），`query`
+# 一个字段都没用到故不声明。硬禁边由 `crates/application/tests/architecture_guard.rs`
+# 的 `report_crate_stays_a_pure_render_layer` 钉住：
+# 1. **不依赖 `jpa-storage` / `jpa-data-access` / `jpa-data-format`**——渲染层不得
+#    碰持久化（计划 C10「不依赖 storage」的字面要求）。
+# 2. **不依赖 `jpa-application`（normal 边）**——DTO 住在 `src/model/`，application
+#    反向依赖本 crate 并用 `pub use` 保留既有路径；反向边一旦变成正向就出现环。
+#    唯一例外是 `[dev-dependencies]`：11 域渲染器的用例都要用真 service 造输入
+#    （P4 起就是这样，「测试随码走」按 crate 计不按文件计，见 **D-340**），Cargo 允许
+#    dev 环，架构守护的取数口径只看 normal/build 两类边（`load_workspace_deps`），故
+#    不构成违例。但这份环对 `src` 内的单元测试是致命的：`cargo test -p jpa-report`
+#    会把本 crate 出两份元数据（带 cfg(test) 的测试二进制 vs application 依赖的普通
+#    rlib），同一个 `CpuAnalysisReport` 被判成两个不同类型（实测 E0308 31 条）⇒ 需要
+#    service 的用例一律落 `tests/`（集成目标只有一份），`src` 内只留纯 DTO 用例。
+# 3. 不依赖入口 crate（app-cli / app-desktop）与 egui——CLI 与 Desktop 共用同一份
+#    渲染函数，才不可能一个出 Markdown 另一个只出 JSON。
+[dependencies]
+# 实测口径（`grep -rn "jpa_" crates/report/src`）：报告 DTO 真正持有的外部类型只
+# 来自三个 crate——`jpa-kernel`（ExitCode / DataSize / Duration 等基元）、
+# `jpa-domain`（实体引用与枚举）、`jpa-analysis-memory`（`NodeKindCode` /
+# `BigObject` / `ClassHistogramEntry` / `ClassLoaderRetained` / `LeakCandidate`
+# 这些算法层产物直接做 `MemoryAnalysisReport` 的字段）。计划 §Stage 8 写的
+# 「依赖 domain/visualization/query」三个名字里 `query` 一个字段都没用到，
+# `visualization` 只在 `src/cpu.rs` 的用例里用（指标机器名映射）——两者都不进
+# normal 边（入口文档 **D-338**），visualization 降为 dev 依赖。
+jpa-kernel = { workspace = true }
+jpa-domain = { workspace = true }
+jpa-analysis-memory = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+# O7 白名单第 2 项（计划 §Stage 8 / C10）：PDF 导出。`cargo add --dry-run --offline`
+# 实测 0.15.0 在本地 registry 缓存内且无传递依赖，故 lockfile 只多这一条。
+pdf-writer = { workspace = true }
+
+[dev-dependencies]
+# 见上面第 2 条 + **D-340**：渲染用例的输入一律由真 service 现算，不在本 crate 里手搓
+# DTO（手搓样本会让「渲染层与取数层口径漂移」重新变成隐形项，见 PD-107）。
+jpa-application = { workspace = true }
+# `src/cpu.rs` 的用例要复用 visualization 的指标机器名映射（本层绝不能再写第三张
+# 名字表）；`tests/gc.rs` 要直接用 `analysis-gc::efficiency` 对账 STW 口径。
+jpa-visualization = { workspace = true }
+jpa-analysis-gc = { workspace = true }
+# `tests/diagnostics.rs` 的审计/授权强依赖用例（§23.2「审计没记上」与「权限拒绝不能
+# 返回成功」两条判据随渲染器搬来）；两者都不依赖本 crate，故不构成环。
+jpa-audit = { workspace = true }
+jpa-security = { workspace = true }

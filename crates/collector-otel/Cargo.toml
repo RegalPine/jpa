@@ -1,0 +1,34 @@
+[package]
+name = "jpa-collector-otel"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "OTLP/HTTP 接收侧 collector：只收字节、只登记产物，不做 gRPC、不做解码（JPA-03-009 §17/§18、JPA-09-003 §4.4；接 P6 挂账 D-92，本轮交付面见 P7 计划 §Stage 8）"
+
+# 依赖面（P7 计划 §Stage 1 依赖表的允许组合）：collector-core + kernel + domain + tokio。
+#
+# 为什么**不需要** `libc`：监听面刻意走 `std::net::TcpListener` + 独立 OS 线程 +
+# 有界 `sync_channel`（计划 §Stage 1「不给 tokio 开 net」的原文结论），因此 tokio 在这里
+# 只用于运行时与阻塞任务的桥接，不出现任何 socket 类型。
+#
+# 硬禁边：
+# · **不得依赖 `jpa-parser-otel`**（计划 §Stage 1 表格原文「同上，只收字节不解码」）：
+#   请求体原样落 `raw_artifact` 后由 `application` 调 parser-otel 解码；
+# · 不得引 tonic / prost / opentelemetry-proto / hyper / axum（口径 **O4**，沿用 P6 **O3**）：
+#   **gRPC receiver 不做**（需 HTTP/2 + protobuf 代码生成），TLS 不做，
+#   OTLP Metrics/Logs 信号显式记 Unsupported（沿用 P6 **D-94** 口径）；
+# · 不得碰 storage / data-access / query / application / app-* / analysis-*；
+# · 不得依赖 collector 兄弟包。
+[dependencies]
+jpa-kernel = { workspace = true }
+jpa-domain = { workspace = true }
+jpa-collector-core = { workspace = true }
+tokio = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+# 只为读响应体的用例服务（§14.2 的错误体是 JSON，手拼字符串断言等于没断言）。
+serde_json = { workspace = true }

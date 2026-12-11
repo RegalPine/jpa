@@ -1,0 +1,75 @@
+skill:
+  id: jpa.root-cause-investigation
+  name: Root Cause Investigation
+  version: 1.0.0
+  description: Cross-domain root cause candidates with evidence and verification plans (06-003 §7.6).
+  category: investigation
+  compatibility:
+    product:
+      min_version: 2.0.0
+  capabilities:
+    - analysis.exception
+    - analysis.root_cause
+    - investigation.create
+    - investigation.extend
+  permissions:
+    - dataset.read
+    - metrics.read
+  risk_level: L1
+  inputs:
+    - name: dataset_id
+      type: string
+      required: true
+    - name: comparability
+      type: string
+      required: false
+    - name: incomparable_because
+      type: string
+      required: false
+    - name: impact_share
+      type: string
+      required: false
+    - name: freshness_budget_ms
+      type: string
+      required: false
+    - name: dataset_id_b
+      type: string
+      required: false
+    - name: window_start_ms
+      type: string
+      required: false
+    - name: window_end_ms
+      type: string
+      required: false
+    - name: target_type
+      type: string
+      required: false
+    - name: target_id
+      type: string
+      required: false
+    - name: problem_statement
+      type: string
+      required: false
+    - name: symptom
+      type: string
+      required: false
+    - name: scope
+      type: string
+      required: false
+    - name: data_quality
+      type: string
+      required: false
+    - name: session_id
+      type: string
+      required: false
+  outputs:
+    - name: root_cause_report
+      type: root_cause_report
+  execution:
+    mode: request_response
+    timeout_seconds: 300
+  resources:
+    max_memory_mb: 1024
+    max_cpu_percent: 50
+  audit:
+    enabled: true

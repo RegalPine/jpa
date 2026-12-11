@@ -1,0 +1,59 @@
+skill:
+  id: jpa.performance-regression
+  name: Performance Regression
+  version: 1.0.0
+  description: Compare two comparable windows and report regression verdicts (JPA-01-012).
+  category: testing
+  compatibility:
+    product:
+      min_version: 2.0.0
+  capabilities:
+    - test.inspect
+    - test.compare
+    - analysis.exception
+  permissions:
+    - dataset.read
+    - metrics.read
+  risk_level: L1
+  inputs:
+    - name: dataset_id_a
+      type: string
+      required: true
+    - name: dataset_id_b
+      type: string
+      required: true
+    - name: target_id
+      type: string
+      required: false
+    - name: target_type
+      type: string
+      required: false
+    - name: comparability
+      type: string
+      required: false
+    - name: incomparable_because
+      type: string
+      required: false
+    - name: window_start_ms
+      type: string
+      required: false
+    - name: window_end_ms
+      type: string
+      required: false
+    - name: impact_share
+      type: string
+      required: false
+    - name: freshness_budget_ms
+      type: string
+      required: false
+  outputs:
+    - name: regression_report
+      type: regression_report
+  execution:
+    mode: request_response
+    timeout_seconds: 180
+  resources:
+    max_memory_mb: 1024
+    max_cpu_percent: 50
+  audit:
+    enabled: true

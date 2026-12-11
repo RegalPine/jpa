@@ -1,0 +1,7 @@
+main;jni;inline.java.util.HashMap_get 6
+main;jni;inline.java.util.HashMap_hash 6
+main;jni;native.Java_java_lang_System_arraycopy 4
+main;jni;native.G1ParScanThreadState_copy_to_survivor 2
+main;kernel.vmlinux.copy_page_from_iter 1
+main;std::vector<int, std::allocator<int> >::push_back 3
+java.util.concurrent.ThreadPoolExecutor.runWorker;java.util.concurrent.locks.LockSupport.park 8

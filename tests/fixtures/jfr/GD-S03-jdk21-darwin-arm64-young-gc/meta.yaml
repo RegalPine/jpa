@@ -1,0 +1,95 @@
+id: GD-S03
+type: DS-JFR
+scenario: young-gc
+used_by: [WP-P3-004, WP-P3-005, P3 验收]
+collector: jdk.JFRRecorder
+collector_version: "21.0.13.1"
+collect_command: |
+  java -Xmx192m -XX:+UseG1GC -XX:MaxGCPauseMillis=50 \
+    -Duser.name=jpa-fixture -Duser.home=/home/jpa-fixture \
+    -XX:StartFlightRecording=settings=default,jdk.GCPhaseParallel#enabled=false,jdk.GCPhasePause#enabled=false,jdk.GCPhasePauseLevel1#enabled=false,jdk.GCPhasePauseLevel2#enabled=false,jdk.GCPhaseConcurrent#enabled=false,jdk.TenuringDistribution#enabled=false,jdk.MetaspaceChunkFreeListSummary#enabled=false,jdk.MetaspaceSummary#enabled=false,jdk.GCReferenceStatistics#enabled=false,jdk.PromoteObjectInNewPLAB#enabled=false,jdk.SystemProcess#enabled=false,duration=60s,filename=recording.jfr,maxsize=64m,disk=true \
+    -Xlog:gc*,safepoint:file=gc.log:time,uptime,level,tags \
+    -cp classes MvpWorkload --mode young-gc --duration 60 --workers 4 --seed 20261201
+jvm_args: [-Xmx192m, -XX:+UseG1GC, -XX:MaxGCPauseMillis=50, -Duser.name=jpa-fixture, -Duser.home=/home/jpa-fixture,]
+sampling_settings: "default,jdk.GCPhaseParallel#enabled=false,jdk.GCPhasePause#enabled=false,jdk.GCPhasePauseLevel1#enabled=false,jdk.GCPhasePauseLevel2#enabled=false,jdk.GCPhaseConcurrent#enabled=false,jdk.TenuringDistribution#enabled=false,jdk.MetaspaceChunkFreeListSummary#enabled=false,jdk.MetaspaceSummary#enabled=false,jdk.GCReferenceStatistics#enabled=false,jdk.PromoteObjectInNewPLAB#enabled=false"
+jfr_maxsize: "64m"
+gc_log_tags: "gc*,safepoint"
+file: raw/recording.jfr
+size_bytes: 764066
+sha256: "596203cc0a3ba21eb73c56d7329a5cef4e4aea891313abae3f5d0c27616e8dc2"
+record_count: 25062
+format: JFR binary (chunk version 2)
+structure_features:
+  - "chunks: 1"
+  - "jdk.GarbageCollection: 953"
+  - "jdk.ExecutionSample: 2"
+  - "jdk.CPULoad: 58"
+  - "jdk.ObjectAllocation(Sample|InNewTLAB|OutsideTLAB): 8538"
+  - "jdk.ClassLoad: 0"
+  - "事件总数: 25062"
+expected:
+  - "chunk_count >= 1"
+  - "gc_pause_count >= 953"
+  - "jdk_execution_sample_count >= 2"
+  - "jdk_object_allocation_count >= 8538"
+  - "jdk_class_load_count >= 0"
+notes: |
+  以上五条是**实测值写下的回归下界**，度量名必须与 verify.sh 的 compute_metrics
+  同一套词表（曾写成「jdk.GarbageCollection >= …（实测…）」这种形式：名字不是
+  度量名、尾巴还带全角注释，会直接进不了算术比较）。本场景真正的结构性
+  验收断言在 expected.yaml 的 analysis_must / lower_bound，那是给人和 Agent 读的
+  语义对账；本节只放能被 verify.sh 逐行执行的，两者共同成立才算验收。
+  sampling_settings 里逐项 jdk.XXX#enabled=false 是为了压进 README §5 的 5 MiB
+  单文件上限：实测 JFR 体积由 GC phase 事件主导（本负载 young-gc 60 s 在 profile
+  下 = 8 573 455 B），换 settings=default 并不减重（仍 2.9 MB/20 s），关掉 phase 树
+  后降到 444 663 B/20 s 而 jdk.GarbageCollection 仍 317 条。代价：**本样本不覆盖 GC
+  phase 级事件**（由 GD-S01/02/05/06/07/08 的 profile 样本覆盖）。另外 JDK 21 没有
+  内置 continuous settings（只有 default / profile / minimum），传了会 VM 初始化失败。
+  跨源对齐用 correlation.run_id 与 gc.log 的 ISO 时间戳（首个 GC 行：[2026-12-01T10:41:05.778+0800]）。
+  同一 JVM 进程同时产出 DS-GCLOG / DS-THREAD 样本（目录见 correlation.sibling_dirs）。
+version: 1
+source: self-generated
+jdk_distribution: "Temurin"
+source_program: workload/MvpWorkload.java
+source_upstream: null
+generated_at: "2026-12-01T02:41:05Z"
+jdk_version: "21.0.13.1"
+jvm_impl: HotSpot
+jvm_bits: 64
+release: 21
+os_name: "Darwin"
+os_version: "26.6.2"
+os_arch: "arm64"
+cpu_model: "Apple M1"
+physical_cores: 8
+container: false
+duration_s: 60
+compression: none
+external: false
+location: null
+quality: VERIFIED
+verified_by: scripts/verify.sh
+reviewed: false
+license: self-generated
+license_text: 由本项目自研负载 MvpWorkload 产生，权利归本项目。
+sanitised: true
+sanitise_rules:
+  - "文本样本：用户主目录 -> <HOME>，主机名 -> <HOST>（仅当足够独特时），采集目录 -> <COLLECT>"
+  - "JFR 二进制不重写（会破坏 chunk 结构）：/tmp 下相对路径采集 + env -i 注入中性环境变量 + 关闭 jdk.SystemProcess"
+  - "入库前执行个人信息扫描（用户名 / $HOME / 主机名 / /Users/）"
+  - "已知代价：jdk.SystemProcess 事件被禁用，样本不覆盖该事件类型"
+personal_data_scan: PASS
+contains_personal_data: false
+redistributable: true
+correlation:
+  run_id: "20261201T024003Z"
+  scenario: young-gc
+  started_at_utc: "2026-12-01T02:41:05Z"
+  workload_mode: "young-gc"
+  workload_seed: 20261201
+  jvm_pid_host_local: 86995
+  stdout_sha256: "a539ad58f773610892d95cd588536fc0817c32a80f70d70694530afcb04bbbdd"
+  sibling_dirs:
+    jfr: ""
+    gclog: ""
+    threaddump: ""

@@ -1,0 +1,49 @@
+[package]
+name = "jpa-diagnostics"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "运行时诊断编排：动态方法追踪的探针规划与生命周期、生产安全八要素、诊断任务投递与恢复（JPA-05-001 §7/§8、JPA-05-002 §19.1/§19.3、JPA-09-004 §17.5；WP-P7-011 / WP-P7-012）"
+
+# 依赖面（P7 计划 §Stage 1 依赖表的允许组合）：kernel + domain + task + security + audit
+# + collector-core，且 collector 侧**只认 trait、不认具体 collector**（依赖倒置，
+# 计划表格原文）。因此 JFR / Attach / JMX 三个具体 crate 在本 crate 的依赖图里
+# 必须不出现——由架构守护 `collectors_do_not_reach_the_downstream_layers` 的
+# diagnostics 分支显式钉住。
+#
+# 每个依赖的用途（不允许「顺手 use」）：
+# · jpa-task —— **唯一调度器**。诊断任务投递给既有 `TaskScheduler`，不建第二个 FSM 引擎；
+#   `domain::diagnostic::DiagnosticPhase`（Stage 2）与 `task::TaskState` 之间只允许一张
+#   纯函数映射表（计划 §Stage 2「任务状态机裁定」）；
+# · jpa-security —— `Capability` / `Approval` / `IssuedToken` / `policy::{CircuitBreakerRules,
+#   EmergencyStopRules}`，八要素里的授权、权限验证、安全停止三项复用现成件；
+# · jpa-audit —— `SecuredAuditLog` 与 `EmergencyOutcome`，八要素里的操作审计一项；
+# · jpa-collector-core —— 预算、会话、取消三径的既有载体。
+#
+# 硬禁边：不得碰 storage / data-access / query / application / app-* / parser-* /
+# analysis-* / 四个具体 collector 包 / jpa-agent-jvmti（agent 由 attach 侧以文件路径装载，
+# 见 `crates/collector-attach/Cargo.toml`）。
+[dependencies]
+jpa-kernel = { workspace = true }
+jpa-domain = { workspace = true }
+jpa-task = { workspace = true }
+jpa-security = { workspace = true }
+jpa-audit = { workspace = true }
+jpa-collector-core = { workspace = true }
+# Stage 7 落地时补的两项（偏差 **D-189**，理由逐条写在这里而不是留到评审时口头解释）：
+# · serde —— 本 crate 的探针态 / 事件类别 / 安全要素要进审计 detail 与 API DTO，
+#   而计划 §Stage 1 依赖表没列它。domain 与 collector-core 同层都直接依赖 serde，
+#   手写 `Serialize` impl 只会把「标签拼写」变成第二处需要守护的真相；
+# · jpa-contracts —— `TaskManager::new` 的签名要求 `Arc<dyn ProgressSink>`，该 trait
+#   **只住在 `jpa-contracts`**（`jpa-task` 依赖它但不 re-export）。不引它就调不到
+#   唯一调度器，而「不建第二套调度器」是本 crate 的头号裁定，故只能补依赖不能绕。
+serde = { workspace = true }
+jpa-contracts = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+# 仅供用例做 `#[serde(other)]` 的前向兼容往返（D-189 同族：不落运行时依赖）。
+serde_json = { workspace = true }

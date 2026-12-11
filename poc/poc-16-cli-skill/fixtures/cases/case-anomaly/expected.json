@@ -1,0 +1,9 @@
+{
+  "case": "case-anomaly",
+  "fields": {
+    "metric": "p99_latency_ms",
+    "anomaly_count": 3,
+    "first_anomaly_ms": 3000,
+    "critical_count": 1
+  }
+}

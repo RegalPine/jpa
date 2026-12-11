@@ -1,0 +1,115 @@
+{
+  "entry": "<entry>",
+  "task": {
+    "task_id": "<task-id>",
+    "name": "demo:cpu-busy",
+    "task_type": "PARSING",
+    "execution_class": "CpuIntensive",
+    "priority": "P3",
+    "state": "COMPLETED",
+    "attempts": 1,
+    "completed_units": 15000000,
+    "total_units": 15000000,
+    "percentage": 100,
+    "stage": "COMPLETED",
+    "transitions": [
+      {
+        "from": "CREATED",
+        "to": "VALIDATING",
+        "at": 0,
+        "reason": "开始校验",
+        "source": "Api",
+        "error": null
+      },
+      {
+        "from": "VALIDATING",
+        "to": "QUEUED",
+        "at": 0,
+        "reason": "准入通过",
+        "source": "Scheduler",
+        "error": null
+      },
+      {
+        "from": "QUEUED",
+        "to": "SCHEDULED",
+        "at": 0,
+        "reason": "派发",
+        "source": "Scheduler",
+        "error": null
+      },
+      {
+        "from": "SCHEDULED",
+        "to": "RUNNING",
+        "at": 0,
+        "reason": "开始执行",
+        "source": "Worker",
+        "error": null
+      },
+      {
+        "from": "RUNNING",
+        "to": "COMPLETED",
+        "at": 0,
+        "reason": "执行完成",
+        "source": "Worker",
+        "error": null
+      }
+    ],
+    "queued_at": null,
+    "started_at": null,
+    "finished_at": null,
+    "last_error": null
+  },
+  "counters": {
+    "submitted": 1,
+    "admitted": 1,
+    "dispatched": 1,
+    "progress_events": 2,
+    "messages": 0,
+    "completions": 1,
+    "cancellations": 0,
+    "failures": 0,
+    "transitions": 5,
+    "max_queue_depth": 1,
+    "audit_records": 2
+  },
+  "snapshot": {
+    "queued": 0,
+    "queue_depths": [
+      [
+        "critical",
+        0
+      ],
+      [
+        "interactive",
+        0
+      ],
+      [
+        "high",
+        0
+      ],
+      [
+        "normal",
+        0
+      ],
+      [
+        "low",
+        0
+      ],
+      [
+        "maintenance",
+        0
+      ]
+    ],
+    "enqueued": 1,
+    "dispatched": 1,
+    "removed": 0,
+    "boosted": 0,
+    "max_depth": 1,
+    "allocated_cpu": 0,
+    "held_bytes": 0,
+    "tracked_jobs": 0,
+    "records": 1,
+    "held_slots": 0,
+    "slot_denials": 0
+  }
+}

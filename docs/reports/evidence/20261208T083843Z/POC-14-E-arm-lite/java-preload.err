@@ -1,0 +1,3 @@
+[jpa-agent] phase=load build=jpa-agent/2.0.0+temurin-21.jdk#1447b+vt=na requested=1 tracked=0 unsupported=0 pending=1 multi-loader=0 ring=65536 cbs_class_load=0 cbs_entry=0 cbs_exit=0 mode_fail=0 last_mode_err=0 not_ready=0 resolve_retries=0
+[jpa-agent] phase=final build=jpa-agent/2.0.0+temurin-21.jdk#1447b+vt=na requested=1 tracked=1 unsupported=0 pending=0 multi-loader=0 ring=65536 cbs_class_load=187 cbs_entry=5981136 cbs_exit=5981126 mode_fail=0 last_mode_err=0 not_ready=1 resolve_retries=2
+[jpa-agent] stop_wait_us=2000 threads_live=0 caller_is_reader=0

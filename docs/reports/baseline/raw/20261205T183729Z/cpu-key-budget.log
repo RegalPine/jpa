@@ -1,0 +1,10 @@
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+   Compiling jpa-domain v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/domain)
+   Compiling jpa-analysis-cpu v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-cpu)
+error: could not compile `jpa-domain` (lib)
+
+Caused by:
+  process didn't exit successfully: `/Users/wangqingsong/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustc --crate-name jpa_domain --edition=2021 crates/domain/src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --crate-type lib --emit=dep-info,metadata,link -C opt-level=3 -C embed-bitcode=no -C debuginfo=1 -C split-debuginfo=unpacked --check-cfg 'cfg(docsrs,test)' --check-cfg 'cfg(feature, values())' -C metadata=94d04560c874b73b -C extra-filename=-2f68024efb739647 --out-dir /Users/wangqingsong/Documents/JPA/target/release/deps -L dependency=/Users/wangqingsong/Documents/JPA/target/release/deps --extern jpa_kernel=/Users/wangqingsong/Documents/JPA/target/release/deps/libjpa_kernel-f980672763ae89e8.rmeta --extern serde=/Users/wangqingsong/Documents/JPA/target/release/deps/libserde-2e8a12177aa08b1d.rmeta` (signal: 9, SIGKILL: kill)
+warning: build failed, waiting for other jobs to finish...

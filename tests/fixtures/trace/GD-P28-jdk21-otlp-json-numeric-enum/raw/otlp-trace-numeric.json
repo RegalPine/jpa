@@ -1,0 +1,1739 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {
+        "attributes": [            {"key":"service.name","value":{"stringValue":"poc-12-trace-app"}},            {"key":"service.instance.id","value":{"stringValue":"jpa-poc-12-instance"}},            {"key":"jvm.version","value":{"stringValue":"21.0.13.1"}},            {"key":"process.pid","value":{"intValue":12407}}          ]
+      },
+      "scopeSpans": [
+        {
+          "scope": {"name": "jpa-poc-12", "version": "0.1.0"},
+          "spans": [
+            {
+              "traceId": "xQ5BQM3n0l0et73orbk/WA==",
+              "spanId": "uHZD6OqLSwo=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275267975842917,
+              "endTimeUnixNano": 1796275268021139959,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "If/A2E4Hsd/tTApWrVBhPQ==",
+              "spanId": "JHjHkIv7ZN0=",
+              "name": "aqs-holder-window",
+              "kind": 1,
+              "startTimeUnixNano": 1796275267975953667,
+              "endTimeUnixNano": 1796275273976216250,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.LockHolder#holdWindow"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.lock.holds","value":{"stringValue":"1"}},                {"key":"jpa.lock.aqs","value":{"stringValue":"0x256fff34"}},                {"key":"jpa.thread","value":{"stringValue":"aqs-holder-0"}},                {"key":"jpa.tid","value":{"intValue":33}}              ]
+            },
+            {
+              "traceId": "H7MsNOBYYx1WjGSdjymD0A==",
+              "spanId": "gJVBN06FwB8=",
+              "name": "caller POST /order",
+              "kind": 1,
+              "startTimeUnixNano": 1796275267976795625,
+              "endTimeUnixNano": 1796275268100963000,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderController#submit"}},                {"key":"jpa.propagation","value":{"stringValue":"origin"}},                {"key":"jpa.thread","value":{"stringValue":"caller-0"}},                {"key":"jpa.tid","value":{"intValue":36}}              ]
+            },
+            {
+              "traceId": "H7MsNOBYYx1WjGSdjymD0A==",
+              "spanId": "U7atDe5/8gU=",
+              "parentSpanId": "gJVBN06FwB8=",
+              "name": "http-client GET /order",
+              "kind": 3,
+              "startTimeUnixNano": 1796275267976803875,
+              "endTimeUnixNano": 1796275268088811542,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderController#submit"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"jpa.thread","value":{"stringValue":"caller-0"}},                {"key":"jpa.tid","value":{"intValue":36}},                {"key":"http.response.status_code","value":{"intValue":200}}              ]
+            },
+            {
+              "traceId": "vJb8DCFssskywarpDJcnzg==",
+              "spanId": "maC/lg2Kzuk=",
+              "name": "contender-churn",
+              "kind": 1,
+              "startTimeUnixNano": 1796275267983701084,
+              "endTimeUnixNano": 1796275267985761292,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Churn#run"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"lock-contender-0"}},                {"key":"jpa.tid","value":{"intValue":31}},                {"key":"jpa.garbage.bytes","value":{"intValue":65536}}              ]
+            },
+            {
+              "traceId": "H7MsNOBYYx1WjGSdjymD0A==",
+              "spanId": "dygXX7fvFFk=",
+              "parentSpanId": "U7atDe5/8gU=",
+              "name": "server /order",
+              "kind": 2,
+              "startTimeUnixNano": 1796275268007608167,
+              "endTimeUnixNano": 1796275268055624334,
+              "events": [{"timeUnixNano":"1796275268007807917","name":"dispatch","attributes":[                      {"key":"stage","value":{"stringValue":"enter"}}                    ]},{"timeUnixNano":"1796275268055623709","name":"dispatch","attributes":[                      {"key":"stage","value":{"stringValue":"exit"}}                    ]}],
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderController#submit"}},                {"key":"jpa.propagation","value":{"stringValue":"http_header"}},                {"key":"http.request.header.traceparent","value":{"stringValue":"1fb32c34e058631d568c649d8f2983d0-53b6ad0dee7ff205"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-0"}},                {"key":"jpa.tid","value":{"intValue":39}}              ]
+            },
+            {
+              "traceId": "H7MsNOBYYx1WjGSdjymD0A==",
+              "spanId": "xJsfws0FnDI=",
+              "parentSpanId": "dygXX7fvFFk=",
+              "name": "db insert (simulated)",
+              "kind": 3,
+              "startTimeUnixNano": 1796275268007814000,
+              "endTimeUnixNano": 1796275268031952750,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderRepository#insert"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"db.system","value":{"stringValue":"h2"}},                {"key":"db.statement","value":{"stringValue":"INSERT INTO orders(id, amount) VALUES(?, ?)"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-0"}},                {"key":"jpa.tid","value":{"intValue":39}},                {"key":"jpa.lock.monitor","value":{"stringValue":"0x44194a33"}},                {"key":"jpa.lock.aqs","value":{"stringValue":"0x6c81fb79"}}              ]
+            },
+            {
+              "traceId": "T4SgSKo20qDO/kOsGNnv4A==",
+              "spanId": "AD3nl4G1aN4=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268021432667,
+              "endTimeUnixNano": 1796275268066440084,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "H7MsNOBYYx1WjGSdjymD0A==",
+              "spanId": "Be7M2YsHkZc=",
+              "parentSpanId": "dygXX7fvFFk=",
+              "name": "pool-task audit",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268033069542,
+              "endTimeUnixNano": 1796275268043082459,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.AuditService#record"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":"biz-pool-0"}},                {"key":"jpa.tid","value":{"intValue":40}}              ]
+            },
+            {
+              "traceId": "H7MsNOBYYx1WjGSdjymD0A==",
+              "spanId": "2fxexZeVVIg=",
+              "parentSpanId": "dygXX7fvFFk=",
+              "name": "cf-supply",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268034024084,
+              "endTimeUnixNano": 1796275268039056959,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.RiskService#evaluate"}},                {"key":"jpa.propagation","value":{"stringValue":"completion-stage"}},                {"key":"jpa.thread","value":{"stringValue":"other-pool-0"}},                {"key":"jpa.tid","value":{"intValue":41}}              ]
+            },
+            {
+              "traceId": "H7MsNOBYYx1WjGSdjymD0A==",
+              "spanId": "JqPgvduvwl0=",
+              "parentSpanId": "dygXX7fvFFk=",
+              "name": "cf-stage risk",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268039750459,
+              "endTimeUnixNano": 1796275268047759250,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.RiskService#evaluate"}},                {"key":"jpa.propagation","value":{"stringValue":"completion-stage"}},                {"key":"jpa.thread","value":{"stringValue":"other-pool-1"}},                {"key":"jpa.tid","value":{"intValue":42}}              ]
+            },
+            {
+              "traceId": "H7MsNOBYYx1WjGSdjymD0A==",
+              "spanId": "Pf0eU/mDG+Y=",
+              "parentSpanId": "dygXX7fvFFk=",
+              "name": "fjp-root",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268049033542,
+              "endTimeUnixNano": 1796275268055061542,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.RiskService#evaluate"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":"fjp-worker-0"}},                {"key":"jpa.tid","value":{"intValue":43}}              ]
+            },
+            {
+              "traceId": "H7MsNOBYYx1WjGSdjymD0A==",
+              "spanId": "aibeey8AYN0=",
+              "parentSpanId": "dygXX7fvFFk=",
+              "name": "mq produce audit-event",
+              "kind": 4,
+              "startTimeUnixNano": 1796275268055310500,
+              "endTimeUnixNano": 1796275268055489167,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"messaging.system","value":{"stringValue":"in-memory-queue"}},                {"key":"messaging.destination.name","value":{"stringValue":"audit"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-0"}},                {"key":"jpa.tid","value":{"intValue":39}}              ]
+            },
+            {
+              "traceId": "D2Fpko9GZX2/f3nvRhbE2w==",
+              "spanId": "dVe0GI26ZLg=",
+              "name": "mq consume audit-event",
+              "kind": 5,
+              "startTimeUnixNano": 1796275268057524125,
+              "endTimeUnixNano": 1796275268062761292,
+              "links": [{"traceId":"H7MsNOBYYx1WjGSdjymD0A==","spanId":"aibeey8AYN0=","attributes":[                      {"key":"messaging.operation","value":{"stringValue":"process"}}                    ]}],
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"link_only"}},                {"key":"messaging.operation","value":{"stringValue":"process"}},                {"key":"jpa.thread","value":{"stringValue":"mq-consumer-0"}},                {"key":"jpa.tid","value":{"intValue":30}}              ]
+            },
+            {
+              "traceId": "hLgIp4BFq8gMdYU1MunGcQ==",
+              "spanId": "O3Ewpm7sn94=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268067110667,
+              "endTimeUnixNano": 1796275268112120667,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "H7MsNOBYYx1WjGSdjymD0A==",
+              "spanId": "rRWrJk1WVV8=",
+              "parentSpanId": "gJVBN06FwB8=",
+              "name": "virtual-thread-task-3",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268093714709,
+              "endTimeUnixNano": 1796275268099960834,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":""}},                {"key":"jpa.tid","value":{"intValue":48}},                {"key":"jpa.virtual","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "H7MsNOBYYx1WjGSdjymD0A==",
+              "spanId": "eMu1vM6w3AA=",
+              "parentSpanId": "gJVBN06FwB8=",
+              "name": "virtual-thread-task-2",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268093733542,
+              "endTimeUnixNano": 1796275268099803459,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":""}},                {"key":"jpa.tid","value":{"intValue":47}},                {"key":"jpa.virtual","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "H7MsNOBYYx1WjGSdjymD0A==",
+              "spanId": "Z93mBxwQB5o=",
+              "parentSpanId": "gJVBN06FwB8=",
+              "name": "virtual-thread-task-1",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268093801917,
+              "endTimeUnixNano": 1796275268099815459,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":""}},                {"key":"jpa.tid","value":{"intValue":46}},                {"key":"jpa.virtual","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "H7MsNOBYYx1WjGSdjymD0A==",
+              "spanId": "1l0V4MAEMek=",
+              "parentSpanId": "gJVBN06FwB8=",
+              "name": "virtual-thread-task-0",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268093725167,
+              "endTimeUnixNano": 1796275268100575042,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":""}},                {"key":"jpa.tid","value":{"intValue":44}},                {"key":"jpa.virtual","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "Gn6CDM9vaoS8p3jBqE6p2w==",
+              "spanId": "/XkNJfWFO1c=",
+              "name": "server /blind (no-context)",
+              "kind": 2,
+              "startTimeUnixNano": 1796275268104906959,
+              "endTimeUnixNano": 1796275268129152834,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderController#submit"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-1"}},                {"key":"jpa.tid","value":{"intValue":52}},                {"key":"jpa.context_missing","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "Gn6CDM9vaoS8p3jBqE6p2w==",
+              "spanId": "80+K+SHLte0=",
+              "parentSpanId": "/XkNJfWFO1c=",
+              "name": "db insert (simulated)",
+              "kind": 3,
+              "startTimeUnixNano": 1796275268104913542,
+              "endTimeUnixNano": 1796275268128967709,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderRepository#insert"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"db.system","value":{"stringValue":"h2"}},                {"key":"db.statement","value":{"stringValue":"INSERT INTO orders(id, amount) VALUES(?, ?)"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-1"}},                {"key":"jpa.tid","value":{"intValue":52}},                {"key":"jpa.lock.monitor","value":{"stringValue":"0x44194a33"}},                {"key":"jpa.lock.aqs","value":{"stringValue":"0x6c81fb79"}}              ]
+            },
+            {
+              "traceId": "EGzuoAI+1x2T1APMLclmxg==",
+              "spanId": "zClZcBQZ0Ac=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268112401000,
+              "endTimeUnixNano": 1796275268157405000,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "3EamDjfqalelRqLbAjYLZQ==",
+              "spanId": "bY7UJt/Oc8Q=",
+              "name": "pool-task A (slow)",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268130396667,
+              "endTimeUnixNano": 1796275268280428500,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.AuditService#record"}},                {"key":"jpa.negative","value":{"stringValue":"pool-reuse-0"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.negative_role","value":{"stringValue":"victim_owner"}},                {"key":"jpa.thread","value":{"stringValue":"biz-pool-0"}},                {"key":"jpa.tid","value":{"intValue":40}}              ]
+            },
+            {
+              "traceId": "09T11sgwyslIdepx/NkkEQ==",
+              "spanId": "UaIyjpCyAgo=",
+              "parentSpanId": "k7FSpDFPCmM=",
+              "name": "orphan-grandchild",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268151028667,
+              "endTimeUnixNano": 1796275268157059917,
+              "attributes": [                {"key":"jpa.negative","value":{"stringValue":"orphan-parent-0"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"jpa.expected_orphan_of","value":{"stringValue":"93b152a4314f0a63"}},                {"key":"jpa.thread","value":{"stringValue":"main"}},                {"key":"jpa.tid","value":{"intValue":1}}              ]
+            },
+            {
+              "traceId": "rCSKohN9Ij0ruY0JfIq2mA==",
+              "spanId": "mmrBaiiykvk=",
+              "name": "server /order (no-context)",
+              "kind": 2,
+              "startTimeUnixNano": 1796275268152517417,
+              "endTimeUnixNano": 1796275268179198334,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderController#submit"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-2"}},                {"key":"jpa.tid","value":{"intValue":53}},                {"key":"jpa.context_missing","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "rCSKohN9Ij0ruY0JfIq2mA==",
+              "spanId": "88UC4pYTX38=",
+              "parentSpanId": "mmrBaiiykvk=",
+              "name": "db insert (simulated)",
+              "kind": 3,
+              "startTimeUnixNano": 1796275268152528500,
+              "endTimeUnixNano": 1796275268179132750,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderRepository#insert"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"db.system","value":{"stringValue":"h2"}},                {"key":"db.statement","value":{"stringValue":"INSERT INTO orders(id, amount) VALUES(?, ?)"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-2"}},                {"key":"jpa.tid","value":{"intValue":53}},                {"key":"jpa.lock.monitor","value":{"stringValue":"0x44194a33"}},                {"key":"jpa.lock.aqs","value":{"stringValue":"0x6c81fb79"}}              ]
+            },
+            {
+              "traceId": "iPo3ctuIWF7FK4PNr/BBzQ==",
+              "spanId": "3r8hxgtdGuQ=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268157503750,
+              "endTimeUnixNano": 1796275268202511167,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "K2dMiMILIBuPXI3BA4tvjw==",
+              "spanId": "xYpXt+d4pWQ=",
+              "name": "span-without-thread-name",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268157574209,
+              "endTimeUnixNano": 1796275268167584042,
+              "attributes": [                {"key":"jpa.negative","value":{"stringValue":"missing-thread-0"}},                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.tid","value":{"intValue":43}},                {"key":"jpa.tid_present_only","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "KdLM6EjT8DWw6LLtRo7HkQ==",
+              "spanId": "VuvL7aSl7Oo=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268202721709,
+              "endTimeUnixNano": 1796275268247727917,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "uP78XwGDA0I9yWD+ht6UFA==",
+              "spanId": "uZwU4JR2OUo=",
+              "name": "contender-churn",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268215956959,
+              "endTimeUnixNano": 1796275268217978667,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Churn#run"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"lock-contender-0"}},                {"key":"jpa.tid","value":{"intValue":31}},                {"key":"jpa.garbage.bytes","value":{"intValue":65536}}              ]
+            },
+            {
+              "traceId": "tRLGwNFd4/A3v/KXU8lnUw==",
+              "spanId": "xx0d2uPIWw0=",
+              "name": "caller POST /order",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268247857334,
+              "endTimeUnixNano": 1796275268303940042,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderController#submit"}},                {"key":"jpa.propagation","value":{"stringValue":"origin"}},                {"key":"jpa.thread","value":{"stringValue":"caller-1"}},                {"key":"jpa.tid","value":{"intValue":55}}              ]
+            },
+            {
+              "traceId": "tRLGwNFd4/A3v/KXU8lnUw==",
+              "spanId": "QIFEN0QVYLI=",
+              "parentSpanId": "xx0d2uPIWw0=",
+              "name": "http-client GET /order",
+              "kind": 3,
+              "startTimeUnixNano": 1796275268247860667,
+              "endTimeUnixNano": 1796275268297364417,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderController#submit"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"jpa.thread","value":{"stringValue":"caller-1"}},                {"key":"jpa.tid","value":{"intValue":55}},                {"key":"http.response.status_code","value":{"intValue":200}}              ]
+            },
+            {
+              "traceId": "8heu0vPISwkiIUYN6PsmmQ==",
+              "spanId": "iHsV7J/5kwM=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268247914250,
+              "endTimeUnixNano": 1796275268292931834,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "tRLGwNFd4/A3v/KXU8lnUw==",
+              "spanId": "RcShZDiQRvw=",
+              "parentSpanId": "QIFEN0QVYLI=",
+              "name": "server /order",
+              "kind": 2,
+              "startTimeUnixNano": 1796275268249342459,
+              "endTimeUnixNano": 1796275268296382000,
+              "events": [{"timeUnixNano":"1796275268249422459","name":"dispatch","attributes":[                      {"key":"stage","value":{"stringValue":"enter"}}                    ]},{"timeUnixNano":"1796275268296381667","name":"dispatch","attributes":[                      {"key":"stage","value":{"stringValue":"exit"}}                    ]}],
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderController#submit"}},                {"key":"jpa.propagation","value":{"stringValue":"http_header"}},                {"key":"http.request.header.traceparent","value":{"stringValue":"b512c6c0d15de3f037bff29753c96753-40814437441560b2"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-3"}},                {"key":"jpa.tid","value":{"intValue":56}}              ]
+            },
+            {
+              "traceId": "tRLGwNFd4/A3v/KXU8lnUw==",
+              "spanId": "TU/1u9Z1VUE=",
+              "parentSpanId": "RcShZDiQRvw=",
+              "name": "db insert (simulated)",
+              "kind": 3,
+              "startTimeUnixNano": 1796275268249426084,
+              "endTimeUnixNano": 1796275268274169084,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderRepository#insert"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"db.system","value":{"stringValue":"h2"}},                {"key":"db.statement","value":{"stringValue":"INSERT INTO orders(id, amount) VALUES(?, ?)"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-3"}},                {"key":"jpa.tid","value":{"intValue":56}},                {"key":"jpa.lock.monitor","value":{"stringValue":"0x44194a33"}},                {"key":"jpa.lock.aqs","value":{"stringValue":"0x6c81fb79"}}              ]
+            },
+            {
+              "traceId": "tRLGwNFd4/A3v/KXU8lnUw==",
+              "spanId": "1gyX+KNRM88=",
+              "parentSpanId": "RcShZDiQRvw=",
+              "name": "cf-supply",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268274315667,
+              "endTimeUnixNano": 1796275268279354417,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.RiskService#evaluate"}},                {"key":"jpa.propagation","value":{"stringValue":"completion-stage"}},                {"key":"jpa.thread","value":{"stringValue":"other-pool-0"}},                {"key":"jpa.tid","value":{"intValue":41}}              ]
+            },
+            {
+              "traceId": "tRLGwNFd4/A3v/KXU8lnUw==",
+              "spanId": "F6f2lzIrpYA=",
+              "parentSpanId": "RcShZDiQRvw=",
+              "name": "cf-stage risk",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268279503292,
+              "endTimeUnixNano": 1796275268288970000,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.RiskService#evaluate"}},                {"key":"jpa.propagation","value":{"stringValue":"completion-stage"}},                {"key":"jpa.thread","value":{"stringValue":"other-pool-0"}},                {"key":"jpa.tid","value":{"intValue":41}}              ]
+            },
+            {
+              "traceId": "j6XasnD7YYtVVqVq8vwexg==",
+              "spanId": "peN4i6k2Jl8=",
+              "name": "pool-task B (fast)",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268280915584,
+              "endTimeUnixNano": 1796275268300925834,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.AuditService#record"}},                {"key":"jpa.negative","value":{"stringValue":"pool-reuse-0"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.negative_role","value":{"stringValue":"should_not_inherit_A"}},                {"key":"jpa.thread","value":{"stringValue":"biz-pool-0"}},                {"key":"jpa.tid","value":{"intValue":40}}              ]
+            },
+            {
+              "traceId": "tRLGwNFd4/A3v/KXU8lnUw==",
+              "spanId": "HN6ilDdQj08=",
+              "parentSpanId": "RcShZDiQRvw=",
+              "name": "fjp-root",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268290114667,
+              "endTimeUnixNano": 1796275268296223292,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.RiskService#evaluate"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":"fjp-worker-0"}},                {"key":"jpa.tid","value":{"intValue":43}}              ]
+            },
+            {
+              "traceId": "HydBy/A4imY7RiU4BkWhsw==",
+              "spanId": "ev9dl2YgxlA=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268293051792,
+              "endTimeUnixNano": 1796275268338060375,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "tRLGwNFd4/A3v/KXU8lnUw==",
+              "spanId": "8LAw1srP+Go=",
+              "parentSpanId": "RcShZDiQRvw=",
+              "name": "mq produce audit-event",
+              "kind": 4,
+              "startTimeUnixNano": 1796275268296300792,
+              "endTimeUnixNano": 1796275268296344500,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"messaging.system","value":{"stringValue":"in-memory-queue"}},                {"key":"messaging.destination.name","value":{"stringValue":"audit"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-3"}},                {"key":"jpa.tid","value":{"intValue":56}}              ]
+            },
+            {
+              "traceId": "tRLGwNFd4/A3v/KXU8lnUw==",
+              "spanId": "88yOWnU96xM=",
+              "parentSpanId": "xx0d2uPIWw0=",
+              "name": "virtual-thread-task-0",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268297555542,
+              "endTimeUnixNano": 1796275268303582875,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":""}},                {"key":"jpa.tid","value":{"intValue":62}},                {"key":"jpa.virtual","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "tRLGwNFd4/A3v/KXU8lnUw==",
+              "spanId": "QmPeQWQf1NM=",
+              "parentSpanId": "xx0d2uPIWw0=",
+              "name": "virtual-thread-task-1",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268297620250,
+              "endTimeUnixNano": 1796275268303637417,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":""}},                {"key":"jpa.tid","value":{"intValue":63}},                {"key":"jpa.virtual","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "tRLGwNFd4/A3v/KXU8lnUw==",
+              "spanId": "CgKAVSuEtow=",
+              "parentSpanId": "xx0d2uPIWw0=",
+              "name": "virtual-thread-task-2",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268297620459,
+              "endTimeUnixNano": 1796275268303677292,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":""}},                {"key":"jpa.tid","value":{"intValue":64}},                {"key":"jpa.virtual","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "tRLGwNFd4/A3v/KXU8lnUw==",
+              "spanId": "RqTJZJWSJrE=",
+              "parentSpanId": "xx0d2uPIWw0=",
+              "name": "virtual-thread-task-3",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268297647334,
+              "endTimeUnixNano": 1796275268303679375,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":""}},                {"key":"jpa.tid","value":{"intValue":65}},                {"key":"jpa.virtual","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "JQ+s7N9xDtUUKf3X1V7GIg==",
+              "spanId": "IkoxmpQetKY=",
+              "name": "mq consume audit-event",
+              "kind": 5,
+              "startTimeUnixNano": 1796275268297972375,
+              "endTimeUnixNano": 1796275268302987750,
+              "links": [{"traceId":"tRLGwNFd4/A3v/KXU8lnUw==","spanId":"8LAw1srP+Go=","attributes":[                      {"key":"messaging.operation","value":{"stringValue":"process"}}                    ]}],
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"link_only"}},                {"key":"messaging.operation","value":{"stringValue":"process"}},                {"key":"jpa.thread","value":{"stringValue":"mq-consumer-0"}},                {"key":"jpa.tid","value":{"intValue":30}}              ]
+            },
+            {
+              "traceId": "tRLGwNFd4/A3v/KXU8lnUw==",
+              "spanId": "+At7/AYJB7Y=",
+              "parentSpanId": "RcShZDiQRvw=",
+              "name": "pool-task audit",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268300994417,
+              "endTimeUnixNano": 1796275268311022792,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.AuditService#record"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":"biz-pool-0"}},                {"key":"jpa.tid","value":{"intValue":40}}              ]
+            },
+            {
+              "traceId": "M1eHQ7lFR80kxN+inG6KGA==",
+              "spanId": "iLWlh2OUm+w=",
+              "name": "server /blind (no-context)",
+              "kind": 2,
+              "startTimeUnixNano": 1796275268305598459,
+              "endTimeUnixNano": 1796275268330146625,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderController#submit"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-0"}},                {"key":"jpa.tid","value":{"intValue":39}},                {"key":"jpa.context_missing","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "M1eHQ7lFR80kxN+inG6KGA==",
+              "spanId": "DOCyt8ZV46U=",
+              "parentSpanId": "iLWlh2OUm+w=",
+              "name": "db insert (simulated)",
+              "kind": 3,
+              "startTimeUnixNano": 1796275268305607667,
+              "endTimeUnixNano": 1796275268330087959,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderRepository#insert"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"db.system","value":{"stringValue":"h2"}},                {"key":"db.statement","value":{"stringValue":"INSERT INTO orders(id, amount) VALUES(?, ?)"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-0"}},                {"key":"jpa.tid","value":{"intValue":39}},                {"key":"jpa.lock.monitor","value":{"stringValue":"0x44194a33"}},                {"key":"jpa.lock.aqs","value":{"stringValue":"0x6c81fb79"}}              ]
+            },
+            {
+              "traceId": "uFXUcmpcEWkiIhJ2MoN1RQ==",
+              "spanId": "ZO6DdU/GTLU=",
+              "name": "pool-task A (slow)",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268331234459,
+              "endTimeUnixNano": 1796275268481365542,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.AuditService#record"}},                {"key":"jpa.negative","value":{"stringValue":"pool-reuse-1"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.negative_role","value":{"stringValue":"victim_owner"}},                {"key":"jpa.thread","value":{"stringValue":"biz-pool-0"}},                {"key":"jpa.tid","value":{"intValue":40}}              ]
+            },
+            {
+              "traceId": "2DkXcOpAdTRYtrKMMjZjEg==",
+              "spanId": "chvijerj4HY=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268338178084,
+              "endTimeUnixNano": 1796275268383184500,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "ENvLWBDxWRkC+3WYVccmqA==",
+              "spanId": "Jt282momLck=",
+              "parentSpanId": "IlEK70UwHmo=",
+              "name": "orphan-grandchild",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268350053084,
+              "endTimeUnixNano": 1796275268356067209,
+              "attributes": [                {"key":"jpa.negative","value":{"stringValue":"orphan-parent-1"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"jpa.expected_orphan_of","value":{"stringValue":"22510aef45301e6a"}},                {"key":"jpa.thread","value":{"stringValue":"main"}},                {"key":"jpa.tid","value":{"intValue":1}}              ]
+            },
+            {
+              "traceId": "vdaCX3CWSxuIAnO+b99XEw==",
+              "spanId": "SgKIU0Pie7Y=",
+              "name": "server /order (no-context)",
+              "kind": 2,
+              "startTimeUnixNano": 1796275268351307167,
+              "endTimeUnixNano": 1796275268375417250,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderController#submit"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-1"}},                {"key":"jpa.tid","value":{"intValue":52}},                {"key":"jpa.context_missing","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "vdaCX3CWSxuIAnO+b99XEw==",
+              "spanId": "68nkN+M7yY4=",
+              "parentSpanId": "SgKIU0Pie7Y=",
+              "name": "db insert (simulated)",
+              "kind": 3,
+              "startTimeUnixNano": 1796275268351316584,
+              "endTimeUnixNano": 1796275268375380000,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderRepository#insert"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"db.system","value":{"stringValue":"h2"}},                {"key":"db.statement","value":{"stringValue":"INSERT INTO orders(id, amount) VALUES(?, ?)"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-1"}},                {"key":"jpa.tid","value":{"intValue":52}},                {"key":"jpa.lock.monitor","value":{"stringValue":"0x44194a33"}},                {"key":"jpa.lock.aqs","value":{"stringValue":"0x6c81fb79"}}              ]
+            },
+            {
+              "traceId": "nzF9veBD4kPF0jAM2vJzWA==",
+              "spanId": "Lh+fhpjEfIM=",
+              "name": "span-without-thread-name",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268356193500,
+              "endTimeUnixNano": 1796275268366235959,
+              "attributes": [                {"key":"jpa.negative","value":{"stringValue":"missing-thread-1"}},                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.tid","value":{"intValue":43}},                {"key":"jpa.tid_present_only","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "igx/6HvZe/5vLllmL6dDng==",
+              "spanId": "+sG1P/pcU0Q=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268383272459,
+              "endTimeUnixNano": 1796275268428276459,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "uASirHpvXNugbSXsn9px0w==",
+              "spanId": "sC/xnL7lzUY=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268428384042,
+              "endTimeUnixNano": 1796275268473389042,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "CsuHRTxG7zMTV+nUNTm+jQ==",
+              "spanId": "qmp9GcDXu0s=",
+              "name": "caller POST /order",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268445870042,
+              "endTimeUnixNano": 1796275268499969667,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderController#submit"}},                {"key":"jpa.propagation","value":{"stringValue":"origin"}},                {"key":"jpa.thread","value":{"stringValue":"caller-2"}},                {"key":"jpa.tid","value":{"intValue":66}}              ]
+            },
+            {
+              "traceId": "CsuHRTxG7zMTV+nUNTm+jQ==",
+              "spanId": "qGXm0dWp1qQ=",
+              "parentSpanId": "qmp9GcDXu0s=",
+              "name": "http-client GET /order",
+              "kind": 3,
+              "startTimeUnixNano": 1796275268445878709,
+              "endTimeUnixNano": 1796275268491875584,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderController#submit"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"jpa.thread","value":{"stringValue":"caller-2"}},                {"key":"jpa.tid","value":{"intValue":66}},                {"key":"http.response.status_code","value":{"intValue":200}}              ]
+            },
+            {
+              "traceId": "CsuHRTxG7zMTV+nUNTm+jQ==",
+              "spanId": "xWBf0uTuiYY=",
+              "parentSpanId": "qGXm0dWp1qQ=",
+              "name": "server /order",
+              "kind": 2,
+              "startTimeUnixNano": 1796275268446861834,
+              "endTimeUnixNano": 1796275268490681417,
+              "events": [{"timeUnixNano":"1796275268446868000","name":"dispatch","attributes":[                      {"key":"stage","value":{"stringValue":"enter"}}                    ]},{"timeUnixNano":"1796275268490680875","name":"dispatch","attributes":[                      {"key":"stage","value":{"stringValue":"exit"}}                    ]}],
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderController#submit"}},                {"key":"jpa.propagation","value":{"stringValue":"http_header"}},                {"key":"http.request.header.traceparent","value":{"stringValue":"0acb87453c46ef331357e9d43539be8d-a865e6d1d5a9d6a4"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-2"}},                {"key":"jpa.tid","value":{"intValue":53}}              ]
+            },
+            {
+              "traceId": "CsuHRTxG7zMTV+nUNTm+jQ==",
+              "spanId": "OlSSELaidGE=",
+              "parentSpanId": "xWBf0uTuiYY=",
+              "name": "db insert (simulated)",
+              "kind": 3,
+              "startTimeUnixNano": 1796275268446869084,
+              "endTimeUnixNano": 1796275268470916584,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderRepository#insert"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"db.system","value":{"stringValue":"h2"}},                {"key":"db.statement","value":{"stringValue":"INSERT INTO orders(id, amount) VALUES(?, ?)"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-2"}},                {"key":"jpa.tid","value":{"intValue":53}},                {"key":"jpa.lock.monitor","value":{"stringValue":"0x44194a33"}},                {"key":"jpa.lock.aqs","value":{"stringValue":"0x6c81fb79"}}              ]
+            },
+            {
+              "traceId": "ps0VUJi465574vxDicyijw==",
+              "spanId": "FS/sfAWUtr4=",
+              "name": "contender-churn",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268449773250,
+              "endTimeUnixNano": 1796275268451781167,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Churn#run"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"lock-contender-0"}},                {"key":"jpa.tid","value":{"intValue":31}},                {"key":"jpa.garbage.bytes","value":{"intValue":65536}}              ]
+            },
+            {
+              "traceId": "CsuHRTxG7zMTV+nUNTm+jQ==",
+              "spanId": "qDLpNbfHwZc=",
+              "parentSpanId": "xWBf0uTuiYY=",
+              "name": "cf-supply",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268471089917,
+              "endTimeUnixNano": 1796275268476113417,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.RiskService#evaluate"}},                {"key":"jpa.propagation","value":{"stringValue":"completion-stage"}},                {"key":"jpa.thread","value":{"stringValue":"other-pool-1"}},                {"key":"jpa.tid","value":{"intValue":42}}              ]
+            },
+            {
+              "traceId": "TApfSRrHz4llA3xNRjMmug==",
+              "spanId": "563aD00k/jE=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268473453792,
+              "endTimeUnixNano": 1796275268518461292,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "CsuHRTxG7zMTV+nUNTm+jQ==",
+              "spanId": "Nh7zE1+GJ34=",
+              "parentSpanId": "xWBf0uTuiYY=",
+              "name": "cf-stage risk",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268476285000,
+              "endTimeUnixNano": 1796275268484335250,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.RiskService#evaluate"}},                {"key":"jpa.propagation","value":{"stringValue":"completion-stage"}},                {"key":"jpa.thread","value":{"stringValue":"other-pool-1"}},                {"key":"jpa.tid","value":{"intValue":42}}              ]
+            },
+            {
+              "traceId": "ALIRcbfYV7Mv4EXCBI8tZA==",
+              "spanId": "j7Pe+jmXj5Y=",
+              "name": "pool-task B (fast)",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268481510750,
+              "endTimeUnixNano": 1796275268501548625,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.AuditService#record"}},                {"key":"jpa.negative","value":{"stringValue":"pool-reuse-1"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.negative_role","value":{"stringValue":"should_not_inherit_A"}},                {"key":"jpa.thread","value":{"stringValue":"biz-pool-0"}},                {"key":"jpa.tid","value":{"intValue":40}}              ]
+            },
+            {
+              "traceId": "CsuHRTxG7zMTV+nUNTm+jQ==",
+              "spanId": "jzrWIxDnlOE=",
+              "parentSpanId": "xWBf0uTuiYY=",
+              "name": "fjp-root",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268484490292,
+              "endTimeUnixNano": 1796275268490537375,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.RiskService#evaluate"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":"fjp-worker-0"}},                {"key":"jpa.tid","value":{"intValue":43}}              ]
+            },
+            {
+              "traceId": "CsuHRTxG7zMTV+nUNTm+jQ==",
+              "spanId": "vVfFgnmMJQA=",
+              "parentSpanId": "xWBf0uTuiYY=",
+              "name": "mq produce audit-event",
+              "kind": 4,
+              "startTimeUnixNano": 1796275268490627875,
+              "endTimeUnixNano": 1796275268490656459,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"messaging.system","value":{"stringValue":"in-memory-queue"}},                {"key":"messaging.destination.name","value":{"stringValue":"audit"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-2"}},                {"key":"jpa.tid","value":{"intValue":53}}              ]
+            },
+            {
+              "traceId": "IZs9Ck+T32YUMH/uzZxlNA==",
+              "spanId": "mw0xR96oHE0=",
+              "name": "mq consume audit-event",
+              "kind": 5,
+              "startTimeUnixNano": 1796275268491881084,
+              "endTimeUnixNano": 1796275268496895667,
+              "links": [{"traceId":"CsuHRTxG7zMTV+nUNTm+jQ==","spanId":"vVfFgnmMJQA=","attributes":[                      {"key":"messaging.operation","value":{"stringValue":"process"}}                    ]}],
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"link_only"}},                {"key":"messaging.operation","value":{"stringValue":"process"}},                {"key":"jpa.thread","value":{"stringValue":"mq-consumer-0"}},                {"key":"jpa.tid","value":{"intValue":30}}              ]
+            },
+            {
+              "traceId": "CsuHRTxG7zMTV+nUNTm+jQ==",
+              "spanId": "Wb6aZrdI7AY=",
+              "parentSpanId": "qmp9GcDXu0s=",
+              "name": "virtual-thread-task-0",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268492134000,
+              "endTimeUnixNano": 1796275268498260750,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":""}},                {"key":"jpa.tid","value":{"intValue":67}},                {"key":"jpa.virtual","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "CsuHRTxG7zMTV+nUNTm+jQ==",
+              "spanId": "iHpEUNTLoj4=",
+              "parentSpanId": "qmp9GcDXu0s=",
+              "name": "virtual-thread-task-1",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268492539834,
+              "endTimeUnixNano": 1796275268498550792,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":""}},                {"key":"jpa.tid","value":{"intValue":68}},                {"key":"jpa.virtual","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "CsuHRTxG7zMTV+nUNTm+jQ==",
+              "spanId": "yGMJ6M1ww/4=",
+              "parentSpanId": "qmp9GcDXu0s=",
+              "name": "virtual-thread-task-2",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268492622667,
+              "endTimeUnixNano": 1796275268498631125,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":""}},                {"key":"jpa.tid","value":{"intValue":69}},                {"key":"jpa.virtual","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "CsuHRTxG7zMTV+nUNTm+jQ==",
+              "spanId": "HAifBDEGo1c=",
+              "parentSpanId": "qmp9GcDXu0s=",
+              "name": "virtual-thread-task-3",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268493829334,
+              "endTimeUnixNano": 1796275268499873834,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":""}},                {"key":"jpa.tid","value":{"intValue":70}},                {"key":"jpa.virtual","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "frYZUQ+LyOqAKS/ya0V9lQ==",
+              "spanId": "V8+2BdZ2MR8=",
+              "name": "server /blind (no-context)",
+              "kind": 2,
+              "startTimeUnixNano": 1796275268501099250,
+              "endTimeUnixNano": 1796275268525157917,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderController#submit"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-3"}},                {"key":"jpa.tid","value":{"intValue":56}},                {"key":"jpa.context_missing","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "frYZUQ+LyOqAKS/ya0V9lQ==",
+              "spanId": "UZytlusQCaQ=",
+              "parentSpanId": "V8+2BdZ2MR8=",
+              "name": "db insert (simulated)",
+              "kind": 3,
+              "startTimeUnixNano": 1796275268501103250,
+              "endTimeUnixNano": 1796275268525122875,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderRepository#insert"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"db.system","value":{"stringValue":"h2"}},                {"key":"db.statement","value":{"stringValue":"INSERT INTO orders(id, amount) VALUES(?, ?)"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-3"}},                {"key":"jpa.tid","value":{"intValue":56}},                {"key":"jpa.lock.monitor","value":{"stringValue":"0x44194a33"}},                {"key":"jpa.lock.aqs","value":{"stringValue":"0x6c81fb79"}}              ]
+            },
+            {
+              "traceId": "CsuHRTxG7zMTV+nUNTm+jQ==",
+              "spanId": "7kq6arC/7NA=",
+              "parentSpanId": "xWBf0uTuiYY=",
+              "name": "pool-task audit",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268501585792,
+              "endTimeUnixNano": 1796275268511607875,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.AuditService#record"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":"biz-pool-0"}},                {"key":"jpa.tid","value":{"intValue":40}}              ]
+            },
+            {
+              "traceId": "mdlQq51GDHhNVFXTnZ9m2A==",
+              "spanId": "pMMAwa2L3YU=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268518552167,
+              "endTimeUnixNano": 1796275268563555250,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "tziG+sScLHeCFcyBVDXcTQ==",
+              "spanId": "nwX8n+veq+A=",
+              "name": "pool-task A (slow)",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268526352500,
+              "endTimeUnixNano": 1796275268676365750,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.AuditService#record"}},                {"key":"jpa.negative","value":{"stringValue":"pool-reuse-2"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.negative_role","value":{"stringValue":"victim_owner"}},                {"key":"jpa.thread","value":{"stringValue":"biz-pool-0"}},                {"key":"jpa.tid","value":{"intValue":40}}              ]
+            },
+            {
+              "traceId": "uOxp4rLYGVuXT/0XKgcUFQ==",
+              "spanId": "lsglQN+LBrU=",
+              "parentSpanId": "74PiS2FSC90=",
+              "name": "orphan-grandchild",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268546963459,
+              "endTimeUnixNano": 1796275268552990417,
+              "attributes": [                {"key":"jpa.negative","value":{"stringValue":"orphan-parent-2"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"jpa.expected_orphan_of","value":{"stringValue":"ef83e24b61520bdd"}},                {"key":"jpa.thread","value":{"stringValue":"main"}},                {"key":"jpa.tid","value":{"intValue":1}}              ]
+            },
+            {
+              "traceId": "6xzx9Aj1mbju6wdxTFrdjw==",
+              "spanId": "OtV3d6TgH1Q=",
+              "name": "server /order (no-context)",
+              "kind": 2,
+              "startTimeUnixNano": 1796275268548293084,
+              "endTimeUnixNano": 1796275268574375875,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderController#submit"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-0"}},                {"key":"jpa.tid","value":{"intValue":39}},                {"key":"jpa.context_missing","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "6xzx9Aj1mbju6wdxTFrdjw==",
+              "spanId": "GEheuqYzavA=",
+              "parentSpanId": "OtV3d6TgH1Q=",
+              "name": "db insert (simulated)",
+              "kind": 3,
+              "startTimeUnixNano": 1796275268548301917,
+              "endTimeUnixNano": 1796275268574309334,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderRepository#insert"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"db.system","value":{"stringValue":"h2"}},                {"key":"db.statement","value":{"stringValue":"INSERT INTO orders(id, amount) VALUES(?, ?)"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-0"}},                {"key":"jpa.tid","value":{"intValue":39}},                {"key":"jpa.lock.monitor","value":{"stringValue":"0x44194a33"}},                {"key":"jpa.lock.aqs","value":{"stringValue":"0x6c81fb79"}}              ]
+            },
+            {
+              "traceId": "hYwC9bwCWJBg0piKtGep6g==",
+              "spanId": "b32/uhTBDY8=",
+              "name": "span-without-thread-name",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268553268292,
+              "endTimeUnixNano": 1796275268563282875,
+              "attributes": [                {"key":"jpa.negative","value":{"stringValue":"missing-thread-2"}},                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.tid","value":{"intValue":43}},                {"key":"jpa.tid_present_only","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "5rMxsB2cwguZ2qefOTbSCA==",
+              "spanId": "QoesNz1BCQ0=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268563630750,
+              "endTimeUnixNano": 1796275268608637375,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "BUXbPE+FhL0zHnR1vf2jdg==",
+              "spanId": "KWo5eu7pb4U=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268608738042,
+              "endTimeUnixNano": 1796275268653747709,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "6ugnsmVuOLKfVpLJKuMUFA==",
+              "spanId": "zuP2RWHIjpw=",
+              "name": "caller POST /order",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268643682084,
+              "endTimeUnixNano": 1796275268696855125,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderController#submit"}},                {"key":"jpa.propagation","value":{"stringValue":"origin"}},                {"key":"jpa.thread","value":{"stringValue":"caller-3"}},                {"key":"jpa.tid","value":{"intValue":71}}              ]
+            },
+            {
+              "traceId": "6ugnsmVuOLKfVpLJKuMUFA==",
+              "spanId": "rT0y+v4e85Y=",
+              "parentSpanId": "zuP2RWHIjpw=",
+              "name": "http-client GET /order",
+              "kind": 3,
+              "startTimeUnixNano": 1796275268643704209,
+              "endTimeUnixNano": 1796275268690112500,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderController#submit"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"jpa.thread","value":{"stringValue":"caller-3"}},                {"key":"jpa.tid","value":{"intValue":71}},                {"key":"http.response.status_code","value":{"intValue":200}}              ]
+            },
+            {
+              "traceId": "6ugnsmVuOLKfVpLJKuMUFA==",
+              "spanId": "wZhihzaE+vk=",
+              "parentSpanId": "rT0y+v4e85Y=",
+              "name": "server /order",
+              "kind": 2,
+              "startTimeUnixNano": 1796275268645482792,
+              "endTimeUnixNano": 1796275268689242209,
+              "events": [{"timeUnixNano":"1796275268645507834","name":"dispatch","attributes":[                      {"key":"stage","value":{"stringValue":"enter"}}                    ]},{"timeUnixNano":"1796275268689241542","name":"dispatch","attributes":[                      {"key":"stage","value":{"stringValue":"exit"}}                    ]}],
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderController#submit"}},                {"key":"jpa.propagation","value":{"stringValue":"http_header"}},                {"key":"http.request.header.traceparent","value":{"stringValue":"eae827b2656e38b29f5692c92ae31414-ad3d32fafe1ef396"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-1"}},                {"key":"jpa.tid","value":{"intValue":52}}              ]
+            },
+            {
+              "traceId": "6ugnsmVuOLKfVpLJKuMUFA==",
+              "spanId": "moyFzd/M8pI=",
+              "parentSpanId": "wZhihzaE+vk=",
+              "name": "db insert (simulated)",
+              "kind": 3,
+              "startTimeUnixNano": 1796275268645508959,
+              "endTimeUnixNano": 1796275268669542792,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderRepository#insert"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"db.system","value":{"stringValue":"h2"}},                {"key":"db.statement","value":{"stringValue":"INSERT INTO orders(id, amount) VALUES(?, ?)"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-1"}},                {"key":"jpa.tid","value":{"intValue":52}},                {"key":"jpa.lock.monitor","value":{"stringValue":"0x44194a33"}},                {"key":"jpa.lock.aqs","value":{"stringValue":"0x6c81fb79"}}              ]
+            },
+            {
+              "traceId": "hd5JJ8bh+jMPJ1nT75YYZg==",
+              "spanId": "M2QXx56JBO4=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268653880417,
+              "endTimeUnixNano": 1796275268698890959,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "6ugnsmVuOLKfVpLJKuMUFA==",
+              "spanId": "6t1lhL+Nsvk=",
+              "parentSpanId": "wZhihzaE+vk=",
+              "name": "cf-supply",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268669658667,
+              "endTimeUnixNano": 1796275268674691334,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.RiskService#evaluate"}},                {"key":"jpa.propagation","value":{"stringValue":"completion-stage"}},                {"key":"jpa.thread","value":{"stringValue":"other-pool-0"}},                {"key":"jpa.tid","value":{"intValue":41}}              ]
+            },
+            {
+              "traceId": "6ugnsmVuOLKfVpLJKuMUFA==",
+              "spanId": "2DDJTqFmKDA=",
+              "parentSpanId": "wZhihzaE+vk=",
+              "name": "cf-stage risk",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268674738500,
+              "endTimeUnixNano": 1796275268682746792,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.RiskService#evaluate"}},                {"key":"jpa.propagation","value":{"stringValue":"completion-stage"}},                {"key":"jpa.thread","value":{"stringValue":"other-pool-0"}},                {"key":"jpa.tid","value":{"intValue":41}}              ]
+            },
+            {
+              "traceId": "o8OlKXn7qIrZPwhmg0wXGA==",
+              "spanId": "NsMngAa/EzU=",
+              "name": "pool-task B (fast)",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268676420167,
+              "endTimeUnixNano": 1796275268696439042,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.AuditService#record"}},                {"key":"jpa.negative","value":{"stringValue":"pool-reuse-2"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.negative_role","value":{"stringValue":"should_not_inherit_A"}},                {"key":"jpa.thread","value":{"stringValue":"biz-pool-0"}},                {"key":"jpa.tid","value":{"intValue":40}}              ]
+            },
+            {
+              "traceId": "6ugnsmVuOLKfVpLJKuMUFA==",
+              "spanId": "sdBoSZjiDgE=",
+              "parentSpanId": "wZhihzaE+vk=",
+              "name": "fjp-root",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268683101042,
+              "endTimeUnixNano": 1796275268689106209,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.RiskService#evaluate"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":"fjp-worker-0"}},                {"key":"jpa.tid","value":{"intValue":43}}              ]
+            },
+            {
+              "traceId": "6ugnsmVuOLKfVpLJKuMUFA==",
+              "spanId": "0eCqBbbwo48=",
+              "parentSpanId": "wZhihzaE+vk=",
+              "name": "mq produce audit-event",
+              "kind": 4,
+              "startTimeUnixNano": 1796275268689186459,
+              "endTimeUnixNano": 1796275268689219209,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"messaging.system","value":{"stringValue":"in-memory-queue"}},                {"key":"messaging.destination.name","value":{"stringValue":"audit"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-1"}},                {"key":"jpa.tid","value":{"intValue":52}}              ]
+            },
+            {
+              "traceId": "6ugnsmVuOLKfVpLJKuMUFA==",
+              "spanId": "STxNqVqmzsY=",
+              "parentSpanId": "zuP2RWHIjpw=",
+              "name": "virtual-thread-task-1",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268690308375,
+              "endTimeUnixNano": 1796275268696375875,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":""}},                {"key":"jpa.tid","value":{"intValue":73}},                {"key":"jpa.virtual","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "6ugnsmVuOLKfVpLJKuMUFA==",
+              "spanId": "uuifjXkVhKM=",
+              "parentSpanId": "zuP2RWHIjpw=",
+              "name": "virtual-thread-task-2",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268690362292,
+              "endTimeUnixNano": 1796275268696371875,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":""}},                {"key":"jpa.tid","value":{"intValue":74}},                {"key":"jpa.virtual","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "6ugnsmVuOLKfVpLJKuMUFA==",
+              "spanId": "bQ8sn2RC68s=",
+              "parentSpanId": "zuP2RWHIjpw=",
+              "name": "virtual-thread-task-3",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268690516042,
+              "endTimeUnixNano": 1796275268696562000,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":""}},                {"key":"jpa.tid","value":{"intValue":75}},                {"key":"jpa.virtual","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "6ugnsmVuOLKfVpLJKuMUFA==",
+              "spanId": "gBR+MHRAzWk=",
+              "parentSpanId": "zuP2RWHIjpw=",
+              "name": "virtual-thread-task-0",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268690308334,
+              "endTimeUnixNano": 1796275268696802167,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":""}},                {"key":"jpa.tid","value":{"intValue":72}},                {"key":"jpa.virtual","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "t9/dUuTWy/cTALPpQjVkzw==",
+              "spanId": "Onkki6SgsD4=",
+              "name": "mq consume audit-event",
+              "kind": 5,
+              "startTimeUnixNano": 1796275268691565042,
+              "endTimeUnixNano": 1796275268696695042,
+              "links": [{"traceId":"6ugnsmVuOLKfVpLJKuMUFA==","spanId":"0eCqBbbwo48=","attributes":[                      {"key":"messaging.operation","value":{"stringValue":"process"}}                    ]}],
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"link_only"}},                {"key":"messaging.operation","value":{"stringValue":"process"}},                {"key":"jpa.thread","value":{"stringValue":"mq-consumer-0"}},                {"key":"jpa.tid","value":{"intValue":30}}              ]
+            },
+            {
+              "traceId": "6ugnsmVuOLKfVpLJKuMUFA==",
+              "spanId": "xAhj/jtROZg=",
+              "parentSpanId": "wZhihzaE+vk=",
+              "name": "pool-task audit",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268696470042,
+              "endTimeUnixNano": 1796275268706496042,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.AuditService#record"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":"biz-pool-0"}},                {"key":"jpa.tid","value":{"intValue":40}}              ]
+            },
+            {
+              "traceId": "xgvUy0fTAwwZ14v4FXzG+Q==",
+              "spanId": "9eMR6R7SvBw=",
+              "name": "server /blind (no-context)",
+              "kind": 2,
+              "startTimeUnixNano": 1796275268698943084,
+              "endTimeUnixNano": 1796275268723532792,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderController#submit"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-2"}},                {"key":"jpa.tid","value":{"intValue":53}},                {"key":"jpa.context_missing","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "xgvUy0fTAwwZ14v4FXzG+Q==",
+              "spanId": "aZ2MPZWPdLo=",
+              "parentSpanId": "9eMR6R7SvBw=",
+              "name": "db insert (simulated)",
+              "kind": 3,
+              "startTimeUnixNano": 1796275268698947292,
+              "endTimeUnixNano": 1796275268723471709,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderRepository#insert"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"db.system","value":{"stringValue":"h2"}},                {"key":"db.statement","value":{"stringValue":"INSERT INTO orders(id, amount) VALUES(?, ?)"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-2"}},                {"key":"jpa.tid","value":{"intValue":53}},                {"key":"jpa.lock.monitor","value":{"stringValue":"0x44194a33"}},                {"key":"jpa.lock.aqs","value":{"stringValue":"0x6c81fb79"}}              ]
+            },
+            {
+              "traceId": "BLtfv1aXwV2SyOMfBFljqw==",
+              "spanId": "LlgYZ/98MRY=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268699032959,
+              "endTimeUnixNano": 1796275268744040292,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "0QJTHDOp6gfv+abpRrZDQg==",
+              "spanId": "KtI+w0NGZrQ=",
+              "name": "contender-churn",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268704032375,
+              "endTimeUnixNano": 1796275268706040792,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Churn#run"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"lock-contender-0"}},                {"key":"jpa.tid","value":{"intValue":31}},                {"key":"jpa.garbage.bytes","value":{"intValue":65536}}              ]
+            },
+            {
+              "traceId": "lCnvLH+GttEY4GAglU2hoQ==",
+              "spanId": "fgK6kc0xszY=",
+              "name": "pool-task A (slow)",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268724435125,
+              "endTimeUnixNano": 1796275268874463792,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.AuditService#record"}},                {"key":"jpa.negative","value":{"stringValue":"pool-reuse-3"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.negative_role","value":{"stringValue":"victim_owner"}},                {"key":"jpa.thread","value":{"stringValue":"biz-pool-0"}},                {"key":"jpa.tid","value":{"intValue":40}}              ]
+            },
+            {
+              "traceId": "Cu4YGZunpZDfmPlkF71uSw==",
+              "spanId": "uwivoJ2LL3E=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268744114625,
+              "endTimeUnixNano": 1796275268789120667,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "D+z/rZJi5Bhsn5AgZcJDAA==",
+              "spanId": "7uwgpKgBAWI=",
+              "parentSpanId": "XamgTTbtVw0=",
+              "name": "orphan-grandchild",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268745367459,
+              "endTimeUnixNano": 1796275268751395292,
+              "attributes": [                {"key":"jpa.negative","value":{"stringValue":"orphan-parent-3"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"jpa.expected_orphan_of","value":{"stringValue":"5da9a04d36ed570d"}},                {"key":"jpa.thread","value":{"stringValue":"main"}},                {"key":"jpa.tid","value":{"intValue":1}}              ]
+            },
+            {
+              "traceId": "2F1ImjhjGShTxH1R2z/nKQ==",
+              "spanId": "xnGgHhJYvoU=",
+              "name": "server /order (no-context)",
+              "kind": 2,
+              "startTimeUnixNano": 1796275268746389500,
+              "endTimeUnixNano": 1796275268771800334,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderController#submit"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-3"}},                {"key":"jpa.tid","value":{"intValue":56}},                {"key":"jpa.context_missing","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "2F1ImjhjGShTxH1R2z/nKQ==",
+              "spanId": "295afDPOA/I=",
+              "parentSpanId": "xnGgHhJYvoU=",
+              "name": "db insert (simulated)",
+              "kind": 3,
+              "startTimeUnixNano": 1796275268746392875,
+              "endTimeUnixNano": 1796275268771744417,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderRepository#insert"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"db.system","value":{"stringValue":"h2"}},                {"key":"db.statement","value":{"stringValue":"INSERT INTO orders(id, amount) VALUES(?, ?)"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-3"}},                {"key":"jpa.tid","value":{"intValue":56}},                {"key":"jpa.lock.monitor","value":{"stringValue":"0x44194a33"}},                {"key":"jpa.lock.aqs","value":{"stringValue":"0x6c81fb79"}}              ]
+            },
+            {
+              "traceId": "YkXRR6Ek05KtmW0NLdQLZQ==",
+              "spanId": "A8Zyh7FTtC8=",
+              "name": "span-without-thread-name",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268751564084,
+              "endTimeUnixNano": 1796275268761569709,
+              "attributes": [                {"key":"jpa.negative","value":{"stringValue":"missing-thread-3"}},                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.tid","value":{"intValue":43}},                {"key":"jpa.tid_present_only","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "+GNP9snXyuByHIUd/Uybgg==",
+              "spanId": "HdoLR1dn12I=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268789199042,
+              "endTimeUnixNano": 1796275268834207209,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "gcQxnZrJMhKMs/vvwYMUEw==",
+              "spanId": "cuSKdAYP6NI=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268834310584,
+              "endTimeUnixNano": 1796275268879317875,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "v6iFYxhZfr/lZomtcA2ajg==",
+              "spanId": "wU4nb1qvExs=",
+              "name": "caller POST /order",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268838513042,
+              "endTimeUnixNano": 1796275268892523584,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderController#submit"}},                {"key":"jpa.propagation","value":{"stringValue":"origin"}},                {"key":"jpa.thread","value":{"stringValue":"caller-4"}},                {"key":"jpa.tid","value":{"intValue":76}}              ]
+            },
+            {
+              "traceId": "v6iFYxhZfr/lZomtcA2ajg==",
+              "spanId": "XHXX3nmep/U=",
+              "parentSpanId": "wU4nb1qvExs=",
+              "name": "http-client GET /order",
+              "kind": 3,
+              "startTimeUnixNano": 1796275268838518084,
+              "endTimeUnixNano": 1796275268886025834,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderController#submit"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"jpa.thread","value":{"stringValue":"caller-4"}},                {"key":"jpa.tid","value":{"intValue":76}},                {"key":"http.response.status_code","value":{"intValue":200}}              ]
+            },
+            {
+              "traceId": "v6iFYxhZfr/lZomtcA2ajg==",
+              "spanId": "itXYE38mKGQ=",
+              "parentSpanId": "XHXX3nmep/U=",
+              "name": "server /order",
+              "kind": 2,
+              "startTimeUnixNano": 1796275268839639292,
+              "endTimeUnixNano": 1796275268885173250,
+              "events": [{"timeUnixNano":"1796275268839719834","name":"dispatch","attributes":[                      {"key":"stage","value":{"stringValue":"enter"}}                    ]},{"timeUnixNano":"1796275268885172625","name":"dispatch","attributes":[                      {"key":"stage","value":{"stringValue":"exit"}}                    ]}],
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderController#submit"}},                {"key":"jpa.propagation","value":{"stringValue":"http_header"}},                {"key":"http.request.header.traceparent","value":{"stringValue":"bfa8856318597ebfe56689ad700d9a8e-5c75d7de799ea7f5"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-0"}},                {"key":"jpa.tid","value":{"intValue":39}}              ]
+            },
+            {
+              "traceId": "v6iFYxhZfr/lZomtcA2ajg==",
+              "spanId": "YErQwROsscg=",
+              "parentSpanId": "itXYE38mKGQ=",
+              "name": "db insert (simulated)",
+              "kind": 3,
+              "startTimeUnixNano": 1796275268839722750,
+              "endTimeUnixNano": 1796275268865628250,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderRepository#insert"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"db.system","value":{"stringValue":"h2"}},                {"key":"db.statement","value":{"stringValue":"INSERT INTO orders(id, amount) VALUES(?, ?)"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-0"}},                {"key":"jpa.tid","value":{"intValue":39}},                {"key":"jpa.lock.monitor","value":{"stringValue":"0x44194a33"}},                {"key":"jpa.lock.aqs","value":{"stringValue":"0x6c81fb79"}}              ]
+            },
+            {
+              "traceId": "v6iFYxhZfr/lZomtcA2ajg==",
+              "spanId": "/kE2C3K8u8g=",
+              "parentSpanId": "itXYE38mKGQ=",
+              "name": "cf-supply",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268865733750,
+              "endTimeUnixNano": 1796275268870781167,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.RiskService#evaluate"}},                {"key":"jpa.propagation","value":{"stringValue":"completion-stage"}},                {"key":"jpa.thread","value":{"stringValue":"other-pool-1"}},                {"key":"jpa.tid","value":{"intValue":42}}              ]
+            },
+            {
+              "traceId": "v6iFYxhZfr/lZomtcA2ajg==",
+              "spanId": "ML4gYScEKVk=",
+              "parentSpanId": "itXYE38mKGQ=",
+              "name": "cf-stage risk",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268870862167,
+              "endTimeUnixNano": 1796275268878895834,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.RiskService#evaluate"}},                {"key":"jpa.propagation","value":{"stringValue":"completion-stage"}},                {"key":"jpa.thread","value":{"stringValue":"other-pool-1"}},                {"key":"jpa.tid","value":{"intValue":42}}              ]
+            },
+            {
+              "traceId": "TkFG6eEnaYxPAWHKj7yvnQ==",
+              "spanId": "eNjJ2HYhlB0=",
+              "name": "pool-task B (fast)",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268874506167,
+              "endTimeUnixNano": 1796275268894514709,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.AuditService#record"}},                {"key":"jpa.negative","value":{"stringValue":"pool-reuse-3"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.negative_role","value":{"stringValue":"should_not_inherit_A"}},                {"key":"jpa.thread","value":{"stringValue":"biz-pool-0"}},                {"key":"jpa.tid","value":{"intValue":40}}              ]
+            },
+            {
+              "traceId": "v6iFYxhZfr/lZomtcA2ajg==",
+              "spanId": "blycsaPIpKk=",
+              "parentSpanId": "itXYE38mKGQ=",
+              "name": "fjp-root",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268879006375,
+              "endTimeUnixNano": 1796275268885030209,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.RiskService#evaluate"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":"fjp-worker-0"}},                {"key":"jpa.tid","value":{"intValue":43}}              ]
+            },
+            {
+              "traceId": "Yx5PR6ODYNXILc4THMcnaw==",
+              "spanId": "8tik89sNLOI=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268879359625,
+              "endTimeUnixNano": 1796275268924362709,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "v6iFYxhZfr/lZomtcA2ajg==",
+              "spanId": "0a4YbonzGhs=",
+              "parentSpanId": "itXYE38mKGQ=",
+              "name": "mq produce audit-event",
+              "kind": 4,
+              "startTimeUnixNano": 1796275268885111500,
+              "endTimeUnixNano": 1796275268885144500,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"messaging.system","value":{"stringValue":"in-memory-queue"}},                {"key":"messaging.destination.name","value":{"stringValue":"audit"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-0"}},                {"key":"jpa.tid","value":{"intValue":39}}              ]
+            },
+            {
+              "traceId": "v6iFYxhZfr/lZomtcA2ajg==",
+              "spanId": "V9CcYdZwYtk=",
+              "parentSpanId": "wU4nb1qvExs=",
+              "name": "virtual-thread-task-0",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268886208417,
+              "endTimeUnixNano": 1796275268892239542,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":""}},                {"key":"jpa.tid","value":{"intValue":77}},                {"key":"jpa.virtual","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "v6iFYxhZfr/lZomtcA2ajg==",
+              "spanId": "X1ShM7lgf6w=",
+              "parentSpanId": "wU4nb1qvExs=",
+              "name": "virtual-thread-task-1",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268886257959,
+              "endTimeUnixNano": 1796275268892276792,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":""}},                {"key":"jpa.tid","value":{"intValue":78}},                {"key":"jpa.virtual","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "v6iFYxhZfr/lZomtcA2ajg==",
+              "spanId": "YbyoQNJhc6M=",
+              "parentSpanId": "wU4nb1qvExs=",
+              "name": "virtual-thread-task-2",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268886265417,
+              "endTimeUnixNano": 1796275268892277917,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":""}},                {"key":"jpa.tid","value":{"intValue":79}},                {"key":"jpa.virtual","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "v6iFYxhZfr/lZomtcA2ajg==",
+              "spanId": "G6GFydRp50g=",
+              "parentSpanId": "wU4nb1qvExs=",
+              "name": "virtual-thread-task-3",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268886285375,
+              "endTimeUnixNano": 1796275268892332625,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":""}},                {"key":"jpa.tid","value":{"intValue":80}},                {"key":"jpa.virtual","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "l/2ONVXozr2elz8WVYLTCg==",
+              "spanId": "0Q8vNVz4wLg=",
+              "name": "mq consume audit-event",
+              "kind": 5,
+              "startTimeUnixNano": 1796275268886992084,
+              "endTimeUnixNano": 1796275268892228125,
+              "links": [{"traceId":"v6iFYxhZfr/lZomtcA2ajg==","spanId":"0a4YbonzGhs=","attributes":[                      {"key":"messaging.operation","value":{"stringValue":"process"}}                    ]}],
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"link_only"}},                {"key":"messaging.operation","value":{"stringValue":"process"}},                {"key":"jpa.thread","value":{"stringValue":"mq-consumer-0"}},                {"key":"jpa.tid","value":{"intValue":30}}              ]
+            },
+            {
+              "traceId": "2pcRFXVdNWeKFBjSngjoCw==",
+              "spanId": "7Ul3mEzBBdw=",
+              "name": "server /blind (no-context)",
+              "kind": 2,
+              "startTimeUnixNano": 1796275268893760084,
+              "endTimeUnixNano": 1796275268919522125,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderController#submit"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-1"}},                {"key":"jpa.tid","value":{"intValue":52}},                {"key":"jpa.context_missing","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "2pcRFXVdNWeKFBjSngjoCw==",
+              "spanId": "UtC94QhRxzU=",
+              "parentSpanId": "7Ul3mEzBBdw=",
+              "name": "db insert (simulated)",
+              "kind": 3,
+              "startTimeUnixNano": 1796275268893766500,
+              "endTimeUnixNano": 1796275268919474625,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderRepository#insert"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"db.system","value":{"stringValue":"h2"}},                {"key":"db.statement","value":{"stringValue":"INSERT INTO orders(id, amount) VALUES(?, ?)"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-1"}},                {"key":"jpa.tid","value":{"intValue":52}},                {"key":"jpa.lock.monitor","value":{"stringValue":"0x44194a33"}},                {"key":"jpa.lock.aqs","value":{"stringValue":"0x6c81fb79"}}              ]
+            },
+            {
+              "traceId": "v6iFYxhZfr/lZomtcA2ajg==",
+              "spanId": "KgF8/ArIOiU=",
+              "parentSpanId": "itXYE38mKGQ=",
+              "name": "pool-task audit",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268894542334,
+              "endTimeUnixNano": 1796275268904557750,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.AuditService#record"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":"biz-pool-0"}},                {"key":"jpa.tid","value":{"intValue":40}}              ]
+            },
+            {
+              "traceId": "2Km+8GfuVJv7kMkfNyNfsg==",
+              "spanId": "idjtHD05+Oo=",
+              "name": "pool-task A (slow)",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268920482250,
+              "endTimeUnixNano": 1796275269070490875,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.AuditService#record"}},                {"key":"jpa.negative","value":{"stringValue":"pool-reuse-4"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.negative_role","value":{"stringValue":"victim_owner"}},                {"key":"jpa.thread","value":{"stringValue":"biz-pool-0"}},                {"key":"jpa.tid","value":{"intValue":40}}              ]
+            },
+            {
+              "traceId": "DNentDTIJe8AZM9MBp3BgA==",
+              "spanId": "BSvofRK61Ng=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268924402542,
+              "endTimeUnixNano": 1796275268969406334,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "VVgj6+PfnjWougJmLhqbBQ==",
+              "spanId": "sWN/JWKqZiU=",
+              "name": "contender-churn",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268942520667,
+              "endTimeUnixNano": 1796275268944528834,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Churn#run"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"lock-contender-0"}},                {"key":"jpa.tid","value":{"intValue":31}},                {"key":"jpa.garbage.bytes","value":{"intValue":65536}}              ]
+            },
+            {
+              "traceId": "O/qeo/SuZZu47U+pdFtjcQ==",
+              "spanId": "wXVBMaxPz80=",
+              "parentSpanId": "5OxAiHTMGRE=",
+              "name": "orphan-grandchild",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268943155667,
+              "endTimeUnixNano": 1796275268949184042,
+              "attributes": [                {"key":"jpa.negative","value":{"stringValue":"orphan-parent-4"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"jpa.expected_orphan_of","value":{"stringValue":"e4ec408874cc1911"}},                {"key":"jpa.thread","value":{"stringValue":"main"}},                {"key":"jpa.tid","value":{"intValue":1}}              ]
+            },
+            {
+              "traceId": "11dMA6mhWwELunqRURxMYg==",
+              "spanId": "mPSW8RaLveQ=",
+              "name": "server /order (no-context)",
+              "kind": 2,
+              "startTimeUnixNano": 1796275268944074834,
+              "endTimeUnixNano": 1796275268968225584,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderController#submit"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-2"}},                {"key":"jpa.tid","value":{"intValue":53}},                {"key":"jpa.context_missing","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "11dMA6mhWwELunqRURxMYg==",
+              "spanId": "9Ze4k1ICKmM=",
+              "parentSpanId": "mPSW8RaLveQ=",
+              "name": "db insert (simulated)",
+              "kind": 3,
+              "startTimeUnixNano": 1796275268944080375,
+              "endTimeUnixNano": 1796275268968163292,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderRepository#insert"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"db.system","value":{"stringValue":"h2"}},                {"key":"db.statement","value":{"stringValue":"INSERT INTO orders(id, amount) VALUES(?, ?)"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-2"}},                {"key":"jpa.tid","value":{"intValue":53}},                {"key":"jpa.lock.monitor","value":{"stringValue":"0x44194a33"}},                {"key":"jpa.lock.aqs","value":{"stringValue":"0x6c81fb79"}}              ]
+            },
+            {
+              "traceId": "su4/zfGP7BROiFSug8qxbA==",
+              "spanId": "SGmQ+oZaWXg=",
+              "name": "span-without-thread-name",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268949282792,
+              "endTimeUnixNano": 1796275268959327209,
+              "attributes": [                {"key":"jpa.negative","value":{"stringValue":"missing-thread-4"}},                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.tid","value":{"intValue":43}},                {"key":"jpa.tid_present_only","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "FvNVTlsBUvxx9Cbh0OwATg==",
+              "spanId": "MFBJ8qlO4Bc=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275268969476792,
+              "endTimeUnixNano": 1796275269014484667,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "5ifvYZSIbTLwencPW/YYFA==",
+              "spanId": "twMrGn5/aHs=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269014613625,
+              "endTimeUnixNano": 1796275269059618709,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "odVoHhp/I+tWs7E6nelEfA==",
+              "spanId": "AxnpSDrss5I=",
+              "name": "caller POST /order",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269039524792,
+              "endTimeUnixNano": 1796275269092634417,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderController#submit"}},                {"key":"jpa.propagation","value":{"stringValue":"origin"}},                {"key":"jpa.thread","value":{"stringValue":"caller-5"}},                {"key":"jpa.tid","value":{"intValue":81}}              ]
+            },
+            {
+              "traceId": "odVoHhp/I+tWs7E6nelEfA==",
+              "spanId": "MsHKrZpR3aM=",
+              "parentSpanId": "AxnpSDrss5I=",
+              "name": "http-client GET /order",
+              "kind": 3,
+              "startTimeUnixNano": 1796275269039536959,
+              "endTimeUnixNano": 1796275269086187584,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderController#submit"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"jpa.thread","value":{"stringValue":"caller-5"}},                {"key":"jpa.tid","value":{"intValue":81}},                {"key":"http.response.status_code","value":{"intValue":200}}              ]
+            },
+            {
+              "traceId": "odVoHhp/I+tWs7E6nelEfA==",
+              "spanId": "7qHiNOvFoU4=",
+              "parentSpanId": "MsHKrZpR3aM=",
+              "name": "server /order",
+              "kind": 2,
+              "startTimeUnixNano": 1796275269041285375,
+              "endTimeUnixNano": 1796275269084942250,
+              "events": [{"timeUnixNano":"1796275269041294209","name":"dispatch","attributes":[                      {"key":"stage","value":{"stringValue":"enter"}}                    ]},{"timeUnixNano":"1796275269084941792","name":"dispatch","attributes":[                      {"key":"stage","value":{"stringValue":"exit"}}                    ]}],
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderController#submit"}},                {"key":"jpa.propagation","value":{"stringValue":"http_header"}},                {"key":"http.request.header.traceparent","value":{"stringValue":"a1d5681e1a7f23eb56b3b13a9de9447c-32c1caad9a51dda3"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-3"}},                {"key":"jpa.tid","value":{"intValue":56}}              ]
+            },
+            {
+              "traceId": "odVoHhp/I+tWs7E6nelEfA==",
+              "spanId": "ICYrB94WRUQ=",
+              "parentSpanId": "7qHiNOvFoU4=",
+              "name": "db insert (simulated)",
+              "kind": 3,
+              "startTimeUnixNano": 1796275269041295209,
+              "endTimeUnixNano": 1796275269065340334,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderRepository#insert"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"db.system","value":{"stringValue":"h2"}},                {"key":"db.statement","value":{"stringValue":"INSERT INTO orders(id, amount) VALUES(?, ?)"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-3"}},                {"key":"jpa.tid","value":{"intValue":56}},                {"key":"jpa.lock.monitor","value":{"stringValue":"0x44194a33"}},                {"key":"jpa.lock.aqs","value":{"stringValue":"0x6c81fb79"}}              ]
+            },
+            {
+              "traceId": "IfPCW/iYuSKFNYGRxX960Q==",
+              "spanId": "om3/Z9Swffg=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269059725917,
+              "endTimeUnixNano": 1796275269104733875,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "odVoHhp/I+tWs7E6nelEfA==",
+              "spanId": "oAMswJEqLMA=",
+              "parentSpanId": "7qHiNOvFoU4=",
+              "name": "cf-supply",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269065475917,
+              "endTimeUnixNano": 1796275269070494042,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.RiskService#evaluate"}},                {"key":"jpa.propagation","value":{"stringValue":"completion-stage"}},                {"key":"jpa.thread","value":{"stringValue":"other-pool-0"}},                {"key":"jpa.tid","value":{"intValue":41}}              ]
+            },
+            {
+              "traceId": "kwwQhbqmKg4sliPYf8WNaA==",
+              "spanId": "T4k4iM1hyxo=",
+              "name": "pool-task B (fast)",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269070581709,
+              "endTimeUnixNano": 1796275269090606792,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.AuditService#record"}},                {"key":"jpa.negative","value":{"stringValue":"pool-reuse-4"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.negative_role","value":{"stringValue":"should_not_inherit_A"}},                {"key":"jpa.thread","value":{"stringValue":"biz-pool-0"}},                {"key":"jpa.tid","value":{"intValue":40}}              ]
+            },
+            {
+              "traceId": "odVoHhp/I+tWs7E6nelEfA==",
+              "spanId": "INXqRv1soPQ=",
+              "parentSpanId": "7qHiNOvFoU4=",
+              "name": "cf-stage risk",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269070592459,
+              "endTimeUnixNano": 1796275269078607584,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.RiskService#evaluate"}},                {"key":"jpa.propagation","value":{"stringValue":"completion-stage"}},                {"key":"jpa.thread","value":{"stringValue":"other-pool-0"}},                {"key":"jpa.tid","value":{"intValue":41}}              ]
+            },
+            {
+              "traceId": "odVoHhp/I+tWs7E6nelEfA==",
+              "spanId": "hwCBbN8XOTM=",
+              "parentSpanId": "7qHiNOvFoU4=",
+              "name": "fjp-root",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269078677875,
+              "endTimeUnixNano": 1796275269084685334,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.RiskService#evaluate"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":"fjp-worker-0"}},                {"key":"jpa.tid","value":{"intValue":43}}              ]
+            },
+            {
+              "traceId": "odVoHhp/I+tWs7E6nelEfA==",
+              "spanId": "Kg+aFCj1HTg=",
+              "parentSpanId": "7qHiNOvFoU4=",
+              "name": "mq produce audit-event",
+              "kind": 4,
+              "startTimeUnixNano": 1796275269084844959,
+              "endTimeUnixNano": 1796275269084918250,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"messaging.system","value":{"stringValue":"in-memory-queue"}},                {"key":"messaging.destination.name","value":{"stringValue":"audit"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-3"}},                {"key":"jpa.tid","value":{"intValue":56}}              ]
+            },
+            {
+              "traceId": "odVoHhp/I+tWs7E6nelEfA==",
+              "spanId": "EdNWhO5/Im4=",
+              "parentSpanId": "AxnpSDrss5I=",
+              "name": "virtual-thread-task-0",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269086316292,
+              "endTimeUnixNano": 1796275269092323000,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":""}},                {"key":"jpa.tid","value":{"intValue":82}},                {"key":"jpa.virtual","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "odVoHhp/I+tWs7E6nelEfA==",
+              "spanId": "45D/oD4Pi8A=",
+              "parentSpanId": "AxnpSDrss5I=",
+              "name": "virtual-thread-task-1",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269086368667,
+              "endTimeUnixNano": 1796275269092409375,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":""}},                {"key":"jpa.tid","value":{"intValue":83}},                {"key":"jpa.virtual","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "odVoHhp/I+tWs7E6nelEfA==",
+              "spanId": "fG/lw/LlXMM=",
+              "parentSpanId": "AxnpSDrss5I=",
+              "name": "virtual-thread-task-3",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269086396459,
+              "endTimeUnixNano": 1796275269092407959,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":""}},                {"key":"jpa.tid","value":{"intValue":85}},                {"key":"jpa.virtual","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "odVoHhp/I+tWs7E6nelEfA==",
+              "spanId": "FY9n4Axe4vE=",
+              "parentSpanId": "AxnpSDrss5I=",
+              "name": "virtual-thread-task-2",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269086370500,
+              "endTimeUnixNano": 1796275269092424875,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":""}},                {"key":"jpa.tid","value":{"intValue":84}},                {"key":"jpa.virtual","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "PlJKMC9c5LBsCjz+SBdNcg==",
+              "spanId": "4RYOcxX9qsA=",
+              "name": "mq consume audit-event",
+              "kind": 5,
+              "startTimeUnixNano": 1796275269086501459,
+              "endTimeUnixNano": 1796275269091512250,
+              "links": [{"traceId":"odVoHhp/I+tWs7E6nelEfA==","spanId":"Kg+aFCj1HTg=","attributes":[                      {"key":"messaging.operation","value":{"stringValue":"process"}}                    ]}],
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.propagation","value":{"stringValue":"link_only"}},                {"key":"messaging.operation","value":{"stringValue":"process"}},                {"key":"jpa.thread","value":{"stringValue":"mq-consumer-0"}},                {"key":"jpa.tid","value":{"intValue":30}}              ]
+            },
+            {
+              "traceId": "odVoHhp/I+tWs7E6nelEfA==",
+              "spanId": "lLCB+WoNV3E=",
+              "parentSpanId": "7qHiNOvFoU4=",
+              "name": "pool-task audit",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269090635542,
+              "endTimeUnixNano": 1796275269100644125,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.AuditService#record"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.thread","value":{"stringValue":"biz-pool-0"}},                {"key":"jpa.tid","value":{"intValue":40}}              ]
+            },
+            {
+              "traceId": "tABk5kkN4NUA30C+x2ZRjQ==",
+              "spanId": "4pWoNCRS+eA=",
+              "name": "server /blind (no-context)",
+              "kind": 2,
+              "startTimeUnixNano": 1796275269094054417,
+              "endTimeUnixNano": 1796275269118945167,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderController#submit"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-0"}},                {"key":"jpa.tid","value":{"intValue":39}},                {"key":"jpa.context_missing","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "tABk5kkN4NUA30C+x2ZRjQ==",
+              "spanId": "2uEKd+8ZCAI=",
+              "parentSpanId": "4pWoNCRS+eA=",
+              "name": "db insert (simulated)",
+              "kind": 3,
+              "startTimeUnixNano": 1796275269094060459,
+              "endTimeUnixNano": 1796275269118892875,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderRepository#insert"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"db.system","value":{"stringValue":"h2"}},                {"key":"db.statement","value":{"stringValue":"INSERT INTO orders(id, amount) VALUES(?, ?)"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-0"}},                {"key":"jpa.tid","value":{"intValue":39}},                {"key":"jpa.lock.monitor","value":{"stringValue":"0x44194a33"}},                {"key":"jpa.lock.aqs","value":{"stringValue":"0x6c81fb79"}}              ]
+            },
+            {
+              "traceId": "2G5FJwfTAY9N6uZ7K8+3kQ==",
+              "spanId": "PQiw6ZUXygw=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269104826292,
+              "endTimeUnixNano": 1796275269149834709,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "O1GUsDvwPDjKMbjNIfY3Gw==",
+              "spanId": "PK5iWVm3j10=",
+              "name": "pool-task A (slow)",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269119976042,
+              "endTimeUnixNano": 1796275269269990417,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.AuditService#record"}},                {"key":"jpa.negative","value":{"stringValue":"pool-reuse-5"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.negative_role","value":{"stringValue":"victim_owner"}},                {"key":"jpa.thread","value":{"stringValue":"biz-pool-0"}},                {"key":"jpa.tid","value":{"intValue":40}}              ]
+            },
+            {
+              "traceId": "9CzKE27Of0rMWmG253yOSw==",
+              "spanId": "fDqRWUe+aDY=",
+              "parentSpanId": "huVcIoWb9QU=",
+              "name": "orphan-grandchild",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269139520667,
+              "endTimeUnixNano": 1796275269145531875,
+              "attributes": [                {"key":"jpa.negative","value":{"stringValue":"orphan-parent-5"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"jpa.expected_orphan_of","value":{"stringValue":"86e55c22859bf505"}},                {"key":"jpa.thread","value":{"stringValue":"main"}},                {"key":"jpa.tid","value":{"intValue":1}}              ]
+            },
+            {
+              "traceId": "PbaOb5VrqOudWmBn0igK9w==",
+              "spanId": "VL8ax8YA6ow=",
+              "name": "server /order (no-context)",
+              "kind": 2,
+              "startTimeUnixNano": 1796275269140795709,
+              "endTimeUnixNano": 1796275269167407459,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderController#submit"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-1"}},                {"key":"jpa.tid","value":{"intValue":52}},                {"key":"jpa.context_missing","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "PbaOb5VrqOudWmBn0igK9w==",
+              "spanId": "bwGfTmYeWnc=",
+              "parentSpanId": "VL8ax8YA6ow=",
+              "name": "db insert (simulated)",
+              "kind": 3,
+              "startTimeUnixNano": 1796275269140803042,
+              "endTimeUnixNano": 1796275269167366084,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.OrderRepository#insert"}},                {"key":"jpa.propagation","value":{"stringValue":"explicit"}},                {"key":"db.system","value":{"stringValue":"h2"}},                {"key":"db.statement","value":{"stringValue":"INSERT INTO orders(id, amount) VALUES(?, ?)"}},                {"key":"jpa.thread","value":{"stringValue":"http-worker-1"}},                {"key":"jpa.tid","value":{"intValue":52}},                {"key":"jpa.lock.monitor","value":{"stringValue":"0x44194a33"}},                {"key":"jpa.lock.aqs","value":{"stringValue":"0x6c81fb79"}}              ]
+            },
+            {
+              "traceId": "Nd7C1//OtRuwUzb8jGBA9A==",
+              "spanId": "DNT9DsuNun0=",
+              "name": "span-without-thread-name",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269145656125,
+              "endTimeUnixNano": 1796275269155672000,
+              "attributes": [                {"key":"jpa.negative","value":{"stringValue":"missing-thread-5"}},                {"key":"jpa.method","value":{"stringValue":"com.acme.order.NotifyService#dispatch"}},                {"key":"jpa.tid","value":{"intValue":43}},                {"key":"jpa.tid_present_only","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "8lvRffMdop09B84T3TjAOQ==",
+              "spanId": "M/Rjh+iVxDM=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269150064459,
+              "endTimeUnixNano": 1796275269195070334,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "wx5b+AZc250i5FfFCHc3YA==",
+              "spanId": "l7A0F8Z3V6k=",
+              "name": "contender-churn",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269189039834,
+              "endTimeUnixNano": 1796275269191047125,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Churn#run"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"lock-contender-0"}},                {"key":"jpa.tid","value":{"intValue":31}},                {"key":"jpa.garbage.bytes","value":{"intValue":65536}}              ]
+            },
+            {
+              "traceId": "TQUBapCoigjROgSdaFonEQ==",
+              "spanId": "3pRSMe8tiBk=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269195103000,
+              "endTimeUnixNano": 1796275269240109667,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "cj4hsuNeckAwPmK+X00o+w==",
+              "spanId": "0nc2t3FL7sg=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269240198917,
+              "endTimeUnixNano": 1796275269285205000,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "3mo3bVjlqIIHDzKRIqgcWA==",
+              "spanId": "Q+hNaDlQD1I=",
+              "name": "pool-task B (fast)",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269270077834,
+              "endTimeUnixNano": 1796275269290135917,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.order.AuditService#record"}},                {"key":"jpa.negative","value":{"stringValue":"pool-reuse-5"}},                {"key":"jpa.propagation","value":{"stringValue":"captured"}},                {"key":"jpa.negative_role","value":{"stringValue":"should_not_inherit_A"}},                {"key":"jpa.thread","value":{"stringValue":"biz-pool-0"}},                {"key":"jpa.tid","value":{"intValue":40}}              ]
+            },
+            {
+              "traceId": "sAO5vZy5q5r0EK7m8gnx7Q==",
+              "spanId": "WbDMgCdPExI=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269285337084,
+              "endTimeUnixNano": 1796275269330342334,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "sO9IeJy1G1Sk+NqkNjSq0A==",
+              "spanId": "iVc1ooyIZd8=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269330444584,
+              "endTimeUnixNano": 1796275269375452334,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "idoEkFNeJJYFogZkF6po5g==",
+              "spanId": "1mDAqWsjRrU=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269375585834,
+              "endTimeUnixNano": 1796275269420594084,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "nZcFXGPq2GhoANJ6JwMi5A==",
+              "spanId": "+Z/gcM8ZQ3E=",
+              "name": "contender-churn",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269377268625,
+              "endTimeUnixNano": 1796275269379276667,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Churn#run"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"lock-contender-0"}},                {"key":"jpa.tid","value":{"intValue":31}},                {"key":"jpa.garbage.bytes","value":{"intValue":65536}}              ]
+            },
+            {
+              "traceId": "+PwNyAH/EtlHGeLHtmQWww==",
+              "spanId": "f+dm8z9z1Tg=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269420692667,
+              "endTimeUnixNano": 1796275269465700292,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "lTJqbW/aV4Yb11ZmNB44kA==",
+              "spanId": "a/ky5Eo6hPE=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269465808834,
+              "endTimeUnixNano": 1796275269510812709,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "jcVM/uM4dIEuhVuGfk+rpw==",
+              "spanId": "RNMUlB+JV5k=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269510898584,
+              "endTimeUnixNano": 1796275269555903917,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "UR4uWRpvUdIa34T8HkxZ4A==",
+              "spanId": "KEqwwZFUuvk=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269555980875,
+              "endTimeUnixNano": 1796275269600986042,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "CJ7ew0aYjsFiQvmN5NhtuA==",
+              "spanId": "shYg3Hi7JLk=",
+              "name": "contender-churn",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269564917209,
+              "endTimeUnixNano": 1796275269566923667,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Churn#run"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"lock-contender-0"}},                {"key":"jpa.tid","value":{"intValue":31}},                {"key":"jpa.garbage.bytes","value":{"intValue":65536}}              ]
+            },
+            {
+              "traceId": "ZWP+yOsQKAiGUondOX8H1Q==",
+              "spanId": "JcruYJhqerk=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269601070959,
+              "endTimeUnixNano": 1796275269646074542,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "SnfQFTJmGl0GqXlcbvTKKw==",
+              "spanId": "w7qABQ3GSMQ=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269646159542,
+              "endTimeUnixNano": 1796275269691165209,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            },
+            {
+              "traceId": "D6i1WMb/VBgQKAB47D3TUQ==",
+              "spanId": "+apquJw23W8=",
+              "name": "housekeeping",
+              "kind": 1,
+              "startTimeUnixNano": 1796275269691232917,
+              "endTimeUnixNano": 1796275269736244792,
+              "attributes": [                {"key":"jpa.method","value":{"stringValue":"com.acme.internal.Housekeeping#sweep"}},                {"key":"jpa.propagation","value":{"stringValue":"none"}},                {"key":"jpa.thread","value":{"stringValue":"housekeeping-0"}},                {"key":"jpa.tid","value":{"intValue":32}},                {"key":"jpa.independent_trace","value":{"boolValue":true}}              ]
+            }
+          ]
+        }
+      ],
+      "schemaUrl": "1.0.0"
+    }
+  ]
+}

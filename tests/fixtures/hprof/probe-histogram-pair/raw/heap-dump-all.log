@@ -1,0 +1,3 @@
+93410:
+Dumping heap to tests/fixtures/hprof/probe-histogram-pair/raw/heap-all.hprof ...
+Heap dump file created [17646500 bytes in 0.021 secs]

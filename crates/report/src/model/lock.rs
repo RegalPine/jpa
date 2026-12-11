@@ -1,0 +1,110 @@
+//! `lock` 域的报告 DTO（C10 / **D-338** 自 `application/src/lock_service.rs` 迁出）。
+//!
+//! 这里只放**数据形状**：判定与取数仍住 application 的 service，本层不做
+//! 计算，也不补数据——计划 §Stage 8 写明「纯渲染迁移」。
+//! application 侧以 `pub use jpa_report::model::lock::{…}` 保留既有路径。
+
+use jpa_kernel::ExitCode;
+
+/// 单把锁的热点行。
+#[derive(Debug, Clone, serde::Serialize)]
+#[allow(missing_docs)]
+pub struct HotspotRow {
+    pub lock: String,
+    pub contention_count: usize,
+    pub distinct_waiters: usize,
+    pub owner_is_known: bool,
+    pub calibers: Vec<String>,
+    pub lower_bound_ns: Option<u64>,
+}
+
+/// 一把锁在图上的投影行。
+#[derive(Debug, Clone, serde::Serialize)]
+#[allow(missing_docs)]
+pub struct LockViewRow {
+    pub lock: String,
+    pub waiters: Vec<String>,
+    pub holders: Vec<String>,
+    pub relation_count: usize,
+    pub owner_is_unknown: bool,
+    pub has_cycle_admissible_edge: bool,
+}
+
+/// 分口径合计行。
+#[derive(Debug, Clone, serde::Serialize)]
+#[allow(missing_docs)]
+pub struct CaliberRow {
+    pub caliber: String,
+    pub records: usize,
+    pub sum_ns: Option<u64>,
+    pub all_are_lower_bounds: bool,
+}
+
+/// 竞争段。
+#[derive(Debug, Clone, serde::Serialize)]
+#[allow(missing_docs)]
+pub struct LockContentionSummary {
+    pub records: usize,
+    pub aggregatable: usize,
+    pub rejected_without_evidence: usize,
+    pub uncalibrated: usize,
+    pub open_waits: usize,
+    /// 只有单次快照、任何时长都给不出（此时本段只出「谁在等谁」）
+    pub snapshot_only: bool,
+    pub totals_by_caliber: Vec<CaliberRow>,
+    /// 可对外发布的总时长；跨口径时为 `None`（§9.1 末段）
+    pub publishable_total_ns: Option<u64>,
+    pub publishable_caliber: Option<String>,
+    pub hotspots: Vec<HotspotRow>,
+    /// 能否断言「持续竞争」（需要重复观测证据）
+    pub sustained_is_assertable: bool,
+    /// 进入统计的**不同等待关系**数（按 (锁, 等待者) 去重）。
+    ///
+    /// `records` 按**等待事件**计数：同一关系在 k 份快照里都被观测到就贡献 k 条，
+    /// 每条各带一个「≥ 快照间隔」的下界。因此 `SNAPSHOT_INTERVAL_INFERRED`
+    /// 的合计是「逐条记录的下界之和」，**不是**「去重后的等待关系总时长」。
+    /// 两个数一起给出，读者就能看到重复计数的倍数（GD-S07 双臂实测 16 / 8）。
+    pub distinct_relations_in_stats: usize,
+}
+
+/// 锁图段。
+#[derive(Debug, Clone, serde::Serialize)]
+#[allow(missing_docs)]
+pub struct LockGraphSummary {
+    pub edge_count: usize,
+    pub projected_edge_count: usize,
+    /// 持有者已知的边数（= `edge_count − dangling_edge_count`）。
+    ///
+    /// 单独给而不是让调用方做减法：golden 的 `wait_for_edge_count` 就是这一项，
+    /// 「图上有几条边」与「其中几条真能指认阻塞者」是两个不同口径。
+    pub resolved_edge_count: usize,
+    pub covers_every_edge: bool,
+    pub declared_without_edges: usize,
+    pub lock_count: usize,
+    pub dangling_edge_count: u64,
+    pub holder_conflict_count: u64,
+    pub unresolvable_thread_count: u64,
+    pub graph_completeness: &'static str,
+    pub grade_ceiling: &'static str,
+    pub traversal_budget_is_valid: bool,
+    pub contended_without_owner: usize,
+    pub contended_with_known_owner: usize,
+    pub holder_is_also_waiting: usize,
+    pub views: Vec<LockViewRow>,
+}
+
+/// `jpa lock` 的完整产物。
+#[derive(Debug, Clone, serde::Serialize)]
+#[allow(missing_docs)]
+pub struct LockAnalysisReport {
+    pub source_file: String,
+    pub snapshot_count: usize,
+    pub event_count: usize,
+    pub event_sources: Vec<(String, usize)>,
+    pub contention: LockContentionSummary,
+    pub graph: LockGraphSummary,
+    pub disclaimers: Vec<String>,
+    pub partial: bool,
+    pub notes: Vec<String>,
+    pub exit_code: ExitCode,
+}

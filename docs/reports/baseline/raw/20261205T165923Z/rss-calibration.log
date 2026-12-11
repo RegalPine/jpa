@@ -1,0 +1,68 @@
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling libc v0.2.191
+   Compiling serde_core v1.0.229
+   Compiling getrandom v0.4.3
+   Compiling cfg-if v1.0.5
+   Compiling serde v1.0.229
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.16
+   Compiling thiserror v2.0.21
+   Compiling cc v1.12.0
+   Compiling vcpkg v0.2.15
+   Compiling pkg-config v0.3.34
+   Compiling zmij v1.0.23
+   Compiling serde_json v1.0.154
+   Compiling foldhash v0.2.0
+   Compiling bitflags v2.13.2
+   Compiling once_cell v1.21.4
+   Compiling hashbrown v0.17.2
+   Compiling libsqlite3-sys v0.40.0
+   Compiling pin-project-lite v0.2.18
+   Compiling memchr v2.8.3
+   Compiling itoa v1.0.19
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling rustix v1.1.6
+   Compiling hashlink v0.12.2
+   Compiling tracing-core v0.1.36
+   Compiling bytes v1.12.2
+   Compiling smallvec v1.16.6
+   Compiling errno v0.3.15
+   Compiling mio v1.2.5
+   Compiling signal-hook-registry v1.4.8
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling fallible-iterator v0.3.0
+   Compiling fastrand v2.5.0
+   Compiling uuid v1.29.3
+   Compiling tempfile v3.27.0
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.229
+   Compiling tokio-macros v2.7.2
+   Compiling tokio v1.54.1
+   Compiling tracing-attributes v0.1.31
+   Compiling tracing v0.1.44
+   Compiling rusqlite v0.43.0
+   Compiling jpa-kernel v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/kernel)
+   Compiling jpa-domain v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/domain)
+   Compiling jpa-contracts v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/contracts)
+   Compiling jpa-task v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/task)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 03s
+     Running tests/resource_budget.rs (target/debug/deps/resource_budget-1897f1fe1bdc31ed)
+
+running 7 tests
+test a_probe_without_a_path_does_not_invent_a_disk_reading ... ok
+test the_process_actually_reports_a_handle_limit_we_can_use ... ok
+test handle_exhaustion_denies_while_the_arithmetic_path_accepts ... ok
+test saturated_slots_are_denied_instead_of_queued_forever ... ok
+test the_disk_watermark_denies_before_the_write_happens ... ok
+test measured_memory_denies_even_though_the_ledger_still_looks_free ... ok
+[WP-P1-007 实测校准] 缓冲 128 MiB → RSS 增量 128 MiB / 计数增量 127 MiB / 增量偏差 1.00x / 页大小 16384
+test a_real_128mb_buffer_moves_the_measured_rss_and_both_sources_agree ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+

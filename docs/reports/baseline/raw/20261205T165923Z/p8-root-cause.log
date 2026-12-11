@@ -1,0 +1,43 @@
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+   Compiling jpa-analysis-root-cause v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-root-cause)
+    Finished `release` profile [optimized + debuginfo] target(s) in 10.64s
+     Running tests/bench_engine.rs (target/release/deps/bench_engine-ee508e0d41101ada)
+
+running 1 test
+[bench:release] hypothesis.new: 200000 iters → 929.7 ns/op（哨兵 700 ns）
+[bench:release] assess@8evidence.traceable: 50000 iters → 20844.6 ns/op（哨兵 12000 ns）
+[bench:release] fixture.evidence_clone@8: 50000 iters → 14716.1 ns/op（哨兵 12000 ns）
+[bench:release] assess@8evidence.untraceable: 50000 iters → 336.1 ns/op（哨兵 4000 ns）
+[bench:release] assess@32evidence.traceable: 10000 iters → 71724.5 ns/op（哨兵 60000 ns）
+[linearity] assess：证据 ×4 → ×3.4 耗时（上界 ×6.0）
+[bench:release] rank@100hypotheses: 5000 iters → 108368.4 ns/op（哨兵 120000 ns）
+[bench:release] rank@10hypotheses: 50000 iters → 11187.2 ns/op（哨兵 12000 ns）
+[bench:release] rank@1000hypotheses: 500 iters → 1121543.2 ns/op（哨兵 1600000 ns）
+[linearity] rank：×10 规模 → ×10.3 耗时（上界 ×20.0）
+[bench:release] conclude_with@10h/40ev/10gap: 2000 iters → 291314.8 ns/op（哨兵 1200000 ns）
+[bench:release] conclude_with@100h/400ev/100gap: 200 iters → 4075039.0 ns/op（哨兵 12000000 ns）
+[linearity] conclude_with：×10 规模 → ×14.0 耗时（上界 ×18.0）
+[bench:release] conflicts@10hypotheses: 20000 iters → 12501.5 ns/op（哨兵 40000 ns）
+[bench:release] conflicts@100hypotheses: 200 iters → 1163265.6 ns/op（哨兵 3000000 ns）
+[quadratic] conflicts：×10 假设 → ×93.1 耗时（全对枚举预期 ×100，上限 ×130）
+[shape] 闸门全开 ⇒ PROBABLE；闸门全关 ⇒ POSSIBLE（D-276 的降级面成立）
+
+thread 'root_cause_operations_are_measured_and_linearity_is_guarded' (13221832) panicked at crates/analysis-root-cause/tests/bench_engine.rs:633:5:
+以下操作越过量级哨兵（release 档实测）：
+hypothesis.new = 930 ns/op，超过哨兵 700 ns
+assess@8evidence.traceable = 20845 ns/op，超过哨兵 12000 ns
+fixture.evidence_clone@8 = 14716 ns/op，超过哨兵 12000 ns
+assess@32evidence.traceable = 71724 ns/op，超过哨兵 60000 ns
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test root_cause_operations_are_measured_and_linearity_is_guarded ... FAILED
+
+failures:
+
+failures:
+    root_cause_operations_are_measured_and_linearity_is_guarded
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.19s
+
+error: test failed, to rerun pass `-p jpa-analysis-root-cause --test bench_engine`

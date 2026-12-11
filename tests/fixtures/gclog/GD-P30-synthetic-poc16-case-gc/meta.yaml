@@ -1,0 +1,79 @@
+# GD-P30 —— POC-16 正式臂的 case-gc 冻结夹具
+#
+# 这份文件不是采集件，而是 **POC-16 冻结业务输入 `poc/poc-16-cli-skill/fixtures/
+# cases/case-gc/input.json` 的 GC 日志字节形态**：四条 Young 停顿 12.5/9.0/18.5/
+# 7.5 ms、堆前后 200→120 / 260→130 / 300→140 / 280→150 MB、时间轴 1/31/61/91 s，
+# 与 input.json 的 `events` 逐项同值（跨度 90 s = 1.5 min、合计 47.5 ms、
+# 回收 500 MB）。冻结集本身（O5 / **D-320**）不回改，本件只做了「事件 → 统一日志
+# 行」的等价书写，因此三入口正式臂算出的七个字段仍必须等于 `expected.json` 的
+# 手工核算值——这正是 §19.5 判据要证的事。
+version: 1
+id: GD-P30
+type: DS-GCLOG
+scenario: poc16-case-gc-frozen
+source: hand-crafted
+source_program: poc/poc-16-cli-skill/fixtures/cases/case-gc/input.json
+source_upstream: null
+generated_at: "2026-12-07T10:00:00+08:00"
+
+# --- JVM / OS：书写形态对齐 JDK 11 统一日志（`Version: 11.0.20+2` 行）---------
+jdk_version: "11.0.20+2（声明，非本机实采）"
+jdk_distribution: synthetic
+jvm_impl: HotSpot
+jvm_bits: 64
+release: 11
+os_name: "Darwin"
+os_version: "26.7.3"
+os_arch: arm64
+container: false
+
+collector: "-Xlog:gc（书写形态，非运行时产出）"
+collector_version: "11.0.20+2"
+collect_command: |
+  # 无采集命令：本件由 case-gc/input.json 的四条事件等价书写而成
+  # （`-Xlog:gc` 的默认装饰即 time,uptime,level,tags）。
+jvm_args:
+  - "-XX:+UseG1GC"
+  - "-Xmx1024m"
+  - "-Xlog:gc"
+sampling_settings: null
+duration_s: 91
+
+# --- 文件事实 ---------------------------------------------------------------
+file: raw/gc.log
+size_bytes: 787
+sha256: "83e877e8145de543eaca720a06f4165cc5b338fe9af5d79cfa399c5661777e8e"
+record_count: 8
+format: "unified（-Xlog:gc，time+uptime+level+tags 装饰）"
+structure_features:
+  - "4 条带时长的 Pause Young（周期级，GC(0)..GC(3)）"
+  - "无 gc,phase / gc,alloc 等装饰行：只有周期级记录，无阶段级记录"
+  - "双时间轴齐备（墙钟 + 秒表），锚点可建"
+compression: none
+external: false
+location: null
+
+# --- 预期结果（`scripts/verify.sh` 的度量键，逐条可机器断言）------------------
+expected:
+  - "gc_pause_count==4"
+  - "collector_pause_count==4"
+  - "has_unified_decor==8"
+quality: VERIFIED
+verified_by: tests/fixtures/scripts/verify.sh
+
+# --- 口径说明 ---------------------------------------------------------------
+notes: |
+  刻意**只写周期级行**：POC-16 冻结用例给的是「每次 GC 一条停顿」的理想形态，
+  真实 `-Xlog:gc` 还会产出 `gc,phase` 阶段行，那会把 STW 口径变成阶段叠加问题
+  （该口径由 `crates/application/tests/gc_stw_caliber.rs` 在 POC-11 真采件上钉住）。
+  三入口正式臂消费本件，验的是「同一输入穿过三个出口仍是同一组数」，不是解析覆盖度。
+
+# --- 许可与脱敏 -------------------------------------------------------------
+license: self-generated
+license_text: 由本项目按 POC-16 冻结输入书写，权利归本项目。
+sanitised: true
+sanitise_rules:
+  - "时间戳为本项目自定的固定基准时刻（2026-12-07T10:00:00+0800），不含真实采集时间"
+contains_personal_data: false
+redistributable: true
+used_by: [WP-P9-010, POC-16 正式臂, §19.5 三入口一致性]

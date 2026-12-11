@@ -1,0 +1,81 @@
+# GD-P27 / GD-P20 —— 负样本与合成件的逐数字锚点（P6 Stage 0.5）
+# 消费者：
+#   - crates/parser-otel/tests/gd_p20_regression.rs（Stage 3：四项既有负样本断言不破）
+#   - crates/parser-otel/tests/real_dump.rs（Stage 3：负样本逐条拒收）
+#   - crates/parser-thread-dump/tests/…（§16.4 反喂：把 OTLP 喂进 thread-dump 检测器必须仍判不匹配）
+# 承重纪律：负样本的期望值不是「解析成功」，而是**四条不伪造行为**——缺失不读成 0、
+# 未识别不回落零值、逐条拒收不整份失败、未知成员保留计数。任何「改成宽容解析就绿」
+# 的实现都该被本表判红。
+id: GD-P27-negative-and-GD-P20-synthetic
+type: DS-TRACE
+quality:
+  GD-P27: VERIFIED     # 脚本断言全通过，未经第二人复核 ⇒ 不标 GOLDEN
+  GD-P20: RAW          # 既有件保持 RAW 不动：只作统一事件模型承载验证，不升级为 Golden
+
+# --- GD-P27：OTLP 负样本集 ---------------------------------------------------
+GD-P27:
+  fixture: tests/fixtures/trace/GD-P27-otlp-negative-samples/raw/otlp-negative.json
+  size_bytes: 288
+  sha256: 3f079e0a69a5bbca218b3e45bd868fa88a791ce27a88acdf35c757983ece96b7
+  span_id_set_sha: 2087011eaba5a743     # 与主件的 4cad… 必须不同：两批内容不得混为一谈
+  # 两个口径同时成立且**必须不等**，这是刻意的：
+  #   文件口径 = 写了几条 Span（otlp-census.py 只读文件，不拒收）
+  #   解码口径 = 保留几条 Span（POC/parse-otel 逐条拒收非法必需字段）
+  # 若实现把「整份失败」当正确行为，文件口径会跟着变 2 —— 本表立即判红。
+  file_view:
+    span_count: 3
+    trace_id_count: 1
+    unique_span_id_count: 1
+    duplicate_span_id_count: 1
+    invalid_id_length_span_count: 1
+    missing_required_field_span_count: 3
+    zero_start_time_span_count: 3        # 「没有该字段」而非「时间是 0」：两个计数并存才算说清
+    unsupported_span_kind_span_count: 3  # 必须落 Unknown，禁回落零值
+    span_without_thread_name_count: 3
+    span_without_thread_id_count: 3
+    root_span_count: 3                   # 无父链信息 → 三条都呈根；不得合成父子
+    orphan_parent_span_count: 0
+    self_parent_span_count: 0
+    end_before_start_span_count: 0       # 缺时间戳不得被读成区间倒置
+    span_event_count: 0
+    status_error_span_count: 0           # 未识别的是 kind，不是 status
+    base64_style_id_span_count: 2
+    hex_style_id_span_count: 0
+    bytes_style_id_span_count: 0
+    unknown_field_count: 3
+    resource_spans_count: 1
+    scope_spans_count: 1
+    resource_has_jvm_instance_id: false
+  decode_view:                            # poc/reports/data/POC-12-console.txt 解码面
+    kept_span_count: 2
+    rejected: ["#0 bad-trace-id"]         # 逐条拒收的那一条
+    unknown_json_keys: 0
+  malformed_input_behaviors:              # 畸形输入不 panic，逐例给实际行为
+    truncated_tail_bytes: "Err(unexpected eof at 0)"
+    oversized_length: "Err(length 268435455 exceeds limit 16777216 at 5)"
+    illegal_wire_type_6: "Err(malformed varint at 1)"
+    zero_length_tag: "Err(malformed varint at 0)"
+
+# --- GD-P20：既有合成件（保持 RAW，四项负样本断言不得被真件带崩）--------------
+GD-P20:
+  fixture: tests/fixtures/trace/GD-P20-synthetic-otlp-spans.json
+  sidecar: tests/fixtures/trace/GD-P20-synthetic-otlp-spans.meta.yaml
+  size_bytes: 7081
+  sha256: fe06154b3162af3c4a9228d3426c9454966a3650e6e77ae5510e2249f967ac5b
+  record_count: 8
+  id_style: { hex: 8, base64: 0, bytes: 0 }   # 与真件的 base64 风格**不同**，故必须分开计
+  assertions:
+    span_count: 8
+    orphan_parent_span_count: 1
+    span_without_thread_name_count: 1
+    resource_has_jvm_instance_id: false
+  cross_source:
+    # 该断言的真值取决于**第二个夹具**（GD-003 线程 dump 里找不到那个线程名），
+    # 不是本文件的内在事实。原先把它平铺在 `expected:` 里，使它长期既算不出也删不掉
+    # ——A 类扫描扩展后立刻报红。现按事实分区登记，Stage 4 落地 `analysis-thread` 时
+    # 由跨来源测试消费（不得为凑绿在文件内编一个近似定义，那正是 R-23 / PD-24 禁止的假验证）。
+    unresolvable_thread_name_count: 1
+  notes: |
+    Stage 3 的 `tests/gd_p20_regression.rs` 必须证明：接入真件（GD-P25/26）后，
+    GD-P20 的四项既有断言一条都没被改动或放宽。`hex_style_id_span_count` 是真件
+    侧的 0 与本件 8 的对照，跨编码风格不得互相顶替计数。

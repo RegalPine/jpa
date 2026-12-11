@@ -1,0 +1,32 @@
+[package]
+name = "jpa-analysis-root-cause"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "性能根因分析：诊断上下文、问题特征、根因假设、证据关系、时间关系、因果候选、假设排序、证据缺口、验证计划、诊断结论（JPA-04-012 §4~§19）"
+
+# 依赖面（P8 计划 §Stage 1）：只有 kernel + domain + serde。
+#
+# **本 crate 绝不依赖 `jpa-analysis-anomaly`**——这是 P8 入口文档 **C2** 的核心裁定，
+# 也是本节存在的唯一理由：`JPA-09-003 §5.3` 禁 Analysis A→B，而 P8 恰好第一次出现
+# 两个「天然想串联」的分析引擎（异常检测输出天然是根因输入）。若这里 `use
+# jpa_analysis_anomaly::`，§5.3 的禁边就从此只覆盖旧七包而对本轮两个新包恒真。
+# 正确组合：异常侧把 `PerformanceAnomaly` / `AnomalyCandidate` / `Baseline` **落
+# `domain::anomaly`**（Stage 2），本 crate 只读 domain；跨域共享走 domain 对象，
+# 与 P6 `analysis-thread` / `analysis-lock` 共享 `domain::WaitForGraph` 同法。
+# 守护：`analysis_crates_do_not_reach_each_other_or_the_parser_layer` 的 `analysis`
+# 数组从七包增到九包（Stage 1 接线），本包在列即为非恒真。
+#
+# 零新增外部依赖（**O4**）：图遍历自研不引 petgraph（WP-P8-009 的 Causal Candidate
+# Graph 是自研 BFS，见 `causal.rs`）；贝叶斯假设评估、历史案例检索按 **O6/C8**
+# 显式 `Unsupported`。
+[dependencies]
+jpa-kernel = { workspace = true }
+jpa-domain = { workspace = true }
+serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

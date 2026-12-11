@@ -1,0 +1,51 @@
+[package]
+name = "jpa-agent-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "Agent 核心：会话与上下文投影、确定性规划、Capability registry/router、安全闸门与证据面（JPA-01-013 §5~§17、JPA-06-003 §6/§12，JPA-09-005 WP-P9-001~005）"
+
+# 依赖面（P9 计划 §Stage 1、入口文档 C4/**D-308** + O10）：
+# `agent-core → {application, agent-skill, contracts, domain, kernel, task, security, audit, query}`
+#   + `visualization`（**D-317**：复用 `EpistemicStatus` 六态，不建第二套）。
+#
+# 硬禁边，由 `crates/application/tests/architecture_guard.rs` 钉住：
+# 1. **agent-core → storage / data-access 是禁边**（守护
+#    `agent_crates_never_reach_storage`）：计划原文「Agent → 私有数据库实现」为禁边
+#    （JPA-09-003 §5.2/§5.3）。Agent 的数据面只走 `query`（数据集/发现）与
+#    `application` service 真出口（C4：能力实现的路由）。
+# 2. **application 不得反向依赖 agent-core**（应用层是组合根，方向单一）。
+#
+# 与既有层位的关系：agent-core 是「唯一允许依赖 jpa-application 的非入口 crate」
+# （router 调 service），但不是入口 crate——它不产二进制、不接 clap/egui。
+# SecurityGate 单一入口（O10）：权限/预算/审批/审计全部走 `security` + `audit`；
+# `ExecutionContext` 只能由可信侧（本 crate）构造，外部 Agent 只能提交业务上下文。
+[dependencies]
+jpa-kernel = { workspace = true }
+jpa-domain = { workspace = true }
+jpa-contracts = { workspace = true }
+jpa-task = { workspace = true }
+jpa-security = { workspace = true }
+jpa-audit = { workspace = true }
+jpa-query = { workspace = true }
+jpa-application = { workspace = true }
+# P9 Stage 8 / C10（入口文档 **D-338**）：`performance-report` Skill 的文本产物直接调
+# `jpa-report` 的渲染器（与 CLI / Desktop 同一份函数），不走 application 的兼容 re-export。
+jpa-report = { workspace = true }
+jpa-agent-skill = { workspace = true }
+# 结论可信度分级复用 P8 的 `EpistemicStatus` 六态（01-013 §24.5 / **D-291**），
+# **不建第二套**——复用即需要边，故本条依赖是「不建第二套」这条要求的强制后果
+# （入口文档 **D-317**）。`jpa-visualization` 只依赖 kernel + domain，是纯模型
+# crate：不接 I/O、不触 storage，因此不构成禁边（守护见
+# `agent_core_dependencies_stay_off_the_private_storage_layer`）。
+jpa-visualization = { workspace = true }
+serde = { workspace = true }
+# 契约的 JSON Schema 字段（input_schema/output_schema）与参数表都要它，
+# 属既有 workspace 依赖（O7 零新增依赖白名单）。
+serde_json = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

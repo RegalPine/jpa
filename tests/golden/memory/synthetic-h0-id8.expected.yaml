@@ -1,0 +1,2298 @@
+# 由 tests/fixtures/scripts/gen-synthetic-hprof.py 生成 —— 真值来自构造与定义，不是人写印象值。
+# 支配关系的期望值按 JPA-04-005 §2.1 的定义算（删点后不可达 ⇔ 支配），
+# 与 Rust 侧 Lengauer-Tarjan（§5.4）无共享代码：这就是 P5 裁定 §2 的第 ① 臂。
+hprof_file: synthetic-h0-id8.hprof
+identifier_size: 8
+file_size_bytes: 12014
+shallow_accounting:
+  rule: fixed_header_plus_payload
+  fixed_header_bytes: 16
+  alignment: 8
+edge_policy:
+  instance_object_fields: included
+  object_array_nonnull_elements: included
+  class_dump_static_object_fields: included
+  class_dump_link_edges: included   # super / loader / signers / protection domain
+  class_of_object_pseudo_reference: excluded
+  weak_soft_phantom_handling: treated_as_strong   # 快照只给结构证据，语义不猜（裁定 §5）
+summary:
+  objects_total: 168
+  instances: 106
+  object_arrays: 18
+  primitive_arrays: 15
+  class_dumps: 29
+  reference_edges: 198
+  gc_root_records: 27
+  gc_root_objects: 24
+  reachable_objects: 124
+  unreachable_objects: 44
+  shallow_bytes_total: 5896
+  retained_bytes_super_root: 4496
+roots_by_type:
+  debugger: 1
+  finalizing: 1
+  interned_string: 1
+  java_frame: 1
+  jni_global: 3
+  jni_local: 1
+  jni_monitor: 1
+  monitor_used: 2
+  native_stack: 1
+  reference_cleanup: 1
+  sticky_class: 5
+  thread_block: 1
+  thread_object: 2
+  unknown: 1
+  vm_internal: 5
+expected:   # 供 hprof-census.py --check 逐数字对账（度量名 = verify.sh compute_metrics 词表）
+  hprof_object_count: 168
+  hprof_instance_dump_count: 106
+  hprof_object_array_dump_count: 18
+  hprof_primitive_array_dump_count: 15
+  hprof_class_dump_count: 29
+  hprof_root_count: 27
+  hprof_reachable_object_count: 124
+  hprof_unreachable_object_count: 44
+  hprof_reference_edge_count: 198
+  hprof_identifier_size: 8
+  hprof_heap_dump_segment_count: 3
+  hprof_heap_dump_end_count: 1
+  hprof_malformed_record_count: 0
+  hprof_malformed_subrecord_count: 0
+  hprof_unknown_subrecord_count: 0
+  hprof_degraded: 0
+objects:   # 逐节点 Shallow / idom / Retained（支配树三要素全量，不做 top-N 截断）
+  - id: 4112
+    label: "class java.lang.Object"
+    kind: class_dump
+    shallow_bytes: 16
+    idom: 0
+    idom_label: "super_root"
+    retained_bytes: 16
+    reachable: true
+    out_edges: 0
+  - id: 4128
+    label: "class synth.ChainNode"
+    kind: class_dump
+    shallow_bytes: 16
+    idom: 0
+    idom_label: "super_root"
+    retained_bytes: 16
+    reachable: true
+    out_edges: 1
+  - id: 4144
+    label: "class synth.TreeNode"
+    kind: class_dump
+    shallow_bytes: 16
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 16
+    reachable: false
+    out_edges: 1
+  - id: 4160
+    label: "class [Lsynth.TreeNode;"
+    kind: class_dump
+    shallow_bytes: 16
+    idom: 0
+    idom_label: "super_root"
+    retained_bytes: 16
+    reachable: true
+    out_edges: 0
+  - id: 4176
+    label: "class synth.ParentNode"
+    kind: class_dump
+    shallow_bytes: 16
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 16
+    reachable: false
+    out_edges: 1
+  - id: 4192
+    label: "class synth.SharedLeaf"
+    kind: class_dump
+    shallow_bytes: 16
+    idom: 0
+    idom_label: "super_root"
+    retained_bytes: 16
+    reachable: true
+    out_edges: 1
+  - id: 4208
+    label: "class synth.CycleNode"
+    kind: class_dump
+    shallow_bytes: 16
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 16
+    reachable: false
+    out_edges: 1
+  - id: 4224
+    label: "class synth.DominatorLevel"
+    kind: class_dump
+    shallow_bytes: 16
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 16
+    reachable: false
+    out_edges: 1
+  - id: 4240
+    label: "class [I"
+    kind: class_dump
+    shallow_bytes: 16
+    idom: 0
+    idom_label: "super_root"
+    retained_bytes: 16
+    reachable: true
+    out_edges: 0
+  - id: 4256
+    label: "class synth.Garbage"
+    kind: class_dump
+    shallow_bytes: 16
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 16
+    reachable: false
+    out_edges: 0
+  - id: 4272
+    label: "class java.lang.ref.WeakReference"
+    kind: class_dump
+    shallow_bytes: 16
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 16
+    reachable: false
+    out_edges: 1
+  - id: 4288
+    label: "class java.lang.ref.SoftReference"
+    kind: class_dump
+    shallow_bytes: 16
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 16
+    reachable: false
+    out_edges: 1
+  - id: 4304
+    label: "class java.lang.ref.PhantomReference"
+    kind: class_dump
+    shallow_bytes: 16
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 16
+    reachable: false
+    out_edges: 1
+  - id: 4320
+    label: "class synth.RefHolder"
+    kind: class_dump
+    shallow_bytes: 16
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 16
+    reachable: false
+    out_edges: 0
+  - id: 4336
+    label: "class java.lang.Thread"
+    kind: class_dump
+    shallow_bytes: 16
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 16
+    reachable: false
+    out_edges: 0
+  - id: 4352
+    label: "class Plugin"
+    kind: class_dump
+    shallow_bytes: 16
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 16
+    reachable: false
+    out_edges: 0
+  - id: 4368
+    label: "class java.lang.ClassLoader"
+    kind: class_dump
+    shallow_bytes: 16
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 16
+    reachable: false
+    out_edges: 0
+  - id: 4384
+    label: "class java.lang.String"
+    kind: class_dump
+    shallow_bytes: 16
+    idom: 0
+    idom_label: "super_root"
+    retained_bytes: 48
+    reachable: true
+    out_edges: 1
+  - id: 4400
+    label: "class [Ljava.lang.Object;"
+    kind: class_dump
+    shallow_bytes: 16
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 16
+    reachable: false
+    out_edges: 0
+  - id: 4408
+    label: "chain-0"
+    kind: instance
+    shallow_bytes: 32
+    idom: 0
+    idom_label: "super_root"
+    retained_bytes: 320
+    reachable: true
+    out_edges: 1
+  - id: 4416
+    label: "chain-1"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4408
+    idom_label: "chain-0"
+    retained_bytes: 288
+    reachable: true
+    out_edges: 1
+  - id: 4424
+    label: "chain-2"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4416
+    idom_label: "chain-1"
+    retained_bytes: 256
+    reachable: true
+    out_edges: 1
+  - id: 4432
+    label: "chain-3"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4424
+    idom_label: "chain-2"
+    retained_bytes: 224
+    reachable: true
+    out_edges: 1
+  - id: 4440
+    label: "chain-4"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4432
+    idom_label: "chain-3"
+    retained_bytes: 192
+    reachable: true
+    out_edges: 1
+  - id: 4448
+    label: "chain-5"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4440
+    idom_label: "chain-4"
+    retained_bytes: 160
+    reachable: true
+    out_edges: 1
+  - id: 4456
+    label: "chain-6"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4448
+    idom_label: "chain-5"
+    retained_bytes: 128
+    reachable: true
+    out_edges: 1
+  - id: 4464
+    label: "chain-7"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4456
+    idom_label: "chain-6"
+    retained_bytes: 96
+    reachable: true
+    out_edges: 1
+  - id: 4472
+    label: "chain-8"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4464
+    idom_label: "chain-7"
+    retained_bytes: 64
+    reachable: true
+    out_edges: 1
+  - id: 4480
+    label: "chain-9"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4472
+    idom_label: "chain-8"
+    retained_bytes: 32
+    reachable: true
+    out_edges: 0
+  - id: 4520
+    label: "synth.TreeNode@11A8"
+    kind: instance
+    shallow_bytes: 32
+    idom: 0
+    idom_label: "super_root"
+    retained_bytes: 1800
+    reachable: true
+    out_edges: 1
+  - id: 4528
+    label: "tree-children@11A8"
+    kind: object_array
+    shallow_bytes: 40
+    idom: 4520
+    idom_label: "synth.TreeNode@11A8"
+    retained_bytes: 1768
+    reachable: true
+    out_edges: 3
+  - id: 4536
+    label: "synth.TreeNode@11B8"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4528
+    idom_label: "tree-children@11A8"
+    retained_bytes: 576
+    reachable: true
+    out_edges: 1
+  - id: 4544
+    label: "tree-children@11B8"
+    kind: object_array
+    shallow_bytes: 40
+    idom: 4536
+    idom_label: "synth.TreeNode@11B8"
+    retained_bytes: 544
+    reachable: true
+    out_edges: 3
+  - id: 4552
+    label: "synth.TreeNode@11C8"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4544
+    idom_label: "tree-children@11B8"
+    retained_bytes: 168
+    reachable: true
+    out_edges: 1
+  - id: 4560
+    label: "tree-children@11C8"
+    kind: object_array
+    shallow_bytes: 40
+    idom: 4552
+    idom_label: "synth.TreeNode@11C8"
+    retained_bytes: 136
+    reachable: true
+    out_edges: 3
+  - id: 4568
+    label: "synth.TreeNode@11D8"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4560
+    idom_label: "tree-children@11C8"
+    retained_bytes: 32
+    reachable: true
+    out_edges: 0
+  - id: 4576
+    label: "synth.TreeNode@11E0"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4560
+    idom_label: "tree-children@11C8"
+    retained_bytes: 32
+    reachable: true
+    out_edges: 0
+  - id: 4584
+    label: "synth.TreeNode@11E8"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4560
+    idom_label: "tree-children@11C8"
+    retained_bytes: 32
+    reachable: true
+    out_edges: 0
+  - id: 4592
+    label: "synth.TreeNode@11F0"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4544
+    idom_label: "tree-children@11B8"
+    retained_bytes: 168
+    reachable: true
+    out_edges: 1
+  - id: 4600
+    label: "tree-children@11F0"
+    kind: object_array
+    shallow_bytes: 40
+    idom: 4592
+    idom_label: "synth.TreeNode@11F0"
+    retained_bytes: 136
+    reachable: true
+    out_edges: 3
+  - id: 4608
+    label: "synth.TreeNode@1200"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4600
+    idom_label: "tree-children@11F0"
+    retained_bytes: 32
+    reachable: true
+    out_edges: 0
+  - id: 4616
+    label: "synth.TreeNode@1208"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4600
+    idom_label: "tree-children@11F0"
+    retained_bytes: 32
+    reachable: true
+    out_edges: 0
+  - id: 4624
+    label: "synth.TreeNode@1210"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4600
+    idom_label: "tree-children@11F0"
+    retained_bytes: 32
+    reachable: true
+    out_edges: 0
+  - id: 4632
+    label: "synth.TreeNode@1218"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4544
+    idom_label: "tree-children@11B8"
+    retained_bytes: 168
+    reachable: true
+    out_edges: 1
+  - id: 4640
+    label: "tree-children@1218"
+    kind: object_array
+    shallow_bytes: 40
+    idom: 4632
+    idom_label: "synth.TreeNode@1218"
+    retained_bytes: 136
+    reachable: true
+    out_edges: 3
+  - id: 4648
+    label: "synth.TreeNode@1228"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4640
+    idom_label: "tree-children@1218"
+    retained_bytes: 32
+    reachable: true
+    out_edges: 0
+  - id: 4656
+    label: "synth.TreeNode@1230"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4640
+    idom_label: "tree-children@1218"
+    retained_bytes: 32
+    reachable: true
+    out_edges: 0
+  - id: 4664
+    label: "synth.TreeNode@1238"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4640
+    idom_label: "tree-children@1218"
+    retained_bytes: 32
+    reachable: true
+    out_edges: 0
+  - id: 4672
+    label: "synth.TreeNode@1240"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4528
+    idom_label: "tree-children@11A8"
+    retained_bytes: 576
+    reachable: true
+    out_edges: 1
+  - id: 4680
+    label: "tree-children@1240"
+    kind: object_array
+    shallow_bytes: 40
+    idom: 4672
+    idom_label: "synth.TreeNode@1240"
+    retained_bytes: 544
+    reachable: true
+    out_edges: 3
+  - id: 4688
+    label: "synth.TreeNode@1250"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4680
+    idom_label: "tree-children@1240"
+    retained_bytes: 168
+    reachable: true
+    out_edges: 1
+  - id: 4696
+    label: "tree-children@1250"
+    kind: object_array
+    shallow_bytes: 40
+    idom: 4688
+    idom_label: "synth.TreeNode@1250"
+    retained_bytes: 136
+    reachable: true
+    out_edges: 3
+  - id: 4704
+    label: "synth.TreeNode@1260"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4696
+    idom_label: "tree-children@1250"
+    retained_bytes: 32
+    reachable: true
+    out_edges: 0
+  - id: 4712
+    label: "synth.TreeNode@1268"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4696
+    idom_label: "tree-children@1250"
+    retained_bytes: 32
+    reachable: true
+    out_edges: 0
+  - id: 4720
+    label: "synth.TreeNode@1270"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4696
+    idom_label: "tree-children@1250"
+    retained_bytes: 32
+    reachable: true
+    out_edges: 0
+  - id: 4728
+    label: "synth.TreeNode@1278"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4680
+    idom_label: "tree-children@1240"
+    retained_bytes: 168
+    reachable: true
+    out_edges: 1
+  - id: 4736
+    label: "tree-children@1278"
+    kind: object_array
+    shallow_bytes: 40
+    idom: 4728
+    idom_label: "synth.TreeNode@1278"
+    retained_bytes: 136
+    reachable: true
+    out_edges: 3
+  - id: 4744
+    label: "synth.TreeNode@1288"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4736
+    idom_label: "tree-children@1278"
+    retained_bytes: 32
+    reachable: true
+    out_edges: 0
+  - id: 4752
+    label: "synth.TreeNode@1290"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4736
+    idom_label: "tree-children@1278"
+    retained_bytes: 32
+    reachable: true
+    out_edges: 0
+  - id: 4760
+    label: "synth.TreeNode@1298"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4736
+    idom_label: "tree-children@1278"
+    retained_bytes: 32
+    reachable: true
+    out_edges: 0
+  - id: 4768
+    label: "synth.TreeNode@12A0"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4680
+    idom_label: "tree-children@1240"
+    retained_bytes: 168
+    reachable: true
+    out_edges: 1
+  - id: 4776
+    label: "tree-children@12A0"
+    kind: object_array
+    shallow_bytes: 40
+    idom: 4768
+    idom_label: "synth.TreeNode@12A0"
+    retained_bytes: 136
+    reachable: true
+    out_edges: 3
+  - id: 4784
+    label: "synth.TreeNode@12B0"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4776
+    idom_label: "tree-children@12A0"
+    retained_bytes: 32
+    reachable: true
+    out_edges: 0
+  - id: 4792
+    label: "synth.TreeNode@12B8"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4776
+    idom_label: "tree-children@12A0"
+    retained_bytes: 32
+    reachable: true
+    out_edges: 0
+  - id: 4800
+    label: "synth.TreeNode@12C0"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4776
+    idom_label: "tree-children@12A0"
+    retained_bytes: 32
+    reachable: true
+    out_edges: 0
+  - id: 4808
+    label: "synth.TreeNode@12C8"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4528
+    idom_label: "tree-children@11A8"
+    retained_bytes: 576
+    reachable: true
+    out_edges: 1
+  - id: 4816
+    label: "tree-children@12C8"
+    kind: object_array
+    shallow_bytes: 40
+    idom: 4808
+    idom_label: "synth.TreeNode@12C8"
+    retained_bytes: 544
+    reachable: true
+    out_edges: 3
+  - id: 4824
+    label: "synth.TreeNode@12D8"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4816
+    idom_label: "tree-children@12C8"
+    retained_bytes: 168
+    reachable: true
+    out_edges: 1
+  - id: 4832
+    label: "tree-children@12D8"
+    kind: object_array
+    shallow_bytes: 40
+    idom: 4824
+    idom_label: "synth.TreeNode@12D8"
+    retained_bytes: 136
+    reachable: true
+    out_edges: 3
+  - id: 4840
+    label: "synth.TreeNode@12E8"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4832
+    idom_label: "tree-children@12D8"
+    retained_bytes: 32
+    reachable: true
+    out_edges: 0
+  - id: 4848
+    label: "synth.TreeNode@12F0"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4832
+    idom_label: "tree-children@12D8"
+    retained_bytes: 32
+    reachable: true
+    out_edges: 0
+  - id: 4856
+    label: "synth.TreeNode@12F8"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4832
+    idom_label: "tree-children@12D8"
+    retained_bytes: 32
+    reachable: true
+    out_edges: 0
+  - id: 4864
+    label: "synth.TreeNode@1300"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4816
+    idom_label: "tree-children@12C8"
+    retained_bytes: 168
+    reachable: true
+    out_edges: 1
+  - id: 4872
+    label: "tree-children@1300"
+    kind: object_array
+    shallow_bytes: 40
+    idom: 4864
+    idom_label: "synth.TreeNode@1300"
+    retained_bytes: 136
+    reachable: true
+    out_edges: 3
+  - id: 4880
+    label: "synth.TreeNode@1310"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4872
+    idom_label: "tree-children@1300"
+    retained_bytes: 32
+    reachable: true
+    out_edges: 0
+  - id: 4888
+    label: "synth.TreeNode@1318"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4872
+    idom_label: "tree-children@1300"
+    retained_bytes: 32
+    reachable: true
+    out_edges: 0
+  - id: 4896
+    label: "synth.TreeNode@1320"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4872
+    idom_label: "tree-children@1300"
+    retained_bytes: 32
+    reachable: true
+    out_edges: 0
+  - id: 4904
+    label: "synth.TreeNode@1328"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4816
+    idom_label: "tree-children@12C8"
+    retained_bytes: 168
+    reachable: true
+    out_edges: 1
+  - id: 4912
+    label: "tree-children@1328"
+    kind: object_array
+    shallow_bytes: 40
+    idom: 4904
+    idom_label: "synth.TreeNode@1328"
+    retained_bytes: 136
+    reachable: true
+    out_edges: 3
+  - id: 4920
+    label: "synth.TreeNode@1338"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4912
+    idom_label: "tree-children@1328"
+    retained_bytes: 32
+    reachable: true
+    out_edges: 0
+  - id: 4928
+    label: "synth.TreeNode@1340"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4912
+    idom_label: "tree-children@1328"
+    retained_bytes: 32
+    reachable: true
+    out_edges: 0
+  - id: 4936
+    label: "synth.TreeNode@1348"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4912
+    idom_label: "tree-children@1328"
+    retained_bytes: 32
+    reachable: true
+    out_edges: 0
+  - id: 4944
+    label: "leaf-0"
+    kind: instance
+    shallow_bytes: 24
+    idom: 0
+    idom_label: "super_root"
+    retained_bytes: 24
+    reachable: true
+    out_edges: 0
+  - id: 4952
+    label: "leaf-1"
+    kind: instance
+    shallow_bytes: 24
+    idom: 0
+    idom_label: "super_root"
+    retained_bytes: 24
+    reachable: true
+    out_edges: 0
+  - id: 4960
+    label: "leaf-2"
+    kind: instance
+    shallow_bytes: 24
+    idom: 0
+    idom_label: "super_root"
+    retained_bytes: 24
+    reachable: true
+    out_edges: 0
+  - id: 4968
+    label: "leaf-3"
+    kind: instance
+    shallow_bytes: 24
+    idom: 0
+    idom_label: "super_root"
+    retained_bytes: 24
+    reachable: true
+    out_edges: 0
+  - id: 4976
+    label: "synth.ParentNode@1370"
+    kind: instance
+    shallow_bytes: 40
+    idom: 5024
+    idom_label: "parents-array"
+    retained_bytes: 40
+    reachable: true
+    out_edges: 2
+  - id: 4984
+    label: "synth.ParentNode@1378"
+    kind: instance
+    shallow_bytes: 40
+    idom: 5024
+    idom_label: "parents-array"
+    retained_bytes: 40
+    reachable: true
+    out_edges: 2
+  - id: 4992
+    label: "synth.ParentNode@1380"
+    kind: instance
+    shallow_bytes: 40
+    idom: 5024
+    idom_label: "parents-array"
+    retained_bytes: 40
+    reachable: true
+    out_edges: 2
+  - id: 5000
+    label: "synth.ParentNode@1388"
+    kind: instance
+    shallow_bytes: 40
+    idom: 5024
+    idom_label: "parents-array"
+    retained_bytes: 40
+    reachable: true
+    out_edges: 2
+  - id: 5008
+    label: "synth.ParentNode@1390"
+    kind: instance
+    shallow_bytes: 40
+    idom: 5024
+    idom_label: "parents-array"
+    retained_bytes: 40
+    reachable: true
+    out_edges: 2
+  - id: 5016
+    label: "synth.ParentNode@1398"
+    kind: instance
+    shallow_bytes: 40
+    idom: 5024
+    idom_label: "parents-array"
+    retained_bytes: 40
+    reachable: true
+    out_edges: 2
+  - id: 5024
+    label: "parents-array"
+    kind: object_array
+    shallow_bytes: 64
+    idom: 0
+    idom_label: "super_root"
+    retained_bytes: 304
+    reachable: true
+    out_edges: 6
+  - id: 5040
+    label: "cycle-0"
+    kind: instance
+    shallow_bytes: 40
+    idom: 0
+    idom_label: "super_root"
+    retained_bytes: 40
+    reachable: true
+    out_edges: 2
+  - id: 5048
+    label: "cycle-1"
+    kind: instance
+    shallow_bytes: 40
+    idom: 0
+    idom_label: "super_root"
+    retained_bytes: 40
+    reachable: true
+    out_edges: 2
+  - id: 5056
+    label: "cycle-2"
+    kind: instance
+    shallow_bytes: 40
+    idom: 0
+    idom_label: "super_root"
+    retained_bytes: 40
+    reachable: true
+    out_edges: 2
+  - id: 5064
+    label: "cycle-3"
+    kind: instance
+    shallow_bytes: 40
+    idom: 0
+    idom_label: "super_root"
+    retained_bytes: 40
+    reachable: true
+    out_edges: 2
+  - id: 5072
+    label: "cycle-4"
+    kind: instance
+    shallow_bytes: 40
+    idom: 0
+    idom_label: "super_root"
+    retained_bytes: 40
+    reachable: true
+    out_edges: 2
+  - id: 5088
+    label: "dom-0"
+    kind: instance
+    shallow_bytes: 40
+    idom: 0
+    idom_label: "super_root"
+    retained_bytes: 488
+    reachable: true
+    out_edges: 2
+  - id: 5096
+    label: "dom-payload-0"
+    kind: primitive_array
+    shallow_bytes: 48
+    idom: 5088
+    idom_label: "dom-0"
+    retained_bytes: 48
+    reachable: true
+    out_edges: 0
+  - id: 5104
+    label: "dom-1"
+    kind: instance
+    shallow_bytes: 40
+    idom: 5088
+    idom_label: "dom-0"
+    retained_bytes: 400
+    reachable: true
+    out_edges: 2
+  - id: 5112
+    label: "dom-payload-1"
+    kind: primitive_array
+    shallow_bytes: 56
+    idom: 5104
+    idom_label: "dom-1"
+    retained_bytes: 56
+    reachable: true
+    out_edges: 0
+  - id: 5120
+    label: "dom-2"
+    kind: instance
+    shallow_bytes: 40
+    idom: 5104
+    idom_label: "dom-1"
+    retained_bytes: 304
+    reachable: true
+    out_edges: 2
+  - id: 5128
+    label: "dom-payload-2"
+    kind: primitive_array
+    shallow_bytes: 56
+    idom: 5120
+    idom_label: "dom-2"
+    retained_bytes: 56
+    reachable: true
+    out_edges: 0
+  - id: 5136
+    label: "dom-3"
+    kind: instance
+    shallow_bytes: 40
+    idom: 5120
+    idom_label: "dom-2"
+    retained_bytes: 208
+    reachable: true
+    out_edges: 2
+  - id: 5144
+    label: "dom-payload-3"
+    kind: primitive_array
+    shallow_bytes: 64
+    idom: 5136
+    idom_label: "dom-3"
+    retained_bytes: 64
+    reachable: true
+    out_edges: 0
+  - id: 5152
+    label: "dom-4"
+    kind: instance
+    shallow_bytes: 40
+    idom: 5136
+    idom_label: "dom-3"
+    retained_bytes: 104
+    reachable: true
+    out_edges: 1
+  - id: 5160
+    label: "dom-payload-4"
+    kind: primitive_array
+    shallow_bytes: 64
+    idom: 5152
+    idom_label: "dom-4"
+    retained_bytes: 64
+    reachable: true
+    out_edges: 0
+  - id: 5176
+    label: "big-object-array"
+    kind: object_array
+    shallow_bytes: 416
+    idom: 0
+    idom_label: "super_root"
+    retained_bytes: 416
+    reachable: true
+    out_edges: 50
+  - id: 5184
+    label: "prim-boolean"
+    kind: primitive_array
+    shallow_bytes: 24
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 24
+    reachable: false
+    out_edges: 0
+  - id: 5200
+    label: "class [Z"
+    kind: class_dump
+    shallow_bytes: 16
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 16
+    reachable: false
+    out_edges: 0
+  - id: 5208
+    label: "prim-char"
+    kind: primitive_array
+    shallow_bytes: 24
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 24
+    reachable: false
+    out_edges: 0
+  - id: 5224
+    label: "class [C"
+    kind: class_dump
+    shallow_bytes: 16
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 16
+    reachable: false
+    out_edges: 0
+  - id: 5232
+    label: "prim-float"
+    kind: primitive_array
+    shallow_bytes: 32
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 32
+    reachable: false
+    out_edges: 0
+  - id: 5248
+    label: "class [F"
+    kind: class_dump
+    shallow_bytes: 16
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 16
+    reachable: false
+    out_edges: 0
+  - id: 5256
+    label: "prim-double"
+    kind: primitive_array
+    shallow_bytes: 48
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 48
+    reachable: false
+    out_edges: 0
+  - id: 5272
+    label: "class [D"
+    kind: class_dump
+    shallow_bytes: 16
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 16
+    reachable: false
+    out_edges: 0
+  - id: 5280
+    label: "prim-byte"
+    kind: primitive_array
+    shallow_bytes: 24
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 24
+    reachable: false
+    out_edges: 0
+  - id: 5296
+    label: "class [B"
+    kind: class_dump
+    shallow_bytes: 16
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 16
+    reachable: false
+    out_edges: 0
+  - id: 5304
+    label: "prim-short"
+    kind: primitive_array
+    shallow_bytes: 24
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 24
+    reachable: false
+    out_edges: 0
+  - id: 5320
+    label: "class [S"
+    kind: class_dump
+    shallow_bytes: 16
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 16
+    reachable: false
+    out_edges: 0
+  - id: 5328
+    label: "prim-int"
+    kind: primitive_array
+    shallow_bytes: 32
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 32
+    reachable: false
+    out_edges: 0
+  - id: 5336
+    label: "prim-long"
+    kind: primitive_array
+    shallow_bytes: 48
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 48
+    reachable: false
+    out_edges: 0
+  - id: 5352
+    label: "class [J"
+    kind: class_dump
+    shallow_bytes: 16
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 16
+    reachable: false
+    out_edges: 0
+  - id: 5360
+    label: "ref-target-0"
+    kind: instance
+    shallow_bytes: 24
+    idom: 5368
+    idom_label: "ref-holder-0"
+    retained_bytes: 24
+    reachable: true
+    out_edges: 0
+  - id: 5368
+    label: "ref-holder-0"
+    kind: instance
+    shallow_bytes: 48
+    idom: 0
+    idom_label: "super_root"
+    retained_bytes: 144
+    reachable: true
+    out_edges: 3
+  - id: 5376
+    label: "weak-0"
+    kind: instance
+    shallow_bytes: 24
+    idom: 5368
+    idom_label: "ref-holder-0"
+    retained_bytes: 24
+    reachable: true
+    out_edges: 1
+  - id: 5384
+    label: "soft-0"
+    kind: instance
+    shallow_bytes: 24
+    idom: 5368
+    idom_label: "ref-holder-0"
+    retained_bytes: 24
+    reachable: true
+    out_edges: 1
+  - id: 5392
+    label: "phantom-0"
+    kind: instance
+    shallow_bytes: 24
+    idom: 5368
+    idom_label: "ref-holder-0"
+    retained_bytes: 24
+    reachable: true
+    out_edges: 1
+  - id: 5400
+    label: "ref-target-1"
+    kind: instance
+    shallow_bytes: 24
+    idom: 5408
+    idom_label: "ref-holder-1"
+    retained_bytes: 24
+    reachable: true
+    out_edges: 0
+  - id: 5408
+    label: "ref-holder-1"
+    kind: instance
+    shallow_bytes: 48
+    idom: 0
+    idom_label: "super_root"
+    retained_bytes: 144
+    reachable: true
+    out_edges: 3
+  - id: 5416
+    label: "weak-1"
+    kind: instance
+    shallow_bytes: 24
+    idom: 5408
+    idom_label: "ref-holder-1"
+    retained_bytes: 24
+    reachable: true
+    out_edges: 1
+  - id: 5424
+    label: "soft-1"
+    kind: instance
+    shallow_bytes: 24
+    idom: 5408
+    idom_label: "ref-holder-1"
+    retained_bytes: 24
+    reachable: true
+    out_edges: 1
+  - id: 5432
+    label: "phantom-1"
+    kind: instance
+    shallow_bytes: 24
+    idom: 5408
+    idom_label: "ref-holder-1"
+    retained_bytes: 24
+    reachable: true
+    out_edges: 1
+  - id: 5440
+    label: "ref-target-2"
+    kind: instance
+    shallow_bytes: 24
+    idom: 5448
+    idom_label: "ref-holder-2"
+    retained_bytes: 24
+    reachable: true
+    out_edges: 0
+  - id: 5448
+    label: "ref-holder-2"
+    kind: instance
+    shallow_bytes: 48
+    idom: 0
+    idom_label: "super_root"
+    retained_bytes: 144
+    reachable: true
+    out_edges: 3
+  - id: 5456
+    label: "weak-2"
+    kind: instance
+    shallow_bytes: 24
+    idom: 5448
+    idom_label: "ref-holder-2"
+    retained_bytes: 24
+    reachable: true
+    out_edges: 1
+  - id: 5464
+    label: "soft-2"
+    kind: instance
+    shallow_bytes: 24
+    idom: 5448
+    idom_label: "ref-holder-2"
+    retained_bytes: 24
+    reachable: true
+    out_edges: 1
+  - id: 5472
+    label: "phantom-2"
+    kind: instance
+    shallow_bytes: 24
+    idom: 5448
+    idom_label: "ref-holder-2"
+    retained_bytes: 24
+    reachable: true
+    out_edges: 1
+  - id: 5480
+    label: "class Plugin#loader0"
+    kind: class_dump
+    shallow_bytes: 16
+    idom: 0
+    idom_label: "super_root"
+    retained_bytes: 16
+    reachable: true
+    out_edges: 2
+  - id: 5488
+    label: "loader-0"
+    kind: instance
+    shallow_bytes: 24
+    idom: 0
+    idom_label: "super_root"
+    retained_bytes: 24
+    reachable: true
+    out_edges: 1
+  - id: 5496
+    label: "plugin-0"
+    kind: instance
+    shallow_bytes: 40
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 40
+    reachable: false
+    out_edges: 2
+  - id: 5504
+    label: "plugin-payload-0"
+    kind: object_array
+    shallow_bytes: 144
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 144
+    reachable: false
+    out_edges: 0
+  - id: 5512
+    label: "class Plugin#loader1"
+    kind: class_dump
+    shallow_bytes: 16
+    idom: 0
+    idom_label: "super_root"
+    retained_bytes: 16
+    reachable: true
+    out_edges: 2
+  - id: 5520
+    label: "loader-1"
+    kind: instance
+    shallow_bytes: 24
+    idom: 0
+    idom_label: "super_root"
+    retained_bytes: 24
+    reachable: true
+    out_edges: 1
+  - id: 5528
+    label: "plugin-1"
+    kind: instance
+    shallow_bytes: 40
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 40
+    reachable: false
+    out_edges: 2
+  - id: 5536
+    label: "plugin-payload-1"
+    kind: object_array
+    shallow_bytes: 144
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 144
+    reachable: false
+    out_edges: 0
+  - id: 5544
+    label: "class Plugin#loader2"
+    kind: class_dump
+    shallow_bytes: 16
+    idom: 0
+    idom_label: "super_root"
+    retained_bytes: 16
+    reachable: true
+    out_edges: 2
+  - id: 5552
+    label: "loader-2"
+    kind: instance
+    shallow_bytes: 24
+    idom: 0
+    idom_label: "super_root"
+    retained_bytes: 24
+    reachable: true
+    out_edges: 1
+  - id: 5560
+    label: "plugin-2"
+    kind: instance
+    shallow_bytes: 40
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 40
+    reachable: false
+    out_edges: 2
+  - id: 5568
+    label: "plugin-payload-2"
+    kind: object_array
+    shallow_bytes: 144
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 144
+    reachable: false
+    out_edges: 0
+  - id: 5576
+    label: "garbage-0"
+    kind: instance
+    shallow_bytes: 24
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 24
+    reachable: false
+    out_edges: 0
+  - id: 5584
+    label: "garbage-1"
+    kind: instance
+    shallow_bytes: 24
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 24
+    reachable: false
+    out_edges: 0
+  - id: 5592
+    label: "garbage-2"
+    kind: instance
+    shallow_bytes: 24
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 24
+    reachable: false
+    out_edges: 0
+  - id: 5600
+    label: "garbage-3"
+    kind: instance
+    shallow_bytes: 24
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 24
+    reachable: false
+    out_edges: 0
+  - id: 5608
+    label: "garbage-4"
+    kind: instance
+    shallow_bytes: 24
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 24
+    reachable: false
+    out_edges: 0
+  - id: 5616
+    label: "garbage-5"
+    kind: instance
+    shallow_bytes: 24
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 24
+    reachable: false
+    out_edges: 0
+  - id: 5624
+    label: "garbage-node-0"
+    kind: instance
+    shallow_bytes: 32
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 32
+    reachable: false
+    out_edges: 1
+  - id: 5632
+    label: "garbage-node-1"
+    kind: instance
+    shallow_bytes: 32
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 32
+    reachable: false
+    out_edges: 1
+  - id: 5640
+    label: "garbage-node-2"
+    kind: instance
+    shallow_bytes: 32
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 32
+    reachable: false
+    out_edges: 1
+  - id: 5648
+    label: "garbage-node-3"
+    kind: instance
+    shallow_bytes: 32
+    idom: null   # 不可达对象无支配点（JPA-04-005 §2.3）
+    retained_bytes: 32
+    reachable: false
+    out_edges: 0
+  - id: 5656
+    label: "thread-0"
+    kind: instance
+    shallow_bytes: 32
+    idom: 0
+    idom_label: "super_root"
+    retained_bytes: 96
+    reachable: true
+    out_edges: 1
+  - id: 5664
+    label: "thread-name-0"
+    kind: instance
+    shallow_bytes: 32
+    idom: 5656
+    idom_label: "thread-0"
+    retained_bytes: 64
+    reachable: true
+    out_edges: 1
+  - id: 5672
+    label: "thread-bytes-0"
+    kind: primitive_array
+    shallow_bytes: 32
+    idom: 5664
+    idom_label: "thread-name-0"
+    retained_bytes: 32
+    reachable: true
+    out_edges: 0
+  - id: 5680
+    label: "thread-1"
+    kind: instance
+    shallow_bytes: 32
+    idom: 0
+    idom_label: "super_root"
+    retained_bytes: 96
+    reachable: true
+    out_edges: 1
+  - id: 5688
+    label: "thread-name-1"
+    kind: instance
+    shallow_bytes: 32
+    idom: 5680
+    idom_label: "thread-1"
+    retained_bytes: 64
+    reachable: true
+    out_edges: 1
+  - id: 5696
+    label: "thread-bytes-1"
+    kind: primitive_array
+    shallow_bytes: 32
+    idom: 5688
+    idom_label: "thread-name-1"
+    retained_bytes: 32
+    reachable: true
+    out_edges: 0
+  - id: 5704
+    label: "static-empty-string"
+    kind: instance
+    shallow_bytes: 32
+    idom: 4384
+    idom_label: "class java.lang.String"
+    retained_bytes: 32
+    reachable: true
+    out_edges: 0
+paths:   # 逐节点最近引用路径（JPA-04-005 §2.6）与多解声明
+  rule: "前驱按 id 升序逐层回溯；样本路径取层内首个产生者；同层多解时 shortest_path_count > 1"
+  hop_semantics: "hops = 到 GC Root 对象的边数；null = 不可达（不得写 0 冒充『它就是根』）"
+  nodes:   # 序列必须嵌在子键下，与 rule/hop_semantics 同级会成非法 YAML
+    - id: 4112
+      hops: 0
+      shortest_path_count: 1
+      root_type: sticky_class
+      path: [0x1010]
+    - id: 4128
+      hops: 0
+      shortest_path_count: 1
+      root_type: debugger
+      path: [0x1020]
+    - id: 4144
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 4160
+      hops: 0
+      shortest_path_count: 1
+      root_type: jni_monitor
+      path: [0x1040]
+    - id: 4176
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 4192
+      hops: 0
+      shortest_path_count: 1
+      root_type: finalizing
+      path: [0x1060]
+    - id: 4208
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 4224
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 4240
+      hops: 0
+      shortest_path_count: 1
+      root_type: interned_string
+      path: [0x1090]
+    - id: 4256
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 4272
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 4288
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 4304
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 4320
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 4336
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 4352
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 4368
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 4384
+      hops: 0
+      shortest_path_count: 1
+      root_type: sticky_class
+      path: [0x1120]
+    - id: 4400
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 4408
+      hops: 0
+      shortest_path_count: 1
+      root_type: java_frame
+      path: [0x1138]
+    - id: 4416
+      hops: 1
+      shortest_path_count: 1
+      root_type: java_frame
+      path: [0x1140, 0x1138]
+    - id: 4424
+      hops: 2
+      shortest_path_count: 1
+      root_type: java_frame
+      path: [0x1148, 0x1140, 0x1138]
+    - id: 4432
+      hops: 3
+      shortest_path_count: 1
+      root_type: java_frame
+      path: [0x1150, 0x1148, 0x1140, 0x1138]
+    - id: 4440
+      hops: 4
+      shortest_path_count: 1
+      root_type: java_frame
+      path: [0x1158, 0x1150, 0x1148, 0x1140, 0x1138]
+    - id: 4448
+      hops: 5
+      shortest_path_count: 1
+      root_type: java_frame
+      path: [0x1160, 0x1158, 0x1150, 0x1148, 0x1140, 0x1138]
+    - id: 4456
+      hops: 6
+      shortest_path_count: 1
+      root_type: java_frame
+      path: [0x1168, 0x1160, 0x1158, 0x1150, 0x1148, 0x1140, 0x1138]
+    - id: 4464
+      hops: 7
+      shortest_path_count: 1
+      root_type: java_frame
+      path: [0x1170, 0x1168, 0x1160, 0x1158, 0x1150, 0x1148, 0x1140, 0x1138]
+    - id: 4472
+      hops: 8
+      shortest_path_count: 1
+      root_type: java_frame
+      path: [0x1178, 0x1170, 0x1168, 0x1160, 0x1158, 0x1150, 0x1148, 0x1140, 0x1138]
+    - id: 4480
+      hops: 9
+      shortest_path_count: 1
+      root_type: java_frame
+      path: [0x1180, 0x1178, 0x1170, 0x1168, 0x1160, 0x1158, 0x1150, 0x1148, 0x1140, 0x1138]
+    - id: 4520
+      hops: 0
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x11A8]
+    - id: 4528
+      hops: 1
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x11B0, 0x11A8]
+    - id: 4536
+      hops: 2
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x11B8, 0x11B0, 0x11A8]
+    - id: 4544
+      hops: 3
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x11C0, 0x11B8, 0x11B0, 0x11A8]
+    - id: 4552
+      hops: 4
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x11C8, 0x11C0, 0x11B8, 0x11B0, 0x11A8]
+    - id: 4560
+      hops: 5
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x11D0, 0x11C8, 0x11C0, 0x11B8, 0x11B0, 0x11A8]
+    - id: 4568
+      hops: 6
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x11D8, 0x11D0, 0x11C8, 0x11C0, 0x11B8, 0x11B0, 0x11A8]
+    - id: 4576
+      hops: 6
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x11E0, 0x11D0, 0x11C8, 0x11C0, 0x11B8, 0x11B0, 0x11A8]
+    - id: 4584
+      hops: 6
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x11E8, 0x11D0, 0x11C8, 0x11C0, 0x11B8, 0x11B0, 0x11A8]
+    - id: 4592
+      hops: 4
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x11F0, 0x11C0, 0x11B8, 0x11B0, 0x11A8]
+    - id: 4600
+      hops: 5
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x11F8, 0x11F0, 0x11C0, 0x11B8, 0x11B0, 0x11A8]
+    - id: 4608
+      hops: 6
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x1200, 0x11F8, 0x11F0, 0x11C0, 0x11B8, 0x11B0, 0x11A8]
+    - id: 4616
+      hops: 6
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x1208, 0x11F8, 0x11F0, 0x11C0, 0x11B8, 0x11B0, 0x11A8]
+    - id: 4624
+      hops: 6
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x1210, 0x11F8, 0x11F0, 0x11C0, 0x11B8, 0x11B0, 0x11A8]
+    - id: 4632
+      hops: 4
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x1218, 0x11C0, 0x11B8, 0x11B0, 0x11A8]
+    - id: 4640
+      hops: 5
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x1220, 0x1218, 0x11C0, 0x11B8, 0x11B0, 0x11A8]
+    - id: 4648
+      hops: 6
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x1228, 0x1220, 0x1218, 0x11C0, 0x11B8, 0x11B0, 0x11A8]
+    - id: 4656
+      hops: 6
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x1230, 0x1220, 0x1218, 0x11C0, 0x11B8, 0x11B0, 0x11A8]
+    - id: 4664
+      hops: 6
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x1238, 0x1220, 0x1218, 0x11C0, 0x11B8, 0x11B0, 0x11A8]
+    - id: 4672
+      hops: 2
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x1240, 0x11B0, 0x11A8]
+    - id: 4680
+      hops: 3
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x1248, 0x1240, 0x11B0, 0x11A8]
+    - id: 4688
+      hops: 4
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x1250, 0x1248, 0x1240, 0x11B0, 0x11A8]
+    - id: 4696
+      hops: 5
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x1258, 0x1250, 0x1248, 0x1240, 0x11B0, 0x11A8]
+    - id: 4704
+      hops: 6
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x1260, 0x1258, 0x1250, 0x1248, 0x1240, 0x11B0, 0x11A8]
+    - id: 4712
+      hops: 6
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x1268, 0x1258, 0x1250, 0x1248, 0x1240, 0x11B0, 0x11A8]
+    - id: 4720
+      hops: 6
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x1270, 0x1258, 0x1250, 0x1248, 0x1240, 0x11B0, 0x11A8]
+    - id: 4728
+      hops: 4
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x1278, 0x1248, 0x1240, 0x11B0, 0x11A8]
+    - id: 4736
+      hops: 5
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x1280, 0x1278, 0x1248, 0x1240, 0x11B0, 0x11A8]
+    - id: 4744
+      hops: 6
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x1288, 0x1280, 0x1278, 0x1248, 0x1240, 0x11B0, 0x11A8]
+    - id: 4752
+      hops: 6
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x1290, 0x1280, 0x1278, 0x1248, 0x1240, 0x11B0, 0x11A8]
+    - id: 4760
+      hops: 6
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x1298, 0x1280, 0x1278, 0x1248, 0x1240, 0x11B0, 0x11A8]
+    - id: 4768
+      hops: 4
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x12A0, 0x1248, 0x1240, 0x11B0, 0x11A8]
+    - id: 4776
+      hops: 5
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x12A8, 0x12A0, 0x1248, 0x1240, 0x11B0, 0x11A8]
+    - id: 4784
+      hops: 6
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x12B0, 0x12A8, 0x12A0, 0x1248, 0x1240, 0x11B0, 0x11A8]
+    - id: 4792
+      hops: 6
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x12B8, 0x12A8, 0x12A0, 0x1248, 0x1240, 0x11B0, 0x11A8]
+    - id: 4800
+      hops: 6
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x12C0, 0x12A8, 0x12A0, 0x1248, 0x1240, 0x11B0, 0x11A8]
+    - id: 4808
+      hops: 2
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x12C8, 0x11B0, 0x11A8]
+    - id: 4816
+      hops: 3
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x12D0, 0x12C8, 0x11B0, 0x11A8]
+    - id: 4824
+      hops: 4
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x12D8, 0x12D0, 0x12C8, 0x11B0, 0x11A8]
+    - id: 4832
+      hops: 5
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x12E0, 0x12D8, 0x12D0, 0x12C8, 0x11B0, 0x11A8]
+    - id: 4840
+      hops: 6
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x12E8, 0x12E0, 0x12D8, 0x12D0, 0x12C8, 0x11B0, 0x11A8]
+    - id: 4848
+      hops: 6
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x12F0, 0x12E0, 0x12D8, 0x12D0, 0x12C8, 0x11B0, 0x11A8]
+    - id: 4856
+      hops: 6
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x12F8, 0x12E0, 0x12D8, 0x12D0, 0x12C8, 0x11B0, 0x11A8]
+    - id: 4864
+      hops: 4
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x1300, 0x12D0, 0x12C8, 0x11B0, 0x11A8]
+    - id: 4872
+      hops: 5
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x1308, 0x1300, 0x12D0, 0x12C8, 0x11B0, 0x11A8]
+    - id: 4880
+      hops: 6
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x1310, 0x1308, 0x1300, 0x12D0, 0x12C8, 0x11B0, 0x11A8]
+    - id: 4888
+      hops: 6
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x1318, 0x1308, 0x1300, 0x12D0, 0x12C8, 0x11B0, 0x11A8]
+    - id: 4896
+      hops: 6
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x1320, 0x1308, 0x1300, 0x12D0, 0x12C8, 0x11B0, 0x11A8]
+    - id: 4904
+      hops: 4
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x1328, 0x12D0, 0x12C8, 0x11B0, 0x11A8]
+    - id: 4912
+      hops: 5
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x1330, 0x1328, 0x12D0, 0x12C8, 0x11B0, 0x11A8]
+    - id: 4920
+      hops: 6
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x1338, 0x1330, 0x1328, 0x12D0, 0x12C8, 0x11B0, 0x11A8]
+    - id: 4928
+      hops: 6
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x1340, 0x1330, 0x1328, 0x12D0, 0x12C8, 0x11B0, 0x11A8]
+    - id: 4936
+      hops: 6
+      shortest_path_count: 1
+      root_type: unknown
+      path: [0x1348, 0x1330, 0x1328, 0x12D0, 0x12C8, 0x11B0, 0x11A8]
+    - id: 4944
+      hops: 1
+      shortest_path_count: 13
+      root_type: native_stack
+      path: [0x1350, 0x1438]
+    - id: 4952
+      hops: 1
+      shortest_path_count: 13
+      root_type: native_stack
+      path: [0x1358, 0x1438]
+    - id: 4960
+      hops: 1
+      shortest_path_count: 12
+      root_type: native_stack
+      path: [0x1360, 0x1438]
+    - id: 4968
+      hops: 1
+      shortest_path_count: 12
+      root_type: native_stack
+      path: [0x1368, 0x1438]
+    - id: 4976
+      hops: 1
+      shortest_path_count: 1
+      root_type: jni_global
+      path: [0x1370, 0x13A0]
+    - id: 4984
+      hops: 1
+      shortest_path_count: 1
+      root_type: jni_global
+      path: [0x1378, 0x13A0]
+    - id: 4992
+      hops: 1
+      shortest_path_count: 1
+      root_type: jni_global
+      path: [0x1380, 0x13A0]
+    - id: 5000
+      hops: 1
+      shortest_path_count: 1
+      root_type: jni_global
+      path: [0x1388, 0x13A0]
+    - id: 5008
+      hops: 1
+      shortest_path_count: 1
+      root_type: jni_global
+      path: [0x1390, 0x13A0]
+    - id: 5016
+      hops: 1
+      shortest_path_count: 1
+      root_type: jni_global
+      path: [0x1398, 0x13A0]
+    - id: 5024
+      hops: 0
+      shortest_path_count: 1
+      root_type: jni_global
+      path: [0x13A0]
+    - id: 5040
+      hops: 0
+      shortest_path_count: 1
+      root_type: jni_local
+      path: [0x13B0]
+    - id: 5048
+      hops: 1
+      shortest_path_count: 2
+      root_type: jni_local
+      path: [0x13B8, 0x13B0]
+    - id: 5056
+      hops: 0
+      shortest_path_count: 1
+      root_type: jni_global
+      path: [0x13C0]
+    - id: 5064
+      hops: 1
+      shortest_path_count: 1
+      root_type: jni_global
+      path: [0x13C8, 0x13C0]
+    - id: 5072
+      hops: 1
+      shortest_path_count: 1
+      root_type: jni_local
+      path: [0x13D0, 0x13B0]
+    - id: 5088
+      hops: 0
+      shortest_path_count: 1
+      root_type: jni_global
+      path: [0x13E0]
+    - id: 5096
+      hops: 1
+      shortest_path_count: 1
+      root_type: jni_global
+      path: [0x13E8, 0x13E0]
+    - id: 5104
+      hops: 1
+      shortest_path_count: 1
+      root_type: jni_global
+      path: [0x13F0, 0x13E0]
+    - id: 5112
+      hops: 2
+      shortest_path_count: 1
+      root_type: jni_global
+      path: [0x13F8, 0x13F0, 0x13E0]
+    - id: 5120
+      hops: 2
+      shortest_path_count: 1
+      root_type: jni_global
+      path: [0x1400, 0x13F0, 0x13E0]
+    - id: 5128
+      hops: 3
+      shortest_path_count: 1
+      root_type: jni_global
+      path: [0x1408, 0x1400, 0x13F0, 0x13E0]
+    - id: 5136
+      hops: 3
+      shortest_path_count: 1
+      root_type: jni_global
+      path: [0x1410, 0x1400, 0x13F0, 0x13E0]
+    - id: 5144
+      hops: 4
+      shortest_path_count: 1
+      root_type: jni_global
+      path: [0x1418, 0x1410, 0x1400, 0x13F0, 0x13E0]
+    - id: 5152
+      hops: 4
+      shortest_path_count: 1
+      root_type: jni_global
+      path: [0x1420, 0x1410, 0x1400, 0x13F0, 0x13E0]
+    - id: 5160
+      hops: 5
+      shortest_path_count: 1
+      root_type: jni_global
+      path: [0x1428, 0x1420, 0x1410, 0x1400, 0x13F0, 0x13E0]
+    - id: 5176
+      hops: 0
+      shortest_path_count: 1
+      root_type: native_stack
+      path: [0x1438]
+    - id: 5184
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 5200
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 5208
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 5224
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 5232
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 5248
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 5256
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 5272
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 5280
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 5296
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 5304
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 5320
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 5328
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 5336
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 5352
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 5360
+      hops: 2
+      shortest_path_count: 3
+      root_type: reference_cleanup
+      path: [0x14F0, 0x1500, 0x14F8]
+    - id: 5368
+      hops: 0
+      shortest_path_count: 1
+      root_type: reference_cleanup
+      path: [0x14F8]
+    - id: 5376
+      hops: 1
+      shortest_path_count: 1
+      root_type: reference_cleanup
+      path: [0x1500, 0x14F8]
+    - id: 5384
+      hops: 1
+      shortest_path_count: 1
+      root_type: reference_cleanup
+      path: [0x1508, 0x14F8]
+    - id: 5392
+      hops: 1
+      shortest_path_count: 1
+      root_type: reference_cleanup
+      path: [0x1510, 0x14F8]
+    - id: 5400
+      hops: 2
+      shortest_path_count: 3
+      root_type: vm_internal
+      path: [0x1518, 0x1528, 0x1520]
+    - id: 5408
+      hops: 0
+      shortest_path_count: 1
+      root_type: vm_internal
+      path: [0x1520]
+    - id: 5416
+      hops: 1
+      shortest_path_count: 1
+      root_type: vm_internal
+      path: [0x1528, 0x1520]
+    - id: 5424
+      hops: 1
+      shortest_path_count: 1
+      root_type: vm_internal
+      path: [0x1530, 0x1520]
+    - id: 5432
+      hops: 1
+      shortest_path_count: 1
+      root_type: vm_internal
+      path: [0x1538, 0x1520]
+    - id: 5440
+      hops: 2
+      shortest_path_count: 3
+      root_type: vm_internal
+      path: [0x1540, 0x1550, 0x1548]
+    - id: 5448
+      hops: 0
+      shortest_path_count: 1
+      root_type: vm_internal
+      path: [0x1548]
+    - id: 5456
+      hops: 1
+      shortest_path_count: 1
+      root_type: vm_internal
+      path: [0x1550, 0x1548]
+    - id: 5464
+      hops: 1
+      shortest_path_count: 1
+      root_type: vm_internal
+      path: [0x1558, 0x1548]
+    - id: 5472
+      hops: 1
+      shortest_path_count: 1
+      root_type: vm_internal
+      path: [0x1560, 0x1548]
+    - id: 5480
+      hops: 0
+      shortest_path_count: 1
+      root_type: sticky_class
+      path: [0x1568]
+    - id: 5488
+      hops: 0
+      shortest_path_count: 1
+      root_type: vm_internal
+      path: [0x1570]
+    - id: 5496
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 5504
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 5512
+      hops: 0
+      shortest_path_count: 1
+      root_type: sticky_class
+      path: [0x1588]
+    - id: 5520
+      hops: 0
+      shortest_path_count: 1
+      root_type: vm_internal
+      path: [0x1590]
+    - id: 5528
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 5536
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 5544
+      hops: 0
+      shortest_path_count: 1
+      root_type: sticky_class
+      path: [0x15A8]
+    - id: 5552
+      hops: 0
+      shortest_path_count: 1
+      root_type: vm_internal
+      path: [0x15B0]
+    - id: 5560
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 5568
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 5576
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 5584
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 5592
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 5600
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 5608
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 5616
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 5624
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 5632
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 5640
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 5648
+      hops: null
+      path: []   # 不可达 ⇒ 无路径（WP-P5-006 的负例：空路径不等于长度 0）
+    - id: 5656
+      hops: 0
+      shortest_path_count: 1
+      root_type: monitor_used
+      path: [0x1618]
+    - id: 5664
+      hops: 1
+      shortest_path_count: 1
+      root_type: monitor_used
+      path: [0x1620, 0x1618]
+    - id: 5672
+      hops: 2
+      shortest_path_count: 1
+      root_type: monitor_used
+      path: [0x1628, 0x1620, 0x1618]
+    - id: 5680
+      hops: 0
+      shortest_path_count: 1
+      root_type: thread_block
+      path: [0x1630]
+    - id: 5688
+      hops: 1
+      shortest_path_count: 1
+      root_type: thread_block
+      path: [0x1638, 0x1630]
+    - id: 5696
+      hops: 2
+      shortest_path_count: 1
+      root_type: thread_block
+      path: [0x1640, 0x1638, 0x1630]
+    - id: 5704
+      hops: 1
+      shortest_path_count: 1
+      root_type: sticky_class
+      path: [0x1648, 0x1120]
+shapes:   # 结构性断言（比逐数字更强的证据：形状错了但总数巧合对上的情况必须能挡住）
+  chain_nodes: 10
+  chain_head_idom: super_root
+  chain_suffix_dominated: true   # chain-i 支配 chain-9（后缀全支配）
+  tree_nodes: 40
+  cycle_nodes: 5
+  cycle_entries: 5   # 支配者落在环外的环入口点数
+  cycle_no_dominator_inside: true   # 按定义算：环内任一点删图后其余仍可达 ⇒ 环内互不支配
+  shared_leaf_retained_equals_shallow: true
+  unreachable_objects: 44

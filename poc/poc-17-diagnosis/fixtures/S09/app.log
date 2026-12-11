@@ -1,0 +1,6 @@
+[0.268s][info][jfr,startup] Started recording 1. The result will be written to:
+[0.268s][info][jfr,startup] 
+[0.268s][info][jfr,startup] /Users/wangqingsong/Documents/JPA/poc/poc-17-diagnosis/fixtures/S09/recording.jfr
+FAULTAPP mode=stallSafepoint seconds=20
+OTLP_WRITTEN /Users/wangqingsong/Documents/JPA/poc/poc-17-diagnosis/java/../fixtures/S09/otlp.json spans=0
+FAULTAPP DONE mode=stallSafepoint spans=0

@@ -1,0 +1,22 @@
+# 本文件由 scripts/collect-scenarios.sh 从 workload/MvpWorkload.expected.yaml
+# **原样拆出**（仅整体左移 4 空格），勿单独编辑副本——改口径请改主表后重新采集。
+# 拆分目的：让每个样本目录自带判定依据（JPA-09-002 §16.3）。
+scenario: GD-S01
+mode: baseline
+duration_seconds: 30
+workers: 2
+intent: 控制组——低强度确定性生活，既不触发频繁 GC 也不产生竞争。
+structure:
+  thread_names: [workload-baseline]
+  summary_fields_present: [iterations, checksum, threads_alive, deadlock_pairs]
+  deadlock_pairs: 0
+lower_bound:
+  workload_ticks: 25            # 每秒一行 TICK，30 s 场景至少 25 行
+  jfr_chunk_count: 1
+analysis_must:
+  - "JVM 概览的线程数与 SUMMARY 的 threads_alive 同量级（±JVM 内部线程）"
+  - "GC 事件数极少：本场景是「无异常」的参照，用于验误报率"
+analysis_must_not:
+  - "不得报出任何死锁、锁竞争热点或内存泄漏趋势"
+  - "不得把 WAITING 线程判为异常（baseline 无长等待线程，但 JVM 内部线程天生 WAITING）"
+verified: "2026-12-01 烟测 duration=3：rc=0、iterations=14、threads_alive=7、deadlock_pairs=0"

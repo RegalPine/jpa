@@ -1,0 +1,17 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Checking jpa-parser-core v0.3.0 ($HOME/Documents/JPA/crates/parser-core)
+    Checking jpa-parser-thread-dump v0.3.0 ($HOME/Documents/JPA/crates/parser-thread-dump)
+    Checking jpa-parser-jfr v0.3.0 ($HOME/Documents/JPA/crates/parser-jfr)
+    Checking jpa-parser-gc-log v0.3.0 ($HOME/Documents/JPA/crates/parser-gc-log)
+    Checking jpa-data-format v0.3.0 ($HOME/Documents/JPA/crates/data-format)
+    Checking jpa-data-access v0.3.0 ($HOME/Documents/JPA/crates/data-access)
+    Checking jpa-application v0.3.0 ($HOME/Documents/JPA/crates/application)
+    Checking jpa-query v0.3.0 ($HOME/Documents/JPA/crates/query)
+    Checking jpa-app-desktop v0.3.0 ($HOME/Documents/JPA/crates/app-desktop)
+    Checking jpa-app-cli v0.3.0 ($HOME/Documents/JPA/crates/app-cli)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.07s

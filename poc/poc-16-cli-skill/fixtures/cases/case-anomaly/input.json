@@ -1,0 +1,36 @@
+{
+  "case": "case-anomaly",
+  "source": "frozen-poc16",
+  "metric": "p99_latency_ms",
+  "policy": {
+    "method": "static_threshold",
+    "threshold_ms": 500,
+    "critical_ratio": 1.8
+  },
+  "points": [
+    {
+      "t_ms": 1000,
+      "value": 420
+    },
+    {
+      "t_ms": 2000,
+      "value": 380
+    },
+    {
+      "t_ms": 3000,
+      "value": 610
+    },
+    {
+      "t_ms": 4000,
+      "value": 520
+    },
+    {
+      "t_ms": 5000,
+      "value": 480
+    },
+    {
+      "t_ms": 6000,
+      "value": 900
+    }
+  ]
+}

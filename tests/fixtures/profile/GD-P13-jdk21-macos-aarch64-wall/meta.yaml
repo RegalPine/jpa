@@ -1,0 +1,81 @@
+# GD-P13 —— 合成 Wall-clock Profile（async-profiler collapsed 文本，含阻塞态样本）
+# 依据 JPA-09-003 §10.3 + JPA-08-004 §5.2；由 tests/fixtures/scripts/gen-synthetic-profile.py 生成。
+# 复现：python3 tests/fixtures/scripts/gen-synthetic-profile.py
+
+# --- 标识 --------------------------------------------------------------
+id: GD-P13
+version: 1
+type: DS-PROFILE
+scenario: wallclock
+used_by: [POC-10, WP-P4-004, WP-P4-005]
+
+# --- 来源 --------------------------------------------------------------
+source: synthetic
+source_program: scripts/gen-synthetic-profile.py
+source_upstream: null
+generated_at: 2026-12-01T00:00:00+08:00
+
+# --- JVM / OS ----------------------------------------------------------
+jdk_version: "21.0.13+11"
+jdk_distribution: Temurin
+jvm_impl: HotSpot
+jvm_bits: 64
+release: 21
+os_name: macOS
+os_version: "26.7.3"
+os_arch: aarch64
+cpu_model: "Apple M1"
+physical_cores: 8
+container: false
+
+# --- 采集工具与参数 ----------------------------------------------------
+collector: synthetic
+collector_version: "gen-synthetic-profile.py v1"
+collect_command: |
+  python3 tests/fixtures/scripts/gen-synthetic-profile.py
+jvm_args: []
+sampling_settings: wall
+duration_s: null
+# Wall-clock：weight = 墙钟毫秒。刻意与 GD-P12（CPU，weight=样本计数）用不同单位，
+# 使「CPU 与 Wall-clock 混聚/原始 count 直接比」这条语义守卫可被显式测负例。
+weight_unit: ms
+profile_type: WALL_CLOCK
+
+# --- 文件事实（与脚本打印值一致）----------------------------------------
+file: raw/wallclock.collapsed
+size_bytes: 152
+sha256: "d1eefdc61b9b79a0f08bd234b045da4bb7f006f7d056987f8e2df2da76bf4621"
+record_count: 7
+format: async-profiler collapsed text
+structure_features:
+  - "7 条唯一栈链，权重合计 2350，最大深度 3"
+  - "多线程臂 io-1..2 + 单线程臂 main"
+  - "含阻塞态样本 block.lock_wait / block.pool_queue / block.sleep（wall 有、CPU 无）"
+compression: none
+external: false
+location: null
+
+# --- 数据质量 ----------------------------------------------------------
+quality: GOLDEN
+verified_by: scripts/verify.sh
+reviewed: false
+
+# --- 预期结果 ----------------------------------------------------------
+expected:
+  - "collapsed_stack_count == 7"
+  - "collapsed_weight_total == 2350"
+  - "collapsed_stack_depth_max == 3"
+notes: |
+  2350 = 逐帧 Self 之和（read=210, parse=30, lock_wait=500, pool_queue=410,
+  runloop=200, sleep=1000）；main Total=1200、block Total=1910 是「墙钟里被阻塞吃掉」
+  的量，与 CPU Profile（GD-P12）对照即体现「wall ≠ cpu」。帧名空间与 GD-P12 完全不相交
+  （io./block. vs main/a/worker），便于负例断言聚合跨 profile_type 相加被拒。
+
+# --- 许可与脱敏 --------------------------------------------------------
+license: self-generated
+license_text: 由本项目合成产生，权利归本项目。
+sanitised: true
+sanitise_rules:
+  - "帧名为人为构造，无真实类/方法泄露"
+contains_personal_data: false
+redistributable: true

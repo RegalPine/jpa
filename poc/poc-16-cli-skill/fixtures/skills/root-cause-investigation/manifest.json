@@ -1,0 +1,49 @@
+{
+  "skill": {
+    "id": "jpa.root-cause-investigation",
+    "name": "Root Cause Investigation",
+    "version": "1.0.0",
+    "description": "Cross-domain root cause candidates with evidence and verification plans (06-003 §7.6).",
+    "category": "investigation",
+    "compatibility": {
+      "product": {
+        "min_version": "2.0.0"
+      }
+    },
+    "capabilities": [
+      "analysis.exception",
+      "analysis.root_cause",
+      "investigation.create",
+      "investigation.extend"
+    ],
+    "permissions": [
+      "dataset.read",
+      "metrics.read"
+    ],
+    "risk_level": "L1",
+    "inputs": [
+      {
+        "name": "dataset_id",
+        "type": "string",
+        "required": true
+      }
+    ],
+    "outputs": [
+      {
+        "name": "root_cause_report",
+        "type": "root_cause_report"
+      }
+    ],
+    "execution": {
+      "mode": "request_response",
+      "timeout_seconds": 300
+    },
+    "resources": {
+      "max_memory_mb": 1024,
+      "max_cpu_percent": 50
+    },
+    "audit": {
+      "enabled": true
+    }
+  }
+}

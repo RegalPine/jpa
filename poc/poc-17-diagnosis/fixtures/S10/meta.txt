@@ -1,0 +1,10 @@
+scenario=S10
+case=mixFaults
+jvm_major=21
+os_arch=aarch64
+window_seconds=20
+exit_code=0
+artifacts=gc.log,jfr.txt,threaddump
+jvm_args=-Xmx128m
+gc_args=-Xlog:gc*,safepoint:file=/Users/wangqingsong/Documents/JPA/poc/poc-17-diagnosis/java/../fixtures/S10/gc.log:time,uptime,level,tags
+java_version=openjdk version "21.0.13.1" 2026-11-17 LTS

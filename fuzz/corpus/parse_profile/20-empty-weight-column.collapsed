@@ -1,0 +1,18 @@
+main;a;b;c 
+main;a;b;d 
+main;a;e 
+main 
+worker-1;task;compute 
+worker-1;task;wait 
+worker-2;task;compute 
+worker-3;task;serialize 
+deep.d0;deep.d1;deep.d2;deep.d3;deep.d4;deep.d5;deep.d6;deep.d7;deep.d8;deep.d9;deep.d10;deep.d11;deep.d12;deep.d13;deep.d14;deep.d15;deep.d16;deep.d17;deep.d18;deep.d19;deep.d20;deep.d21;deep.d22;deep.d23;deep.d24;deep.d25;deep.d26;deep.d27;deep.d28;deep.d29;deep.d30;deep.d31;deep.d32;deep.d33;deep.d34;deep.d35;deep.d36;deep.d37;deep.d38;deep.d39;deep.d40;deep.d41;deep.d42;deep.d43;deep.d44;deep.d45;deep.d46;deep.d47;deep.d48;deep.d49 
+rec;fib;fib;fib;fib;fib;fib;base 
+rec;fib;fib;fib;base 
+main;jni;native.Java_java_lang_System_arraycopy 
+main;jni;native.G1ParScanThreadState_copy_to_survivor 
+main;a;inline.java.util.HashMap_get 
+main;a;inline.java.util.HashMap_hash 
+bulk;hotpath 
+sparse;sample 
+main;z 1

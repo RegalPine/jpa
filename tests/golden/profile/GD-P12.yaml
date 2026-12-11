@@ -1,0 +1,53 @@
+# GD-P12 CPU Profile —— 火焰图聚合的权威期望表（Self/Total 正确性验证集）
+# 消费者：poc/poc-10-flame（验收）、crates/analysis-cpu/tests/golden_aggregation.rs（回归）
+# 生成源：tests/fixtures/scripts/gen-synthetic-profile.py（改动栈数据后必须同步本表）
+#
+# 聚合口径（写死为约定，测试据此对账，不得各猜各的）：
+#   - 按「帧名」聚合为一棵 inclusive 树；
+#   - Total(frame) = 所有「帧链中出现该帧」的栈的权重之和（每条栈计一次，即使递归多次）；
+#   - Self(frame)  = 所有「以该帧为叶子」的栈的权重之和；
+#   - 恒等式 Self + Σ(子树 Self) == Total 对每个非叶子成立，ΣSelf == total_weight。
+#   - 递归臂 fib：两条 rec 栈各计一次 → Total(fib)=33、Self(fib)=0、Total(base)=33、Self(base)=33。
+id: GD-P12
+profile_type: CPU
+unit: samples
+total_weight: 385
+stack_count: 17
+depth_max: 50
+frames:
+  main:      { self: 1,   total: 37 }
+  a:         { self: 0,   total: 30 }
+  b:         { self: 0,   total: 15 }
+  c:         { self: 10,  total: 10 }
+  d:         { self: 5,   total: 5 }
+  e:         { self: 3,   total: 3 }
+  worker-1:  { self: 0,   total: 22 }
+  worker-2:  { self: 0,   total: 20 }
+  worker-3:  { self: 0,   total: 7 }
+  task:      { self: 0,   total: 49 }
+  compute:   { self: 40,  total: 40 }
+  wait:      { self: 2,   total: 2 }
+  serialize: { self: 7,   total: 7 }
+  # deep.d0..d48 每个 total=15 self=0；deep.d49 是叶子 self=15 total=15
+  deep.d49:  { self: 15,  total: 15 }
+  rec:       { self: 0,   total: 33 }
+  fib:       { self: 0,   total: 33 }   # 递归：每条 rec 栈计一次
+  base:      { self: 33,  total: 33 }
+  jni:       { self: 0,   total: 6 }
+  native.Java_java_lang_System_arraycopy: { self: 4, total: 4 }
+  native.G1ParScanThreadState_copy_to_survivor: { self: 2, total: 2 }
+  inline.java.util.HashMap_get:  { self: 6, total: 6 }
+  inline.java.util.HashMap_hash: { self: 6, total: 6 }
+  bulk:      { self: 0,   total: 250 }
+  hotpath:   { self: 250, total: 250 }
+  sparse:    { self: 0,   total: 1 }
+  sample:    { self: 1,   total: 1 }
+# deep.d0..d48 的 total（供深度链断言；self 一律为 0）
+deep_chain:
+  total_each: 15
+  depth: 50
+  leaf: deep.d49
+notes: |
+  Σself（上表单值帧 + deep.d49=15 + deep.d0..d48 各 0）必须等于 total_weight=385；
+  这是「聚合不吞/不造权重」的最强回归断言。deep 链的 49 个中间帧 self=0/total=15，
+  测试按 deep_chain 规则整体核对，避免把 50 行逐一写死。

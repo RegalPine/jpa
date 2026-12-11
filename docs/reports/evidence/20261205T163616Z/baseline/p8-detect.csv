@@ -1,0 +1,23 @@
+captured_at_unix_ms,profile,operation,iters,ns_per_op,sentinel_ns,note
+1796488512260,release,normalizer.aggregate.mean@1k,20000,2365.8,4000,每序列一次的均值（§5.3）
+1796488512260,release,normalizer.percentile.p50@1k,20000,6914.7,12000,排序型分位：O(n log n) 的本族代表
+1796488512260,release,normalizer.aggregate.mean@10k,2000,13154.7,40000,同操作 ×10 长度（线性度对照）
+1796488512260,release,normalizer.percentile.p50@10k,2000,104061.0,160000,分位排序 ×10 长度
+1796488512260,release,baseline.from_samples@1k,20000,12307.2,30000,滚动基线单遍重建（§7.2，reservoir=512）
+1796488512260,release,baseline.robust_stddev@1k,20000,6883.8,20000,1.4826·MAD：每个统计检测都要一次
+1796488512260,release,baseline.robust_stddev@10k,2000,6946.9,200000,同操作 ×10 长度
+1796488512260,release,detectors.threshold@1k,20000,1400.0,8000,§8 绝对阈值（含 validate + 聚合）
+1796488512260,release,detectors.threshold@10k,2000,16007.5,80000,同操作 ×10 长度
+1796488512260,release,detectors.trend@1k,20000,4512.0,20000,§10 最小二乘斜率（单遍求和）
+1796488512260,release,detectors.trend@10k,2000,47009.6,200000,同操作 ×10 长度
+1796488512260,release,detectors.change_point@1k,20000,994.7,30000,§11 变化点：常数参考段 + MAD 尺度
+1796488512260,release,detectors.change_point@10k,2000,9939.5,300000,同操作 ×10 长度
+1796488512260,release,detectors.burst@1k,20000,1931.7,4000,§12 突发：桶峰值扫描
+1796488512260,release,detectors.burst@10k,2000,19478.8,40000,同操作 ×10 长度
+1796488512260,release,detectors.statistical@1k,20000,10222.6,15000,§9 z-score：基线只读、标量入参 ⇒ 与序列长度无关，但每次重算 MAD 尺度
+1796488512260,release,detectors.correlate,200000,30.0,200,§13 共现合并：不得复制序列
+1796488512260,release,pipeline.detect.8domains,5000,6633.9,30000,一次完整检测（§26.1 的 API 粒度）
+1796488512260,release,pipeline.group,20000,1309.3,3000,§18 按目标聚合（键构造不得每次重算）
+1796488512260,release,pipeline.lifecycle_advance,200000,2.2,200,§19 状态机推进（每次事件一次）
+1796488512260,release,pipeline.group@1x,20000,1333.7,3000,候选数基准（单轮）
+1796488512260,release,pipeline.group@10x,2000,11734.3,30000,候选数 ×10（同键规模放大）

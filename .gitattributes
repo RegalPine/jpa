@@ -1,0 +1,19 @@
+# 统一换行策略：源码按平台原生，测试数据与文档固定 LF
+* text=auto eol=lf
+
+# Golden Dataset 样本与二进制
+*.jfr binary
+*.hprof binary
+*.log binary
+*.bin binary
+*.gz binary
+
+# 文档与报告
+*.md text diff=markdown
+*.csv text eol=lf
+
+# Rust
+*.rs text eol=lf diff=rust
+
+# 导出物不参与行数统计
+poc/reports/data/*.txt linguist-generated=true

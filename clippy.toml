@@ -1,0 +1,11 @@
+# JPA 正式 Workspace 的 clippy 基线（JPA-09-003 §11.3）
+# 门禁命令：cargo clippy --workspace --all-targets --all-features -- -D warnings
+msrv = "1.85"
+# 任务/解析相关 API 参数天然较多，放宽到 8 以避免无意义地打包参数结构体
+too-many-arguments-threshold = 8
+# 类型复杂度上限：大文件解析产生的嵌套集合需显式别名，禁止失控嵌套
+type-complexity-threshold = 300
+# 单文件行数与认知复杂度由评审控制，不在 clippy 里做形式化门禁
+# JpaError 携带 ErrorContext/PartialResult/source，Err 变体天然超过 256 字节。
+# 全仓库统一以 `Result<T, JpaError>` 传播错误（JPA-09-003 §9.1），不做装箱。
+large-error-threshold = 512

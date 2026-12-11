@@ -1,0 +1,28 @@
+# 本文件由 scripts/collect-scenarios.sh 从 workload/MvpWorkload.expected.yaml
+# **原样拆出**（仅整体左移 4 空格），勿单独编辑副本——改口径请改主表后重新采集。
+# 拆分目的：让每个样本目录自带判定依据（JPA-09-002 §16.3）。
+scenario: GD-S08
+mode: pool-exhaust
+duration_seconds: 60
+workers: 3
+intent: 固定 3 线程池 + 每任务睡 3 s + 一次性投 36 个任务 ⇒ 活跃数达到池上限、队列显著堆积。
+structure:
+  pool_core_size: 3
+  task_sleep_ms: 3000
+  submitted_tasks: 36
+  queue_capacity: 60
+  # 池在 36 s 就排空（36 任务 ÷ 3 线程 × 3 s），而场景跑 60 s ⇒ SUMMARY 的
+  # 瞬时 pool_active/pool_queue 必为 0。首轮采集就是拿它当断言而自校验 FAIL。
+  # 因此已知答案落在**峰值**上：负载在每条 TICK 采样并累计（实测首轮 active=3/queue=33）。
+  pool_drain_seconds: 36
+lower_bound:
+  pool_active_peak: 3
+  pool_queue_peak: 10                       # 36 个任务一次性入队，消费 3 个
+  threads_alive: 3
+analysis_must:
+  - "线程池指标必须给出 active / queue / completed 三个量，且 active ≤ 池上限；队列从峰值单调下降可见（峰值由 WORKLOAD-SUMMARY 的 pool_*_peak 提供）"
+  - "必须能把「池饱和」与「单个方法慢」区分开：根因指向 slowTask 的 3 s 睡眠而不是 CPU"
+  - "任务吞吐（completed/s）与队列堆积速率同向对账"
+analysis_must_not:
+  - "不得因为活跃线程数=池大小就报 CPU 瓶颈（本场景线程几乎全在 TIMED_WAITING）"
+verified: "2026-12-01 烟测 duration=3：rc=0、pool_active=3、queue 非空（TICK 行 queue 字段可读）"

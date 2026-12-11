@@ -1,0 +1,96 @@
+INCREMENT=1（非门禁轮，不作为 DoD 证据；JPA-09-002 §16.3）
+标识：P7R3
+UTC：2026-12-04T04:33:57Z
+HEAD：c7bd5be
+工具链：rustc 1.99.1 (58cf8f9c3 2026-10-13) / cargo 1.99.1 (5f94df478 2026-08-27) / clippy 0.1.99 (58cf8f9c35 2026-10-13)
+src_digest_start=56fb285b40547f5b
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+fmt=PASS clippy=PASS(rc=0) test=PASS(rc=0)
+测试总量：2453 passed / 133 个测试目标 / 5 ignored / 0 failed
+poc workspace：fmt=PASS clippy=PASS(rc=0) test=PASS(rc=0)
+poc 测试总量：484 passed / 42 个测试目标 / 5 ignored / 0 failed
+src_digest_end=56fb285b40547f5b
+证据时效=FRESH
+基线对比：基线 docs/reports/evidence/POST-DOCS-VERIFY-P7R2-test.log
+用例总数：基线 2364 → 本次 2453
+全名差异行：89（含模块路径变化，逐条需可归因）
+叶子名差异行：89（0 即用例未增未减，计划 §5 的判据）
+叶子名差异明细（< 仅基线有 / > 仅本次有）：
+  > a_force_killed_bridge_is_never_reported_as_a_graceful_stop
+  > a_late_cancellation_during_detach_does_not_fabricate_an_outcome
+  > a_process_that_already_exited_is_never_signalled
+  > a_second_artifact_under_the_same_key_is_refused_not_counted
+  > admission_grants_when_quotas_are_generous
+  > admission_reuse_surfaces_the_four_numbers_and_a_step
+  > advance_is_the_only_writer_of_state_and_ended_at
+  > all_six_cancellation_paths_reach_a_distinct_verdict
+  > an_unreaped_bridge_stays_visible_on_its_own_thread
+  > artifact_kind_marks_only_heap_dump_as_high_cost
+  > available_parallelism_is_read_only_for_disclosure
+  > bare_integer_duration_is_rejected_not_guessed
+  > both_local_jdk_arms_parse_from_recorded_output
+  > bridge_counters_are_thread_local
+  > bridge_counters_are_thread_local_and_move_together
+  > bridge_id_and_target_pid_are_different_processes
+  > budget_drop_counters_do_not_leak_across_threads
+  > build_command_orders_java_classpath_args_mainclass
+  > cancellation_records_who_asked_for_it_not_just_that_it_stopped
+  > cancelling_a_terminal_session_is_an_idempotent_no_op
+  > crlf_line_endings_are_normalised_at_the_protocol_layer
+  > default_parallelism_is_four_not_half_the_host_cores
+  > defaults_are_documented_numbers_not_magic
+  > depth_and_node_guards_bound_structure_without_overflow
+  > detach_failure_is_never_read_as_success
+  > disk_probe_without_path_skips_instead_of_faking_health
+  > drop_counters_are_thread_local_and_never_silent
+  > drop_kind_labels_are_stable_and_complete
+  > dropped_counts_are_reported_separately_from_completeness
+  > empty_request_id_is_refused_at_construction
+  > error_response_is_actionable_and_contradictions_are_visible
+  > event_rate_gate_opens_closes_and_resets_on_window_boundary
+  > every_error_variant_is_reachable_and_maps_to_a_typed_error
+  > exit_status_normalisation_keeps_signal_information
+  > exponent_notation_is_not_a_digit_overflow
+  > fingerprint_ignores_budget_and_sampling_but_never_the_identity
+  > finish_never_rewrites_another_sessions_conclusion
+  > frame_identity_discrimination_is_precedenced_not_guessy
+  > frame_labels_and_counters_move_together
+  > frame_rate_is_a_separate_ceiling_from_event_rate
+集合等价判定=DRIFT —— 必须逐条归因后才可继续
+
+## DRIFT 逐条归因（计划 §5「必须逐条归因后才可继续」）
+
+集合等价判定为 DRIFT 是**预期结果**：Stage 3 新建了 `jpa-collector-core` 的五个模块与
+一份集成测试，必然新增用例。归因如下（全部由本目录的 names / leaf 文件机器算出，
+不是估算）：
+
+| 项 | 值 | 依据 |
+|---|---|---|
+| 全名差异（新增） | **89** | `comm -13` on `*-names-base.txt` / `*-names.txt` |
+| 全名差异（删除） | **0** | 同上反向；0 ⇒ 没有用例被改名或删除 |
+| 新增用例的 unique 叶子名 | **89** | 与新增全名数相等 ⇒ 89 条各是各的，无重名 |
+| 与既有叶子名撞名 | **0** | 见下方自我修正第 1 条：出现过 1 例，已重命名消除 |
+| 用例总数 | 2364 → **2453** | 差 89，逐项对上 |
+| 测试目标 | 132 → **133** | +1 = `crates/collector-core/tests/counters.rs`；`jpa-collector-core` 的 lib 目标在 Stage 1（P7R1）建档时已计入，故不 +2 |
+| ignored | 5 → **5** | 只增不减（计划 §Summary 硬约束），本轮无需独占机器的测量类用例 |
+| failed | **0** | 四式复算：`grep -cE '^test [^ ].* FAILED$'` = 0 |
+
+89 的构成：`cargo test --offline -p jpa-collector-core` = **84 lib + 5 integration**，
+分别来自 `src/{protocol,contract,budget,bridge,lifecycle}.rs` 与 `tests/counters.rs`。
+
+归因过程中的两处自我修正（必须记，否则下一轮会重犯）：
+
+1. **第一版 P7R3 出现过 1 例叶子名撞名**：新写的 `protocol::tests::the_four_wire_guardrails_all_surface_typed_errors`
+   与 P6 的 `crates/parser-otel/tests/fuzz_regressions.rs:173` 同名（两条打的是不同的四道护栏：
+   OTLP 线型 vs 桥帧文本）。后果是「89 个新增全名只对应 88 个新增 unique 叶子名」——
+   叶子名漂移比对正是靠这个数量差来发现改名/删除的，制造重名等于给下一轮的自己埋雷。
+   ⇒ 已重命名为 `the_four_bridge_wire_guardrails_all_surface_typed_errors` 并在文档注释里写明为何带 `bridge_`。
+2. **重命名改了 `src/*.rs`，故整轮 P7R3 重跑**（不是只跑受影响的那个 crate）：
+   `src_digest` 只含 `crates/**/src/*.rs`，跑轮期间动 src 会让时效判定从 FRESH 变 STALE。
+   本文件的 `src_digest_start == src_digest_end == 56fb285b40547f5b` 就是这个顺序的证明。
+
+fuzz 第 7 目标不在本轮覆盖面上（`fuzz/` 是独立 workspace，`verify-increment.sh` 无该臂，
+P6 **PD-29** 同族口径）；其编译门与烟雾测证据单见
+`POST-DOCS-VERIFY-P7R3-fuzz-bridge-smoke.log`。

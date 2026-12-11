@@ -1,0 +1,97 @@
+# GD-P21 —— 合成 GC Log（列式基准与端到端精确对账用）样本元数据。
+# 字段依据：JPA-09-003 §10.3（7 项）+ JPA-08-004 §5.2（10 项）。
+# 与 GD-001/002/003 的根本区别：本样本不是采集来的，而是 `scripts/gen-synthetic-events.py`
+# 按固定种子生成的，因此 quality=RAW、不进入 Golden 验收集，只提供「计数可事先知道」
+# 这一件事——真实样本的断言只能是 `>=`，本样本可以写 `==`。
+
+# --- 标识 --------------------------------------------------------------
+id: GD-P21
+version: 1
+type: DS-GCLOG
+scenario: synthetic-columnar
+used_by: [WP-P2-009, WP-P2-011, P2-E2E]
+
+# --- 来源 --------------------------------------------------------------
+source: self-generated
+source_program: scripts/gen-synthetic-events.py
+source_upstream: null
+generated_at: 2026-11-29T22:24:00+08:00
+
+# --- JVM / OS（全部为「声明值」：没有真实 JVM 产生过这份日志）-----------
+jdk_version: "21.0.2(声明)"
+jdk_distribution: synthetic-script
+jvm_impl: HotSpot(声明)
+jvm_bits: 64
+release: 21
+os_name: macOS
+os_version: "26.6.2"
+os_arch: arm64
+cpu_model: null
+physical_cores: null
+container: false
+
+# --- 生成方式 ----------
+collector: synthetic-script
+collector_version: "gen-synthetic-events.py @ seed=20261129"
+collect_command: |
+  python3 tests/fixtures/scripts/gen-synthetic-events.py
+jvm_args: []
+sampling_settings: null
+duration_s: null
+
+# --- 文件事实（由脚本实测打印，非估算）--------------------------------
+file: raw/gc.log
+size_bytes: 716924
+sha256: "6aa434d174623cfe8d8fdc5d4f42a6f4d5ecdc44e9fe9fa496b29ec075f02785"
+record_count: 6081
+format: Unified GC Log (JDK 9+ decor, synthetic)
+structure_features:
+  - "400 个 Young 周期，其中 399 个闭合、1 个刻意只给开始行"
+  - "2 个 Full 周期（Pause Full，用于区分停顿类型）"
+  - "459 行 safepoint（399 行随周期、60 行独立触发）"
+  - "3 行完全无装饰器（必须落 LOG_LINE 而不是被丢掉）"
+  - "2 行阶段耗时无单位（必须报 UNIT_UNKNOWN 而不是按 ms 猜）"
+  - "1 行 320 字符超长消息（触发 event_name 截断，用于验证截断不影响 byte range）"
+  - "时间轴严格单调（刻意不含轮转/锚点漂移，那两类由 data-format 单测覆盖）"
+  - "400 行 gc,age 带 `(max threshold 15)`：这是 JDK 21 的真实输出，但落在解析器的
+     第三个括号语法位上，因此每条会报一条 UNKNOWN_SEMANTIC_FIELD（风险 R-26）"
+compression: none
+external: false
+location: null
+
+# --- 数据质量 ----------------------------------------------------------
+quality: RAW
+verified_by: scripts/verify.sh
+reviewed: false
+
+# --- 预期结果（表达式由 scripts/verify.sh 求值，op ∈ {==,!=,>=,<=,>,<,=~}）---
+# 每一条都能从上面的结构事实推出来，不是先跑一遍再抄答案：
+#   pause 行 = 2×399（闭合 Young 的开始行 + 收尾行）+ 1（未闭合 Young 只有开始行）
+#            + 2×2（Full 的开始行 + 收尾行）= 803
+#   行数     = 7 头部 + Σ(Young) + Σ(Full) + 60 独立安全点 + 3 无装饰器 + 1 超长
+# 注：`未闭合周期` 不在这里——它是解析侧事实（靠 GC ID 的开/收配对），
+# 文件层无法用一行 grep 可靠算出，由 crates/application/tests/import_e2e.rs 的
+# `CYCLE_UNCLOSED == 1` 断言接管。
+expected:
+  - "record_count == 6081"
+  - "log_line_count == 6081"
+  - "gc_pause_count == 803"
+  - "safepoint_line_count == 459"
+  - "has_unified_decor == 6078"
+  - "unit_unknown_line_count == 2"
+  - "undecorated_line_count == 3"
+notes: |
+  本样本只证明「管线在已知规模下不吞数据」，不证明解析器能读懂真实世界的全部变体——
+  后者由 GD-001/002/003 负责。规模选择 6,081 行 / 700 KB 的理由：够让列式写入跨过
+  多个块（观察压缩与谓词下推的效果），又远小于 5 MB 的 Git 直接跟踪上限。
+  需要更大规模做基准时，改脚本里的 YOUNG_CYCLES 并在测试里用临时目录生成，
+  **不要**把大文件提交进仓库（JPA-08-004 §5.4）。
+
+# --- 许可与脱敏 --------------------------------------------------------
+license: self-generated
+license_text: 由本项目脚本生成，权利归本项目。
+sanitised: true
+sanitise_rules:
+  - "全部内容为脚本生成，不含主机名/用户名/绝对路径"
+contains_personal_data: false
+redistributable: true

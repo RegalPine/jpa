@@ -1,0 +1,20 @@
+FAULTAPP mode=retainObjects seconds=20
+retained=1024
+retained=2048
+retained=3072
+retained=4096
+retained=5120
+retained=6144
+retained=7168
+retained=8192
+retained=9216
+retained=10240
+retained=11264
+retained=12288
+retained=13312
+retained=14336
+Exception in thread "main" java.lang.OutOfMemoryError: Java heap space
+	at java.io.BufferedWriter.<init>(BufferedWriter.java:105)
+	at java.io.BufferedWriter.<init>(BufferedWriter.java:88)
+	at FaultApp.writeOtlp(FaultApp.java:550)
+	at FaultApp.main(FaultApp.java:74)

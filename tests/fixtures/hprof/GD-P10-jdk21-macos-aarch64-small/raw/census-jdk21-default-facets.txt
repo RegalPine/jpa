@@ -1,0 +1,21 @@
+file=tests/fixtures/hprof/GD-P10-jdk21-macos-aarch64-small/raw/heap-jdk21-default.hprof
+size_bytes=13773529
+format_identifier='JAVA PROFILE 1.0.2'
+identifier_size=8
+header_timestamp=1796204907114
+
+面 | 判定 | 证据
+---|------|---
+HPROF Header | PASS | JAVA PROFILE 1.0.2 / idsize=8 / ts=1796204907114
+Identifier Size | PASS | 全部 id 按 8 B 读取，UTF8=42701 LOAD_CLASS=1014
+Record | PASS | 共 43783 条；未知 {}；不完整 0
+Class Dump | PASS | 1014 个；含字段表类 1014 个；super 链 1013 条
+Instance Dump | PASS | 30262 个；布局未知类 0 个；实例字段边 39232
+Object Array | PASS | 2808 个；元素边 54466
+Primitive Array | PASS | 11180 个；元素类型分布 {'int': 1915, 'long': 9, 'double': 3, 'byte': 9234, 'boolean': 2, 'short': 6, 'char': 9, 'float': 2}
+GC Root | PASS | 共 988 条 / 去重 930 个对象；{'jni_global': 55, 'java_frame': 68, 'sticky_class': 854, 'thread_object': 11}
+Heap Dump Segment | PASS | HEAP_DUMP=0 SEGMENT=14 END=1；段内不完整 0
+Constant Pool | PASS | 常量池按 (index,type,value) 跳读，读后紧接静态字段表且总长与 record length 自洽
+Class Loader 信息 | PASS | LOAD_CLASS=1014；无 LOAD_CLASS 的 array/匿名类对象 0 个
+
+FACETS_TOTAL=11 FACETS_NOT_PASS=0 DEGRADED=0

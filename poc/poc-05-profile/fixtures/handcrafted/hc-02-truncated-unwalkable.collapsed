@@ -1,0 +1,4 @@
+main;[unknown];com.acme.Svc.handle 2
+main;com.acme.Svc.run;[break_stack];com.acme.Svc.tail 1
+[not_walkable] 1
+main;com.acme.Svc.run 5

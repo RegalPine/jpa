@@ -1,0 +1,17 @@
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+   Compiling jpa-domain v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/domain)
+   Compiling jpa-analysis-cpu v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-cpu)
+    Finished `release` profile [optimized + debuginfo] target(s) in 9.63s
+     Running tests/resource_budget.rs (target/release/deps/resource_budget-8306001d6a0ac3eb)
+
+running 2 tests
+test a_key_budget_caps_the_peak_and_says_so ... 键预算：不设限 8210832 B / 峰值 30613666 B / 20000 格；预算 1000 → 684000 B / 峰值 39509673 B / 1000 格
+键预算：不设限 8210832 B / 峰值 30613666 B；预算 1000 → 684000 B / 峰值 39509673 B；完整性声明：PARTIAL：键预算 1000 已用满，1900 条样本未获得独立键格子（21900 次吸收进入残量），合计与逐帧明细不一致，后者仅供排序参考
+ok
+test the_peak_follows_key_cardinality_and_not_the_sample_count ... 键基数成本模型：2000 键 → 1360272 B；同键 ×100 样本 → 1360272 B；20000 键 → 13536272 B；峰值 58084845/58084845/154891371 B
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.28s
+

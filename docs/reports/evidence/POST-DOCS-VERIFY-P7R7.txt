@@ -1,0 +1,61 @@
+INCREMENT=1（非门禁轮，不作为 DoD 证据；JPA-09-002 §16.3）
+标识：P7R7
+UTC：2026-12-05T01:45:21Z
+HEAD：00a2536
+工具链：rustc 1.99.1 (58cf8f9c3 2026-10-13) / cargo 1.99.1 (5f94df478 2026-08-27) / clippy 0.1.99 (58cf8f9c35 2026-10-13)
+src_digest_start=38cd42164a3e7460
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+fmt=PASS clippy=PASS(rc=0) test=PASS(rc=0)
+测试总量：3357 passed / 137 个测试目标 / 7 ignored / 0 failed
+poc workspace：fmt=PASS clippy=PASS(rc=0) test=PASS(rc=0)
+poc 测试总量：517 passed / 49 个测试目标 / 5 ignored / 0 failed
+src_digest_end=38cd42164a3e7460
+证据时效=FRESH
+基线对比：基线 docs/reports/evidence/POST-DOCS-VERIFY-P7R6-test.log
+用例总数：基线 2953 → 本次 3357
+全名差异行：404（含模块路径变化，逐条需可归因）
+叶子名差异行：404（0 即用例未增未减，计划 §5 的判据）
+叶子名差异明细（< 仅基线有 / > 仅本次有）：
+  > a_batch_whose_length_disagrees_with_its_count_is_refused
+  > a_blind_circuit_verdict_does_not_claim_safety
+  > a_broken_install_outranks_a_healthy_event_rate
+  > a_broken_link_degrades_to_inferred_instead_of_disappearing
+  > a_broken_parent_link_becomes_a_root_and_an_orphan_not_a_guessed_parent
+  > a_budget_missing_an_upper_bound_turns_the_budget_element_red
+  > a_bye_naming_target_exit_blocks_the_reconnect
+  > a_cancel_without_declared_support_is_not_claimed
+  > a_claimed_context_without_any_identity_is_unavailable_not_direct
+  > a_class_without_debug_info_lands_unsupported_not_failed
+  > a_class_without_debug_info_yields_unsupported_not_an_empty_success
+  > a_clock_switch_between_two_reads_is_refused
+  > a_completion_of_another_thread_is_not_matched
+  > a_consumed_token_cannot_be_used_twice
+  > a_declare_record_needs_no_install_or_removal_time
+  > a_declared_probe_is_not_yet_installed
+  > a_default_capture_request_needs_no_sensitive_permission
+  > a_denied_decision_is_still_written_to_the_audit_chain
+  > a_development_target_may_run_but_the_match_is_recorded
+  > a_different_instance_id_is_a_mismatch_even_when_the_clock_agrees
+  > a_dirty_reserved_region_is_rejected_before_the_dictionary_is_consulted
+  > a_dirty_reserved_region_is_visible_to_the_decoder
+  > a_disabled_emergency_stop_turns_the_safe_stop_element_red
+  > a_drop_is_reported_as_a_count_never_as_a_payload
+  > a_duplicate_invocation_id_is_rejected
+  > a_duplicated_or_reordered_verdict_is_refused
+  > a_duration_that_disagrees_with_the_plan_is_two_truths
+  > a_failed_install_is_still_audited
+  > a_filtered_framework_frame_in_between_makes_it_nested
+  > a_finished_removal_can_carry_all_ten_items
+  > a_foreign_error_reports_unknown_instead_of_a_guessed_element
+  > a_foreign_major_is_refused_before_any_event
+  > a_framework_adapter_link_is_propagated_not_direct
+  > a_framework_adapter_propagation_survives_an_empty_observed_trace
+  > a_fully_wired_request_passes_all_eight_elements
+  > a_g_compiled_method_resolves_to_an_admissible_identity
+  > a_grant_list_only_opens_the_operation_it_names
+  > a_half_given_window_is_no_span_and_counts_as_unbounded
+  > a_hello_with_a_broken_build_length_is_refused
+  > a_high_impact_plan_without_user_approval_is_refused_by_impact_too
+集合等价判定=DRIFT —— 必须逐条归因后才可继续

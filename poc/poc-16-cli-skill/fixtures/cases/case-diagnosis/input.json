@@ -1,0 +1,29 @@
+{
+  "case": "case-diagnosis",
+  "source": "frozen-poc16",
+  "candidates": [
+    {
+      "id": "h-gc",
+      "supporting_evidence": [
+        "e1",
+        "e2",
+        "e3"
+      ],
+      "contradicting": []
+    },
+    {
+      "id": "h-lock",
+      "supporting_evidence": [
+        "e4"
+      ],
+      "contradicting": []
+    },
+    {
+      "id": "h-alloc",
+      "supporting_evidence": [],
+      "contradicting": [
+        "e7"
+      ]
+    }
+  ]
+}

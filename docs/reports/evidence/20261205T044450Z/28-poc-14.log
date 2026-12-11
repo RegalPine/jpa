@@ -1,0 +1,9 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+   Compiling poc-14-diag-safety v0.1.0 ($HOME/Documents/JPA/poc/poc-14-diag-safety)
+    Finished `release` profile [optimized + debuginfo] target(s) in 2.86s
+     Running `poc/target/release/poc-14-diag-safety --arm e1 --reps 1 --out docs/reports/evidence/20261205T044450Z/POC-14-E-arm-lite`
+夹具：2049 B（-g）vs 1497 B（-g:none）；JDK=openjdk version "21.0.13.1" 2026-11-17 LTS；agent=$HOME/Documents/JPA/target/release/libjpa_agent_jvmti.dylib
+PASS E1-preload-g       判据 18 条，未成立 0 条
+报告：$HOME/Documents/JPA/poc/docs/reports/evidence/20261205T044450Z/POC-14-E-arm-lite/POC-14-E-arm.json

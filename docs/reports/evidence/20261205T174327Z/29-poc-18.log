@@ -1,0 +1,14 @@
+poc/poc-18-cross-platform/run-matrix.sh: line 47:   195 Terminated: 15          cargo check --offline --target "$tgt" "${PKG_ARGS[@]}" >> "$LOG" 2>&1
+RESULT aarch64-apple-darwin = CHECK-FAIL
+poc/poc-18-cross-platform/run-matrix.sh: line 47:   247 Killed: 9               cargo check --offline --target "$tgt" "${PKG_ARGS[@]}" >> "$LOG" 2>&1
+RESULT x86_64-apple-darwin = CHECK-FAIL
+poc/poc-18-cross-platform/run-matrix.sh: line 47:   283 Killed: 9               cargo check --offline --target "$tgt" "${PKG_ARGS[@]}" >> "$LOG" 2>&1
+RESULT x86_64-pc-windows-msvc = CHECK-BLOCKED (原生 C 工具链缺失, 非代码错误)
+RESULT x86_64-unknown-linux-gnu = UNVERIFIED
+RESULT aarch64-unknown-linux-gnu = UNVERIFIED
+--- 汇总 ---
+RESULT aarch64-apple-darwin = CHECK-FAIL
+RESULT x86_64-apple-darwin = CHECK-FAIL
+RESULT x86_64-pc-windows-msvc = CHECK-BLOCKED (原生 C 工具链缺失, 非代码错误)
+RESULT x86_64-unknown-linux-gnu = UNVERIFIED
+RESULT aarch64-unknown-linux-gnu = UNVERIFIED

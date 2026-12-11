@@ -1,0 +1,16 @@
+INCREMENT=1（非门禁轮，不作为 DoD 证据；JPA-09-002 §16.3）
+标识：P7R5
+UTC：2026-12-04T13:44:49Z
+HEAD：c663f3a
+工具链：rustc 1.99.1 (58cf8f9c3 2026-10-13) / cargo 1.99.1 (5f94df478 2026-08-27) / clippy 0.1.99 (58cf8f9c35 2026-10-13)
+src_digest_start=29664ba1a3059255
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+fmt=PASS clippy=PASS(rc=0) test=PASS(rc=0)
+测试总量：2786 passed / 135 个测试目标 / 5 ignored / 0 failed
+poc workspace：fmt=PASS clippy=PASS(rc=0) test=PASS(rc=0)
+poc 测试总量：504 passed / 46 个测试目标 / 5 ignored / 0 failed
+src_digest_end=29664ba1a3059255
+证据时效=FRESH
+基线对比：未提供基线日志，跳过用例集合等价判定

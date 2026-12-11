@@ -1,0 +1,15 @@
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Checking jpa-domain v0.3.0 (/Users/wangqingsong/Documents/JPA/crates/domain)
+    Checking jpa-contracts v0.3.0 (/Users/wangqingsong/Documents/JPA/crates/contracts)
+    Checking jpa-task v0.3.0 (/Users/wangqingsong/Documents/JPA/crates/task)
+    Checking jpa-data-access v0.3.0 (/Users/wangqingsong/Documents/JPA/crates/data-access)
+    Checking jpa-application v0.3.0 (/Users/wangqingsong/Documents/JPA/crates/application)
+    Checking jpa-query v0.3.0 (/Users/wangqingsong/Documents/JPA/crates/query)
+    Checking jpa-app-desktop v0.3.0 (/Users/wangqingsong/Documents/JPA/crates/app-desktop)
+    Checking jpa-app-cli v0.3.0 (/Users/wangqingsong/Documents/JPA/crates/app-cli)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.02s

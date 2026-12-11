@@ -1,0 +1,40 @@
+version: 1
+id: GD-V3
+type: DS-GCLOG
+scenario: gc-variant-parallel
+source: self-generated
+purpose: GC Log 版本 × 收集器适配矩阵（JPA-09-002 WP-P3-006）
+jdk_distribution: "Temurin"
+jdk_version: "21.0.13.1"
+jvm_impl: HotSpot
+os_name: "Darwin"
+os_version: "26.6.2"
+os_arch: "arm64"
+generated_at: "2026-12-01T06:31:31Z"
+format: "unified"
+collector: parallel
+jvm_flags: "-XX:+UseParallelGC -Xmx256m -Xlog:gc*,safepoint:time,uptime,level,tags"
+duration_s: 15
+workload_mode: young-gc
+workload_seed: 20261201
+used_by: [WP-P3-006, WP-P3-007, P3 验收]
+file: raw/gc.log
+size_bytes: 504215
+sha256: "01afd303a3f838b0c909f0f7de22a75fe547511810f40009c026ee4f7271defc"
+line_count: 3526
+expected:
+  - "collector_pause_count>=449"
+  - "has_unified_decor>=3173"
+  - "unparsed_line_count<=1"
+quality: VERIFIED
+verified_by: scripts/verify.sh
+license: self-generated
+sanitised: true
+contains_personal_data: false
+rosetta: false
+caveats:
+  - "rosetta=false：原生 arm64 运行"
+  - "本机无 JDK 9/10/11/17 ⇒ 该三档的 Unified 早期/中期语法未在真实 JVM 上验证（JPA-09-001 §11 记限制）"
+correlation:
+  run_id: "20261201T063131Z"
+  stdout_sha256: "7a9129f40ceeb791ff32f139bcdbd223c9d1284fd79b07f46d70a2492a789a07"

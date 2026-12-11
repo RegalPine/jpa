@@ -1,0 +1,275 @@
+jdk.GarbageCollection {
+  startTime = 13:21:07.841 (2026-12-03)
+  duration = 1.66 ms
+  gcId = 0
+  name = "G1New"
+  cause = "G1 Evacuation Pause"
+  sumOfPauses = 1.66 ms
+  longestPause = 1.66 ms
+  eventThread = "VM Thread" (osThreadId = 19715)
+}
+
+jdk.GarbageCollection {
+  startTime = 13:21:08.276 (2026-12-03)
+  duration = 2.65 ms
+  gcId = 1
+  name = "G1New"
+  cause = "G1 Humongous Allocation"
+  sumOfPauses = 2.65 ms
+  longestPause = 2.65 ms
+  eventThread = "VM Thread" (osThreadId = 19715)
+}
+
+jdk.GarbageCollection {
+  startTime = 13:21:08.279 (2026-12-03)
+  duration = 0.0520 ms
+  gcId = 2
+  name = "G1Old"
+  cause = "G1 Humongous Allocation"
+  sumOfPauses = 0 s
+  longestPause = 0 s
+  eventThread = "G1 Main Marker" (osThreadId = 13571)
+}
+
+jdk.GarbageCollection {
+  startTime = 13:21:08.287 (2026-12-03)
+  duration = 2.19 ms
+  gcId = 3
+  name = "G1New"
+  cause = "G1 Humongous Allocation"
+  sumOfPauses = 2.19 ms
+  longestPause = 2.19 ms
+  eventThread = "VM Thread" (osThreadId = 19715)
+}
+
+jdk.GarbageCollection {
+  startTime = 13:21:08.289 (2026-12-03)
+  duration = 5.74 ms
+  gcId = 4
+  name = "G1Old"
+  cause = "G1 Humongous Allocation"
+  sumOfPauses = 1.35 ms
+  longestPause = 1.29 ms
+  eventThread = "G1 Main Marker" (osThreadId = 13571)
+}
+
+jdk.GarbageCollection {
+  startTime = 13:21:08.613 (2026-12-03)
+  duration = 1.65 ms
+  gcId = 5
+  name = "G1New"
+  cause = "G1 Humongous Allocation"
+  sumOfPauses = 1.65 ms
+  longestPause = 1.65 ms
+  eventThread = "VM Thread" (osThreadId = 19715)
+}
+
+jdk.GarbageCollection {
+  startTime = 13:21:08.615 (2026-12-03)
+  duration = 7.28 ms
+  gcId = 6
+  name = "G1Full"
+  cause = "G1 Compaction Pause"
+  sumOfPauses = 7.28 ms
+  longestPause = 7.28 ms
+  eventThread = "VM Thread" (osThreadId = 19715)
+}
+
+jdk.GarbageCollection {
+  startTime = 13:21:08.630 (2026-12-03)
+  duration = 0.379 ms
+  gcId = 7
+  name = "G1New"
+  cause = "G1 Humongous Allocation"
+  sumOfPauses = 0.379 ms
+  longestPause = 0.379 ms
+  eventThread = "VM Thread" (osThreadId = 19715)
+}
+
+jdk.GarbageCollection {
+  startTime = 13:21:08.631 (2026-12-03)
+  duration = 6.31 ms
+  gcId = 8
+  name = "G1Old"
+  cause = "G1 Humongous Allocation"
+  sumOfPauses = 0.608 ms
+  longestPause = 0.550 ms
+  eventThread = "G1 Main Marker" (osThreadId = 13571)
+}
+
+jdk.GarbageCollection {
+  startTime = 13:21:08.960 (2026-12-03)
+  duration = 0.501 ms
+  gcId = 9
+  name = "G1New"
+  cause = "G1 Humongous Allocation"
+  sumOfPauses = 0.501 ms
+  longestPause = 0.501 ms
+  eventThread = "VM Thread" (osThreadId = 19715)
+}
+
+jdk.GarbageCollection {
+  startTime = 13:21:08.974 (2026-12-03)
+  duration = 0.452 ms
+  gcId = 10
+  name = "G1New"
+  cause = "G1 Humongous Allocation"
+  sumOfPauses = 0.452 ms
+  longestPause = 0.452 ms
+  eventThread = "VM Thread" (osThreadId = 19715)
+}
+
+jdk.GarbageCollection {
+  startTime = 13:21:08.982 (2026-12-03)
+  duration = 0.375 ms
+  gcId = 11
+  name = "G1New"
+  cause = "G1 Humongous Allocation"
+  sumOfPauses = 0.375 ms
+  longestPause = 0.375 ms
+  eventThread = "VM Thread" (osThreadId = 19715)
+}
+
+jdk.GarbageCollection {
+  startTime = 13:21:08.982 (2026-12-03)
+  duration = 0.530 ms
+  gcId = 13
+  name = "G1New"
+  cause = "G1 Humongous Allocation"
+  sumOfPauses = 0.530 ms
+  longestPause = 0.530 ms
+  eventThread = "VM Thread" (osThreadId = 19715)
+}
+
+jdk.GarbageCollection {
+  startTime = 13:21:08.983 (2026-12-03)
+  duration = 5.17 ms
+  gcId = 14
+  name = "G1Full"
+  cause = "G1 Compaction Pause"
+  sumOfPauses = 5.17 ms
+  longestPause = 5.17 ms
+  eventThread = "VM Thread" (osThreadId = 19715)
+}
+
+jdk.GarbageCollection {
+  startTime = 13:21:08.982 (2026-12-03)
+  duration = 5.96 ms
+  gcId = 12
+  name = "G1Old"
+  cause = "G1 Humongous Allocation"
+  sumOfPauses = 0 s
+  longestPause = 0 s
+  eventThread = "G1 Main Marker" (osThreadId = 13571)
+}
+
+jdk.GarbageCollection {
+  startTime = 13:21:08.994 (2026-12-03)
+  duration = 0.367 ms
+  gcId = 15
+  name = "G1New"
+  cause = "G1 Humongous Allocation"
+  sumOfPauses = 0.367 ms
+  longestPause = 0.367 ms
+  eventThread = "VM Thread" (osThreadId = 19715)
+}
+
+jdk.GarbageCollection {
+  startTime = 13:21:08.995 (2026-12-03)
+  duration = 8.54 ms
+  gcId = 16
+  name = "G1Old"
+  cause = "G1 Humongous Allocation"
+  sumOfPauses = 0.909 ms
+  longestPause = 0.785 ms
+  eventThread = "G1 Main Marker" (osThreadId = 13571)
+}
+
+jdk.GarbageCollection {
+  startTime = 13:21:09.322 (2026-12-03)
+  duration = 0.516 ms
+  gcId = 17
+  name = "G1New"
+  cause = "G1 Humongous Allocation"
+  sumOfPauses = 0.516 ms
+  longestPause = 0.516 ms
+  eventThread = "VM Thread" (osThreadId = 19715)
+}
+
+jdk.GarbageCollection {
+  startTime = 13:21:09.338 (2026-12-03)
+  duration = 0.423 ms
+  gcId = 18
+  name = "G1New"
+  cause = "G1 Humongous Allocation"
+  sumOfPauses = 0.423 ms
+  longestPause = 0.423 ms
+  eventThread = "VM Thread" (osThreadId = 19715)
+}
+
+jdk.GarbageCollection {
+  startTime = 13:21:09.339 (2026-12-03)
+  duration = 4.60 ms
+  gcId = 19
+  name = "G1Full"
+  cause = "G1 Compaction Pause"
+  sumOfPauses = 4.60 ms
+  longestPause = 4.60 ms
+  eventThread = "VM Thread" (osThreadId = 19715)
+}
+
+jdk.GarbageCollection {
+  startTime = 13:21:09.351 (2026-12-03)
+  duration = 0.599 ms
+  gcId = 20
+  name = "G1New"
+  cause = "G1 Humongous Allocation"
+  sumOfPauses = 0.599 ms
+  longestPause = 0.599 ms
+  eventThread = "VM Thread" (osThreadId = 19715)
+}
+
+jdk.GarbageCollection {
+  startTime = 13:21:09.352 (2026-12-03)
+  duration = 7.17 ms
+  gcId = 21
+  name = "G1Old"
+  cause = "G1 Humongous Allocation"
+  sumOfPauses = 0.579 ms
+  longestPause = 0.538 ms
+  eventThread = "G1 Main Marker" (osThreadId = 13571)
+}
+
+jdk.GarbageCollection {
+  startTime = 13:21:09.713 (2026-12-03)
+  duration = 0.415 ms
+  gcId = 22
+  name = "G1New"
+  cause = "G1 Humongous Allocation"
+  sumOfPauses = 0.415 ms
+  longestPause = 0.415 ms
+  eventThread = "VM Thread" (osThreadId = 19715)
+}
+
+jdk.GarbageCollection {
+  startTime = 13:21:09.721 (2026-12-03)
+  duration = 0.467 ms
+  gcId = 23
+  name = "G1New"
+  cause = "G1 Humongous Allocation"
+  sumOfPauses = 0.467 ms
+  longestPause = 0.467 ms
+  eventThread = "VM Thread" (osThreadId = 19715)
+}
+
+jdk.GarbageCollection {
+  startTime = 13:21:09.722 (2026-12-03)
+  duration = 4.03 ms
+  gcId = 24
+  name = "G1Full"
+  cause = "G1 Compaction Pause"
+  sumOfPauses = 4.03 ms
+  longestPause = 4.03 ms
+  eventThread = "VM Thread" (osThreadId = 19715)
+}
+

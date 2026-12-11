@@ -1,0 +1,33 @@
+skill:
+  id: jpa.memory-analysis
+  name: Memory Analysis
+  version: 1.0.0
+  description: "Analyze heap snapshots: histogram, dominator tree, leak candidates (06-003 §7.3)."
+  category: diagnosis
+  compatibility:
+    product:
+      min_version: 2.0.0
+  capabilities:
+    - analysis.memory
+  permissions:
+    - dataset.read
+    - dump.read
+  risk_level: L1
+  inputs:
+    - name: dataset_id
+      type: string
+      required: true
+    - name: top
+      type: string
+      required: false
+  outputs:
+    - name: memory_analysis
+      type: memory_analysis
+  execution:
+    mode: request_response
+    timeout_seconds: 300
+  resources:
+    max_memory_mb: 2048
+    max_cpu_percent: 50
+  audit:
+    enabled: true

@@ -1,0 +1,7 @@
+[0.331s][info][jfr,startup] Started recording 1. The result will be written to:
+[0.331s][info][jfr,startup] 
+[0.331s][info][jfr,startup] /Users/wangqingsong/Documents/JPA/poc/poc-17-diagnosis/fixtures/S06/recording.jfr
+FAULTAPP mode=tailLatency seconds=20
+requests=1199
+OTLP_WRITTEN /Users/wangqingsong/Documents/JPA/poc/poc-17-diagnosis/java/../fixtures/S06/otlp.json spans=1199
+FAULTAPP DONE mode=tailLatency spans=1199

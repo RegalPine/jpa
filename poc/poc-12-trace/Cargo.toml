@@ -1,0 +1,14 @@
+[package]
+name = "poc-12-trace"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+description = "POC-12: Trace 关联分析验证（JPA-09-004 §15：OTLP 两编码离线接入 + §15.4 六策略逐个判定 + §15.5 五通过条件反例）"
+
+# PoC 阶段不引 jpa-* Crate（JPA-09-005 §4.1）。依赖全部离线可得。
+# 刻意不引 prost / opentelemetry-proto（计划口径 O3）：protobuf wire reader 手写，
+# 以便同一份解码逻辑可以直接迁进 crates/parser-otel（Stage 3）。
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

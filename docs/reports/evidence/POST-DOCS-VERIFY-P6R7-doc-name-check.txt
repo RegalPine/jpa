@@ -1,0 +1,26 @@
+# P6 文档反引号标识符机械核验（生成件 .scratch/p6-doc-name-check.py，命令：python3 .scratch/p6-doc-name-check.py）
+# 生成时间(UTC): 2026-12-04T00:43:32Z  HEAD: d02c9b3（先跑检查后 --amend，故本哈希为 amend 前）
+# 说明：§5.3 九处修正 + D-103 + 证据口径更正写入后的最终重跑；与 P6R6 同名件口径一致（16 份 / 392 / 20 / 0）
+核验文件 16 份；命中 fn 的用例名 392 个（去重后按文件累计）
+非用例标识符（字段/键/常量）已逐条回代码证实：20 项
+  NON-FN absence_not_zero <- tests/golden/thread/GD-S07-deadlock-wait-graph.yaml:81 constraints 键
+  NON-FN attached_edges <- crates/analysis-trace/src/tree.rs:125 pub 字段
+  NON-FN ca0cd4b35279a858 <- 重采前 src_digest 十六进制值（§5.3 第 1 条引用，非标识符）
+  NON-FN confidence_limit <- crates/parser-core/src/result.rs:237 pub 字段
+  NON-FN cycle_budget <- §5.3 第 5 条刻意引用的旧措辞（真接口 GraphInput.max_depth）
+  NON-FN dangling_parent_count <- crates/analysis-trace/src/tree.rs:127 pub 字段
+  NON-FN distinct_relations_in_stats <- crates/application/src/lock_service.rs:98 pub 字段
+  NON-FN mode_count_discrepancy <- tests/golden/thread/POC-11-deadlock-modes-11-dumps.yaml:13 golden 键
+  NON-FN owner_hold_line <- crates/analysis-thread/tests/deadlock.rs:473 row.get + golden cycles 逐跳键
+  NON-FN parse_gc_log <- fuzz/fuzz_targets/parse_gc_log.rs 目标名（非用例）
+  NON-FN parse_profile <- fuzz/fuzz_targets/parse_profile.rs 目标名（非用例）
+  NON-FN parse_thread_dump <- fuzz/fuzz_targets/parse_thread_dump.rs 目标名（非用例）
+  NON-FN reuse_worker <- §5.3 第 8 条刻意引用的半截旧名（真名 AsyncContextReport::reuse_worker_count）
+  NON-FN spans_without_identity <- crates/application/src/trace_service.rs:89 pub 字段
+  NON-FN tid_inferred <- §5.3 第 5 条刻意引用的旧措辞（真名 tid_inferred_spans / LABEL_THREAD_ID_INFERRED）
+  NON-FN tid_inferred_spans <- tests/golden/trace/GD-P25-jdk21-otlp-json-spans.yaml:117 块键（D-99 的行级清单）
+  NON-FN unknown_field_count <- crates/parser-otel/src/json.rs:542（D-101 的实现真名）
+  NON-FN unsupported_kind_spans <- crates/parser-otel/src/normalizer.rs:343 pub 字段
+  NON-FN unsupported_signal_count <- D-101 刻意引用的计划口径旧措辞（全仓 .rs 为 0 命中）
+  NON-FN unsupported_value_count <- crates/parser-otel/src/messages.rs:518 pub 字段
+未能 grep 到 fn 定义的候选：0 项

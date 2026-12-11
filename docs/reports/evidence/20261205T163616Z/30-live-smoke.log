@@ -1,0 +1,50 @@
+===== 臂 jdk21 =====
+jdk21: JAVA=openjdk version "21.0.13.1" 2026-11-17 LTS
+目标 pid=54242：LOCK_TARGET holders=2 waiters=3 virtuals=4 virtuals_mode=ofVirtual pid=54242
+jdk21: LOCK_TARGET 54242 LOCK_TARGET holders=2 waiters=3 virtuals=4 virtuals_mode=ofVirtual pid=54242
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+桥宿主：/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home (major 21)
+桥 classpath：$HOME/Documents/JPA/target/attach-bridge/jdk21/classes
+桥进程：pid 54262
+get_info.attach_available：是
+list_jvms：2 台，含目标：是
+attach 回执 PID 相符：是
+get_agent_properties：3 项
+get_system_properties：51 项
+local connector：service:jmx:rmi://127.0.0.1/stub/rO0ABXNyAC5qYXZheC5tYW5hZ2VtZW50LnJlbW90ZS5ybWkuUk1JU2VydmVySW1wbF9TdHViAAAAAAAAAAICAAB4cgAaamF2YS5ybWkuc2VydmVyLlJlbW90ZVN0dWLp/tzJi+FlGgIAAHhyABxqYXZhLnJtaS5zZXJ2ZXIuUmVtb3RlT2JqZWN002G0kQxhMx4DAAB4cHc4AAtVbmljYXN0UmVmMgAADTE5Mi4xNjguNS4yMzkAAN/HDv8hQwR3o8Ny2MDcAAABokc6t6WAAQB4
+startLocal 走的方法：startLocalManagementAgent
+detach 已回收：是
+会话终态：COMPLETED
+台账：7 条，未收尾 0 条
+
+结论：PASS（六条全部往返）
+jdk21: PASS —— attach 六操作往返（数据 docs/reports/evidence/20261205T163616Z/live-smoke-data/POC-13-attach-jdk21.json，已脱敏）
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.10s
+     Running tests/thread_dump_live.rs (target/debug/deps/thread_dump_live-075f4c0866c1d283)
+
+running 7 tests
+test a_pid_that_is_not_an_attachable_jvm_is_a_gap_not_a_dump ... ok
+test an_unavailable_tool_is_a_partial_result_with_a_dependency_gap ... ok
+test repeated_snapshots_have_a_measurable_cost ... F 臂：2 轮 × 2 通道，均值 147 ms，最慢 152.896875ms，累计正文 69950 字节
+ok
+test the_default_plan_is_not_numerically_comparable_on_a_real_jvm ... ok
+test the_held_locks_the_target_claims_are_countable ... 自持锁注入：目标自述 holder 2 台，快照持有 3 条，其中非负载线程 ["RMI TCP Accept-0"]
+真机虚拟线程可见性：0 台列出（目标自述 4 台），载体辅助字样 1 行
+ok
+test the_long_listed_flag_decides_ownable_on_a_real_jvm ... ok
+test two_long_listed_channels_agree_apart_from_the_pid_line ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.61s
+
+jdk21: PASS —— 双通道差分 2 轮（数据 docs/reports/evidence/20261205T163616Z/live-smoke-data/POC-13-threaddump-jdk21.txt，已脱敏）
+F 臂：2 轮 × 2 通道，均值 147 ms，最慢 152.896875ms，累计正文 69950 字节
+自持锁注入：目标自述 holder 2 台，快照持有 3 条，其中非负载线程 ["RMI TCP Accept-0"]
+真机虚拟线程可见性：0 台列出（目标自述 4 台），载体辅助字样 1 行
+jdk21: 残留进程 0（目标与桥都已收尸）
+jdk8: SKIPPED —— 未设 SMOKE_JDK8，本臂整体未跑（不是「不支持」）
+===== 冒烟总结：rc=2（无 FAIL，但有 SKIPPED 臂；详见 $HOME/Documents/JPA/.scratch/probe/attach-smoke-status.txt）=====

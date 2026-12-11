@@ -1,0 +1,60 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.03s
+     Running `poc/target/release/poc-06-unified-event`
+== POC-06 统一事件数据模型验证 ==
+fixture 根目录：tests/fixtures
+输出目录：poc/reports/data
+
+[1/5] GD-001 JFR
+  jfr = /opt/homebrew/opt/openjdk@21/bin/jfr
+  导出成功：72636749 字节，耗时 604 ms，FNV-1a=fc7c6e3b542c39e4
+  顶层事件对象 11249 个 → 采纳 11249 条统一事件，未映射类型 0 种
+
+[2/5] 文本来源解析（字节区间定位）
+  GD-002 GC Log：327 行 → 327 条事件（非装饰行 0）
+  GD-003 Thread Dump：pid=Some(78006) dump=Some("2026-11-28 22:29:04") → 44 个线程段 / 44 条事件，BLOCKED=2
+  GD-P20 synthetic OTLP：8 个 span → 8 条事件（无 thread.name 属性 1 条）
+
+[3/5] 统一模型入库与查询
+  合计 11628 条统一事件
+  全量查询 matched=11628 returned=12 用时 1431 µs
+  1.2 s 窗口查询命中 458 条，来源分布 "GcLog=2 Jfr=404 OtlpTrace=8 ThreadDump=44"
+  线程 workload-worker-2 查询命中 568 条，来源分布 "Jfr=565 OtlpTrace=2 ThreadDump=1"
+
+[4/5] 可追溯性与时间语义复核
+  追溯复核：检查 11628 条，字节区间命中 379，事件序号命中 11249，失败 0
+  事件时间跨度 30895 ms，采集时间跨度 395 ms（两者不得混用）
+  跨源时间三态分布 {"Indeterminate": 33220, "Mapped": 461736}
+
+[5/5] 跨源关联
+  关联 305 条（线程 40，GC 237，Safepoint 23，Span 5）；unlinked 60 条
+  JVM 实例归属 01a24eb1-3888-7786-b3ab-ba55ecf40ec3（confidence 0.94）绑定 ["GD-001", "GD-002", "GD-003"]，不绑定 ["GD-P20"]；GD-P20 被绑定 0 条
+
+  §9.2 八类事件覆盖：
+    CPU_SAMPLE                284 条  来源 GD-001                       PASS
+    ALLOCATION_SAMPLE        4118 条  来源 GD-001                       PASS
+    GC_EVENT                  351 条  来源 GD-001,GD-002                PASS
+    THREAD_EVENT             6567 条  来源 GD-001,GD-003                PASS
+    METHOD_EVENT               15 条  来源 GD-001                       PASS
+    TRACE_SPAN                  8 条  来源 GD-P20                       PASS
+    JVM_INTERNAL_EVENT        122 条  来源 GD-001,GD-002                PASS
+    JFR_EVENT                 163 条  来源 GD-001                       PASS
+
+== §9.5 判定 ==
+  PASS C0 —— 四个来源全部载入且事件数 > 0（后续四条的前提）
+      统一事件总数 11628，非空来源 4/4 类（Jfr=11249 GcLog=327 ThreadDump=44 OtlpTrace=8）；fixture 根=tests/fixtures
+  PASS C1 —— §9.5-1 四种来源可进入同一查询体系（一次窄窗查询命中全部 4 类来源，且全量可枚举）
+      全量 11628 条一次查询枚举完毕（1431 µs）；2026-11-28T22:29:04.000+08:00 – 2026-11-28T22:29:05.200+08:00 的 1.2 s 窗口命中 458 条，覆盖 4 类来源（GcLog:2, Jfr:404, OtlpTrace:8, ThreadDump:44）；按线程键 workload-worker-2 命中 568 条，覆盖 3 类来源
+  PASS C2 —— §9.5-2 每个事件可追溯回原始位置（文本源 file+byte range，二进制源 file+event index）
+      对 11628 条事件逐条重读原始位置并与记录的 snippet 比对：文本源命中 379（GD-002/GD-003/GD-P20），二进制源按事件序号重放切片命中 11249（GD-001），不一致 0 条；示例：GD-002 [0..79) 行 1
+  PASS C3 —— §9.5-3 事件时间与采集时间不混淆（分字段、保留原始值与尺度、跨度显著不同）
+      11628 条全部满足 ingest_lag_ms>0（事件时间 ≠ 采集时间）；原始值与单位标签保留率 11628/11628（如 "2026-11-28T22:28:54.887639166+08:00"/EpochNanos）；纳秒精度可得 11584/11628 条（拿不到写 None，不以毫秒补零冒充）；事件时间跨度 30895 ms（2026-11-28T22:28:54.610+08:00 – 2026-11-28T22:29:25.505+08:00），采集时间跨度仅 395 ms——两者若混用，跨度会退化为本次解析耗时
+  PASS C4 —— §9.5-4 关联关系携带依据与置信度（method + confidence + evidence，且目标真实存在）
+      305 条关联全部带 method/confidence/evidence（缺依据 0 条，悬空目标 0 条）；线程关联 40 条（其中名称+javaThreadId+nid 三重一致的高置信 29 条，跨 GD-001/GD-003 同名线程 30 个）；GC 周期关联 237 条（其中 gcId+墙钟窗口+cause 文本三重背书 22 条；GC 日志侧 271 条带 gcId 的记录，JFR 无对应 gcId 的 34 条）；Safepoint 关联 23 条（尝试 31 条）；Span 关联 5 条；置信度取值集合 ["0.62", "0.80", "0.82", "0.88", "0.90", "0.96", "0.97", "1.00"]
+  PASS C5 —— §9.5-5 无法关联者显式保留为 unlinked（不强配、不丢弃）
+      unlinked 60 条，按事件类型互斥分区 {"GC_CYCLE": 34, "SAFEPOINT": 8, "THREAD": 17, "TRACE_SPAN": 1}（合计 60）。关键反例（彼此可重叠，不可相加）：仅单来源出现的线程 17 条；parentSpanId 指向不存在 span 的孤儿 1 条；thread.name 在本机任何来源都不存在的 1 条；无 thread.name 属性（subject=None）的 span 1 条；GC 日志有 gcId 而 JFR 无对应 34 条。同一事件既被记 unlinked 又拿到正向关联的矛盾数 0；synthetic Trace 的 8 条 span 全部保持 jvm_instance_id=None
+
+总判定：PASS（墙钟 1132 ms），统一事件 11628 条，关联 305 条，unlinked 60 条
+产出：poc/reports/data

@@ -1,0 +1,3 @@
+98038:
+Dumping heap to tests/fixtures/hprof/probe-histogram-cds/raw/heap-default.hprof ...
+Heap dump file created [12515849 bytes in 0.015 secs]

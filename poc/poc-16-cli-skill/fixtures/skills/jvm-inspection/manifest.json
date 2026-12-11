@@ -1,0 +1,48 @@
+{
+  "skill": {
+    "id": "jpa.jvm-inspection",
+    "name": "JVM Inspection",
+    "version": "1.0.0",
+    "description": "Inspect JVM environment, capability and compatibility (06-003 §3.2.1).",
+    "category": "environment",
+    "compatibility": {
+      "product": {
+        "min_version": "2.0.0"
+      }
+    },
+    "capabilities": [
+      "environment.inspect",
+      "jvm.inspect",
+      "jvm.compatibility"
+    ],
+    "permissions": [
+      "jvm.read",
+      "dataset.read"
+    ],
+    "risk_level": "L1",
+    "inputs": [
+      {
+        "name": "jvm_instance_id",
+        "type": "string",
+        "required": false
+      }
+    ],
+    "outputs": [
+      {
+        "name": "environment_report",
+        "type": "environment_report"
+      }
+    ],
+    "execution": {
+      "mode": "request_response",
+      "timeout_seconds": 60
+    },
+    "resources": {
+      "max_memory_mb": 512,
+      "max_cpu_percent": 50
+    },
+    "audit": {
+      "enabled": true
+    }
+  }
+}

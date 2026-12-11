@@ -1,0 +1,33 @@
+warning: `/Users/wangqingsong/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+   Compiling jpa-analysis-anomaly v0.5.0 (/Users/wangqingsong/Documents/JPA/crates/analysis-anomaly)
+    Finished `release` profile [optimized + debuginfo] target(s) in 1.38s
+     Running tests/bench_detect.rs (target/release/deps/bench_detect-199f072eb0de11a1)
+
+running 1 test
+[bench:release] normalizer.aggregate.mean@1k: 20000 iters → 1943.8 ns/op（哨兵 4000 ns）
+[bench:release] normalizer.percentile.p50@1k: 20000 iters → 6866.3 ns/op（哨兵 12000 ns）
+[bench:release] normalizer.aggregate.mean@10k: 2000 iters → 13252.1 ns/op（哨兵 40000 ns）
+[linearity] aggregate.mean：×10 长度 → ×6.8 耗时（上界 ×15.0）
+[bench:release] normalizer.percentile.p50@10k: 2000 iters → 96756.6 ns/op（哨兵 160000 ns）
+[linearity] percentile.p50：×10 长度 → ×14.1 耗时（上界 ×20.0）
+[bench:release] baseline.from_samples@1k: 20000 iters → 12158.2 ns/op（哨兵 30000 ns）
+[bench:release] baseline.robust_stddev@1k: 20000 iters → 7402.0 ns/op（哨兵 20000 ns）
+[bench:release] baseline.robust_stddev@10k: 2000 iters → 6834.4 ns/op（哨兵 200000 ns）
+[bench:release] detectors.threshold@1k: 20000 iters → 1393.0 ns/op（哨兵 8000 ns）
+[bench:release] detectors.threshold@10k: 2000 iters → 34926.9 ns/op（哨兵 80000 ns）
+
+thread 'detection_operations_are_measured_and_linearity_is_guarded' (27333808) panicked at crates/analysis-anomaly/tests/bench_detect.rs:216:5:
+threshold 的序列长度 ×10 后单次耗时放大 25.1×，超过 15.0× 上界（detectors.threshold@1k = 1393 ns，detectors.threshold@10k = 34927 ns）—— 疑似引入超线性扫描
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test detection_operations_are_measured_and_linearity_is_guarded ... FAILED
+
+failures:
+
+failures:
+    detection_operations_are_measured_and_linearity_is_guarded
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.24s
+
+error: test failed, to rerun pass `-p jpa-analysis-anomaly --test bench_detect`

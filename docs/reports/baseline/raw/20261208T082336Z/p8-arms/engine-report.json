@@ -1,0 +1,2393 @@
+{
+  "arm": "engine",
+  "detector_version": "p8-1.0",
+  "engine_version": "p8-1.0",
+  "failures": [],
+  "frozen_at": "2026-12-05T08:41Z",
+  "input_contract_note": "只读 observation.json（观测契约）；二进制 .jfr 已被采集脚本删除⇒ 产品 parser 层对本数据集零覆盖（入口文档 §5 新偏差）",
+  "package_version": "2.0.0",
+  "ran_count": 7,
+  "rows": [
+    {
+      "ran": false,
+      "scenario_id": "S01",
+      "skip_reason": "SPLIT_FILTER_EVALUATION"
+    },
+    {
+      "ran": false,
+      "scenario_id": "S02",
+      "skip_reason": "SPLIT_FILTER_EVALUATION"
+    },
+    {
+      "analyze_pass1": {
+        "actionable": false,
+        "conclusion_confidence": 0.06000000238418579,
+        "confidence_limit": "结论态 POSSIBLE（原因未记录）：本轮**没有**确立可行动根因，这是规范允许的出口（§4.9「允许 UNKNOWN」），不是失败",
+        "context_completeness": "INSUFFICIENT",
+        "context_stated_fields": 9,
+        "contributing": [],
+        "disclaimers": [
+          "单次快照只给瞬时值，不断言长期趋势",
+          "未实测的 JDK 臂不代表不兼容，仅代表本轮无证据",
+          "开销画像仅对本机、本负载、本参数成立，不得外推"
+        ],
+        "evidence": {
+          "anomalies": 1,
+          "attached": 0,
+          "contextual": 0,
+          "duplicate": 0,
+          "identity_note": "1 条异常的目标均等于诊断目标（§4.4 可验）",
+          "incoherent": 0,
+          "relations": 0,
+          "resolved": 0,
+          "target_identity_matches": true,
+          "unavailable": 0,
+          "uncommitted": 0
+        },
+        "exit_code": "PARTIAL_SUCCESS",
+        "gaps": [],
+        "gate": {
+          "competitors_are_assessed": true,
+          "target_identity_matches": false,
+          "temporal_is_compatible": false,
+          "unmet": [
+            "时间关系兼容",
+            "目标身份一致"
+          ]
+        },
+        "hypotheses": 2,
+        "inconclusive_reason": null,
+        "limitations": [
+          "CONFIRMED 未达条目：时间关系兼容",
+          "CONFIRMED 未达条目：目标身份一致",
+          "上限来源：CONFIRMATION_CRITERIA_UNMET"
+        ],
+        "partial": true,
+        "plans": [
+          {
+            "admitted": false,
+            "audit_ref": null,
+            "authorization": "NOT_REQUESTED",
+            "exit_code": "PARTIAL_SUCCESS",
+            "gate_note": "未给 --pid：没有目标句柄，八要素闸门本轮未运行，这不等于计划被判红",
+            "hypothesis_id": "H-P8-R07",
+            "id": "plan:H-P8-R07",
+            "method": "PASSIVE_OBSERVATION",
+            "mutates_target": false,
+            "refusals": [],
+            "requires_special_authorization": false
+          },
+          {
+            "admitted": false,
+            "audit_ref": null,
+            "authorization": "NOT_REQUESTED",
+            "exit_code": "PARTIAL_SUCCESS",
+            "gate_note": "未给 --pid：没有目标句柄，八要素闸门本轮未运行，这不等于计划被判红",
+            "hypothesis_id": "H-P8-R08",
+            "id": "plan:H-P8-R08",
+            "method": "PASSIVE_OBSERVATION",
+            "mutates_target": false,
+            "refusals": [],
+            "requires_special_authorization": false
+          }
+        ],
+        "primary_cause": "上游分配压力增大，GC 频率上升是其结果（规则 P8-R08）",
+        "ranking": [
+          {
+            "confidence": 0.06000000238418579,
+            "contradicting": 0,
+            "family": "Jvm",
+            "id": "H-P8-R07",
+            "missing": [],
+            "rank": 1,
+            "score": 0.06000000238418579,
+            "statement": "GC 自身行为变化（收集器/并发阶段）导致停顿增长（规则 P8-R07）",
+            "supporting": 0,
+            "verification_cost": 0
+          },
+          {
+            "confidence": 0.06000000238418579,
+            "contradicting": 0,
+            "family": "Application",
+            "id": "H-P8-R08",
+            "missing": [],
+            "rank": 2,
+            "score": 0.06000000238418579,
+            "statement": "上游分配压力增大，GC 频率上升是其结果（规则 P8-R08）",
+            "supporting": 0,
+            "verification_cost": 0
+          }
+        ],
+        "rows_written": 6,
+        "session_id": "session:sess-poc17-S03",
+        "status": "POSSIBLE"
+      },
+      "analyze_pass2": {
+        "actionable": false,
+        "conclusion_confidence": 0.6399999856948853,
+        "confidence_limit": "结论态 POSSIBLE（原因未记录）：本轮**没有**确立可行动根因，这是规范允许的出口（§4.9「允许 UNKNOWN」），不是失败",
+        "context_completeness": "INSUFFICIENT",
+        "context_stated_fields": 9,
+        "contributing": [],
+        "disclaimers": [
+          "单次快照只给瞬时值，不断言长期趋势",
+          "未实测的 JDK 臂不代表不兼容，仅代表本轮无证据",
+          "开销画像仅对本机、本负载、本参数成立，不得外推"
+        ],
+        "evidence": {
+          "anomalies": 1,
+          "attached": 1,
+          "contextual": 0,
+          "duplicate": 0,
+          "identity_note": "1 条异常的目标均等于诊断目标（§4.4 可验）",
+          "incoherent": 0,
+          "relations": 1,
+          "resolved": 1,
+          "target_identity_matches": true,
+          "unavailable": 0,
+          "uncommitted": 0
+        },
+        "exit_code": "PARTIAL_SUCCESS",
+        "gaps": [],
+        "gate": {
+          "competitors_are_assessed": true,
+          "target_identity_matches": true,
+          "temporal_is_compatible": false,
+          "unmet": [
+            "时间关系兼容"
+          ]
+        },
+        "hypotheses": 2,
+        "inconclusive_reason": null,
+        "limitations": [
+          "CONFIRMED 未达条目：时间关系兼容",
+          "上限来源：CONFIRMATION_CRITERIA_UNMET"
+        ],
+        "partial": true,
+        "plans": [
+          {
+            "admitted": false,
+            "audit_ref": null,
+            "authorization": "NOT_REQUESTED",
+            "exit_code": "PARTIAL_SUCCESS",
+            "gate_note": "未给 --pid：没有目标句柄，八要素闸门本轮未运行，这不等于计划被判红",
+            "hypothesis_id": "H-P8-R07",
+            "id": "plan:H-P8-R07",
+            "method": "PASSIVE_OBSERVATION",
+            "mutates_target": false,
+            "refusals": [],
+            "requires_special_authorization": false
+          },
+          {
+            "admitted": false,
+            "audit_ref": null,
+            "authorization": "NOT_REQUESTED",
+            "exit_code": "PARTIAL_SUCCESS",
+            "gate_note": "未给 --pid：没有目标句柄，八要素闸门本轮未运行，这不等于计划被判红",
+            "hypothesis_id": "H-P8-R08",
+            "id": "plan:H-P8-R08",
+            "method": "PASSIVE_OBSERVATION",
+            "mutates_target": false,
+            "refusals": [],
+            "requires_special_authorization": false
+          }
+        ],
+        "primary_cause": "GC 自身行为变化（收集器/并发阶段）导致停顿增长（规则 P8-R07）",
+        "ranking": [
+          {
+            "confidence": 0.6399999856948853,
+            "contradicting": 0,
+            "family": "Jvm",
+            "id": "H-P8-R07",
+            "missing": [],
+            "rank": 1,
+            "score": 0.550000011920929,
+            "statement": "GC 自身行为变化（收集器/并发阶段）导致停顿增长（规则 P8-R07）",
+            "supporting": 1,
+            "verification_cost": 0
+          },
+          {
+            "confidence": 0.06000000238418579,
+            "contradicting": 0,
+            "family": "Application",
+            "id": "H-P8-R08",
+            "missing": [],
+            "rank": 2,
+            "score": 0.06000000238418579,
+            "statement": "上游分配压力增大，GC 频率上升是其结果（规则 P8-R08）",
+            "supporting": 0,
+            "verification_cost": 0
+          }
+        ],
+        "rows_written": 7,
+        "session_id": "session:sess-poc17-S03",
+        "status": "POSSIBLE"
+      },
+      "anomaly_ids": [
+        "an-gc-frequency-high"
+      ],
+      "artifacts_expected": [
+        "gc.log",
+        "histogram.txt",
+        "jfr.txt"
+      ],
+      "counts_agree": true,
+      "detect": {
+        "blocked": false,
+        "comparability": "DIRECT",
+        "confidence_limit": "8 个信号位未绑定指标（cpu_utilization / heap_used_ratio / heap_valley_rise_bytes_per_second / thread_count / blocked_ratio / top_method_share / p99_latency_ms / downstream_share），这些域的结论上限为「未评估」而不是「正常」",
+        "dataset_id": "01a254c3-21c5-77a7-a830-8948c950bf2c",
+        "detections": 1,
+        "disclaimers": [
+          "单次快照只给瞬时值，不断言长期趋势",
+          "未实测的 JDK 臂不代表不兼容，仅代表本轮无证据",
+          "开销画像仅对本机、本负载、本参数成立，不得外推"
+        ],
+        "exit_code": "SUCCESS",
+        "not_evaluated": [
+          [
+            "CPU",
+            "NOT_MEASURED"
+          ],
+          [
+            "MEMORY",
+            "NOT_MEASURED"
+          ],
+          [
+            "THREAD",
+            "NOT_MEASURED"
+          ],
+          [
+            "LOCK",
+            "NOT_MEASURED"
+          ],
+          [
+            "METHOD",
+            "NOT_MEASURED"
+          ],
+          [
+            "TRACE",
+            "NOT_MEASURED"
+          ]
+        ],
+        "partial": true,
+        "reads_as_clean": false,
+        "rows_written": 2,
+        "run_id": "run-1700000060000",
+        "sample_count": 3,
+        "unwired_slots": [
+          "cpu_utilization",
+          "heap_used_ratio",
+          "heap_valley_rise_bytes_per_second",
+          "thread_count",
+          "blocked_ratio",
+          "top_method_share",
+          "p99_latency_ms",
+          "downstream_share"
+        ]
+      },
+      "evidence_arm_engaged": true,
+      "fault": "MEMORY_RETENTION",
+      "hypotheses": [
+        {
+          "contradicting": 0,
+          "family": "Jvm",
+          "id": "H-P8-R07",
+          "leaf": "GC Pressure",
+          "missing": [],
+          "statement": "GC 自身行为变化（收集器/并发阶段）导致停顿增长（规则 P8-R07）",
+          "status": "Generated",
+          "supporting": 1
+        },
+        {
+          "contradicting": 0,
+          "family": "Application",
+          "id": "H-P8-R08",
+          "leaf": "Excessive Allocation",
+          "missing": [],
+          "statement": "上游分配压力增大，GC 频率上升是其结果（规则 P8-R08）",
+          "status": "Generated",
+          "supporting": 0
+        }
+      ],
+      "observation_path": "/Users/wangqingsong/Documents/JPA/docs/reports/baseline/raw/20261208T082336Z/p8-arms/obs/S03/observation.json",
+      "ran": true,
+      "relate_failures": [],
+      "relations": [
+        {
+          "evidence_id": "01a254c3-21c9-73e5-84f9-28bedb055511",
+          "hypothesis_id": "H-P8-R07",
+          "leaf": "GC Pressure",
+          "relation_id": "H-P8-R07->01a254c3-21c9-73e5-84f9-28bedb055511:SUPPORTS",
+          "rule": "an-gc-frequency-high"
+        }
+      ],
+      "scenario_id": "S03",
+      "session_effective": "session:sess-poc17-S03",
+      "session_requested": "sess-poc17-S03",
+      "slots_bound": [
+        {
+          "aggregation": "mean",
+          "caliber_gap": "派生量：窗口级比值，非采样序列的均值",
+          "derived": "gc_time_ratio ?? gc_pause_total_ms / (window_seconds * 1000)",
+          "slot": "gc_time_ratio",
+          "unit": "ratio",
+          "value": 0.00743825
+        },
+        {
+          "aggregation": "mean",
+          "caliber_gap": "派生量：整窗计数折算成每分钟速率",
+          "derived": "gc_count / window_seconds * 60",
+          "slot": "gc_per_minute",
+          "unit": "count",
+          "value": 117.0
+        },
+        {
+          "aggregation": "max",
+          "caliber_gap": "口径差：契约给的是整窗**累计**停顿，槽位声明的是单次**最大**停顿 ⇒ 本槽是上界估计",
+          "derived": "safepoint_starved_ms",
+          "slot": "safepoint_max_ms",
+          "unit": "millis",
+          "value": 4.818752000000001
+        }
+      ],
+      "slots_unbound": [
+        {
+          "reason": "OBSERVATION_CONTRACT_HAS_NO_SUCH_FIELD(cpu_sample_count 是样本条数，不是利用率)",
+          "slot": "cpu_utilization"
+        },
+        {
+          "reason": "OBSERVATION_CONTRACT_HAS_NO_SUCH_FIELD",
+          "slot": "heap_used_ratio"
+        },
+        {
+          "reason": "FIELD_IS_NULL",
+          "slot": "heap_valley_rise_bytes_per_second"
+        },
+        {
+          "reason": "FIELD_IS_NULL",
+          "slot": "thread_count"
+        },
+        {
+          "reason": "FIELD_IS_NULL",
+          "slot": "blocked_ratio"
+        },
+        {
+          "reason": "FIELD_IS_NULL",
+          "slot": "top_method_share"
+        },
+        {
+          "reason": "FIELD_IS_NULL",
+          "slot": "p99_latency_ms"
+        },
+        {
+          "reason": "FIELD_IS_NULL",
+          "slot": "downstream_share"
+        }
+      ],
+      "split": "EVALUATION",
+      "symptom": "GC_PRESSURE",
+      "unknown_rules": []
+    },
+    {
+      "ran": false,
+      "scenario_id": "S04",
+      "skip_reason": "SPLIT_FILTER_EVALUATION"
+    },
+    {
+      "analyze_pass1": {
+        "actionable": false,
+        "conclusion_confidence": 0.06000000238418579,
+        "confidence_limit": "结论态 POSSIBLE（原因未记录）：本轮**没有**确立可行动根因，这是规范允许的出口（§4.9「允许 UNKNOWN」），不是失败",
+        "context_completeness": "INSUFFICIENT",
+        "context_stated_fields": 9,
+        "contributing": [],
+        "disclaimers": [
+          "单次快照只给瞬时值，不断言长期趋势",
+          "未实测的 JDK 臂不代表不兼容，仅代表本轮无证据",
+          "开销画像仅对本机、本负载、本参数成立，不得外推"
+        ],
+        "evidence": {
+          "anomalies": 1,
+          "attached": 0,
+          "contextual": 0,
+          "duplicate": 0,
+          "identity_note": "1 条异常的目标均等于诊断目标（§4.4 可验）",
+          "incoherent": 0,
+          "relations": 0,
+          "resolved": 0,
+          "target_identity_matches": true,
+          "unavailable": 0,
+          "uncommitted": 0
+        },
+        "exit_code": "PARTIAL_SUCCESS",
+        "gaps": [],
+        "gate": {
+          "competitors_are_assessed": true,
+          "target_identity_matches": false,
+          "temporal_is_compatible": false,
+          "unmet": [
+            "时间关系兼容",
+            "目标身份一致"
+          ]
+        },
+        "hypotheses": 3,
+        "inconclusive_reason": null,
+        "limitations": [
+          "CONFIRMED 未达条目：时间关系兼容",
+          "CONFIRMED 未达条目：目标身份一致",
+          "上限来源：CONFIRMATION_CRITERIA_UNMET"
+        ],
+        "partial": true,
+        "plans": [
+          {
+            "admitted": false,
+            "audit_ref": null,
+            "authorization": "NOT_REQUESTED",
+            "exit_code": "PARTIAL_SUCCESS",
+            "gate_note": "未给 --pid：没有目标句柄，八要素闸门本轮未运行，这不等于计划被判红",
+            "hypothesis_id": "H-P8-R13",
+            "id": "plan:H-P8-R13",
+            "method": "PASSIVE_OBSERVATION",
+            "mutates_target": false,
+            "refusals": [],
+            "requires_special_authorization": false
+          },
+          {
+            "admitted": false,
+            "audit_ref": null,
+            "authorization": "NOT_REQUESTED",
+            "exit_code": "PARTIAL_SUCCESS",
+            "gate_note": "未给 --pid：没有目标句柄，八要素闸门本轮未运行，这不等于计划被判红",
+            "hypothesis_id": "H-P8-R14",
+            "id": "plan:H-P8-R14",
+            "method": "PASSIVE_OBSERVATION",
+            "mutates_target": false,
+            "refusals": [],
+            "requires_special_authorization": false
+          },
+          {
+            "admitted": false,
+            "audit_ref": null,
+            "authorization": "NOT_REQUESTED",
+            "exit_code": "PARTIAL_SUCCESS",
+            "gate_note": "未给 --pid：没有目标句柄，八要素闸门本轮未运行，这不等于计划被判红",
+            "hypothesis_id": "H-P8-R21",
+            "id": "plan:H-P8-R21",
+            "method": "PASSIVE_OBSERVATION",
+            "mutates_target": false,
+            "refusals": [],
+            "requires_special_authorization": false
+          }
+        ],
+        "primary_cause": "部署/配置变更引入性能退化（规则 P8-R21）",
+        "ranking": [
+          {
+            "confidence": 0.06000000238418579,
+            "contradicting": 0,
+            "family": "Application",
+            "id": "H-P8-R13",
+            "missing": [],
+            "rank": 1,
+            "score": 0.06000000238418579,
+            "statement": "某方法自身执行变慢（自身 CPU 时间增长）（规则 P8-R13）",
+            "supporting": 0,
+            "verification_cost": 0
+          },
+          {
+            "confidence": 0.06000000238418579,
+            "contradicting": 0,
+            "family": "Application",
+            "id": "H-P8-R14",
+            "missing": [],
+            "rank": 2,
+            "score": 0.06000000238418579,
+            "statement": "代码变更引入更高复杂度（调用量不变而耗时上升）（规则 P8-R14）",
+            "supporting": 0,
+            "verification_cost": 0
+          },
+          {
+            "confidence": 0.06000000238418579,
+            "contradicting": 0,
+            "family": "Environment",
+            "id": "H-P8-R21",
+            "missing": [],
+            "rank": 3,
+            "score": 0.06000000238418579,
+            "statement": "部署/配置变更引入性能退化（规则 P8-R21）",
+            "supporting": 0,
+            "verification_cost": 0
+          }
+        ],
+        "rows_written": 8,
+        "session_id": "session:sess-poc17-S05",
+        "status": "POSSIBLE"
+      },
+      "analyze_pass2": {
+        "actionable": false,
+        "conclusion_confidence": 0.06000000238418579,
+        "confidence_limit": "结论态 POSSIBLE（原因未记录）：本轮**没有**确立可行动根因，这是规范允许的出口（§4.9「允许 UNKNOWN」），不是失败",
+        "context_completeness": "INSUFFICIENT",
+        "context_stated_fields": 9,
+        "contributing": [],
+        "disclaimers": [
+          "单次快照只给瞬时值，不断言长期趋势",
+          "未实测的 JDK 臂不代表不兼容，仅代表本轮无证据",
+          "开销画像仅对本机、本负载、本参数成立，不得外推"
+        ],
+        "evidence": {
+          "anomalies": 1,
+          "attached": 0,
+          "contextual": 0,
+          "duplicate": 0,
+          "identity_note": "1 条异常的目标均等于诊断目标（§4.4 可验）",
+          "incoherent": 0,
+          "relations": 0,
+          "resolved": 0,
+          "target_identity_matches": true,
+          "unavailable": 0,
+          "uncommitted": 0
+        },
+        "exit_code": "PARTIAL_SUCCESS",
+        "gaps": [],
+        "gate": {
+          "competitors_are_assessed": true,
+          "target_identity_matches": false,
+          "temporal_is_compatible": false,
+          "unmet": [
+            "时间关系兼容",
+            "目标身份一致"
+          ]
+        },
+        "hypotheses": 3,
+        "inconclusive_reason": null,
+        "limitations": [
+          "CONFIRMED 未达条目：时间关系兼容",
+          "CONFIRMED 未达条目：目标身份一致",
+          "上限来源：CONFIRMATION_CRITERIA_UNMET"
+        ],
+        "partial": true,
+        "plans": [
+          {
+            "admitted": false,
+            "audit_ref": null,
+            "authorization": "NOT_REQUESTED",
+            "exit_code": "PARTIAL_SUCCESS",
+            "gate_note": "未给 --pid：没有目标句柄，八要素闸门本轮未运行，这不等于计划被判红",
+            "hypothesis_id": "H-P8-R13",
+            "id": "plan:H-P8-R13",
+            "method": "PASSIVE_OBSERVATION",
+            "mutates_target": false,
+            "refusals": [],
+            "requires_special_authorization": false
+          },
+          {
+            "admitted": false,
+            "audit_ref": null,
+            "authorization": "NOT_REQUESTED",
+            "exit_code": "PARTIAL_SUCCESS",
+            "gate_note": "未给 --pid：没有目标句柄，八要素闸门本轮未运行，这不等于计划被判红",
+            "hypothesis_id": "H-P8-R14",
+            "id": "plan:H-P8-R14",
+            "method": "PASSIVE_OBSERVATION",
+            "mutates_target": false,
+            "refusals": [],
+            "requires_special_authorization": false
+          },
+          {
+            "admitted": false,
+            "audit_ref": null,
+            "authorization": "NOT_REQUESTED",
+            "exit_code": "PARTIAL_SUCCESS",
+            "gate_note": "未给 --pid：没有目标句柄，八要素闸门本轮未运行，这不等于计划被判红",
+            "hypothesis_id": "H-P8-R21",
+            "id": "plan:H-P8-R21",
+            "method": "PASSIVE_OBSERVATION",
+            "mutates_target": false,
+            "refusals": [],
+            "requires_special_authorization": false
+          }
+        ],
+        "primary_cause": "部署/配置变更引入性能退化（规则 P8-R21）",
+        "ranking": [
+          {
+            "confidence": 0.06000000238418579,
+            "contradicting": 0,
+            "family": "Application",
+            "id": "H-P8-R13",
+            "missing": [],
+            "rank": 1,
+            "score": 0.06000000238418579,
+            "statement": "某方法自身执行变慢（自身 CPU 时间增长）（规则 P8-R13）",
+            "supporting": 0,
+            "verification_cost": 0
+          },
+          {
+            "confidence": 0.06000000238418579,
+            "contradicting": 0,
+            "family": "Application",
+            "id": "H-P8-R14",
+            "missing": [],
+            "rank": 2,
+            "score": 0.06000000238418579,
+            "statement": "代码变更引入更高复杂度（调用量不变而耗时上升）（规则 P8-R14）",
+            "supporting": 0,
+            "verification_cost": 0
+          },
+          {
+            "confidence": 0.06000000238418579,
+            "contradicting": 0,
+            "family": "Environment",
+            "id": "H-P8-R21",
+            "missing": [],
+            "rank": 3,
+            "score": 0.06000000238418579,
+            "statement": "部署/配置变更引入性能退化（规则 P8-R21）",
+            "supporting": 0,
+            "verification_cost": 0
+          }
+        ],
+        "rows_written": 8,
+        "session_id": "session:sess-poc17-S05",
+        "status": "POSSIBLE"
+      },
+      "anomaly_ids": [
+        "an-latency-p99-ms-high"
+      ],
+      "artifacts_expected": [
+        "threaddump",
+        "jfr.txt",
+        "otlp.json"
+      ],
+      "counts_agree": true,
+      "detect": {
+        "blocked": false,
+        "comparability": "DIRECT",
+        "confidence_limit": "4 个信号位未绑定指标（cpu_utilization / heap_used_ratio / heap_valley_rise_bytes_per_second / downstream_share），这些域的结论上限为「未评估」而不是「正常」",
+        "dataset_id": "01a254c3-21d7-77ba-9911-84a9194ee8ca",
+        "detections": 1,
+        "disclaimers": [
+          "单次快照只给瞬时值，不断言长期趋势",
+          "未实测的 JDK 臂不代表不兼容，仅代表本轮无证据",
+          "开销画像仅对本机、本负载、本参数成立，不得外推"
+        ],
+        "exit_code": "SUCCESS",
+        "not_evaluated": [
+          [
+            "CPU",
+            "NOT_MEASURED"
+          ],
+          [
+            "MEMORY",
+            "NOT_MEASURED"
+          ],
+          [
+            "THREAD",
+            "REQUIRES_BASELINE"
+          ]
+        ],
+        "partial": true,
+        "reads_as_clean": false,
+        "rows_written": 2,
+        "run_id": "run-1700000060000",
+        "sample_count": 7,
+        "unwired_slots": [
+          "cpu_utilization",
+          "heap_used_ratio",
+          "heap_valley_rise_bytes_per_second",
+          "downstream_share"
+        ]
+      },
+      "evidence_arm_engaged": false,
+      "fault": "THREAD_POOL_SATURATION",
+      "hypotheses": [
+        {
+          "contradicting": 0,
+          "family": "Application",
+          "id": "H-P8-R13",
+          "leaf": "Hot Method",
+          "missing": [],
+          "statement": "某方法自身执行变慢（自身 CPU 时间增长）（规则 P8-R13）",
+          "status": "Generated",
+          "supporting": 0
+        },
+        {
+          "contradicting": 0,
+          "family": "Application",
+          "id": "H-P8-R14",
+          "leaf": "Algorithm Regression",
+          "missing": [],
+          "statement": "代码变更引入更高复杂度（调用量不变而耗时上升）（规则 P8-R14）",
+          "status": "Generated",
+          "supporting": 0
+        },
+        {
+          "contradicting": 0,
+          "family": "Environment",
+          "id": "H-P8-R21",
+          "leaf": "Deployment Change",
+          "missing": [],
+          "statement": "部署/配置变更引入性能退化（规则 P8-R21）",
+          "status": "Generated",
+          "supporting": 0
+        }
+      ],
+      "observation_path": "/Users/wangqingsong/Documents/JPA/docs/reports/baseline/raw/20261208T082336Z/p8-arms/obs/S05/observation.json",
+      "ran": true,
+      "relate_failures": [],
+      "relations": [],
+      "scenario_id": "S05",
+      "session_effective": "session:sess-poc17-S05",
+      "session_requested": "sess-poc17-S05",
+      "slots_bound": [
+        {
+          "aggregation": "mean",
+          "caliber_gap": "派生量：窗口级比值，非采样序列的均值",
+          "derived": "gc_time_ratio ?? gc_pause_total_ms / (window_seconds * 1000)",
+          "slot": "gc_time_ratio",
+          "unit": "ratio",
+          "value": 0.00012764999999999999
+        },
+        {
+          "aggregation": "mean",
+          "caliber_gap": "派生量：整窗计数折算成每分钟速率",
+          "derived": "gc_count / window_seconds * 60",
+          "slot": "gc_per_minute",
+          "unit": "count",
+          "value": 3.0
+        },
+        {
+          "aggregation": "max",
+          "caliber_gap": "口径差：快照里的最大线程数 ≠ §14.4 活跃线程数瞬时值",
+          "derived": "thread_peak",
+          "slot": "thread_count",
+          "unit": "count",
+          "value": 30.0
+        },
+        {
+          "aggregation": "mean",
+          "caliber_gap": null,
+          "derived": "blocked_thread_ratio",
+          "slot": "blocked_ratio",
+          "unit": "ratio",
+          "value": 0.0
+        },
+        {
+          "aggregation": "max",
+          "caliber_gap": "口径差：契约给的是整窗**累计**停顿，槽位声明的是单次**最大**停顿 ⇒ 本槽是上界估计",
+          "derived": "safepoint_starved_ms",
+          "slot": "safepoint_max_ms",
+          "unit": "millis",
+          "value": 6.769833
+        },
+        {
+          "aggregation": "max",
+          "caliber_gap": "口径差：JFR ExecutionSample 的采样占比 ≈ 时间占比，非墙钟自时长",
+          "derived": "top_method_self_share",
+          "slot": "top_method_share",
+          "unit": "ratio",
+          "value": 0.3333333333333333
+        },
+        {
+          "aggregation": "max",
+          "caliber_gap": null,
+          "derived": "p99_latency_ms",
+          "slot": "p99_latency_ms",
+          "unit": "millis",
+          "value": 19200.89
+        }
+      ],
+      "slots_unbound": [
+        {
+          "reason": "OBSERVATION_CONTRACT_HAS_NO_SUCH_FIELD(cpu_sample_count 是样本条数，不是利用率)",
+          "slot": "cpu_utilization"
+        },
+        {
+          "reason": "OBSERVATION_CONTRACT_HAS_NO_SUCH_FIELD",
+          "slot": "heap_used_ratio"
+        },
+        {
+          "reason": "FIELD_IS_NULL",
+          "slot": "heap_valley_rise_bytes_per_second"
+        },
+        {
+          "reason": "FIELD_IS_NULL",
+          "slot": "downstream_share"
+        }
+      ],
+      "split": "EVALUATION",
+      "symptom": "EXECUTION_SLOWDOWN",
+      "unknown_rules": []
+    },
+    {
+      "analyze_pass1": null,
+      "analyze_pass2": null,
+      "anomaly_ids": [],
+      "artifacts_expected": [
+        "otlp.json",
+        "threaddump",
+        "jfr.txt"
+      ],
+      "counts_agree": true,
+      "detect": {
+        "blocked": false,
+        "comparability": "DIRECT",
+        "confidence_limit": "4 个信号位未绑定指标（cpu_utilization / heap_used_ratio / heap_valley_rise_bytes_per_second / downstream_share），这些域的结论上限为「未评估」而不是「正常」",
+        "dataset_id": "01a254c3-21e9-7400-8bdf-718f785119b6",
+        "detections": 0,
+        "disclaimers": [
+          "单次快照只给瞬时值，不断言长期趋势",
+          "未实测的 JDK 臂不代表不兼容，仅代表本轮无证据",
+          "开销画像仅对本机、本负载、本参数成立，不得外推"
+        ],
+        "exit_code": "SUCCESS",
+        "not_evaluated": [
+          [
+            "CPU",
+            "NOT_MEASURED"
+          ],
+          [
+            "MEMORY",
+            "NOT_MEASURED"
+          ],
+          [
+            "THREAD",
+            "REQUIRES_BASELINE"
+          ]
+        ],
+        "partial": true,
+        "reads_as_clean": false,
+        "rows_written": 1,
+        "run_id": "run-1700000060000",
+        "sample_count": 0,
+        "unwired_slots": [
+          "cpu_utilization",
+          "heap_used_ratio",
+          "heap_valley_rise_bytes_per_second",
+          "downstream_share"
+        ]
+      },
+      "evidence_arm_engaged": false,
+      "fault": "DOWNSTREAM_LATENCY",
+      "hypotheses": [],
+      "observation_path": "/Users/wangqingsong/Documents/JPA/docs/reports/baseline/raw/20261208T082336Z/p8-arms/obs/S06/observation.json",
+      "ran": true,
+      "relate_failures": [],
+      "relations": [],
+      "scenario_id": "S06",
+      "session_effective": null,
+      "session_requested": "sess-poc17-S06",
+      "slots_bound": [
+        {
+          "aggregation": "mean",
+          "caliber_gap": "派生量：窗口级比值，非采样序列的均值",
+          "derived": "gc_time_ratio ?? gc_pause_total_ms / (window_seconds * 1000)",
+          "slot": "gc_time_ratio",
+          "unit": "ratio",
+          "value": 0.0001034
+        },
+        {
+          "aggregation": "mean",
+          "caliber_gap": "派生量：整窗计数折算成每分钟速率",
+          "derived": "gc_count / window_seconds * 60",
+          "slot": "gc_per_minute",
+          "unit": "count",
+          "value": 3.0
+        },
+        {
+          "aggregation": "max",
+          "caliber_gap": "口径差：快照里的最大线程数 ≠ §14.4 活跃线程数瞬时值",
+          "derived": "thread_peak",
+          "slot": "thread_count",
+          "unit": "count",
+          "value": 26.0
+        },
+        {
+          "aggregation": "mean",
+          "caliber_gap": null,
+          "derived": "blocked_thread_ratio",
+          "slot": "blocked_ratio",
+          "unit": "ratio",
+          "value": 0.0
+        },
+        {
+          "aggregation": "max",
+          "caliber_gap": "口径差：契约给的是整窗**累计**停顿，槽位声明的是单次**最大**停顿 ⇒ 本槽是上界估计",
+          "derived": "safepoint_starved_ms",
+          "slot": "safepoint_max_ms",
+          "unit": "millis",
+          "value": 6.755830000000001
+        },
+        {
+          "aggregation": "max",
+          "caliber_gap": "口径差：JFR ExecutionSample 的采样占比 ≈ 时间占比，非墙钟自时长",
+          "derived": "top_method_self_share",
+          "slot": "top_method_share",
+          "unit": "ratio",
+          "value": 0.15384615384615385
+        },
+        {
+          "aggregation": "max",
+          "caliber_gap": null,
+          "derived": "p99_latency_ms",
+          "slot": "p99_latency_ms",
+          "unit": "millis",
+          "value": 702.949
+        }
+      ],
+      "slots_unbound": [
+        {
+          "reason": "OBSERVATION_CONTRACT_HAS_NO_SUCH_FIELD(cpu_sample_count 是样本条数，不是利用率)",
+          "slot": "cpu_utilization"
+        },
+        {
+          "reason": "OBSERVATION_CONTRACT_HAS_NO_SUCH_FIELD",
+          "slot": "heap_used_ratio"
+        },
+        {
+          "reason": "FIELD_IS_NULL",
+          "slot": "heap_valley_rise_bytes_per_second"
+        },
+        {
+          "reason": "FIELD_IS_NULL",
+          "slot": "downstream_share"
+        }
+      ],
+      "split": "EVALUATION",
+      "symptom": null,
+      "unknown_rules": []
+    },
+    {
+      "analyze_pass1": {
+        "actionable": false,
+        "conclusion_confidence": 0.06000000238418579,
+        "confidence_limit": "结论态 POSSIBLE（原因未记录）：本轮**没有**确立可行动根因，这是规范允许的出口（§4.9「允许 UNKNOWN」），不是失败",
+        "context_completeness": "INSUFFICIENT",
+        "context_stated_fields": 9,
+        "contributing": [],
+        "disclaimers": [
+          "单次快照只给瞬时值，不断言长期趋势",
+          "未实测的 JDK 臂不代表不兼容，仅代表本轮无证据",
+          "开销画像仅对本机、本负载、本参数成立，不得外推"
+        ],
+        "evidence": {
+          "anomalies": 2,
+          "attached": 0,
+          "contextual": 0,
+          "duplicate": 0,
+          "identity_note": "2 条异常的目标均等于诊断目标（§4.4 可验）",
+          "incoherent": 0,
+          "relations": 0,
+          "resolved": 0,
+          "target_identity_matches": true,
+          "unavailable": 0,
+          "uncommitted": 0
+        },
+        "exit_code": "PARTIAL_SUCCESS",
+        "gaps": [],
+        "gate": {
+          "competitors_are_assessed": true,
+          "target_identity_matches": false,
+          "temporal_is_compatible": false,
+          "unmet": [
+            "时间关系兼容",
+            "目标身份一致"
+          ]
+        },
+        "hypotheses": 2,
+        "inconclusive_reason": null,
+        "limitations": [
+          "CONFIRMED 未达条目：时间关系兼容",
+          "CONFIRMED 未达条目：目标身份一致",
+          "上限来源：CONFIRMATION_CRITERIA_UNMET"
+        ],
+        "partial": true,
+        "plans": [
+          {
+            "admitted": false,
+            "audit_ref": null,
+            "authorization": "NOT_REQUESTED",
+            "exit_code": "PARTIAL_SUCCESS",
+            "gate_note": "未给 --pid：没有目标句柄，八要素闸门本轮未运行，这不等于计划被判红",
+            "hypothesis_id": "H-P8-R07",
+            "id": "plan:H-P8-R07",
+            "method": "PASSIVE_OBSERVATION",
+            "mutates_target": false,
+            "refusals": [],
+            "requires_special_authorization": false
+          },
+          {
+            "admitted": false,
+            "audit_ref": null,
+            "authorization": "NOT_REQUESTED",
+            "exit_code": "PARTIAL_SUCCESS",
+            "gate_note": "未给 --pid：没有目标句柄，八要素闸门本轮未运行，这不等于计划被判红",
+            "hypothesis_id": "H-P8-R08",
+            "id": "plan:H-P8-R08",
+            "method": "PASSIVE_OBSERVATION",
+            "mutates_target": false,
+            "refusals": [],
+            "requires_special_authorization": false
+          }
+        ],
+        "primary_cause": "上游分配压力增大，GC 频率上升是其结果（规则 P8-R08）",
+        "ranking": [
+          {
+            "confidence": 0.06000000238418579,
+            "contradicting": 0,
+            "family": "Jvm",
+            "id": "H-P8-R07",
+            "missing": [],
+            "rank": 1,
+            "score": 0.06000000238418579,
+            "statement": "GC 自身行为变化（收集器/并发阶段）导致停顿增长（规则 P8-R07）",
+            "supporting": 0,
+            "verification_cost": 0
+          },
+          {
+            "confidence": 0.06000000238418579,
+            "contradicting": 0,
+            "family": "Application",
+            "id": "H-P8-R08",
+            "missing": [],
+            "rank": 2,
+            "score": 0.06000000238418579,
+            "statement": "上游分配压力增大，GC 频率上升是其结果（规则 P8-R08）",
+            "supporting": 0,
+            "verification_cost": 0
+          }
+        ],
+        "rows_written": 6,
+        "session_id": "session:sess-poc17-S07",
+        "status": "POSSIBLE"
+      },
+      "analyze_pass2": {
+        "actionable": false,
+        "conclusion_confidence": 0.6399999856948853,
+        "confidence_limit": "结论态 POSSIBLE（原因未记录）：本轮**没有**确立可行动根因，这是规范允许的出口（§4.9「允许 UNKNOWN」），不是失败",
+        "context_completeness": "INSUFFICIENT",
+        "context_stated_fields": 9,
+        "contributing": [],
+        "disclaimers": [
+          "单次快照只给瞬时值，不断言长期趋势",
+          "未实测的 JDK 臂不代表不兼容，仅代表本轮无证据",
+          "开销画像仅对本机、本负载、本参数成立，不得外推"
+        ],
+        "evidence": {
+          "anomalies": 2,
+          "attached": 1,
+          "contextual": 0,
+          "duplicate": 0,
+          "identity_note": "2 条异常的目标均等于诊断目标（§4.4 可验）",
+          "incoherent": 0,
+          "relations": 1,
+          "resolved": 1,
+          "target_identity_matches": true,
+          "unavailable": 0,
+          "uncommitted": 0
+        },
+        "exit_code": "PARTIAL_SUCCESS",
+        "gaps": [],
+        "gate": {
+          "competitors_are_assessed": true,
+          "target_identity_matches": true,
+          "temporal_is_compatible": false,
+          "unmet": [
+            "时间关系兼容"
+          ]
+        },
+        "hypotheses": 2,
+        "inconclusive_reason": null,
+        "limitations": [
+          "CONFIRMED 未达条目：时间关系兼容",
+          "上限来源：CONFIRMATION_CRITERIA_UNMET"
+        ],
+        "partial": true,
+        "plans": [
+          {
+            "admitted": false,
+            "audit_ref": null,
+            "authorization": "NOT_REQUESTED",
+            "exit_code": "PARTIAL_SUCCESS",
+            "gate_note": "未给 --pid：没有目标句柄，八要素闸门本轮未运行，这不等于计划被判红",
+            "hypothesis_id": "H-P8-R07",
+            "id": "plan:H-P8-R07",
+            "method": "PASSIVE_OBSERVATION",
+            "mutates_target": false,
+            "refusals": [],
+            "requires_special_authorization": false
+          },
+          {
+            "admitted": false,
+            "audit_ref": null,
+            "authorization": "NOT_REQUESTED",
+            "exit_code": "PARTIAL_SUCCESS",
+            "gate_note": "未给 --pid：没有目标句柄，八要素闸门本轮未运行，这不等于计划被判红",
+            "hypothesis_id": "H-P8-R08",
+            "id": "plan:H-P8-R08",
+            "method": "PASSIVE_OBSERVATION",
+            "mutates_target": false,
+            "refusals": [],
+            "requires_special_authorization": false
+          }
+        ],
+        "primary_cause": "GC 自身行为变化（收集器/并发阶段）导致停顿增长（规则 P8-R07）",
+        "ranking": [
+          {
+            "confidence": 0.6399999856948853,
+            "contradicting": 0,
+            "family": "Jvm",
+            "id": "H-P8-R07",
+            "missing": [],
+            "rank": 1,
+            "score": 0.550000011920929,
+            "statement": "GC 自身行为变化（收集器/并发阶段）导致停顿增长（规则 P8-R07）",
+            "supporting": 1,
+            "verification_cost": 0
+          },
+          {
+            "confidence": 0.06000000238418579,
+            "contradicting": 0,
+            "family": "Application",
+            "id": "H-P8-R08",
+            "missing": [],
+            "rank": 2,
+            "score": 0.06000000238418579,
+            "statement": "上游分配压力增大，GC 频率上升是其结果（规则 P8-R08）",
+            "supporting": 0,
+            "verification_cost": 0
+          }
+        ],
+        "rows_written": 7,
+        "session_id": "session:sess-poc17-S07",
+        "status": "POSSIBLE"
+      },
+      "anomaly_ids": [
+        "an-gc-frequency-high",
+        "an-method-self-time-share-high"
+      ],
+      "artifacts_expected": [
+        "jfr.txt",
+        "threaddump"
+      ],
+      "counts_agree": true,
+      "detect": {
+        "blocked": false,
+        "comparability": "DIRECT",
+        "confidence_limit": "5 个信号位未绑定指标（cpu_utilization / heap_used_ratio / heap_valley_rise_bytes_per_second / p99_latency_ms / downstream_share），这些域的结论上限为「未评估」而不是「正常」",
+        "dataset_id": "01a254c3-21f9-7739-97f7-20a27114aba3",
+        "detections": 2,
+        "disclaimers": [
+          "单次快照只给瞬时值，不断言长期趋势",
+          "未实测的 JDK 臂不代表不兼容，仅代表本轮无证据",
+          "开销画像仅对本机、本负载、本参数成立，不得外推"
+        ],
+        "exit_code": "SUCCESS",
+        "not_evaluated": [
+          [
+            "CPU",
+            "NOT_MEASURED"
+          ],
+          [
+            "MEMORY",
+            "NOT_MEASURED"
+          ],
+          [
+            "THREAD",
+            "REQUIRES_BASELINE"
+          ],
+          [
+            "TRACE",
+            "NOT_MEASURED"
+          ]
+        ],
+        "partial": true,
+        "reads_as_clean": false,
+        "rows_written": 3,
+        "run_id": "run-1700000060000",
+        "sample_count": 6,
+        "unwired_slots": [
+          "cpu_utilization",
+          "heap_used_ratio",
+          "heap_valley_rise_bytes_per_second",
+          "p99_latency_ms",
+          "downstream_share"
+        ]
+      },
+      "evidence_arm_engaged": true,
+      "fault": "METHOD_OVERHEAD",
+      "hypotheses": [
+        {
+          "contradicting": 0,
+          "family": "Jvm",
+          "id": "H-P8-R07",
+          "leaf": "GC Pressure",
+          "missing": [],
+          "statement": "GC 自身行为变化（收集器/并发阶段）导致停顿增长（规则 P8-R07）",
+          "status": "Generated",
+          "supporting": 1
+        },
+        {
+          "contradicting": 0,
+          "family": "Application",
+          "id": "H-P8-R08",
+          "leaf": "Excessive Allocation",
+          "missing": [],
+          "statement": "上游分配压力增大，GC 频率上升是其结果（规则 P8-R08）",
+          "status": "Generated",
+          "supporting": 0
+        }
+      ],
+      "observation_path": "/Users/wangqingsong/Documents/JPA/docs/reports/baseline/raw/20261208T082336Z/p8-arms/obs/S07/observation.json",
+      "ran": true,
+      "relate_failures": [],
+      "relations": [
+        {
+          "evidence_id": "01a254c3-21fd-74aa-899d-fbadede4964a",
+          "hypothesis_id": "H-P8-R07",
+          "leaf": "GC Pressure",
+          "relation_id": "H-P8-R07->01a254c3-21fd-74aa-899d-fbadede4964a:SUPPORTS",
+          "rule": "an-gc-frequency-high"
+        }
+      ],
+      "scenario_id": "S07",
+      "session_effective": "session:sess-poc17-S07",
+      "session_requested": "sess-poc17-S07",
+      "slots_bound": [
+        {
+          "aggregation": "mean",
+          "caliber_gap": "派生量：窗口级比值，非采样序列的均值",
+          "derived": "gc_time_ratio ?? gc_pause_total_ms / (window_seconds * 1000)",
+          "slot": "gc_time_ratio",
+          "unit": "ratio",
+          "value": 0.010762050000000002
+        },
+        {
+          "aggregation": "mean",
+          "caliber_gap": "派生量：整窗计数折算成每分钟速率",
+          "derived": "gc_count / window_seconds * 60",
+          "slot": "gc_per_minute",
+          "unit": "count",
+          "value": 1071.0
+        },
+        {
+          "aggregation": "max",
+          "caliber_gap": "口径差：快照里的最大线程数 ≠ §14.4 活跃线程数瞬时值",
+          "derived": "thread_peak",
+          "slot": "thread_count",
+          "unit": "count",
+          "value": 26.0
+        },
+        {
+          "aggregation": "mean",
+          "caliber_gap": null,
+          "derived": "blocked_thread_ratio",
+          "slot": "blocked_ratio",
+          "unit": "ratio",
+          "value": 0.0
+        },
+        {
+          "aggregation": "max",
+          "caliber_gap": "口径差：契约给的是整窗**累计**停顿，槽位声明的是单次**最大**停顿 ⇒ 本槽是上界估计",
+          "derived": "safepoint_starved_ms",
+          "slot": "safepoint_max_ms",
+          "unit": "millis",
+          "value": 4.520583000000001
+        },
+        {
+          "aggregation": "max",
+          "caliber_gap": "口径差：JFR ExecutionSample 的采样占比 ≈ 时间占比，非墙钟自时长",
+          "derived": "top_method_self_share",
+          "slot": "top_method_share",
+          "unit": "ratio",
+          "value": 0.8387997208653175
+        }
+      ],
+      "slots_unbound": [
+        {
+          "reason": "OBSERVATION_CONTRACT_HAS_NO_SUCH_FIELD(cpu_sample_count 是样本条数，不是利用率)",
+          "slot": "cpu_utilization"
+        },
+        {
+          "reason": "OBSERVATION_CONTRACT_HAS_NO_SUCH_FIELD",
+          "slot": "heap_used_ratio"
+        },
+        {
+          "reason": "FIELD_IS_NULL",
+          "slot": "heap_valley_rise_bytes_per_second"
+        },
+        {
+          "reason": "FIELD_IS_NULL",
+          "slot": "p99_latency_ms"
+        },
+        {
+          "reason": "FIELD_IS_NULL",
+          "slot": "downstream_share"
+        }
+      ],
+      "split": "EVALUATION",
+      "symptom": "GC_PRESSURE",
+      "unknown_rules": []
+    },
+    {
+      "analyze_pass1": {
+        "actionable": false,
+        "conclusion_confidence": 0.0,
+        "confidence_limit": "结论态 UNDETERMINED（UnknownState）：本轮**没有**确立可行动根因，这是规范允许的出口（§4.9「允许 UNKNOWN」），不是失败",
+        "context_completeness": "INSUFFICIENT",
+        "context_stated_fields": 9,
+        "contributing": [],
+        "disclaimers": [
+          "单次快照只给瞬时值，不断言长期趋势",
+          "未实测的 JDK 臂不代表不兼容，仅代表本轮无证据",
+          "开销画像仅对本机、本负载、本参数成立，不得外推"
+        ],
+        "evidence": {
+          "anomalies": 1,
+          "attached": 0,
+          "contextual": 0,
+          "duplicate": 0,
+          "identity_note": "1 条异常的目标均等于诊断目标（§4.4 可验）",
+          "incoherent": 0,
+          "relations": 0,
+          "resolved": 0,
+          "target_identity_matches": true,
+          "unavailable": 0,
+          "uncommitted": 0
+        },
+        "exit_code": "PARTIAL_SUCCESS",
+        "gaps": [],
+        "gate": {
+          "competitors_are_assessed": true,
+          "target_identity_matches": false,
+          "temporal_is_compatible": false,
+          "unmet": [
+            "时间关系兼容",
+            "目标身份一致"
+          ]
+        },
+        "hypotheses": 0,
+        "inconclusive_reason": "UnknownState",
+        "limitations": [
+          "CONFIRMED 未达条目：时间关系兼容",
+          "CONFIRMED 未达条目：目标身份一致",
+          "上限来源：CONFIRMATION_CRITERIA_UNMET"
+        ],
+        "partial": true,
+        "plans": [],
+        "primary_cause": null,
+        "ranking": [],
+        "rows_written": 2,
+        "session_id": "session:sess-poc17-S08",
+        "status": "UNDETERMINED"
+      },
+      "analyze_pass2": {
+        "actionable": false,
+        "conclusion_confidence": 0.0,
+        "confidence_limit": "结论态 UNDETERMINED（UnknownState）：本轮**没有**确立可行动根因，这是规范允许的出口（§4.9「允许 UNKNOWN」），不是失败",
+        "context_completeness": "INSUFFICIENT",
+        "context_stated_fields": 9,
+        "contributing": [],
+        "disclaimers": [
+          "单次快照只给瞬时值，不断言长期趋势",
+          "未实测的 JDK 臂不代表不兼容，仅代表本轮无证据",
+          "开销画像仅对本机、本负载、本参数成立，不得外推"
+        ],
+        "evidence": {
+          "anomalies": 1,
+          "attached": 0,
+          "contextual": 0,
+          "duplicate": 0,
+          "identity_note": "1 条异常的目标均等于诊断目标（§4.4 可验）",
+          "incoherent": 0,
+          "relations": 0,
+          "resolved": 0,
+          "target_identity_matches": true,
+          "unavailable": 0,
+          "uncommitted": 0
+        },
+        "exit_code": "PARTIAL_SUCCESS",
+        "gaps": [],
+        "gate": {
+          "competitors_are_assessed": true,
+          "target_identity_matches": false,
+          "temporal_is_compatible": false,
+          "unmet": [
+            "时间关系兼容",
+            "目标身份一致"
+          ]
+        },
+        "hypotheses": 0,
+        "inconclusive_reason": "UnknownState",
+        "limitations": [
+          "CONFIRMED 未达条目：时间关系兼容",
+          "CONFIRMED 未达条目：目标身份一致",
+          "上限来源：CONFIRMATION_CRITERIA_UNMET"
+        ],
+        "partial": true,
+        "plans": [],
+        "primary_cause": null,
+        "ranking": [],
+        "rows_written": 2,
+        "session_id": "session:sess-poc17-S08",
+        "status": "UNDETERMINED"
+      },
+      "anomaly_ids": [
+        "an-trace-downstream-share-high"
+      ],
+      "artifacts_expected": [
+        "otlp.json"
+      ],
+      "counts_agree": true,
+      "detect": {
+        "blocked": false,
+        "comparability": "DIRECT",
+        "confidence_limit": "6 个信号位未绑定指标（cpu_utilization / heap_used_ratio / heap_valley_rise_bytes_per_second / gc_time_ratio / gc_per_minute / top_method_share），这些域的结论上限为「未评估」而不是「正常」",
+        "dataset_id": "01a254c3-220c-714a-acaf-9d8f3c5d6240",
+        "detections": 1,
+        "disclaimers": [
+          "单次快照只给瞬时值，不断言长期趋势",
+          "未实测的 JDK 臂不代表不兼容，仅代表本轮无证据",
+          "开销画像仅对本机、本负载、本参数成立，不得外推"
+        ],
+        "exit_code": "SUCCESS",
+        "not_evaluated": [
+          [
+            "CPU",
+            "NOT_MEASURED"
+          ],
+          [
+            "MEMORY",
+            "NOT_MEASURED"
+          ],
+          [
+            "GC",
+            "NOT_MEASURED"
+          ],
+          [
+            "THREAD",
+            "REQUIRES_BASELINE"
+          ],
+          [
+            "METHOD",
+            "NOT_MEASURED"
+          ]
+        ],
+        "partial": true,
+        "reads_as_clean": false,
+        "rows_written": 2,
+        "run_id": "run-1700000060000",
+        "sample_count": 5,
+        "unwired_slots": [
+          "cpu_utilization",
+          "heap_used_ratio",
+          "heap_valley_rise_bytes_per_second",
+          "gc_time_ratio",
+          "gc_per_minute",
+          "top_method_share"
+        ]
+      },
+      "evidence_arm_engaged": false,
+      "fault": "DOWNSTREAM_LATENCY",
+      "hypotheses": [],
+      "observation_path": "/Users/wangqingsong/Documents/JPA/docs/reports/baseline/raw/20261208T082336Z/p8-arms/obs/S08/observation.json",
+      "ran": true,
+      "relate_failures": [],
+      "relations": [],
+      "scenario_id": "S08",
+      "session_effective": "session:sess-poc17-S08",
+      "session_requested": "sess-poc17-S08",
+      "slots_bound": [
+        {
+          "aggregation": "max",
+          "caliber_gap": "口径差：快照里的最大线程数 ≠ §14.4 活跃线程数瞬时值",
+          "derived": "thread_peak",
+          "slot": "thread_count",
+          "unit": "count",
+          "value": 18.0
+        },
+        {
+          "aggregation": "mean",
+          "caliber_gap": null,
+          "derived": "blocked_thread_ratio",
+          "slot": "blocked_ratio",
+          "unit": "ratio",
+          "value": 0.0
+        },
+        {
+          "aggregation": "max",
+          "caliber_gap": "口径差：契约给的是整窗**累计**停顿，槽位声明的是单次**最大**停顿 ⇒ 本槽是上界估计",
+          "derived": "safepoint_starved_ms",
+          "slot": "safepoint_max_ms",
+          "unit": "millis",
+          "value": 0.7616240000000001
+        },
+        {
+          "aggregation": "max",
+          "caliber_gap": null,
+          "derived": "p99_latency_ms",
+          "slot": "p99_latency_ms",
+          "unit": "millis",
+          "value": 69.3
+        },
+        {
+          "aggregation": "max",
+          "caliber_gap": null,
+          "derived": "downstream_share",
+          "slot": "downstream_share",
+          "unit": "ratio",
+          "value": 0.9785221145619863
+        }
+      ],
+      "slots_unbound": [
+        {
+          "reason": "OBSERVATION_CONTRACT_HAS_NO_SUCH_FIELD(cpu_sample_count 是样本条数，不是利用率)",
+          "slot": "cpu_utilization"
+        },
+        {
+          "reason": "OBSERVATION_CONTRACT_HAS_NO_SUCH_FIELD",
+          "slot": "heap_used_ratio"
+        },
+        {
+          "reason": "FIELD_IS_NULL",
+          "slot": "heap_valley_rise_bytes_per_second"
+        },
+        {
+          "reason": "FIELD_IS_NULL",
+          "slot": "gc_time_ratio"
+        },
+        {
+          "reason": "FIELD_IS_NULL",
+          "slot": "gc_per_minute"
+        },
+        {
+          "reason": "FIELD_IS_NULL",
+          "slot": "top_method_share"
+        }
+      ],
+      "split": "EVALUATION",
+      "symptom": "DEPENDENCY_LATENCY",
+      "unknown_rules": []
+    },
+    {
+      "analyze_pass1": {
+        "actionable": false,
+        "conclusion_confidence": 0.06000000238418579,
+        "confidence_limit": "结论态 POSSIBLE（原因未记录）：本轮**没有**确立可行动根因，这是规范允许的出口（§4.9「允许 UNKNOWN」），不是失败",
+        "context_completeness": "INSUFFICIENT",
+        "context_stated_fields": 9,
+        "contributing": [],
+        "disclaimers": [
+          "单次快照只给瞬时值，不断言长期趋势",
+          "未实测的 JDK 臂不代表不兼容，仅代表本轮无证据",
+          "开销画像仅对本机、本负载、本参数成立，不得外推"
+        ],
+        "evidence": {
+          "anomalies": 2,
+          "attached": 0,
+          "contextual": 0,
+          "duplicate": 0,
+          "identity_note": "2 条异常的目标均等于诊断目标（§4.4 可验）",
+          "incoherent": 0,
+          "relations": 0,
+          "resolved": 0,
+          "target_identity_matches": true,
+          "unavailable": 0,
+          "uncommitted": 0
+        },
+        "exit_code": "PARTIAL_SUCCESS",
+        "gaps": [],
+        "gate": {
+          "competitors_are_assessed": true,
+          "target_identity_matches": false,
+          "temporal_is_compatible": false,
+          "unmet": [
+            "时间关系兼容",
+            "目标身份一致"
+          ]
+        },
+        "hypotheses": 3,
+        "inconclusive_reason": null,
+        "limitations": [
+          "CONFIRMED 未达条目：时间关系兼容",
+          "CONFIRMED 未达条目：目标身份一致",
+          "上限来源：CONFIRMATION_CRITERIA_UNMET"
+        ],
+        "partial": true,
+        "plans": [
+          {
+            "admitted": false,
+            "audit_ref": null,
+            "authorization": "NOT_REQUESTED",
+            "exit_code": "PARTIAL_SUCCESS",
+            "gate_note": "未给 --pid：没有目标句柄，八要素闸门本轮未运行，这不等于计划被判红",
+            "hypothesis_id": "H-P8-R13",
+            "id": "plan:H-P8-R13",
+            "method": "PASSIVE_OBSERVATION",
+            "mutates_target": false,
+            "refusals": [],
+            "requires_special_authorization": false
+          },
+          {
+            "admitted": false,
+            "audit_ref": null,
+            "authorization": "NOT_REQUESTED",
+            "exit_code": "PARTIAL_SUCCESS",
+            "gate_note": "未给 --pid：没有目标句柄，八要素闸门本轮未运行，这不等于计划被判红",
+            "hypothesis_id": "H-P8-R14",
+            "id": "plan:H-P8-R14",
+            "method": "PASSIVE_OBSERVATION",
+            "mutates_target": false,
+            "refusals": [],
+            "requires_special_authorization": false
+          },
+          {
+            "admitted": false,
+            "audit_ref": null,
+            "authorization": "NOT_REQUESTED",
+            "exit_code": "PARTIAL_SUCCESS",
+            "gate_note": "未给 --pid：没有目标句柄，八要素闸门本轮未运行，这不等于计划被判红",
+            "hypothesis_id": "H-P8-R21",
+            "id": "plan:H-P8-R21",
+            "method": "PASSIVE_OBSERVATION",
+            "mutates_target": false,
+            "refusals": [],
+            "requires_special_authorization": false
+          }
+        ],
+        "primary_cause": "部署/配置变更引入性能退化（规则 P8-R21）",
+        "ranking": [
+          {
+            "confidence": 0.06000000238418579,
+            "contradicting": 0,
+            "family": "Application",
+            "id": "H-P8-R13",
+            "missing": [],
+            "rank": 1,
+            "score": 0.06000000238418579,
+            "statement": "某方法自身执行变慢（自身 CPU 时间增长）（规则 P8-R13）",
+            "supporting": 0,
+            "verification_cost": 0
+          },
+          {
+            "confidence": 0.06000000238418579,
+            "contradicting": 0,
+            "family": "Application",
+            "id": "H-P8-R14",
+            "missing": [],
+            "rank": 2,
+            "score": 0.06000000238418579,
+            "statement": "代码变更引入更高复杂度（调用量不变而耗时上升）（规则 P8-R14）",
+            "supporting": 0,
+            "verification_cost": 0
+          },
+          {
+            "confidence": 0.06000000238418579,
+            "contradicting": 0,
+            "family": "Environment",
+            "id": "H-P8-R21",
+            "missing": [],
+            "rank": 3,
+            "score": 0.06000000238418579,
+            "statement": "部署/配置变更引入性能退化（规则 P8-R21）",
+            "supporting": 0,
+            "verification_cost": 0
+          }
+        ],
+        "rows_written": 8,
+        "session_id": "session:sess-poc17-S09",
+        "status": "POSSIBLE"
+      },
+      "analyze_pass2": {
+        "actionable": false,
+        "conclusion_confidence": 0.6399999856948853,
+        "confidence_limit": "结论态 POSSIBLE（原因未记录）：本轮**没有**确立可行动根因，这是规范允许的出口（§4.9「允许 UNKNOWN」），不是失败",
+        "context_completeness": "INSUFFICIENT",
+        "context_stated_fields": 9,
+        "contributing": [],
+        "disclaimers": [
+          "单次快照只给瞬时值，不断言长期趋势",
+          "未实测的 JDK 臂不代表不兼容，仅代表本轮无证据",
+          "开销画像仅对本机、本负载、本参数成立，不得外推"
+        ],
+        "evidence": {
+          "anomalies": 2,
+          "attached": 1,
+          "contextual": 0,
+          "duplicate": 0,
+          "identity_note": "2 条异常的目标均等于诊断目标（§4.4 可验）",
+          "incoherent": 0,
+          "relations": 1,
+          "resolved": 1,
+          "target_identity_matches": true,
+          "unavailable": 0,
+          "uncommitted": 0
+        },
+        "exit_code": "PARTIAL_SUCCESS",
+        "gaps": [],
+        "gate": {
+          "competitors_are_assessed": true,
+          "target_identity_matches": true,
+          "temporal_is_compatible": false,
+          "unmet": [
+            "时间关系兼容"
+          ]
+        },
+        "hypotheses": 3,
+        "inconclusive_reason": null,
+        "limitations": [
+          "CONFIRMED 未达条目：时间关系兼容",
+          "上限来源：CONFIRMATION_CRITERIA_UNMET"
+        ],
+        "partial": true,
+        "plans": [
+          {
+            "admitted": false,
+            "audit_ref": null,
+            "authorization": "NOT_REQUESTED",
+            "exit_code": "PARTIAL_SUCCESS",
+            "gate_note": "未给 --pid：没有目标句柄，八要素闸门本轮未运行，这不等于计划被判红",
+            "hypothesis_id": "H-P8-R13",
+            "id": "plan:H-P8-R13",
+            "method": "PASSIVE_OBSERVATION",
+            "mutates_target": false,
+            "refusals": [],
+            "requires_special_authorization": false
+          },
+          {
+            "admitted": false,
+            "audit_ref": null,
+            "authorization": "NOT_REQUESTED",
+            "exit_code": "PARTIAL_SUCCESS",
+            "gate_note": "未给 --pid：没有目标句柄，八要素闸门本轮未运行，这不等于计划被判红",
+            "hypothesis_id": "H-P8-R14",
+            "id": "plan:H-P8-R14",
+            "method": "PASSIVE_OBSERVATION",
+            "mutates_target": false,
+            "refusals": [],
+            "requires_special_authorization": false
+          },
+          {
+            "admitted": false,
+            "audit_ref": null,
+            "authorization": "NOT_REQUESTED",
+            "exit_code": "PARTIAL_SUCCESS",
+            "gate_note": "未给 --pid：没有目标句柄，八要素闸门本轮未运行，这不等于计划被判红",
+            "hypothesis_id": "H-P8-R21",
+            "id": "plan:H-P8-R21",
+            "method": "PASSIVE_OBSERVATION",
+            "mutates_target": false,
+            "refusals": [],
+            "requires_special_authorization": false
+          }
+        ],
+        "primary_cause": "某方法自身执行变慢（自身 CPU 时间增长）（规则 P8-R13）",
+        "ranking": [
+          {
+            "confidence": 0.6399999856948853,
+            "contradicting": 0,
+            "family": "Application",
+            "id": "H-P8-R13",
+            "missing": [],
+            "rank": 1,
+            "score": 0.550000011920929,
+            "statement": "某方法自身执行变慢（自身 CPU 时间增长）（规则 P8-R13）",
+            "supporting": 1,
+            "verification_cost": 0
+          },
+          {
+            "confidence": 0.06000000238418579,
+            "contradicting": 0,
+            "family": "Application",
+            "id": "H-P8-R14",
+            "missing": [],
+            "rank": 2,
+            "score": 0.06000000238418579,
+            "statement": "代码变更引入更高复杂度（调用量不变而耗时上升）（规则 P8-R14）",
+            "supporting": 0,
+            "verification_cost": 0
+          },
+          {
+            "confidence": 0.06000000238418579,
+            "contradicting": 0,
+            "family": "Environment",
+            "id": "H-P8-R21",
+            "missing": [],
+            "rank": 3,
+            "score": 0.06000000238418579,
+            "statement": "部署/配置变更引入性能退化（规则 P8-R21）",
+            "supporting": 0,
+            "verification_cost": 0
+          }
+        ],
+        "rows_written": 9,
+        "session_id": "session:sess-poc17-S09",
+        "status": "POSSIBLE"
+      },
+      "anomaly_ids": [
+        "an-method-self-time-share-high",
+        "an-safepoint-stall-ms-high"
+      ],
+      "artifacts_expected": [
+        "gc.log",
+        "jfr.txt",
+        "threaddump"
+      ],
+      "counts_agree": true,
+      "detect": {
+        "blocked": false,
+        "comparability": "DIRECT",
+        "confidence_limit": "5 个信号位未绑定指标（cpu_utilization / heap_used_ratio / heap_valley_rise_bytes_per_second / p99_latency_ms / downstream_share），这些域的结论上限为「未评估」而不是「正常」",
+        "dataset_id": "01a254c3-221c-70d9-8063-9954f0d59e7d",
+        "detections": 2,
+        "disclaimers": [
+          "单次快照只给瞬时值，不断言长期趋势",
+          "未实测的 JDK 臂不代表不兼容，仅代表本轮无证据",
+          "开销画像仅对本机、本负载、本参数成立，不得外推"
+        ],
+        "exit_code": "SUCCESS",
+        "not_evaluated": [
+          [
+            "CPU",
+            "NOT_MEASURED"
+          ],
+          [
+            "MEMORY",
+            "NOT_MEASURED"
+          ],
+          [
+            "THREAD",
+            "REQUIRES_BASELINE"
+          ],
+          [
+            "TRACE",
+            "NOT_MEASURED"
+          ]
+        ],
+        "partial": true,
+        "reads_as_clean": false,
+        "rows_written": 3,
+        "run_id": "run-1700000060000",
+        "sample_count": 6,
+        "unwired_slots": [
+          "cpu_utilization",
+          "heap_used_ratio",
+          "heap_valley_rise_bytes_per_second",
+          "p99_latency_ms",
+          "downstream_share"
+        ]
+      },
+      "evidence_arm_engaged": true,
+      "fault": "SAFEPOINT_STALL",
+      "hypotheses": [
+        {
+          "contradicting": 0,
+          "family": "Application",
+          "id": "H-P8-R13",
+          "leaf": "Hot Method",
+          "missing": [],
+          "statement": "某方法自身执行变慢（自身 CPU 时间增长）（规则 P8-R13）",
+          "status": "Generated",
+          "supporting": 1
+        },
+        {
+          "contradicting": 0,
+          "family": "Application",
+          "id": "H-P8-R14",
+          "leaf": "Algorithm Regression",
+          "missing": [],
+          "statement": "代码变更引入更高复杂度（调用量不变而耗时上升）（规则 P8-R14）",
+          "status": "Generated",
+          "supporting": 0
+        },
+        {
+          "contradicting": 0,
+          "family": "Environment",
+          "id": "H-P8-R21",
+          "leaf": "Deployment Change",
+          "missing": [],
+          "statement": "部署/配置变更引入性能退化（规则 P8-R21）",
+          "status": "Generated",
+          "supporting": 0
+        }
+      ],
+      "observation_path": "/Users/wangqingsong/Documents/JPA/docs/reports/baseline/raw/20261208T082336Z/p8-arms/obs/S09/observation.json",
+      "ran": true,
+      "relate_failures": [],
+      "relations": [
+        {
+          "evidence_id": "01a254c3-2220-7420-a1a5-6101cd631606",
+          "hypothesis_id": "H-P8-R13",
+          "leaf": "Hot Method",
+          "relation_id": "H-P8-R13->01a254c3-2220-7420-a1a5-6101cd631606:SUPPORTS",
+          "rule": "an-method-self-time-share-high"
+        }
+      ],
+      "scenario_id": "S09",
+      "session_effective": "session:sess-poc17-S09",
+      "session_requested": "sess-poc17-S09",
+      "slots_bound": [
+        {
+          "aggregation": "mean",
+          "caliber_gap": "派生量：窗口级比值，非采样序列的均值",
+          "derived": "gc_time_ratio ?? gc_pause_total_ms / (window_seconds * 1000)",
+          "slot": "gc_time_ratio",
+          "unit": "ratio",
+          "value": 0.00009355
+        },
+        {
+          "aggregation": "mean",
+          "caliber_gap": "派生量：整窗计数折算成每分钟速率",
+          "derived": "gc_count / window_seconds * 60",
+          "slot": "gc_per_minute",
+          "unit": "count",
+          "value": 3.0
+        },
+        {
+          "aggregation": "max",
+          "caliber_gap": "口径差：快照里的最大线程数 ≠ §14.4 活跃线程数瞬时值",
+          "derived": "thread_peak",
+          "slot": "thread_count",
+          "unit": "count",
+          "value": 34.0
+        },
+        {
+          "aggregation": "mean",
+          "caliber_gap": null,
+          "derived": "blocked_thread_ratio",
+          "slot": "blocked_ratio",
+          "unit": "ratio",
+          "value": 0.0
+        },
+        {
+          "aggregation": "max",
+          "caliber_gap": "口径差：契约给的是整窗**累计**停顿，槽位声明的是单次**最大**停顿 ⇒ 本槽是上界估计",
+          "derived": "safepoint_starved_ms",
+          "slot": "safepoint_max_ms",
+          "unit": "millis",
+          "value": 6547.219841999994
+        },
+        {
+          "aggregation": "max",
+          "caliber_gap": "口径差：JFR ExecutionSample 的采样占比 ≈ 时间占比，非墙钟自时长",
+          "derived": "top_method_self_share",
+          "slot": "top_method_share",
+          "unit": "ratio",
+          "value": 0.9966495421040875
+        }
+      ],
+      "slots_unbound": [
+        {
+          "reason": "OBSERVATION_CONTRACT_HAS_NO_SUCH_FIELD(cpu_sample_count 是样本条数，不是利用率)",
+          "slot": "cpu_utilization"
+        },
+        {
+          "reason": "OBSERVATION_CONTRACT_HAS_NO_SUCH_FIELD",
+          "slot": "heap_used_ratio"
+        },
+        {
+          "reason": "FIELD_IS_NULL",
+          "slot": "heap_valley_rise_bytes_per_second"
+        },
+        {
+          "reason": "FIELD_IS_NULL",
+          "slot": "p99_latency_ms"
+        },
+        {
+          "reason": "FIELD_IS_NULL",
+          "slot": "downstream_share"
+        }
+      ],
+      "split": "EVALUATION",
+      "symptom": "EXECUTION_SLOWDOWN",
+      "unknown_rules": []
+    },
+    {
+      "analyze_pass1": {
+        "actionable": false,
+        "conclusion_confidence": 0.06000000238418579,
+        "confidence_limit": "结论态 POSSIBLE（原因未记录）：本轮**没有**确立可行动根因，这是规范允许的出口（§4.9「允许 UNKNOWN」），不是失败",
+        "context_completeness": "INSUFFICIENT",
+        "context_stated_fields": 9,
+        "contributing": [],
+        "disclaimers": [
+          "单次快照只给瞬时值，不断言长期趋势",
+          "未实测的 JDK 臂不代表不兼容，仅代表本轮无证据",
+          "开销画像仅对本机、本负载、本参数成立，不得外推"
+        ],
+        "evidence": {
+          "anomalies": 2,
+          "attached": 0,
+          "contextual": 0,
+          "duplicate": 0,
+          "identity_note": "2 条异常的目标均等于诊断目标（§4.4 可验）",
+          "incoherent": 0,
+          "relations": 0,
+          "resolved": 0,
+          "target_identity_matches": true,
+          "unavailable": 0,
+          "uncommitted": 0
+        },
+        "exit_code": "PARTIAL_SUCCESS",
+        "gaps": [],
+        "gate": {
+          "competitors_are_assessed": true,
+          "target_identity_matches": false,
+          "temporal_is_compatible": false,
+          "unmet": [
+            "时间关系兼容",
+            "目标身份一致"
+          ]
+        },
+        "hypotheses": 2,
+        "inconclusive_reason": null,
+        "limitations": [
+          "CONFIRMED 未达条目：时间关系兼容",
+          "CONFIRMED 未达条目：目标身份一致",
+          "上限来源：CONFIRMATION_CRITERIA_UNMET"
+        ],
+        "partial": true,
+        "plans": [
+          {
+            "admitted": false,
+            "audit_ref": null,
+            "authorization": "NOT_REQUESTED",
+            "exit_code": "PARTIAL_SUCCESS",
+            "gate_note": "未给 --pid：没有目标句柄，八要素闸门本轮未运行，这不等于计划被判红",
+            "hypothesis_id": "H-P8-R07",
+            "id": "plan:H-P8-R07",
+            "method": "PASSIVE_OBSERVATION",
+            "mutates_target": false,
+            "refusals": [],
+            "requires_special_authorization": false
+          },
+          {
+            "admitted": false,
+            "audit_ref": null,
+            "authorization": "NOT_REQUESTED",
+            "exit_code": "PARTIAL_SUCCESS",
+            "gate_note": "未给 --pid：没有目标句柄，八要素闸门本轮未运行，这不等于计划被判红",
+            "hypothesis_id": "H-P8-R08",
+            "id": "plan:H-P8-R08",
+            "method": "PASSIVE_OBSERVATION",
+            "mutates_target": false,
+            "refusals": [],
+            "requires_special_authorization": false
+          }
+        ],
+        "primary_cause": "上游分配压力增大，GC 频率上升是其结果（规则 P8-R08）",
+        "ranking": [
+          {
+            "confidence": 0.06000000238418579,
+            "contradicting": 0,
+            "family": "Jvm",
+            "id": "H-P8-R07",
+            "missing": [],
+            "rank": 1,
+            "score": 0.06000000238418579,
+            "statement": "GC 自身行为变化（收集器/并发阶段）导致停顿增长（规则 P8-R07）",
+            "supporting": 0,
+            "verification_cost": 0
+          },
+          {
+            "confidence": 0.06000000238418579,
+            "contradicting": 0,
+            "family": "Application",
+            "id": "H-P8-R08",
+            "missing": [],
+            "rank": 2,
+            "score": 0.06000000238418579,
+            "statement": "上游分配压力增大，GC 频率上升是其结果（规则 P8-R08）",
+            "supporting": 0,
+            "verification_cost": 0
+          }
+        ],
+        "rows_written": 6,
+        "session_id": "session:sess-poc17-S10",
+        "status": "POSSIBLE"
+      },
+      "analyze_pass2": {
+        "actionable": false,
+        "conclusion_confidence": 0.6399999856948853,
+        "confidence_limit": "结论态 POSSIBLE（原因未记录）：本轮**没有**确立可行动根因，这是规范允许的出口（§4.9「允许 UNKNOWN」），不是失败",
+        "context_completeness": "INSUFFICIENT",
+        "context_stated_fields": 9,
+        "contributing": [],
+        "disclaimers": [
+          "单次快照只给瞬时值，不断言长期趋势",
+          "未实测的 JDK 臂不代表不兼容，仅代表本轮无证据",
+          "开销画像仅对本机、本负载、本参数成立，不得外推"
+        ],
+        "evidence": {
+          "anomalies": 2,
+          "attached": 1,
+          "contextual": 0,
+          "duplicate": 0,
+          "identity_note": "2 条异常的目标均等于诊断目标（§4.4 可验）",
+          "incoherent": 0,
+          "relations": 1,
+          "resolved": 1,
+          "target_identity_matches": true,
+          "unavailable": 0,
+          "uncommitted": 0
+        },
+        "exit_code": "PARTIAL_SUCCESS",
+        "gaps": [],
+        "gate": {
+          "competitors_are_assessed": true,
+          "target_identity_matches": true,
+          "temporal_is_compatible": false,
+          "unmet": [
+            "时间关系兼容"
+          ]
+        },
+        "hypotheses": 2,
+        "inconclusive_reason": null,
+        "limitations": [
+          "CONFIRMED 未达条目：时间关系兼容",
+          "上限来源：CONFIRMATION_CRITERIA_UNMET"
+        ],
+        "partial": true,
+        "plans": [
+          {
+            "admitted": false,
+            "audit_ref": null,
+            "authorization": "NOT_REQUESTED",
+            "exit_code": "PARTIAL_SUCCESS",
+            "gate_note": "未给 --pid：没有目标句柄，八要素闸门本轮未运行，这不等于计划被判红",
+            "hypothesis_id": "H-P8-R07",
+            "id": "plan:H-P8-R07",
+            "method": "PASSIVE_OBSERVATION",
+            "mutates_target": false,
+            "refusals": [],
+            "requires_special_authorization": false
+          },
+          {
+            "admitted": false,
+            "audit_ref": null,
+            "authorization": "NOT_REQUESTED",
+            "exit_code": "PARTIAL_SUCCESS",
+            "gate_note": "未给 --pid：没有目标句柄，八要素闸门本轮未运行，这不等于计划被判红",
+            "hypothesis_id": "H-P8-R08",
+            "id": "plan:H-P8-R08",
+            "method": "PASSIVE_OBSERVATION",
+            "mutates_target": false,
+            "refusals": [],
+            "requires_special_authorization": false
+          }
+        ],
+        "primary_cause": "GC 自身行为变化（收集器/并发阶段）导致停顿增长（规则 P8-R07）",
+        "ranking": [
+          {
+            "confidence": 0.6399999856948853,
+            "contradicting": 0,
+            "family": "Jvm",
+            "id": "H-P8-R07",
+            "missing": [],
+            "rank": 1,
+            "score": 0.550000011920929,
+            "statement": "GC 自身行为变化（收集器/并发阶段）导致停顿增长（规则 P8-R07）",
+            "supporting": 1,
+            "verification_cost": 0
+          },
+          {
+            "confidence": 0.06000000238418579,
+            "contradicting": 0,
+            "family": "Application",
+            "id": "H-P8-R08",
+            "missing": [],
+            "rank": 2,
+            "score": 0.06000000238418579,
+            "statement": "上游分配压力增大，GC 频率上升是其结果（规则 P8-R08）",
+            "supporting": 0,
+            "verification_cost": 0
+          }
+        ],
+        "rows_written": 7,
+        "session_id": "session:sess-poc17-S10",
+        "status": "POSSIBLE"
+      },
+      "anomaly_ids": [
+        "an-gc-frequency-high",
+        "an-method-self-time-share-high"
+      ],
+      "artifacts_expected": [
+        "gc.log",
+        "jfr.txt",
+        "threaddump"
+      ],
+      "counts_agree": true,
+      "detect": {
+        "blocked": false,
+        "comparability": "DIRECT",
+        "confidence_limit": "5 个信号位未绑定指标（cpu_utilization / heap_used_ratio / heap_valley_rise_bytes_per_second / p99_latency_ms / downstream_share），这些域的结论上限为「未评估」而不是「正常」",
+        "dataset_id": "01a254c3-222e-714b-9a1b-d084e88b6fff",
+        "detections": 2,
+        "disclaimers": [
+          "单次快照只给瞬时值，不断言长期趋势",
+          "未实测的 JDK 臂不代表不兼容，仅代表本轮无证据",
+          "开销画像仅对本机、本负载、本参数成立，不得外推"
+        ],
+        "exit_code": "SUCCESS",
+        "not_evaluated": [
+          [
+            "CPU",
+            "NOT_MEASURED"
+          ],
+          [
+            "MEMORY",
+            "NOT_MEASURED"
+          ],
+          [
+            "THREAD",
+            "REQUIRES_BASELINE"
+          ],
+          [
+            "TRACE",
+            "NOT_MEASURED"
+          ]
+        ],
+        "partial": true,
+        "reads_as_clean": false,
+        "rows_written": 3,
+        "run_id": "run-1700000060000",
+        "sample_count": 6,
+        "unwired_slots": [
+          "cpu_utilization",
+          "heap_used_ratio",
+          "heap_valley_rise_bytes_per_second",
+          "p99_latency_ms",
+          "downstream_share"
+        ]
+      },
+      "evidence_arm_engaged": true,
+      "fault": "MIXED_FACTORS",
+      "hypotheses": [
+        {
+          "contradicting": 0,
+          "family": "Jvm",
+          "id": "H-P8-R07",
+          "leaf": "GC Pressure",
+          "missing": [],
+          "statement": "GC 自身行为变化（收集器/并发阶段）导致停顿增长（规则 P8-R07）",
+          "status": "Generated",
+          "supporting": 1
+        },
+        {
+          "contradicting": 0,
+          "family": "Application",
+          "id": "H-P8-R08",
+          "leaf": "Excessive Allocation",
+          "missing": [],
+          "statement": "上游分配压力增大，GC 频率上升是其结果（规则 P8-R08）",
+          "status": "Generated",
+          "supporting": 0
+        }
+      ],
+      "observation_path": "/Users/wangqingsong/Documents/JPA/docs/reports/baseline/raw/20261208T082336Z/p8-arms/obs/S10/observation.json",
+      "ran": true,
+      "relate_failures": [],
+      "relations": [
+        {
+          "evidence_id": "01a254c3-2232-7267-93a5-4b5014e1083f",
+          "hypothesis_id": "H-P8-R07",
+          "leaf": "GC Pressure",
+          "relation_id": "H-P8-R07->01a254c3-2232-7267-93a5-4b5014e1083f:SUPPORTS",
+          "rule": "an-gc-frequency-high"
+        }
+      ],
+      "scenario_id": "S10",
+      "session_effective": "session:sess-poc17-S10",
+      "session_requested": "sess-poc17-S10",
+      "slots_bound": [
+        {
+          "aggregation": "mean",
+          "caliber_gap": "派生量：窗口级比值，非采样序列的均值",
+          "derived": "gc_time_ratio ?? gc_pause_total_ms / (window_seconds * 1000)",
+          "slot": "gc_time_ratio",
+          "unit": "ratio",
+          "value": 0.0006943
+        },
+        {
+          "aggregation": "mean",
+          "caliber_gap": "派生量：整窗计数折算成每分钟速率",
+          "derived": "gc_count / window_seconds * 60",
+          "slot": "gc_per_minute",
+          "unit": "count",
+          "value": 21.0
+        },
+        {
+          "aggregation": "max",
+          "caliber_gap": "口径差：快照里的最大线程数 ≠ §14.4 活跃线程数瞬时值",
+          "derived": "thread_peak",
+          "slot": "thread_count",
+          "unit": "count",
+          "value": 31.0
+        },
+        {
+          "aggregation": "mean",
+          "caliber_gap": null,
+          "derived": "blocked_thread_ratio",
+          "slot": "blocked_ratio",
+          "unit": "ratio",
+          "value": 0.0
+        },
+        {
+          "aggregation": "max",
+          "caliber_gap": "口径差：契约给的是整窗**累计**停顿，槽位声明的是单次**最大**停顿 ⇒ 本槽是上界估计",
+          "derived": "safepoint_starved_ms",
+          "slot": "safepoint_max_ms",
+          "unit": "millis",
+          "value": 6.524749999999998
+        },
+        {
+          "aggregation": "max",
+          "caliber_gap": "口径差：JFR ExecutionSample 的采样占比 ≈ 时间占比，非墙钟自时长",
+          "derived": "top_method_self_share",
+          "slot": "top_method_share",
+          "unit": "ratio",
+          "value": 0.4953298307063631
+        }
+      ],
+      "slots_unbound": [
+        {
+          "reason": "OBSERVATION_CONTRACT_HAS_NO_SUCH_FIELD(cpu_sample_count 是样本条数，不是利用率)",
+          "slot": "cpu_utilization"
+        },
+        {
+          "reason": "OBSERVATION_CONTRACT_HAS_NO_SUCH_FIELD",
+          "slot": "heap_used_ratio"
+        },
+        {
+          "reason": "FIELD_IS_NULL",
+          "slot": "heap_valley_rise_bytes_per_second"
+        },
+        {
+          "reason": "FIELD_IS_NULL",
+          "slot": "p99_latency_ms"
+        },
+        {
+          "reason": "FIELD_IS_NULL",
+          "slot": "downstream_share"
+        }
+      ],
+      "split": "EVALUATION",
+      "symptom": "GC_PRESSURE",
+      "unknown_rules": []
+    },
+    {
+      "ran": false,
+      "scenario_id": "S11",
+      "skip_reason": "SPLIT_FILTER_EVALUATION"
+    }
+  ],
+  "split_filter": "EVALUATION",
+  "truth": {
+    "checksum_match": true,
+    "exported_checksum": "4355ede99ac7f43f",
+    "path": "/Users/wangqingsong/Documents/JPA/docs/reports/baseline/raw/20261208T082336Z/p8-arms/ground-truth.json",
+    "recomputed_checksum": "4355ede99ac7f43f",
+    "rows_in_file": 11,
+    "scenario_count": 11
+  }
+}

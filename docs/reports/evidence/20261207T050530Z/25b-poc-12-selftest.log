@@ -1,0 +1,28 @@
+warning: `$HOME/.cargo/config` is deprecated in favor of `config.toml`
+  |
+  = help: if you need to support cargo 1.38 or earlier, you can symlink `config` to `config.toml`
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.03s
+     Running `poc/target/release/poc-12-trace selftest --console poc/reports/data/POC-12-selftest.txt`
+# POC-12 构造面自测表 汇总
+
+不读夹具，只用构造面。每条都含反证臂：改掉负样本而判定不翻红，该条即判红。
+
+| 编号 | 检查项 | 判定 | 依据 |
+|---|---|---|---|
+| T1 | 空世界上五条件全不得判绿 | PASS | 条件数=5，判绿的=[]，策略合计命中=0 |
+| T2 | C1 观测/推断/未关联三桶分离且反证能翻红 | PASS | 正向(观测1/推断1/未关联1)=true，抹掉快照 #40 后推断腿归零或条件翻红=true |
+| T3 | C2 重叠≠调用（且重叠对数 >0 才算非空跑） | PASS | 判定=true，实测重叠对数=1（为 0 即说明这条检查在空跑），构造真父子后 S1 命中=1 |
+| T4 | C3 池复用不跨请求归属（改挂跨 trace 父必须翻红） | PASS | 同池不同 trace 判绿=true，跨请求误归属翻红=true |
+| T5 | C4 异步上下文可上溯，且空世界不得白送 | PASS | 有异步标记时判绿=true，无 Span 时判绿=false（后者必须 false） |
+| T6 | C5 缺失 Span 不伪造（补齐父必须翻红） | PASS | 孤儿保持原样判绿=true，补齐被丢弃父后翻红=true |
+| T7 | tid 身份按精确匹配，不按区间猜（POC-11 纪律） | PASS | 推断=0 未关联=2（两条 tid 都必须留在未关联侧） |
+| T8 | 未知字段保留计数，不被当成零值 | PASS | Span 级未知字段=4（应 4），外层=2（应 2），已知字段仍读到 start=Some(1234) |
+| T9 | 畸形 wire 不 panic + 超深嵌套被挡住 | PASS | panic=[]，判定与期望不符=[]，深度挡住=true |
+| T10 | 非法 ID 逐条拒收 + 缺省时间不补零 | PASS | 拒收=2（应 2），保留=1（应 1），合法臂 start 全为 None=true |
+| T11 | 未识别枚举值不回落零值（Protobuf 与 JSON 两臂） | PASS | pb kind=99→UNKNOWN（应 UNKNOWN），pb kind=0→UNSPECIFIED（应 UNSPECIFIED）；json 99/缺席/CLIENT/负数→["UNKNOWN", "UNSPECIFIED", "CLIENT", "UNKNOWN"]，拒收=0（应 0） |
+
+未关联占位标记常量 NO_LINK="none"（C1 计数必须剔除它，否则推断侧被充数）。
+
+**汇总：11 条，失败 0 条 → PASS**
+
+POC-12 构造面自测全绿

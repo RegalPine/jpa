@@ -1,0 +1,64 @@
+P3 Stage A 出口复验（门禁轮之后的**纯文档**改动复验）
+=====================================================
+
+目的
+----
+计划 §4 的 Stage A 出口顺序是「唯一含 PoC 实跑的门禁轮归档 → 只写文档 →
+复验 fmt / clippy / 两侧 workspace test 并归档原始日志（头部写被测源码
+src_digest）→ commit #1」。本文件记录第三步的结论；原始日志是同目录的
+`POST-DOCS-VERIFY-P3A-*.log` 四份。
+
+权威门禁轮
+----------
+`docs/reports/evidence/20261201T010852Z/`：19 步 = 16 PASS + 1 SKIPPED
+（`13-baseline` 需显式 `--baseline`）+ `14-console-sync` / `15-redact-scan` PASS，
+`latest_code_mtime=1796087014 < archive_started=1796087333` → `证据时效=FRESH`，
+`结论=PASS`。数字的唯一权威在 `JPA-P3-首轮交付物清单.md` §1。
+
+复验命令与结果
+--------------
+全部带 `--offline`；日志头部逐份写 `src_digest` / `git_head` / `toolchain` / 命令行。
+
+| # | 命令 | rc | 日志 |
+|---|---|---|---|
+| 1 | `cargo fmt --all -- --check` | 0 | `POST-DOCS-VERIFY-P3A-1-fmt.log` |
+| 2 | `cargo clippy --offline --workspace --all-targets --all-features -- -D warnings` | 0 | `POST-DOCS-VERIFY-P3A-2-clippy.log` |
+| 3 | `cargo test --offline --workspace --all-features` | 0 | `POST-DOCS-VERIFY-P3A-3-test.log` |
+| 4 | `cargo test --offline --manifest-path poc/Cargo.toml --workspace` | 0 | `POST-DOCS-VERIFY-P3A-4-poc-test.log` |
+
+计数（计划 §11 固定四式）
+------------------------
+- 主 workspace：passed 1 144 / 测试目标 55 / ignored 3
+- poc workspace：passed 336 / 测试目标 21
+- 与门禁轮 `04-test.log`、`08-poc-test.log` 的计数**逐项相同**
+
+关键证明：`src_digest` 恒等
+--------------------------
+复验四份日志头部的 `src_digest` 均为 `cedcfd2b9f69969f`，与门禁轮
+`summary.txt` 的 `src_digest` 相同。这是「门禁轮之后没有动过任何
+`crates/*/src/*.rs` 或 `poc/*/src/*.rs`」的内容哈希证明——比 mtime 强，
+因为 touch 能改 mtime 而改不了哈希。因此门禁轮的结论仍然覆盖当前代码。
+
+本轮文档改动范围（不含任何 .rs）
+--------------------------------
+- `docs/reports/JPA-P3-首轮交付物清单.md`：§1 回填轮号/时效/测试总量/Git 构成，
+  章节骨架按计划 §12 校正（§3.1 ADR 索引、§4 0.5.0 出口判定、§6 证据索引、
+  新增 §7 定稿纪律偏差 PD-1~PD-5），§5 偏差表 D-24 计数改口径、D-23/D-26 补后续
+- `tests/fixtures/scripts/verify.sh`：新增 INDEX 驱动的 `expected_summary` 逐行求值
+  （计划 §6 末条）+ QUARANTINE 判定 + `--mark-quarantine`；补 9 个度量
+  （`pause_young_count` / `pause_full_count` / `jdk_object_allocation_count` /
+  `jdk_class_load_count` / `jdk_thread_start_count` / `deadlock_sections` /
+  `waiting_on_count` / `parking_count` / `ownable_headers` / `ownable_held_threads` /
+  `ownable_source`）；断言求值抽成 `eval_assertion` 供两类校验共用
+- `tests/fixtures/scripts/collect-scenarios.sh`：INDEX `expected_summary` 与
+  `meta.yaml` 的 `expected:` 统一改用 verify.sh 的度量词表（原短名 `pauses`/
+  `threads`/`chunks` 与长名不匹配，会让 B 类断言全部判「未实现的度量」）
+- `tests/fixtures/README.md`：§4.4 / §4.5 GD-S 段登记
+- 四轮 `ABORTED-*` 归档目录 + `ABORT-REASON.txt`（不作交付证据，保留为过程记录）
+
+未纳入本轮的事项（诚实披露）
+----------------------------
+1. `collect-scenarios.sh` 已写完但**未实跑**：一次采集约 18 分钟 CPU/IO，会污染
+   门禁轮的性能步骤，故排在 r4 之后（Stage B-2）。因此 GD-S01~S10 尚未入库。
+2. 门禁轮 `04-test.log` 的用例名集合基线（计划 §11 的跨轮可复现性口径）在
+   Stage B-1 搬迁时才需要 diff，本轮未建立该 diff。

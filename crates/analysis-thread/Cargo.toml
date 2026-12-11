@@ -1,0 +1,26 @@
+[package]
+name = "jpa-analysis-thread"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "线程分析：生命周期与状态时序、虚拟线程与载体、线程池与饱和度、等待关系、死锁候选（JPA-04-007 §5~§12）"
+
+# 依赖面（P6 计划 §Stage 1 的允许组合）：只有 kernel + domain + serde。
+# **不得**依赖 parser-*（架构守护规则 5 +
+# `analysis_crates_do_not_reach_each_other_or_the_parser_layer` 第 2 子断言）、
+# **绝不** `use jpa_analysis_lock::` / `use jpa_analysis_trace::` / 四个老 analysis
+# （JPA-09-003 §5.3 禁 Analysis A→B；跨域共享一律经 domain 对象）、
+# 不得依赖入口 crate（`parser_and_analysis_crates_may_not_reach_the_entry_points`）。
+#
+# 本 crate 同时是 **WP-P3-010 / WP-P3-011 的补交落点**（P6 计划口径 O2：遗留包并入
+# 010+011 随本 crate 建档一并落地，台账在 Stage 6.6 补两行）。
+[dependencies]
+jpa-kernel = { workspace = true }
+jpa-domain = { workspace = true }
+serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

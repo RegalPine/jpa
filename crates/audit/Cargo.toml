@@ -1,0 +1,18 @@
+[package]
+name = "jpa-audit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "审计事件模型与追加写实现（JPA-05-008、WP-P1-008）"
+
+[dependencies]
+jpa-kernel = { workspace = true }
+jpa-security = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+# 哈希链依赖：已在离线 vendored 缓存内验证可编（sha2 0.11.2 + digest/crypto-common/...）
+sha2 = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

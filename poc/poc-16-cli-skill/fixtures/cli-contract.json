@@ -1,0 +1,134 @@
+{
+  "exit_code_semantics": {
+    "0": "操作成功",
+    "1": "通用执行失败",
+    "2": "参数/用法错误",
+    "3": "配置错误",
+    "4": "目标不存在",
+    "5": "目标不可达",
+    "6": "能力不支持",
+    "7": "权限不足",
+    "8": "缺少审批",
+    "9": "安全策略拒绝",
+    "10": "资源限制",
+    "11": "数据解析失败",
+    "12": "数据不完整",
+    "13": "超时",
+    "14": "已取消",
+    "15": "存储错误",
+    "16": "审计错误",
+    "17": "部分成功",
+    "18": "状态未知"
+  },
+  "commands": [
+    {
+      "name": "version",
+      "sub": null,
+      "args": [],
+      "formats": [
+        "json"
+      ],
+      "exit_ok": 0,
+      "failures": {},
+      "non_interactive": true
+    },
+    {
+      "name": "doctor",
+      "sub": null,
+      "args": [],
+      "formats": [
+        "json"
+      ],
+      "exit_ok": 0,
+      "failures": {
+        "config_error": 3
+      },
+      "non_interactive": true
+    },
+    {
+      "name": "task",
+      "sub": "cancel",
+      "args": [
+        "<task_id>"
+      ],
+      "formats": [
+        "json"
+      ],
+      "exit_ok": 0,
+      "failures": {
+        "not_found": 4,
+        "permission_denied": 7,
+        "policy_denied": 9
+      },
+      "non_interactive": true
+    },
+    {
+      "name": "gc",
+      "sub": "analyze",
+      "args": [
+        "--dataset",
+        "<id>",
+        "--format",
+        "<fmt>"
+      ],
+      "formats": [
+        "json",
+        "markdown"
+      ],
+      "exit_ok": 0,
+      "failures": {
+        "parse_failure": 11,
+        "data_incomplete": 12
+      },
+      "non_interactive": true
+    },
+    {
+      "name": "anomaly",
+      "sub": "detect",
+      "args": [
+        "--dataset",
+        "<id>",
+        "--format",
+        "<fmt>"
+      ],
+      "formats": [
+        "json",
+        "markdown"
+      ],
+      "exit_ok": 0,
+      "failures": {
+        "parse_failure": 11
+      },
+      "non_interactive": true
+    },
+    {
+      "name": "report",
+      "sub": "generate",
+      "args": [
+        "--dataset",
+        "<id>",
+        "--format",
+        "<fmt>"
+      ],
+      "formats": [
+        "json",
+        "markdown"
+      ],
+      "exit_ok": 0,
+      "failures": {
+        "data_incomplete": 12
+      },
+      "non_interactive": true
+    }
+  ],
+  "output_rules": {
+    "json_is_primary": true,
+    "ndjson_for_streams": true,
+    "stdout_payload_stderr_errors": true,
+    "markdown_off_by_default": true
+  },
+  "async_semantics": {
+    "submitted_not_completed": true,
+    "comment": "异步命令退出码只表示提交成败，执行结果由任务查询返回（06-002 §23.3）"
+  }
+}
