@@ -647,18 +647,26 @@ mod tests {
 
     #[test]
     fn parallelism_never_follows_host_core_count() {
-        // 反证：若实现改成 `available_parallelism()/2`，本例在任何核数不是 8 的
-        // 机器上都会判红（本机恰为 8 核，故再加一条「常量不等于公式」的静态断言）。
+        // 反证：实现若改成 `available_parallelism()/2`，本例在核数不是 8、9 的机器上
+        // 判红（12 核 ⇒ 6，4 核 ⇒ 2）；重合的那一格由
+        // `available_parallelism_is_read_only_for_disclosure` 逐行核对源码兜住。
         let cores = OnlineBudget::host_cores_hint();
         assert_eq!(
             OnlineBudget::default().parallelism,
             DEFAULT_PARALLELISM,
             "并行度随本机核数漂移：POC-08 的结论被推翻了，必须走偏差而不是改代码"
         );
-        assert_eq!(
-            u32::try_from(cores.saturating_div(2)).unwrap_or(u32::MAX),
-            OnlineBudget::default().parallelism,
-            "本机恰好 8 核 ⇒ 这条相等是巧合，不是实现依据（换机必不等）"
+        assert!(
+            cores >= 1,
+            "披露读数不得是 0，否则报告里「本机 N 核」是假话"
+        );
+        // 上一版这里补的是 `assert_eq!(cores / 2, parallelism)`：注释写「常量不等于
+        // 公式」，代码断的却是**相等**——它在 8 核机上靠巧合通过，换机必红（实测本机
+        // 12 核 ⇒ left 6 / right 4）。方向写反的判据不能留给换机碰运气（D-344 同族：
+        // 过宽/错位判据），结构性反证本就有专门的源码逐行用例承担。
+        eprintln!(
+            "[宿主披露] 本机 {cores} 核，并行度仍取常数 {DEFAULT_PARALLELISM}（半核公式会给 {}）",
+            cores / 2
         );
     }
 

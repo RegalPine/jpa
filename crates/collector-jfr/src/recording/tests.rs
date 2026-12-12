@@ -1,5 +1,9 @@
 //! `recording.rs` 的用例：断言字面量一律取自 POC-14 C 臂真机原文
 //! （`poc/reports/data/POC-14-C-arm-{jdk21,jdk8}.txt`），不使用「应该长这样」的构造文本。
+//!
+//! 送进 `dump` 的落点要过 `Path::is_absolute()`，一律经 [`crate::test_paths::abs`]
+//! 构造（该判据在 Windows 上要求盘符前缀）；回显正文里的 `/srv/jpa/…` 是取证对照，
+//! 不动。
 
 use std::cell::RefCell;
 use std::collections::VecDeque;
@@ -10,6 +14,7 @@ use jpa_kernel::{ErrorKind, JpaError};
 use crate::command::JcmdReply;
 use crate::policy_templates::{OverheadGrade, PlatformTemplate, SettingsSource, StackTraceSetting};
 use crate::recording::*;
+use crate::test_paths::{abs, abs_text};
 
 use super::{chunk_header_from_hex_for_test, fake_plan_for_test};
 use super::{
@@ -1108,8 +1113,8 @@ fn dump_requires_an_absolute_path_inside_the_allowed_root() {
 
     let error = item
         .dump(
-            Path::new("/tmp/elsewhere/x.jfr"),
-            Some(Path::new("/tmp/session")),
+            &abs("/tmp/elsewhere/x.jfr"),
+            Some(&abs("/tmp/session")),
             None,
             None,
             None,
@@ -1123,7 +1128,8 @@ fn dump_requires_an_absolute_path_inside_the_allowed_root() {
             .diagnostics
             .get("allowed_root")
             .map(String::as_str),
-        Some("/tmp/session")
+        // 被测代码写进诊断的是 `root.display()`，期望值必须同源构造。
+        Some(abs_text("/tmp/session").as_str())
     );
     assert!(item.transport.calls().is_empty(), "校验失败不得发命令");
 }
@@ -1136,7 +1142,7 @@ fn dump_needs_a_known_name_before_it_can_select_the_recording() {
     item.machine.identity.recording_id = Some(9);
     let error = item
         .dump(
-            Path::new("/tmp/session/x.jfr"),
+            &abs("/tmp/session/x.jfr"),
             None,
             None,
             None,
@@ -1164,8 +1170,8 @@ fn a_measured_dump_reply_becomes_a_receipt_with_size_and_time_range() {
     .expect("启动");
     let receipt = item
         .dump(
-            Path::new("/tmp/session/dump-jdk21.jfr"),
-            Some(Path::new("/tmp/session")),
+            &abs("/tmp/session/dump-jdk21.jfr"),
+            Some(&abs("/tmp/session")),
             Some(360_030),
             Some("e3".repeat(32)),
             Some(ArtifactPermissions::from_mode(0o100_644)),
@@ -1189,8 +1195,8 @@ fn a_measured_dump_reply_becomes_a_receipt_with_size_and_time_range() {
         .expect("启动");
     let over = probe
         .dump(
-            Path::new("/tmp/session/dump-jdk21.jfr"),
-            Some(Path::new("/tmp/session")),
+            &abs("/tmp/session/dump-jdk21.jfr"),
+            Some(&abs("/tmp/session")),
             Some(358_000),
             Some("e3".repeat(32)),
             None,
@@ -1241,7 +1247,7 @@ fn a_dump_from_a_running_recording_passes_through_stopped_because_the_graph_says
     )
     .expect("启动");
     item.dump(
-        Path::new("/tmp/dump-jdk8.jfr"),
+        &abs("/tmp/dump-jdk8.jfr"),
         None,
         Some(395_864),
         Some("ab".repeat(32)),
@@ -1282,7 +1288,7 @@ fn a_dump_refused_by_the_target_is_an_error_and_not_a_receipt() {
     .expect("启动");
     let error = item
         .dump(
-            Path::new("/tmp/late.jfr"),
+            &abs("/tmp/late.jfr"),
             None,
             None,
             None,
@@ -1487,7 +1493,7 @@ fn start_after_an_unmeasured_gate_still_uses_the_eight_arm_shape() {
         .contains("settings=default"));
     let receipt = item
         .dump(
-            Path::new("/tmp/dump-jdk8.jfr"),
+            &abs("/tmp/dump-jdk8.jfr"),
             None,
             Some(395_864),
             Some("87dfbd63c1e7".to_string()),

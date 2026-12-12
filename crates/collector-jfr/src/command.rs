@@ -933,6 +933,14 @@ mod tests {
     }
 
     /// 写一个可执行的 `/bin/sh` 脚本到临时文件（三条真子进程用例共用）。
+    ///
+    /// **整族 `#[cfg(unix)]`**：夹具依赖 `/bin/sh`、`/bin/chmod` 以及「子进程 exit 后
+    /// 孙进程仍握着 stdout 写端」这套 POSIX 管道语义，Windows 上无对应物（实测
+    /// `Command::new("/bin/chmod")` 直接 `Os { code: 3, kind: NotFound }`）。缺的是
+    /// **夹具形态**而不是被测行为——超时必杀、不留僵尸、有界取数三条进程纪律在本平台
+    /// 同样成立，但换一套夹具（`cmd.exe /c`）验的就不是同一条判据了。按 R-84
+    /// 「可编译 ≠ 可运行」登记为平台缺臂（P9 入口文档），不做假等价。
+    #[cfg(unix)]
     fn executable_script(content: &str) -> std::path::PathBuf {
         use std::io::Write;
         let mut file = tempfile::NamedTempFile::new().expect("临时文件");
@@ -950,6 +958,7 @@ mod tests {
         leaked
     }
 
+    #[cfg(unix)]
     #[test]
     fn a_real_subprocess_timeout_kills_and_reaps_the_child() {
         // 用 `/bin/sh` 冒充 jcmd：本模块的进程纪律（超时必杀、不留僵尸、不挂调用方）
@@ -968,6 +977,7 @@ mod tests {
         assert!(error.summary().contains("目标 JVM 不受影响"));
     }
 
+    #[cfg(unix)]
     #[test]
     fn a_real_subprocess_reply_is_captured_and_classified() {
         let path = executable_script(
@@ -988,6 +998,7 @@ mod tests {
         assert_eq!(reply.body(), "Recording 1: name=x (running)");
     }
 
+    #[cfg(unix)]
     #[test]
     fn a_grandchild_holding_the_pipe_does_not_block_the_caller() {
         // 反证「join 读线程」的挂死形状：子进程立即 exit，但后台孙子仍握着 stdout 写端，

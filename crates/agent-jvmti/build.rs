@@ -7,11 +7,13 @@
 //!    错位**（表现为「方法事件为空」或崩溃，而不是编译错误）。只有 C 编译器经
 //!    `jvmti.h` 才能取到真偏移。
 //! 2. **探测目标头文件里回调的真实形参表**（见 `callback_shapes`）。
-//! 3. **找不到头文件时降级而不是失败**。CI 臂（`ci.yml` 的 ubuntu/macos runner）
-//!    不保证装 JDK，而本 crate 是 cdylib 产物、不参与任何 rlib 依赖图，让它
-//!    编译失败等于把整个 workspace 拖红。降级口径写进 `cargo:warning` 与
-//!    `JPA_AGENT_JVMTI_STATUS` 环境变量，**不静默**（计划 §Stage 7 的
-//!    「无 JDK 臂走 SKIPPED + CONDITIONAL，不得伪装成 PASS」同源）。
+//! 3. **拿不到可编的条件时降级而不是失败**。两种情形分开落：CI 臂
+//!    （`ci.yml` 的 ubuntu/macos runner）不保证装 JDK ⇒ `NO_HEADERS`；
+//!    Windows 臂的 C 胶水依赖 POSIX 头（pthread/socket/poll）而尚未移植 ⇒
+//!    `WINDOWS_NOT_PORTED`（计划 §9.3 把该臂限定为 `cargo check`）。本 crate 是 cdylib
+//!    产物、不参与任何 rlib 依赖图，让它编译失败等于把整个 workspace 拖红。
+//!    降级口径写进 `cargo:warning` 与 `JPA_AGENT_JVMTI_STATUS` 环境变量，**不静默**
+//!    （计划 §Stage 7 的「无 JDK 臂走 SKIPPED + CONDITIONAL，不得伪装成 PASS」同源）。
 //!
 //! # 为什么还要把归档整份塞进 dylib
 //!
@@ -68,6 +70,39 @@ fn main() {
         println!("cargo:rerun-if-env-changed={var}");
     }
 
+    // Windows 臂**必须在这里就降级**，而不是往下走让 `cc` 撞墙。计划 §9.3 把
+    // `x86_64-pc-windows-msvc` 限定为只做 `cargo check`，但「不交付」本身不足以说明为什么
+    // 要提前返回——真正的原因是 `src/jvmti_agent.c` 依赖 6 条 POSIX 专有头
+    // （`pthread.h`、`sys/socket.h`、`poll.h`、`arpa/inet.h`、`netinet/in.h`、
+    // `netinet/tcp.h`），MSVC 与 Windows SDK 里没有同名对应物（要换成
+    // `winsock2.h` + `WSAPoll` + Windows 线程，是一次移植而不是补一个 `-I`）。
+    // 计数口径：该文件 17 条 `#include` 里只数无同名对应物的，`errno.h`、`fcntl.h`、
+    // `sys/types.h`、`time.h`、`stdatomic.h` 不计（MSVC 侧有同名头）。本注释原先写作「7 条」
+    // 并把 `unistd.h` 列进去，而该头**不在文件里**——是按「网络 C 代码总会包含 unistd.h」推
+    // 出来的，回树逐条 grep 才抓住（入口文档 **D-350** 同族：注释里的清单也是声称）。
+    // 补上 JDK 的 `include/win32` 只能救 `jni_md.h`，救不了这六条。继续往下走的后果
+    // 是把「本平台尚未移植」报成「本仓库编译坏了」——本轮实测到的失败正文正是
+    // `fatal error C1083: 无法打开包括文件: "jni_md.h"`，而 `cargo check --workspace`
+    // 因此在 Windows 上整片红。
+    //
+    // 也别把这条门读成「本机没有 C 编译器」：`cl.exe` 不在 PATH，但 `cc` 仍能发现并执行它
+    // （失败正文 `C1083` 是 MSVC 自己的错误号），同一台机器上 `libsqlite3-sys(bundled)` 还真
+    // 编出了 `sqlite3.o` 与 `sqlite3.lib`（见 `target/debug/build/libsqlite3-sys/*/out`）。
+    // 阻塞点是**那六条头在 Windows 侧没有对应物**，不是工具链缺位——前者要移植 C，后者只要装
+    // 环境，两者混为一谈会让下一轮去装 VS 而不是改 `jvmti_agent.c`。
+    //
+    // 这道门的反证不需要用例：把它删掉，Windows 上的 `cargo check --workspace`
+    // 就会回到上面那条失败正文（本轮已实测）。
+    if target_os() == "windows" {
+        degrade(
+            "WINDOWS_NOT_PORTED",
+            "JPA_AGENT_JVMTI_DEGRADED=WINDOWS_NOT_PORTED：\
+             jvmti_agent.c 依赖 pthread/socket/poll 等 POSIX 头，本平台未移植（计划 §9.3 \
+             的 Windows 臂只做 cargo check），按要求不编 C",
+        );
+        return;
+    }
+
     // 降级臂需要一个能主动触发的入口。靠「把机器上的 JDK 卸掉」来验证降级不现实，
     // 而在真装了 JDK 的开发机上又永远跑不到那个分支——没有这个开关，降级分支就只能
     // 被读到、从来跑不到。它走的是与「找不到头文件」完全相同的代码路径（同一个
@@ -83,13 +118,11 @@ fn main() {
     let found = if forced_skip { None } else { discover() };
     let Some(include_dir) = found else {
         // 降级：不编 C，但把这件事显式说出来，并且让下游用例读得到。
-        println!(
-            "cargo:warning=JPA_AGENT_JVMTI_DEGRADED=JVMTI_HEADERS_MISSING：\
-             未找到 include/jvmti.h（设 JPA_JVMTI_INCLUDE 或 JAVA_HOME 后重跑可编出 agent）"
+        degrade(
+            "NO_HEADERS",
+            "JPA_AGENT_JVMTI_DEGRADED=JVMTI_HEADERS_MISSING：\
+             未找到 include/jvmti.h（设 JPA_JVMTI_INCLUDE 或 JAVA_HOME 后重跑可编出 agent）",
         );
-        println!("cargo:rustc-env=JPA_AGENT_JVMTI_STATUS=NO_HEADERS");
-        println!("cargo:rustc-env=JPA_AGENT_JVMTI_HEADER=UNSET");
-        println!("cargo:rustc-env=JPA_AGENT_JVMTI_BUILD=UNSET");
         return;
     };
 
@@ -158,7 +191,7 @@ fn main() {
     if os_dir.is_none() {
         println!(
             "cargo:warning=JPA_AGENT_JVMTI_OS_INCLUDE_MISSING：\
-             {} 下没有 darwin/linux 子目录，jni_md.h 可能取不到",
+             {} 下没有 darwin/linux/win32 子目录，jni_md.h 可能取不到",
             include_dir.display()
         );
     }
@@ -196,20 +229,40 @@ fn typedef_params<'a>(text: &'a str, name: &str) -> Option<&'a str> {
     })
 }
 
-/// 平台相关的头目录：`include/darwin`（macOS）或 `include/linux`。
+/// 本次构建的**目标**平台（`macos` / `linux` / `windows` / …）。
+///
+/// 刻意不用 `cfg!(target_os = ...)`：build script 里的 `cfg!` 读的是**编译这段脚本那台
+/// 机器**的平台，交叉编译时会把宿主结论套到目标臂上（宿主 Windows、目标 macOS 的臂
+/// 就会走错分支）。`CARGO_CFG_TARGET_OS` 才是 cargo 保证与目标一致的那一份。
+/// 本文件的四处平台判定（Windows 降级门、`platform_dir`、`standard_dirs`、`force_load`）
+/// 一律走这里，不留 `cfg!` 的第五处——否则前四种里会出现「宿主说 A、目标说 B」的混用。
+fn target_os() -> String {
+    std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default()
+}
+
+/// 落一条**不静默**的降级：三件 `rustc-env` 必须一起给（少一件下游的 `env!` 就编译不过），
+/// 原因同时写进 `cargo:warning`，使「这个 agent 装不上」在构建日志与二进制里各留一处证据。
+fn degrade(status: &str, warning: &str) {
+    println!("cargo:warning={warning}");
+    println!("cargo:rustc-env=JPA_AGENT_JVMTI_STATUS={status}");
+    println!("cargo:rustc-env=JPA_AGENT_JVMTI_HEADER=UNSET");
+    println!("cargo:rustc-env=JPA_AGENT_JVMTI_BUILD=UNSET");
+}
+
+/// 平台相关的头目录：`include/darwin`（macOS）、`include/linux`、`include/win32`。
 ///
 /// `jvmti.h` → `jni.h` → `jni_md.h`，而 `jni_md.h` 只在平台子目录里；漏掉它
 /// 编译会以「找不到 jni_md.h」失败，而不是以「本臂不支持」失败——那样就看不出是
 /// 路径没给全还是 JDK 装坏了。
 fn platform_dir(include_dir: &Path) -> Option<PathBuf> {
-    let name = if cfg!(target_os = "macos") {
-        "darwin"
-    } else if cfg!(target_os = "linux") {
-        "linux"
-    } else {
-        // Windows 臂（JDK 的 `include/win32`）本轮不交付：计划 §9.3 写明
-        // `x86_64-pc-windows-msvc` 只做 `cargo check`，不做编译面之外的验证。
-        return None;
+    let name = match target_os().as_str() {
+        "macos" => "darwin",
+        "linux" => "linux",
+        // Windows 臂今天到不了这里（[`main`] 在更早处就降级返回了）。这一支是为
+        // POSIX→Win32 移植完成后预留的真实形状：本机 JDK 21 的
+        // `include/win32/jni_md.h` 已核实存在，缺的从来不是这个目录而是那六条 POSIX 头。
+        "windows" => "win32",
+        _ => return None,
     };
     let dir = include_dir.join(name);
     dir.is_dir().then_some(dir)
@@ -229,7 +282,7 @@ fn force_load(name: &str) {
         return;
     }
     let archive = archive.to_string_lossy().into_owned();
-    if cfg!(target_os = "macos") {
+    if target_os() == "macos" {
         println!("cargo:rustc-link-arg=-Wl,-force_load,{archive}");
     } else {
         println!("cargo:rustc-link-arg=-Wl,--whole-archive,{archive},--no-whole-archive");
@@ -326,7 +379,7 @@ fn from_java_home() -> Vec<PathBuf> {
 /// 只看 stdout 就只能拿到默认臂，另一臂（这里是 JDK8）永远选不到，
 /// 而计划要求两臂都验。
 fn macos_java_home_tool() -> Vec<PathBuf> {
-    if !cfg!(target_os = "macos") {
+    if target_os() != "macos" {
         return Vec::new();
     }
     let tool = Path::new("/usr/libexec/java_home");
@@ -359,7 +412,7 @@ fn macos_java_home_tool() -> Vec<PathBuf> {
 
 /// 平台标准安装目录（用 glob 形状而不是硬编码具体版本目录名）。
 fn standard_dirs() -> Vec<PathBuf> {
-    let patterns: &[&str] = if cfg!(target_os = "macos") {
+    let patterns: &[&str] = if target_os() == "macos" {
         &[
             "/Library/Java/JavaVirtualMachines/*/Contents/Home/include",
             "/System/Library/Java/JavaVirtualMachines/*/Contents/Home/include",

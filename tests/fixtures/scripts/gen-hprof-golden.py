@@ -504,8 +504,24 @@ def build_meta(root, mode, rows, generated_at):
     ]
     d["compression"] = "none"
     d["external"] = not committed
-    d["location"] = None if committed else (
-        "磁盘不入库；tests/fixtures/scripts/collect-hprof.sh " + mode + " 重建后按 sha256 校验")
+    # `location` 是说明文字的家（见上面 `file` 那条注释：说明别塞进 `file`）。原口径只覆盖
+    # 「主臂不入库」一种形状，于是 h0 这种**混合态**（主臂 jdk21/-all 入库、其余三臂
+    # `variants[].committed = false`）把 `location` 写成了 `null`——三臂的重建路径在 meta.yaml
+    # 里无处登记，P9 入口文档 §23.8 D-370 的「夹具缺席」就是这么断出来的。
+    # 只补 `location`，**不动 `external`**：按 schema 它只描述主臂（`committed = mode == "h0"`），
+    # 写成 true 等于对那块已入库的 17.6 MB 件说谎（README §5 的 external 语义是「不在仓」）。
+    uncommitted = [f"raw/heap-{r['jdk']}-{r['dump']}.hprof" for r in rows
+                   if r["mode"] == mode
+                   and not (committed and r["jdk"] == "jdk21" and r["dump"] == "all")]
+    if committed:
+        d["location"] = None if not uncommitted else (
+            "主臂 raw/heap-jdk21-all.hprof 已随仓库版本化；以下臂不入库（逐臂真值见 "
+            "variants[].committed）：" + "、".join(uncommitted)
+            + "；重建：tests/fixtures/scripts/collect-hprof.sh " + mode
+            + "，重建后按 variants[].sha256 校验")
+    else:
+        d["location"] = ("磁盘不入库；tests/fixtures/scripts/collect-hprof.sh " + mode
+                         + " 重建后按 sha256 校验")
     d["variants"] = []
     for r in rows:
         if r["mode"] != mode:

@@ -192,11 +192,17 @@ libc = "0.2"
 # 离线可用性已核实：sha2 0.11.2 与 digest 0.11.3 / crypto-common 0.2.2 /
 # block-buffer 0.12.1 / typenum 1.20.1 / version_check 0.9.5 均在本机 cargo 缓存内。
 sha2 = "0.11"
-# —— 自研分块列式存储的四个依赖（JPA-ADR-004 决策，替代不可得的 Arrow/Parquet）——
+# —— 自研分块列式存储的依赖（JPA-ADR-004 决策，替代不可得的 Arrow/Parquet）——
 # 离线可用性已逐个核实（find ~/.cargo/registry/cache -name '<crate>-*.crate'）：
-# memmap2 0.9.12 / flate2 1.1.11 / crc32fast 1.5.5 / byteorder 1.5.0。
+# flate2 1.1.11 / crc32fast 1.5.5 / byteorder 1.5.0。
 # flate2 关默认 feature 只留 rust_backend → miniz_oxide，不触发 C 编译（R-22 约束）。
-memmap2 = "0.9"
+# **`memmap2 = "0.9"` 已从这里删掉**（原先在此声明、由 `jpa-storage` 继承）：删的理由不是
+# 版本不可得，而是「没有任何成员继承它」——`jpa-storage` 侧的继承声明已删（该 crate 顶部
+# `#![forbid(unsafe_code)]`，而 `Mmap::map` 在 0.9 是 `unsafe fn`；POC-07 §12 第 4 条把 mmap
+# 排除在测量路径外的理由是内存口径不可比，结论记在 ADR-004 N6「本 PoC 未验证内存映射读」）。
+# 留着它除了让 `cargo check` 每轮报 `unused workspace dependency` 之外没有作用；两个 POC 臂
+# 各自声明 `memmap2 = "0.9"`，不受此处影响。WP-P2-009 真按 ADR-004 复验 mmap/非 mmap 双路径
+# 时再按那一轮的事实加回（同 D-343 的「删掉并为为什么不需要写回注释」口径）。
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 crc32fast = "1"
 byteorder = "1"

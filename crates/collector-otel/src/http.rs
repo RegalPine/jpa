@@ -338,7 +338,11 @@ impl HeadError {
                 sanitize_token(token)
             ),
             HeadError::BodyExceedsLimit { declared, limit } => {
-                format!("声明体长度 {declared} 超过 §14.1 上限 {limit}，未读取任何体字节")
+                // 措辞是「未把体读入内存」而不是「未读取任何体字节」：拒答后收尾会为发完
+                // FIN 而做丢弃式排空（`receiver::shutdown_after_reply`，Windows 未读数据
+                // 触发 RST 的实测结论），那会读走 socket 上的字节但不产生体缓冲。判词若
+                // 说过头，就等于让披露与实现分叉。
+                format!("声明体长度 {declared} 超过 §14.1 上限 {limit}，未把体读入内存")
             }
             HeadError::UnsupportedContentType(raw) => format!(
                 "Content-Type「{}」不在本轮范围（只接 application/x-protobuf 与 application/json）",
@@ -1010,7 +1014,7 @@ mod tests {
         );
         assert_eq!(error.status(), 413);
         assert!(!error.retryable());
-        assert!(error.message().contains("未读取任何体字节"), "{error:?}");
+        assert!(error.message().contains("未把体读入内存"), "{error:?}");
     }
 
     #[test]

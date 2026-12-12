@@ -15,15 +15,22 @@
 //! 同一二进制的其它测试也会抬高峰值；更重要的是 allocator 可能把释放的块留在
 //! arena 里不计入 RSS、也可能因大对象走 `mmap` 而少算元数据 —— 取一半既能证明
 //! 「真的量化到了」，又不会被归还噪声造成偶发失败。
+//!
+//! 平台口径：上面第 1、2 条依赖 `getrusage`，只在 unix 臂编译（Windows 的
+//! `process_memory()` 按设计返回 `UnsupportedFormat`，见该用例文档）；第 3、4、5 条
+//! 两条平台都跑。
 
 use std::hint::black_box;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use jpa_kernel::{
-    check_memory_evidence_against, current_page_size_bytes, disk_available_bytes,
-    CountingGlobalAllocator, CrossCheck, ExitCode, QualityState, MAX_DEVIATION_FACTOR, MIB,
+    current_page_size_bytes, disk_available_bytes, CountingGlobalAllocator, ExitCode, MIB,
 };
+// 只被 `#[cfg(unix)]` 的 RSS 实测用例用到：Windows 臂上 `process_memory()` 按设计返回
+// `UnsupportedFormat`，留着就是未使用导入（clippy `-D warnings`）。
+#[cfg(unix)]
+use jpa_kernel::{check_memory_evidence_against, CrossCheck, QualityState, MAX_DEVIATION_FACTOR};
 use jpa_task::core::definition::ResourceRequest;
 use jpa_task::{
     Admission, ClassLimit, ConcurrencyBudget, ConcurrencyLimits, ConcurrencyPermit,
@@ -37,7 +44,8 @@ static COUNTER: CountingGlobalAllocator = CountingGlobalAllocator::new();
 
 /// 被测缓冲：128 MiB，量级足够大，不会被运行时底座与测试框架噪声淹没。
 const BUFFER_BYTES: usize = 128 * MIB as usize;
-/// RSS 增量门槛（见文件头说明）。
+/// RSS 增量门槛（见文件头说明）。只在 unix 臂参与编译（见下面的实测用例）。
+#[cfg(unix)]
 const RSS_GROWTH_FLOOR: u64 = 64 * MIB;
 
 /// RSS 峰值与分配器计数都是**进程级**全局量。两个重分配测试并行跑时，
@@ -112,6 +120,16 @@ fn dirty_page_by_page() -> Vec<u8> {
     buffer
 }
 
+/// 文件头第 1、2 条主张的实测面：分配 128 MiB 后 `getrusage` 的常驻集真的涨了，
+/// 且与分配器计数互相印证。
+///
+/// **`#[cfg(unix)]`**：Windows 臂的 `process_memory()` 按设计返回
+/// `UnsupportedFormat("本平台不支持 process_memory 实测")`（见 `kernel/src/procres.rs`），
+/// 本用例取基线时的 `.expect("本平台必须能读到 ru_maxrss")` 因此必然 panic。缺的是
+/// **平台能力**而不是夹具，换 `GetProcessMemoryInfo` 属于另一套判据，不能在这里
+/// 冒充同一条结论（R-84）——
+/// Windows 侧「能力缺席」这一形态本身由 `check_memory_evidence_*` 一侧断言。
+#[cfg(unix)]
 #[test]
 fn a_real_128mb_buffer_moves_the_measured_rss_and_both_sources_agree() {
     let _serial = lock_rss_sensitive();

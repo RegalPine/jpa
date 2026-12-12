@@ -21,10 +21,16 @@ rusqlite = { workspace = true }
 # Raw 层 SHA-256 指纹与列式块 CRC32（JPA-07-005 §17.1、§8.4）。
 sha2 = { workspace = true }
 crc32fast = { workspace = true }
-# 自研分块列式文件的零拷贝读与块压缩（JPA-ADR-004 决策）。
-memmap2 = { workspace = true }
+# 列式块的块压缩（JPA-ADR-004 决策）。
 flate2 = { workspace = true }
 byteorder = { workspace = true }
+# **刻意不声明 `memmap2`**（原声明已删）：读侧零拷贝这条路从未落地——POC-07 §12 第 4 条
+# 把它排除在测量路径之外（mmap 页计入 RSS 的方式与堆分配不同，会让三臂内存口径不可比），
+# 本 crate 顶部 `#![forbid(unsafe_code)]` 又使 `Mmap::map`（0.9 为 `unsafe fn`）根本调不了，
+# 落点统一是 `src/columnar/reader.rs` 的分块 `seek + read_exact`。留着它的实际代价不只是
+# 一行噪声：`Cargo.lock` 里 `jpa-storage` 因此挂着一个未引用 crate，而 `memmap2` 自身依赖
+# `libc` ⇒ Windows 臂的依赖图被一个用不上的原生依赖撑大（与 D-343 记的 `libc` 同源，
+# 本机 Windows 首轮 `cargo check` 报 `unused dependency memmap2`）。
 # 磁盘水位与文件权限位实测（JPA-07-005 §18.4、§19.1）**不需要 `libc`**：本 crate
 # `#![forbid(unsafe_code)]`，`statvfs` 走不了，改用写探针文件的 `space_probe_fallback`
 # 与 `std::os::unix::fs::PermissionsExt`（属 std）。原先无条件声明 `libc` 是给一个

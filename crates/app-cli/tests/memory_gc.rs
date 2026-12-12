@@ -69,9 +69,25 @@ fn jpa() -> Command {
     Command::cargo_bin("jpa").expect("jpa 二进制可构建")
 }
 
+/// 一次调用的独立数据目录。
+///
+/// 不带 `--data-dir` 时 `jpa` 落回 `default_home().join(".jpa")`——机器上**真实的用户库**。
+/// 本文件曾是 `app-cli/tests/` 里唯一不隔离的测试件（其余各件都带 `--data-dir`）：并发跑时
+/// 多个 `jpa` 进程争同一个 `tasks.sqlite3`，Windows 的强制文件锁让迁移第一步就
+/// `user_version 写入失败: database is locked`（退出码 15 STORAGE_FAILURE），而 Linux 的
+/// POSIX 建议锁不会报——同一处隔离缺失在两个平台上的可见度不同（R-84「可编译≠可运行」）。
+/// 顺带不再把临时件写进开发者 HOME。目录在本函数返回时删除：断言只读 stdout，
+/// 子进程此时已退出，库连接也随之关闭。
+fn isolated_dir() -> tempfile::TempDir {
+    tempfile::tempdir().expect("临时数据目录可建")
+}
+
 fn run_memory_json(args: &[&str]) -> Run {
+    let dir = isolated_dir();
     let assert = jpa()
         .arg("--json")
+        .arg("--data-dir")
+        .arg(dir.path())
         .arg("memory")
         .arg("analyze")
         .arg("--file")
@@ -86,8 +102,11 @@ fn run_memory_json(args: &[&str]) -> Run {
 }
 
 fn run_gc_json(args: &[&str]) -> Run {
+    let dir = isolated_dir();
     let assert = jpa()
         .arg("--json")
+        .arg("--data-dir")
+        .arg(dir.path())
         .arg("gc")
         .arg("metrics")
         .arg("--file")
@@ -190,8 +209,11 @@ fn the_policy_knob_is_wired_through_and_rejects_unknown_labels() {
     let run = run_memory_json(&["--policy", "all-refs"]);
     assert_eq!(run.data()["graph"]["policy"], "AllReferences");
     // 未知标签：退 2 + 列出合法集（JPA-06-002 §23 参数错误必须可行动）。
+    let dir = isolated_dir();
     let out = jpa()
         .arg("--json")
+        .arg("--data-dir")
+        .arg(dir.path())
         .arg("memory")
         .arg("analyze")
         .arg("--file")
@@ -216,7 +238,10 @@ fn the_policy_knob_is_wired_through_and_rejects_unknown_labels() {
 
 #[test]
 fn memory_report_markdown_has_disclaimer_before_numbers() {
+    let dir = isolated_dir();
     let out = jpa()
+        .arg("--data-dir")
+        .arg(dir.path())
         .arg("report")
         .arg("memory")
         .arg("--file")
@@ -237,8 +262,11 @@ fn memory_report_markdown_has_disclaimer_before_numbers() {
 
 #[test]
 fn memory_json_conflict_with_markdown_format_is_a_usage_error() {
+    let dir = isolated_dir();
     let out = jpa()
         .arg("--json")
+        .arg("--data-dir")
+        .arg(dir.path())
         .arg("report")
         .arg("memory")
         .arg("--file")
@@ -321,7 +349,10 @@ fn gc_metrics_empty_window_is_data_incomplete_not_zero() {
 
 #[test]
 fn gc_report_markdown_never_merges_families() {
+    let dir = isolated_dir();
     let out = jpa()
+        .arg("--data-dir")
+        .arg(dir.path())
         .arg("report")
         .arg("gc")
         .arg("--file")

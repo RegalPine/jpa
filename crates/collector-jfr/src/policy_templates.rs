@@ -918,6 +918,7 @@ pub fn template_matrix() -> BTreeMap<&'static str, (&'static str, SettingsSource
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_paths::{abs, abs_text};
     use jpa_kernel::DataUnit;
 
     fn secs(value: i64) -> Duration {
@@ -979,10 +980,12 @@ mod tests {
             SettingsSource::Profile.jfr_value().expect("内置值"),
             "profile".to_string()
         );
-        let custom = SettingsSource::Custom(PathBuf::from("/etc/jpa-min.jfc"));
+        // 落点要过 `jfr_value` 里的 `Path::is_absolute()`，POSIX 形态在 Windows 上不算
+        // 绝对（缺盘符）——`abs` 补前缀，`abs_text` 让期望值与被测代码的渲染同源。
+        let custom = SettingsSource::Custom(abs("/etc/jpa-min.jfc"));
         assert_eq!(
             custom.jfr_value().expect("绝对路径"),
-            "/etc/jpa-min.jfc".to_string()
+            abs_text("/etc/jpa-min.jfc")
         );
     }
 

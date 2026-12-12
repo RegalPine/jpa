@@ -457,12 +457,15 @@ fn check_invariants(graph: &ObjectGraph, tree: &DominatorTree) -> DominatorVerdi
     let mut notes: Vec<String> = Vec::new();
 
     // INV-1: retained(o) ≥ shallow(o)
-    for idx in 0..tree.node_count as usize {
+    // 用切片而不是 `tree.retained[idx]`：clippy 的 `needless_range_loop` 指的正是这种
+    // 「循环变量只用来按下标取同一个容器」的形态。写成切片而不用 `.take(node_count)`，
+    // 是为了保留越界即 panic 的原有语义——`node_count` 大于 `retained.len()` 是本层的
+    // 构造缺陷，静默截断会让 INV-1 少查一段而照样判绿。
+    for (idx, &retained) in tree.retained[..tree.node_count as usize].iter().enumerate() {
         let shallow = graph.node(idx as u32).map_or(0, |n| u64::from(n.shallow));
-        if tree.retained[idx] < shallow {
+        if retained < shallow {
             notes.push(format!(
-                "INV-1 违例：节点 {idx} retained={} < shallow={shallow}",
-                tree.retained[idx]
+                "INV-1 违例：节点 {idx} retained={retained} < shallow={shallow}"
             ));
             break;
         }

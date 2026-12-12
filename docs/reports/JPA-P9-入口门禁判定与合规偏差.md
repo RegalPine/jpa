@@ -1795,4 +1795,750 @@ fuzz_seeds.rs:541` 断言 9（新写的，对），于是「一边 8 一边 9」
 **P9 全程新增**：偏差 **D-305~D-358**（含两个作废轮）、纪律 **PD-104~PD-124**、风险主行
 **R-83~R-88**（六行已在主表）、后果件 **JPA-ADR-010**；台账新增 **13** 行 WP-P9 全 ACCEPTED。
 
+---
+
+## 23. Stage 9 补账轮（2026-12-12 · Windows x86_64 真机首轮）
+
+本节**不是第四个权威轮**，也不改动 §22 的任何判定。它做的事只有一件：把 §22.7 限制 2
+「Win / Linux 未真机验证（**R-84**）」中 **Windows 的那一半**从「交叉可编层」换成「真机跑过」，
+并把这一路撞上的缺陷逐条登记。两轮的读数**各钉各的机器与树**（**PD-124** 口径），互不覆写：
+§22 是 macOS 权威轮 `20261208T083843Z` 的 4 140 / 177，本节是 Windows 真机的 4 128 / 7。
+
+### 23.1 本机环境与四道门终值
+
+| 项 | 实测值 |
+|---|---|
+| 机器 / 系统 | Windows 11 24H2，x86_64，host triple `x86_64-pc-windows-msvc` |
+| rustc / cargo | **1.100.1**（20ddd0171，2026-11-25），LLVM 23.1.5 |
+| rustup | 1.29.3（本轮由 1.28.2 升级） |
+| 在装工具链 | `stable-x86_64-pc-windows-msvc`（active / default）、`1.95-…`、`1.99.1-…` |
+| JDK | C:\\Program Files\\Java\\jdk-21.0.10（用户口述，`include\\win32\\jni_md.h` 已核实存在） |
+| git | HEAD 179b01c，`git log --oneline` 行数 **1**，`git remote -v` **非空**（origin https://github.com/RegalPine/jpa.git） |
+| 工作树状态 | **首轮快照**（§23 本身尚未落盘时的读数）：`git status --porcelain` 33 条全部已在 index（27 个 `.rs` + 6 个配置/脚本/数据），`git diff --cached --shortstat` = 33 files changed, 2 514 insertions(+), 124 deletions(-)。**终态见 §23.11 第 1 条**——两处数字属不同时点，不是同一读数的两个版本 |
+
+| 门 | 命令 | 首轮 | 终值 |
+|---|---|---|---|
+| fmt | `cargo fmt --all -- --check` | 0 | **0** |
+| check | `cargo check --workspace --all-targets` | 硬失败（`jpa-agent-jvmti` 编 C） | **0** |
+| clippy | `cargo clippy --workspace --all-targets --all-features -- -D warnings` | 未及跑 | **0** |
+| test | `cargo test --workspace --all-features --no-fail-fast` | 4 066 passed / **67 failed** / 9 ignored（204 汇总行） | 4 128 passed / **7 failed** / 9 ignored |
+
+**两条互校**（不是修辞，是加法对得上）：passed 增量 **62** = 转绿 **60**（67 → 7）+ 本轮新增 **2** 例
+（`receiver.rs` 的收尾回归 1 例、`crates/app-desktop/tests/offscreen.rs` 的确定性裁剪用例 1 例）；
+后者同时让 §23.5 那条 `TREE 33 → 34` 的漂移成立。剩余 **7** 红全部落在两个测试目标：
+`real_dump.rs` 6 例、`skills_e2e.rs` 1 例——同一族（真夹具缺席），见 **D-370**。
+
+复算（与 cwd 无关；四道门 + **六件**判据件）。HEAD `179b01c` 的干净检出只含其中三件
+（`p9-case-name-audit.py`、`p9-claim-count-audit.py`、`md-table-check.py`），另三件由本轮补入：
+`module-tracked-audit.py`（§23.5 D-366 的产物）与本轮末按用户决定③提入的
+`p9-fixture-face-audit.py`、`p9-test-log-summary.py`（§23.11 第 5 条已处置）：
+
+```
+cargo fmt --all -- --check
+cargo check --workspace --all-targets
+cargo clippy --workspace --all-features --all-targets -- -D warnings
+cargo test --workspace --all-features --no-fail-fast
+python scripts/dev/module-tracked-audit.py
+python scripts/dev/p9-case-name-audit.py
+python scripts/dev/p9-claim-count-audit.py
+python scripts/dev/md-table-check.py
+python scripts/dev/p9-fixture-face-audit.py
+python scripts/dev/p9-test-log-summary.py <上一行 cargo test 的日志>   # 日志本身不入库
+```
+
+### 23.2 环境前置：工具链下限由依赖树决定，不由仓内声明决定（**D-359**）
+
+Windows 首轮的第一堵墙不在测试，在**装不上**：本机原 stable 是 **1.94.1（2026-03-25）**，
+`cargo check -p jpa-app-desktop` 直接拒绝解析——
+
+```
+error: rustc 1.94.1 is not supported by the following packages:
+  ecolor@0.37.0 requires rustc 1.95
+  eframe@0.37.0 requires rustc 1.95
+  egui@0.37.0 requires rustc 1.95        （共 8 个包，同族同版本）
+```
+
+四处口径各说各话，而**真实下限是第四个**：
+
+| 位置 | 写的下限 | 是否可执行 |
+|---|---|---|
+| 根 `Cargo.toml` `[workspace.package] rust-version` | **1.85** | 否——只约束本仓 27 个成员，不含依赖树 |
+| `docs/reports/JPA-P9-目标平台矩阵与跨平台缺口.md` §1 compiler 列 | 「rustc stable（workspace rust-version 1.85）」 | 否——同上，且把两件事混在一格 |
+| `rust-toolchain.toml` | `channel = "stable"`（**不钉版本**） | 装到哪个用哪个 ⇒ 同一份代码两台机器两种结论 |
+| 依赖树（`egui` 家族 8 包的 `rust-version`） | **1.95** | **是**，这是 cargo 实际拦下的那一条 |
+
+处置与残留：本机 `rustup update stable` 到 1.100.1 后放行（第一次更新因 `share/doc/rust/COPYRIGHT.html`
+被占用而 `failure removing component`，重试即成）。**没有**改 `rust-version`、**没有**给
+`rust-toolchain.toml` 补 `channel = "1.100.1"`——前者是「未验证 1.85 能不能编」而不是「1.85 已作废」，
+后者会把 MSRV 检查变成版本检查，两个都要下一轮按实测口径改。**D-359 的可执行部分**是：
+入口门禁与平台矩阵都缺一条「依赖树 MSRV 与仓内声明是否一致」的判据，所以这堵墙在任何
+新装 stable 的机器上都会以「仓库编译坏了」的形态重现（升级工具链本身不可判据化，但
+**不一致可判据化**）。
+
+### 23.3 产品侧真缺陷三条（**D-360** / **D-361** / **D-362**）
+
+**(1) D-360 · `crates/agent-jvmti/build.rs` 把「本平台未移植」表现为「本仓库编译坏了」。**
+Windows 上 `cargo check --workspace --all-targets` 整片红，失败正文是 MSVC 自己的
+`fatal error C1083: 无法打开包括文件: "jni_md.h"`（`platform_dir()` 原先用 `cfg!(target_os)` 判平台，
+只有 darwin/linux 两支，Windows 支直接 `return None`）。修法不是在 Windows 上补 `include/win32`：
+`src/jvmti_agent.c` 的 17 条 `#include` 里有 **6 条** POSIX 专有头（`pthread.h`、`sys/socket.h`、
+`poll.h`、`arpa/inet.h`、`netinet/in.h`、`netinet/tcp.h`）在 MSVC 与 Windows SDK 里没有同名对应物，
+补 `-I` 救不了它——那是一次移植。故 Windows 臂在 `main()` 早期 `degrade("WINDOWS_NOT_PORTED", …)`
+后返回（三件 `cargo:rustc-env` 与 `cargo:warning` 同写，不静默），`platform_dir()` / `standard_dirs()` /
+`force_load()` / `macos_java_home_tool()` 四处平台判定一律改读 `CARGO_CFG_TARGET_OS`（build script 里的
+`cfg!` 读的是**宿主**不是**目标**，交叉编译时会把宿主结论套到目标臂上），并新增 `target_os()` 使
+这四处不再出现第五个 `cfg!`。**两条必须同屏的纠正**：其一，本条原先在注释里写作「7 条」并列了
+`unistd.h`，而该头**不在文件里**——是按「网络 C 代码总会包含 unistd.h」推的，回树逐条 grep 才抓住
+（**D-350** 同族：**注释里的清单也是声称**）；其二，别把这条门读成「本机没有 C 编译器」——
+`cl.exe` 不在 PATH 但 `cc` 仍能发现并执行它（C1083 就是它跑的），同机的 `libsqlite3-sys(bundled)`
+还真编出了 `sqlite3.o` 与 `sqlite3.lib`（见 `target/debug/build/libsqlite3-sys/*/out`），
+**阻塞点是头文件没有对应物，不是工具链缺位**：前者要移植 C，后者只要装环境，混为一谈会让
+下一轮去装 Visual Studio 而不是改 `jvmti_agent.c`。反证不需要用例：删掉这道门，Windows 上的
+`cargo check --workspace` 就回到上面那条正文（本轮实测过）。JDK 真制品仍缺 ⇒ 该 crate 的
+`jvmti.rs` 臂按 **R-84** 保持 `#[ignore]`，**不转绿、不计入达成**。
+
+**(2) D-361 · `crates/application/src/config.rs` 用 `contains('~')` 拒路径，在 Windows 上打死内置默认层。**
+该判据的本意是「不接受含未展开 `~` 的路径」，但 Windows 的 8.3 短名（`C:\\Users\\WANGQI~1\\…`）
+天然含 `~`，而**内置默认层的来源标识也走同一条校验** ⇒ 配置加载在零用户输入的情况下就失败。
+这是本轮四条「POSIX/Windows 假设」里唯一落在**产品代码**而非测试里的一条，另三条同类见 D-369。
+修法是按来源分别判定（用户显式路径才查 `~` 前缀），不用字符扫描代替来源判定。
+
+**(3) D-362 · `crates/collector-otel/src/receiver.rs` 的拒答收尾在 Winsock 上会吃掉自己的响应。**
+现象：`request_stop_answers_503_but_keeps_the_queued_batches` 在 workspace 轮**间歇红**，签名
+`Os { code: 10053, kind: ConnectionAborted }`；单 crate 跑 4 轮却全绿。原收尾是
+`stream.shutdown(Shutdown::Both)` 后直接 drop——注释写着「半关即可」，实际两件事都不成立。
+为了不把猜测写成结论，先用裸 socket 复刻服务端形状（只吃头部、写 503、按 mode 收尾）
++ 客户端「写完头部→延迟→再写体→再读」，跑 **5 个收尾臂 × 2 个体到达时序 × 4 轮**：
+
+| 收尾动作 | 体在关闭前已到达 | 体在关闭后才到达（50 ms） |
+|---|---|---|
+| 直接 drop（不 FIN 不排空） | 红 10054 / 10053 | 红 10053 |
+| `Shutdown::Both` | 红 10053 | 红 10053 |
+| 只 `Shutdown::Write` | 时红时绿（4 轮里 2 红） | **红 4 / 4** |
+| `Shutdown::Write` + 丢弃式排空 | 绿 4 / 4 | 绿 4 / 4 |
+| 先排空再 `Shutdown::Write` | 绿 4 / 4 | 绿 4 / 4 |
+
+结论与直觉相反：**触发 RST 的不是「关闭时接收队列里有未读数据」，而是「字节在 close 之后才到达」**
+——半关之后套接字仍活着，后续字节会被正常收进队列；一旦 close，同样的字节换来一个 RST，
+而 Windows 会**连带清掉对端已经收下的响应数据**。所以只 `Shutdown::Write` 只覆盖「体早到」这一形状，
+`Shutdown::Both` 恒红（它等价于 `l_onoff=TRUE` 的 `closesocket`，是强拆）。定稿：`shutdown_after_reply()`
+= 先发 FIN（让客户端的读侧立刻拿到响应边界）+ `drain_unread()` 丢弃式排空，常量
+`REJECT_DRAIN_GRACE = 150 ms`（远大于 `ACCEPT_POLL` 的 5 ms，覆盖调度抖动）、
+`REJECT_DRAIN_MAX_BYTES = 1 MiB`（上界，防被灌）。代价有界：唯一没有让出节拍的是 accept 循环内联的
+并发门拒绝，它最坏占用一个 grace；没有改成「每条被拒连接起一个线程」——并发门的存在就是为了
+少做事，为拒绝再花一个线程等于让门本身成为负载。文案侧同步：`crates/collector-otel/src/http.rs`
+的 413 判词由「未读取任何体字节」改为「**未把体读入内存**」（排空确实读了字节，判词说过头
+就等于让披露与实现分叉），`ReceiverStats.discarded_body_bytes` 改为**按声明体积计**。
+
+### 23.4 D-363（收尾一度占住并发额度）与仓库侧两条（**D-364** / **D-365**）
+
+**(1) D-363 · 排空把关闭礼节算进了并发额度——这条是 D-362 的修复自己引入的。**
+第一版把 FIN + 排空写在 `serve_connection()` 内部，于是 3 轮复跑的第 2 轮冒出另一条红：
+`drained_batches_come_out_in_arrival_order` 的 `assert 200` 失败（receiver.rs:1549）。根因不在那条用例，
+在**额度归属**：该用例把 max_concurrent_requests 设为 1，而服务端线程排空期间还没 drop ActiveGuard
+⇒ 下一条连接被并发门挡成 503。修法是让 `serve_connection()` 返回 `TcpStream`，连接线程体写成
+「先 `drop` 额度、再收尾」：
+
+```
+let mut stream = {
+    let _guard = ActiveGuard(Arc::clone(&thread_shared));
+    serve_connection(stream, peer, thread_shared, thread_sender, thread_stop)
+};
+shutdown_after_reply(&mut stream);
+```
+
+判据落点：ActiveGuard 度量的是「本层还在为**这个请求**做事」，而发 FIN 与丢弃式排空是**关闭礼节**，
+不为任何请求服务，落在额度之外。它只在 3 轮里露了一次脸，取单轮总数是看不见的 ⇒ **PD-126**。
+
+**(2) D-364 · `.gitignore` 的 `**/target/` 把源码目录吞了，干净检出必 E0583。**
+原文件第 1、2 行是 `target/` 与 `**/target/`（后者是前者的重复——不带锚的 gitignore 模式本来就
+匹配任意层级），于是任意层级里名为 target 的**源码**目录一起被吞：`crates/diagnostics/src/target/`
+就是这么消失在工作树里的（`git check-ignore -v` 命中该行），`identity.rs` 与 `resolver.rs` 从未进过
+index。本机编得过（文件在磁盘上），**换一台 clone 出来的机器 `jpa-diagnostics` 直接
+`file not found for module`**，而门禁检的是本地工作树，照样绿。修法：`.gitignore` 改为按 workspace
+根锚定的三行（`/target/`、`/poc/target/`、`/fuzz/target/`）并写明「新增 workspace 时在下面补一行，
+不要退回 `**/target/`」；同批把三个文件补进 index（现全在 index，**未 commit**）。
+为了让这类问题不再靠人眼，本轮新建 **scripts/dev/module-tracked-audit.py**：把「`mod NAME;` 声明的
+文件存在」与「该文件在 git 索引里」两条分开判（前者任何机器都编不过，后者只坑干净检出）。
+终值：**扫描 674 个 `.rs` / 解析 479 处模块声明 / 缺件 0 / 未入库 0 → PASS**；修前报「未入库」**3** 处
+（被吞的两个模块 + 本轮新建尚未 add 的 `crates/collector-jfr/src/test_paths.rs`）。
+
+**(3) D-365 · 未引用依赖两处，处置不同——一处删、一处只登记。**
+`crates/storage/Cargo.toml` 的 `memmap2 = { workspace = true }` **从未被引用**：本 crate 顶部
+`#![forbid(unsafe_code)]` 使 `Mmap::map`（memmap2 0.9 是 `unsafe fn`）根本调不了，读侧落点统一是
+`src/columnar/reader.rs` 的分块 seek + read_exact，而 POC-07 §12 第 4 条本就把 mmap 排除在测量路径外
+（mmap 页计入 RSS 的方式与堆分配不同，会让三臂内存口径不可比），结论记在 ADR-004 N6。按 **D-343**
+的口径删掉并把「为什么不需要」写回注释——**同时删根 Cargo.toml 的 workspace 声明**（留着它的实际
+代价不只是一行噪音：`Cargo.lock` 里 `jpa-storage` 因此挂着一个未引用 crate，而 memmap2 自身依赖
+libc ⇒ Windows 臂的依赖图被一个用不上的原生依赖撑大）。两个 POC 各自声明 `memmap2 = "0.9"`，不受影响。
+但**根级另 4 条 `unused_workspace_dependencies` 不删只登记**（`jpa-agent-jvmti`、`jpa-analysis-method`、
+`jpa-collector-jfr`、`jpa-collector-otel`）：它们是已交付未接线的库能力面，JPA-P0-003 追溯矩阵在册，
+删掉等于把「成员暂不消费」误读成「能力不存在」。另一层要记下：这两条 lint 是 **cargo 1.100 才有**的，
+1.94.1 上一条不报 ⇒ 「本机工具链版本」决定这条判据能不能跑，这是 **D-359** 的侧面。
+
+### 23.5 判据件自己的两处失守（**D-366** / **D-367**）
+
+**(1) D-366 · `p9-case-name-audit.py` 按目录名猜角色，与 D-364 同词形。**
+主循环里那句 `if "target" in path.parts: continue` 把 `crates/diagnostics/src/target/` 整块跳过，
+于是这两个模块里的 `fn` 永不进 defined 集合：**文档引用它们时本该「查无此人」却判 PASS**——漏报方向
+的假绿，而且漏的正是本轮刚补进仓库的那两个文件。修三处：
+
+| 修 | 内容 |
+|---|---|
+| 产物判定 | 新增 is_build_artifact()：只有位于仓根 target/ 之下、或 target 之后紧跟 debug、release、incremental、tmp、doc 之一才算产物；路径含 `src` 一律不跳（宁可多扫） |
+| 自指哨兵 | 打印「按构建产物跳过的 *.rs 数 / 其中落在 src/ 下的数」，后者非 0 直接退红——防止以后又被改回一刀切 |
+| cwd 依赖 | `DOC` 与 `SEARCH_ROOTS` 原是相对路径，在 `scripts/dev/` 下跑会得到「文档不存在」，那看起来像文档被删而不是站错目录（违 **D-301** / **D-304**）；改为 `ROOT = pathlib.Path(__file__).resolve().parents[2]` 锚定 |
+
+读数：修前扫 **670** 个 `.rs`、修后 **674**（差的正是那两个模块）；候选标识符 79 / 命中 `fn` 定义 48 /
+未解释嫌疑 **0** / **PASS**，且从仓根与从 `scripts/dev/` 两种 cwd 跑结果一致。
+
+**(2) D-367 · `p9-claim-count-audit.py` 的时效判据假设「轮内 commit 在本仓」，本仓不成立。**
+本轮复跑给出 **FAIL（2 处不符/歧义）**，两条都要登记而不是改数字：
+
+- **183 个 `.rs` 一律 `[陈旧]`，而本轮真改的只有 27 个。** 该件的内容侧定性是
+  `git diff --quiet <轮内 commit>`，而权威轮引用的 f278bc8549… 在本仓不可解（每条命令退
+  `fatal: bad object …`，非零）⇒ 判据把「无参考系」读成「内容变了」。`src_digest` 现算
+  9f5dc5b0ef77f257 / 轮内 edf20faad9142fb1 / HEAD 同轮=否，粗筛也全部指向「变了」。
+  （这一格收口前曾写 a6807600677813ec——那是 **D-378** 修前的实现算出的值，已按现场改回，
+  差异与修法见 §23.13。）**为什么本轮不修它**：
+  把 `[陈旧]` 降级成 `[不可判]` 且不计红，正是 **D-358** 里「只要还剩一条 OK 就退 0」的复现；
+  正确修法需要一个本仓不存在的历史参考系，它会在下一轮产出新归档时自然闭合。这里只补一条口径：
+  **无参考系时的红必须与「内容真变了」的红分行分计数**，否则 156 个噪声会把 27 个真信号埋掉。
+- **`TREE app-desktop 四测试目标（offscreen 25 + isolation 2 + parity 2 + poc16 4）声称 33，实测 34（9 个文件）`。**
+  差 1 是本轮新增的 offscreen 用例（复算：`cargo test -p jpa-app-desktop --all-features --test offscreen`
+  = 26 passed）。**不改 33，也不改脚本常量**——33 是对权威轮那棵树的真值，改了等于把漂移检测器的
+  记忆抹掉，下一轮就看不出又漂了多少（**PD-124** 的口径）。方向是反过来：下一轮若重新归档，
+  清单 §1 与 TREE_CLAIMS 同批改。同件的 LOG 侧互校仍成立（`复算归档 20261208T083843Z：解出 177 段
+  （Running 139 + Doc-tests 38）`、`互校：逐包求和 == 四式 passed 总数 == 4140`），因为它读的是冻结日志。
+  另记一件与本条无关但同轮浮出的事实：字面 `#[test]` 次数与配对数不等的文件有 **10** 个
+  （`crates/agent-core/src/guard.rs` 字面 23 / 配对 22 等），即「数 `#[test]` 字符串」这类声称的固有陷阱面。
+
+### 23.6 D-368 · 取证据的两类失真：跨流时序与编码
+
+**(1) 重定向把两条流分批落盘，红点因此不可归集。** 4 份 workspace 日志用同一条命令族写出，但
+3 份把 cargo 的 Running 行整体甩到了文件末尾——test-ws.log 里首个 Running 在第 **5606** 行，
+而首个 `test result:` 在第 **122** 行（共 139 Running + 38 Doc-tests / 204 汇总行）。
+「Running + 紧跟其后的 result 行」不再相邻 ⇒ 14 个红段全部拿到空目标名，**首轮那 67 个红按测试目标的
+分布因此不可复算**。终轮那份（test-ws5.log，UTF-16LE）时序正常，两个目标名清清楚楚。
+这不是测试的问题，是取证方式的问题：同一份代码、同一道命令，落盘方式决定日志可不可用。
+口径：**跨流日志必须先把两条流合并再落盘**（`cmd /c "… > log 2>&1"` 或 python subprocess），
+而判据件在归集之前应断言「首个 Running 行号 < 首个 result 行号」，否则它报的是「没有红段」而非「红段少」。
+
+**(2) 解码失败与测量为零同形。** Windows PowerShell 5.1 的 `>` 落 **UTF-16LE + BOM**，
+而 `.qoder-tmp/sum-log.py` 原先固定按 UTF-8 读 ⇒ 终轮日志给出「汇总行 **0** 条 / passed **0**」——
+那长得像「这轮一个测试都没跑」。修：按 BOM 选解码，并把**用到的编码打印出来**。同族现象还有控制台侧：
+`Get-Content` 与 python 的 print 走 CP936 时中文全花屏 ⇒ 本轮所有取证一律落盘再读并设
+`PYTHONIOENCODING=utf-8`。共同口径见 **PD-127**。
+
+**(3) 本轮的探针不在仓内。** `.gitignore:134` 忽略了 `.qoder-tmp/`，所以上面的收尾矩阵
+（rst-probe.py）、逐轮红名次聚合（repeat.py）、链接器与 C 编译器取证（link-probe.py / cc-probe.py）、
+红段归集（red-by-target.py）**都只是复算线索，不构成证据存档**。这与 §4 里「`.scratch/` 的取证件不在
+工作树 ⇒ `p9-exit-gate.sh` 段十按构造必红」是同一件事的两处。是否把收尾矩阵脚本移进 `scripts/dev/`
+列为**待裁**（移进去就要同时进台账与门禁步骤，不是复制文件那么轻）。
+
+### 23.7 D-369 · 测试侧 POSIX 假设的处置口径（用户决策①的落点）
+
+分诊判据一句话：**这条断言在 unix 上是否也红**。红在 Linux/macOS 也成立 ⇒ 产品缺陷（走 D-361 那种修法）；
+只在 Windows 红且红因是 `/tmp` 字面量、`chmod`、`ps`、`getrusage`、`/proc` ⇒ 测试写的是平台假设。
+**门控不等于放过**：加 `#[cfg(unix)]` 之前必须先确认「这条用例断言的行为契约在 Windows 上是否存在」。
+
+改动现场全部从 `git diff --cached` 现算（不凭记忆写数）：**21 处**新增 `cfg(unix)` / `cfg(not(windows))`
+门控行，涉及 8 个测试/源文件；**11 处**删掉的 POSIX 绝对路径字面量行（集中在
+`crates/collector-jfr/src/recording/tests.rs`，改为走新建的 `crates/collector-jfr/src/test_paths.rs` 助手）；
+本轮改动文件合计 **27 个 `.rs`**（另 6 个配置/脚本/数据）。
+
+四类「宿主耦合被误记成平台缺口」也在本条下一起处理——它们**不是 Windows 特有问题**，
+是「拿开发机当基准」：budget 类用例的核数假设、offscreen 的 R-86 行数断言、app-cli 的进程命中数断言、
+以及 `%TEMP%` 短名与 canonicalize 长名的两种拼写（最后这条正是 **D-361** 的入口）。
+断言强度不放宽：门控只用于「手段在该平台不存在」的用例，凡契约级断言（413 不把体读进内存、
+503 必须可重试、停机后队列批次不丢、批次按到达序出队）在 Windows 上照跑照红。
+
+### 23.8 D-370 · 剩余 7 红收敛到同一个缺失件：GD-P10 四臂只有一臂在仓
+
+这 7 例**不是七个问题，是一个文件**——全停在读 `heap-jdk21-default.hprof` 的那一刻
+（`os error 2` = ENOENT），没有一个红在断言本身。逐字例名与停点（`.qoder-tmp/test-ws5.log`
+按 utf-16 解码取证，脚本 `.qoder-tmp/red-detail.py`）：
+
+| 测试目标 | 红例（逐字） | 停点 | 失败性质 |
+|---|---|---|---|
+| `crates/parser-hprof/tests/real_dump.rs` | `gd_p10_both_jdk_arms_parse_without_hard_error`、`gd_p10_magic_number_matches_descriptor_declaration`、`gd_p10_two_pass_parse_is_deterministic`、`gd_p10_at_least_one_of_every_common_root_kind_appears`、`gd_p10_reference_edge_counts_are_two_track`、`gd_p10_truncated_input_does_not_panic`（共 **6**） | `real_dump.rs:71:44` | `read_fixture` 的 `panic!("GD-P10 夹具缺失 {path}：{error}")` |
+| `crates/agent-core/tests/skills_e2e.rs` | `every_skill_reaches_a_real_outlet_end_to_end`（共 **1**） | `skills_e2e.rs:58:5` | 同一件的同一缺法，缺的是端到端链路上的第一块真实堆 |
+
+夹具面逐臂实测（当时探针 `.qoder-tmp/fixture-face.py`，本轮末已升格为判据件
+`scripts/dev/p9-fixture-face-audit.py` 并删除探针，见下文「决策② 落地」；`check-ignore` 带
+`--no-index`——不带的话对已入库文件一律报「无规则」，会把白名单读成「没被忽略过」）：
+
+| `tests/fixtures/hprof/GD-P10-jdk21-macos-aarch64-small/raw/` 下的臂 | 磁盘 | 入库 | 命中的 `.gitignore` 规则 |
+|---|---|---|---|
+| `heap-jdk21-all.hprof`（17 646 243 B） | 有 | **是** | `:53 !tests/fixtures/hprof/GD-P10-*/raw/heap-jdk21-all.hprof` |
+| `heap-jdk21-default.hprof`（13 773 529 B） | 无 | 否 | `:47 tests/fixtures/**/raw/*.hprof` |
+| `heap-jdk8-all.hprof`（12 285 547 B） | 无 | 否 | `:47` |
+| `heap-jdk8-default.hprof`（10 359 591 B） | 无 | 否 | `:47` |
+
+体积数取自 `tests/fixtures/hprof/GD-P10-jdk21-macos-aarch64-small/meta.yaml`：四件的 `sha256`、
+`size_bytes`、`objects`、`reference_edges` 全部登记在 `variants:` 下（顶层 `status: COLLECTED`、
+`quality: VERIFIED`、`verified_by: tests/fixtures/scripts/verify.sh`）——**缺的是文件，不是校验依据**。
+三个缺失件合计 **36 418 667 B（≈ 34.7 MiB）**。而同一份 `meta.yaml` 里有一条直接了结此事的字段：
+
+```yaml
+variants:
+- file: raw/heap-jdk21-all.hprof      # :59   committed: true   ← 唯一入库的一臂
+- file: raw/heap-jdk21-default.hprof  # :71   committed: false  ← 7 例红停在这一件
+- file: raw/heap-jdk8-all.hprof       # :83   committed: false
+- file: raw/heap-jdk8-default.hprof   # :95   committed: false
+```
+
+**这里有两处互相冲突的口径，外加本轮自己的一次错判，分头登记，不能并成一句「夹具缺席」**：
+
+1. **D-370a · 测试要求四臂，夹具登记表自证只有一臂入库**。`real_dump.rs:38-39` 写明「夹具缺失即
+   `panic!`——GD-P10 是 Stage 0 已交付的门禁前置（`2335432`），『找不到』等同于研发环境不合规，
+   必须显式失败而不是跳过」。方向符合 R-84（反静默跳过），本轮**没有**改成 skip。但这句话被
+   `meta.yaml` 自己的 `committed: false × 3` 否证：三臂从未入库是**登记在册的既定状态**，不是环境异常。
+   于是「缺失 = 环境不合规」与「缺失 = 登记表声明的常态」同时成立——这 7 例在干净检出上
+   **结构性不可通过**，且这一点只靠读仓库自身就能推出（一次 `committed: false` 的 grep）。
+   叠加 `.github/workflows/ci.yml:48` 跑 `cargo test --workspace --all-features`、而整个 workflow
+   **没有一行**涉及 hprof / fixture / collect / LFS（grep 命中 0），CI 侧同样无人补件。
+2. **D-370b · 体积阈值与已提交的主臂冲突，且只有单向修订**。`tests/fixtures/README.md` §5 写
+   「> 5 MB 的 HPROF / 长时 JFR：**不得直接提交**」，而仓内实际跟踪着一件 16.8 MB 的
+   `heap-jdk21-all.hprof` 并标 `external: false`（入库 `.hprof` 共 33 件，超 5 MB 的仅此 1 件）。
+   `.gitignore:49-53` 一侧有注释交代破例理由（H0 档主臂必须版本化，否则 HPROF 真实件门禁无从谈起），
+   §5 一侧**未同步**这条例外——读文档的人会判「这件不该在这儿」，读 `.gitignore` 的人会判「§5 已作废」。
+   （§5 的另一句「当前未启用 LFS，`.gitattributes` 仅声明 `binary`」经核**为真**：`.gitattributes:6`
+   = `*.hprof binary`，全文件 `filter=lfs` 命中 0。）
+3. **D-370c · 本轮自身的一次错误断言，当场纠正并留痕**。上面第 2 条初稿写作「`meta.yaml` 没有
+   `external:` 也没有 `location:`」——**假**。两个键都在 `:56-57`，值为 `external: false` /
+   `location: null`，且挂在顶层 `file: raw/heap-jdk21-all.hprof`（即主臂）上，对主臂取值正确。
+   错因：取证脚本先按关键词过滤再打印，「没打印出来」被我读成「不存在」（详见 §23.10 **PD-128**）。
+   订正后 D-370c 的实质不是「登记缺口」而是「登记与测试要求相互否证」，即第 1 条。
+
+
+**反证（按要求给出）**：
+
+- 「这 7 例是 Windows 造成的」——**不成立**。红停在 `fs::read` 的路径构造上，路径来自
+  `real_dump.rs:60-62` 的 `CARGO_MANIFEST_DIR` 相对定位，三臂既不在盘也不在 index，与 OS 无关；
+  同一条 `READ` 在 unix 上一样 ENOENT。分诊判据（§23.7 D-369）在这里给的是否答。
+- 「上一节说的 macOS 权威轮也把这 7 例算在红里」——**我先前就是这么写的，且是错的**，已删。
+  权威轮是 **0 failed**（4 140 passed），说明那台机器上三臂**在盘但不在仓**。由此得到一条比
+  夹具本身更要紧的结论：**§22 的「4 140 passed」不是干净检出可复现的数**，它依赖仓外磁盘状态。
+  这与 **D-368** 的取证失真、**PD-124** 的「跨轮声称要钉那一轮的树」同族，本轮按事实登记，
+  不回改 §22 的历史数字。
+- 「按决策②把三臂补进仓库即可转绿」——本机**做不到**：磁盘无件，唯一复现路径是重跑
+  `tests/fixtures/scripts/collect-hprof.sh`（17 126 B，bash 脚本，需 JDK 8 + JDK 21 + workload）；
+  即便采到，34.7 MiB 直提交正面撞 §5，且「补进仓」意味着 `committed: false → true` 的登记状态翻转，
+  这属于**改判据面**而非补证据面。另有一个坑值得先记下：`read_fixture` 只 `fs::read`、
+  **不校验 `sha256`**（`real_dump.rs:71`），所以换平台重采的件能过读取却与 `meta.yaml` 登记值不符，
+  而臂目录名 `GD-P10-jdk21-macos-aarch64-small` 已把采集平台钉进了路径本身。
+  **已裁**（用户决定②）：走 §5 的 external 登记 + 采集前置，**不**扩白名单、**不**改 §5 阈值、
+  **不**补 34.7 MiB——落地与由此暴露的新偏差见 §23.8 末「决策② 落地」。
+  `skills_e2e` 那一例可改指仓内已入库的 `-all` 臂，但同样是**改判据面**，未经口径确认不做——
+  为了绿而换夹具正是 R-84 要挡的动作。
+
+**决策② 落地（本轮末）与实施中发现的 schema 边界**
+
+裁定原文写作「补 `external: true` + `location`」。**该形状在现有 schema 下不可直接实现**——
+`tests/fixtures/scripts/gen-hprof-golden.py` 是 `meta.yaml` 的权威生产者，它把这两个键定义成
+**只描述顶层主臂**：
+
+```python
+committed = mode == "h0"                                        # :446
+d["external"] = not committed                                   # :506
+d["location"] = None if committed else prose                    # :506 起（原口径）
+...
+"committed": committed and r["jdk"] == "jdk21" and r["dump"] == "all",   # :537 variant 级只有这个
+```
+
+层级分布实测（`.qoder-tmp/ext-count.py`，按列 0 的 `^external:`/`^location:` 与缩进式两种模式分别
+计数）：`tests/fixtures/**/*.yaml` 共 **83** 件，其中 **46** 件带这对键，顶层 `external` **46** 行 +
+顶层 `location` **46** 行，**嵌套级 0 处**——三臂的入库真值从来只能靠 `variants[].committed` 说。
+GD-P10 主臂 `heap-jdk21-all.hprof` 确已入库（`:56 external: false` 对主臂取真值），所以把顶层
+`external` 写成 `true` 等于对一块 17 646 243 B 的在册件说谎。**三臂 `committed: false` 是生成器的
+设计意图，不是漏标**（上一轮我口算的「48 处」是错的，46 才是可复算值——PD-128 的第三次命中）。
+
+于是实施收敛为两件：
+
+1. `GD-P10-.../meta.yaml:57` 的 `location: null` → 逐臂 prose（主臂已版本化 + 三臂不入库清单 +
+   `collect-hprof.sh h0` 重建 + 按 `variants[].sha256` 校验）；`external: false` 一字未动。
+2. **h0 混合态是生成器不曾表达的形状**：原口径只有「主臂不入库」（h1，有 prose）与「主臂入库」
+   （h0，写死 `null`）两支，其余臂的重建路径无处落——D-370a 的「夹具缺席」正是从这片空白断出来的。
+   故同步改 `gen-hprof-golden.py:513-521`：新增 `uncommitted` 计算 + 分支，使 h0 在存在
+   `committed: false` 臂时产出逐臂 prose。两件核验件给出证据（全在 `.qoder-tmp/`，不入库）：
+   `verify-ext.py` 的 `py_compile` 抓到首版少一个右括号；`gen-block-check.py` 把改后的代码块抽出来
+   在桩数据上 **exec**（`py_compile` 只证语法不证输出），证明 **h1 文案逐字未变**、GD-P10 现值与
+   生成器输出**逐字节相等**、`uncommitted` 与 `variants[].committed: false` 一一对应。
+
+**D-372 · 补了登记不等于补了门禁：三臂缺失对夹具校验器永久不可见**。
+`tests/fixtures/scripts/verify.sh` 的样本级校验只读六个顶层键（`:374-379` 的
+`id`/`type`/`file`/`size_bytes`/`sha256` + `:391`/`:400` 的 `external`），**全文 `variants` 命中 0 次**
+（grep 复算；那 2 次 `location` 子串命中是 `:129` 的 `ObjectAllocation` 假阳性，不是读了这个键）。
+缺失分支 `:388-399` 只看顶层 `file` 指向的**主臂**：主臂在 → 直接进 size/sha 校验并 PASS。
+后果就是本次实测的那样——`meta.yaml` 登记四臂、磁盘只有一臂、`verify.sh` 全绿。
+补 `location` 只是把话写清楚，**没把话变成门禁**。真要拦住「登记在册却拿不到的臂」，需让 verify.sh
+逐 variant 校 `committed` 与磁盘/index 一致性；那是 bash 侧改动且要在 darwin/linux 上验（本机是
+Windows，`sha`/`wc` 依赖 git-bash），属下一轮，本轮只登记不实施。
+
+本轮先把这条判据落到 python 侧并入库：`scripts/dev/p9-fixture-face-audit.py` 把磁盘 / index /
+`.gitignore` / `meta.yaml` 四处并排核验，PASS 读数「样本 2 个 / 臂 **8** 个 / 不一致 **0** 处」
+（GD-P10 四臂 + GD-P11 四臂，后者顶层 `external: true` 与「主臂不在 index」自洽）。
+**永绿的判据件等于没有判据**，所以给它做了变异反证（`.qoder-tmp/mutation-probe.py`）：三轮各注入
+一类矛盾——GD-P11 `external: true→false`、GD-P10 主臂 `committed: true→false`、`location` 少列一臂——
+**三轮全部退红**（不一致 1 / 2 / 1 处），且每例注入后立即按字节还原、`git status` 复核无残留。
+
+### 23.9 D-371 · 四处既有声称与当下事实相反（其中一处会让下一次 push 直接触发未经验证的矩阵）
+
+本轮每处都用命令现取，不用记忆。登记**不是**要回改历史判定——那些结论在写下它的那一轮的证据下
+成立（**PD-124**）——而是要标出「前提已经不成立了」，否则旧结论会被后来的人当成现状引用。
+
+| # | 既有声称（逐字出处） | 当下实测 | 差异性质 | 本轮处置 |
+|---|---|---|---|---|
+| 1 | 「本仓库 `git remote -v` **为空** ⇒ 该 workflow **从未被触发**」——本文 `:939-940`、`:986`，并写进了 `ci.yml:3` 的头注释 | `git remote -v` = `origin https://github.com/RegalPine/jpa.git (fetch)` + `(push)`；`origin/main` == `HEAD` == `179b01c`；`git rev-list --left-right --count origin/main...HEAD` = `0 0`；而 `ci.yml:8-10` 的触发器正是 `on: push: branches: [main]` | **前提失效**，且后果是行为性的：下一次向 main 的 push **会**触发三 OS 矩阵，而「三 OS 真跑过」正是 `:941` 断言从未成立的那件事 | 登记为 D-371(1)。三处文案的更正与 `ci.yml` 头注释的改写**待裁**（属改声明面）。注：`origin/main` 是本地 remote-tracking 引用（上次 fetch 的快照），远端真实前沿本轮**未 fetch 核验** |
+| 2 | 以 commit 号作溯源锚：`src_digest` 互校的 `f278bc8549…`、`daac955`、GD-P10「Stage 0 已交付的门禁前置（`2335432`）」（`real_dump.rs:38`） | `git cat-file -t` 对四个写法（含短号 `f278bc8`）**全部** `fatal: Not a valid object name`；`git rev-list --count HEAD` = **1**（全史仅 `179b01c`） | 锚点**不可解析**——要么号写错，要么历史被压扁/重初始化，本轮无法区分这两种解释 | 登记并列为**需人工裁定**：凡把结论钉在这些号上的声称，现在都无法从对象库复核。本轮**不**替换号、**不**删引用（伪造可解性比承认不可解更糟） |
+| 3 | 目标平台矩阵 `:93`：交叉 target `x86_64-pc-windows-msvc` 标注「**无链接器/SDK**（macOS 上 `link.exe` 缺位）」——被引用成「Windows 制品不可产」 | 本机（Windows x86_64）PATH 与 VS 安装目录**均无** `link.exe`、无 `VC\Tools\MSVC`，但裸 `rustc` 链出的 exe 可运行，`hello.exe` / `jpa.exe` / `jpa-desktop.exe` 的 PE `LinkerVersion` 同为 **11.2**（rust-lld 而非 MSVC）；`libsqlite3-sys(bundled)` 真编出 `sqlite3.o` + `sqlite3.lib` | 「缺 `link.exe`」为真，「⇒ 不可产 exe」为**假**；两句并成一句造成了错误的平台结论 | 登记，并已据此改写 §23.3 **D-360** 的措辞：`agent-jvmti` 的阻塞点是**六条 POSIX 头在 Windows 侧无对应物**，不是缺工具链 |
+| 4 | §22.7 限制 2（`:1769`）：「**Win / Linux 未真机验证**（**R-84**）——仅到预期制品清单与交叉可编层，未跑过真机」 | 本轮**就是** Windows x86_64 真机首轮：四道门全绿（§23.1），`cargo test` 204 段 / 4 128 passed / **7 failed** / 9 ignored | 「Win 未跑过真机」半句不再成立；但 **Linux 仍无真机**，且 Win 的结果是 7 failed 而非全绿——**「已验证过」与「验证通过」是两件事** | 登记为「限制 2 推进但不闭合」：Win 半句改为「已真机验证，未达全绿（7 例见 §23.8）」，Linux 半句原样保留。**不新增风险行**，挂既有 **R-84**——`p9-exit-gate.sh` 段三按 87 数据行断言主表行数，开新行会动判据基准，而本轮没有需要新风险轴承载的未覆盖危害 |
+
+第 1 行与 §23.8 **D-370a** 有一条必须连起来读的后果：`ci.yml:48` 跑
+`cargo test --workspace --all-features`（**无** `--no-fail-fast`），而 GD-P10 三臂 `committed: false`
+⇒ 一旦 push 触发矩阵，三 OS 上都会停在同样 7 例夹具红上（且首个红 target 即终止该 job 的测试步骤）。
+这不是推测，是 `:48` + `.gitignore:47` + `meta.yaml` 的 `committed: false` 三条静态事实的合取——
+也是本轮能对「CI 会红」给出的最强形式。
+
+### 23.10 PD-125 ~ PD-128 · 本轮沉淀到纪律面的四条
+
+**PD-125 · 竞态类判据要把时序做成自变量，不做成运气**。§23.3 **D-362** 的收尾缺陷在最初一轮里
+表现为「偶尔红」，那种形态既不能证明缺陷存在、也不能证明修好了。做法是先在产品代码之外用裸
+socket 把形状摊开：5 个关闭臂 × 2 个体到达时机 × 4 轮重复的矩阵跑，得出「触发 RST 的不是关闭时
+有未读数据，而是字节在 close **之后**才到达」，再把这个时机固化进用例（写头 → 延迟 60 ms → 写体 →
+读，常量见 `receiver.rs:754/757` 的 `REJECT_DRAIN_GRACE = 150 ms` / `REJECT_DRAIN_MAX_BYTES = 1 MiB`）
+——用例因此**确定**红，反证才叫反证。
+
+逐字签名（反证轮 = 修复前，日志 `.qoder-tmp/repeat-fail.log`，utf-8 解码 75 行）：
+
+```text
+---- receiver::tests::a_refusal_answered_before_the_body_arrives_still_reaches_the_client stdout ----
+thread 'receiver::tests::a_refusal_answered_before_the_body_arrives_still_reaches_the_client' (36436)
+panicked at crates\collector-otel\src\receiver.rs:1176:14:
+响应必须送达（收尾未排空 ⇒ RST 连带清掉已收下的响应）: Os { code: 10053, kind: ConnectionAborted,
+message: "你的主机中的软件中止了一个已建立的连接。" }
+test result: FAILED. 22 passed; 1 failed; 0 ignored; 0 measured; 75 filtered out; finished in 0.08s
+```
+
+引用这个行号时必须带一句：`1176` 是**修复前那棵树**的位置，当前树里同一条 `expect` 在
+`receiver.rs:1179`（修复自身加了 3 行）。不写这句，行号会在下一轮变成一条假的不符（**PD-124** 同族）。
+
+**PD-126 · 「一轮绿」不是「无回归」**。这个收尾缺陷在 macOS 权威轮（4 140 passed / 0 failed）里是
+绿的，在本机首轮里以不稳定红出现——同一份代码、不同的宿主时序，结论相反。跨平台首轮的价值正是
+把这类「只在另一台机器上红」的缺陷逼出来；反过来说，任何以单轮全绿为据的「已修复」声称都要打折。
+本轮的口径：**红要能在同一棵树上确定复现（PD-125），绿要有反证支撑**。
+
+**PD-127 · 「读不到」与「量为零」必须可分**。`sum-log.py` 首轮对 `test-ws5.log` 报「汇总行 0 条 /
+passed 0」——看起来像这一轮一个测试都没跑。真相是 PowerShell 5.1 的 `>` 落 **UTF-16LE + BOM**
+（文件头 `b'\xff\xfec\x00a\x00r\x00'`），按 UTF-8 读就成了全角乱码进而全数不匹配。已修：判据脚本
+按 BOM 选解码（utf-16 / utf-8-sig / utf-8）并在标题行**打印所用编码**。同类命中还有
+`subprocess.run(..., text=True)`——默认按 locale（本机 CP936）解码 git 的 UTF-8 输出，本轮真的抛了
+`UnicodeDecodeError: 'gbk' codec can't decode byte 0xae` 把一段证据整个吞掉。
+本轮末该探针升格为 `scripts/dev/p9-test-log-summary.py` 并**把这条纪律做成了退出码**：文件非空而
+`test result:` 命中 0 条时退 **1** 并报「判为读不到，不判为量为零」（实测 `fmt2.log` 0 字节、
+`check2.log` 4 587 字节两种情形都退红），而不是只在文字里提醒读者。
+
+**PD-128 · 「筛不到」不等于「不存在」——本轮我自己犯了三次，都当场纠正**。
+
+| 次序 | 我写下的声称 | 实情 | 错因 |
+|---|---|---|---|
+| 1 | §23.8 初稿：「`meta.yaml` 没有 `external:` 也没有 `location:`」 | 两键都在 `:56-57`，值 `external: false` / `location: null`，挂在主臂上且取值正确 | 取证脚本**先过滤再打印**，「没打印出来」被我当成「没有这个键」 |
+| 2 | 取证输出：「`test-ws5.log` 的 `FAILED` 行 **0** 条」 | 红例确有 7 个（同日志的 `---- … stdout ----` 块给出 7） | 我的正则 `^[\w:]+ \.\.\. FAILED$` 漏了 cargo 的 `test ` 前缀，**匹配面为零**却被读成**结果为零** |
+| 3 | 本轮口头引用：「现存 **48** 处 `external`/`location` 全在顶层」 | 46 件 yaml 带这对键、顶层各 46 行、嵌套 0 处（`.qoder-tmp/ext-count.py` 可复算） | 「48」沿用了上一轮探针的命中数而**没记录它的匹配面**——结论方向对、数字不可复算，同样按错处理 |
+
+三条教训合写成两句可执行的规矩：**凡要写「仓里没有 X / 这轮没有 N 条」，必须用不带过滤的正向查询
+复核一次，且判据件在任何结果为 0 时要同时打印被扫集合的规模**；**凡引用一个计数，必须同时写下它的
+匹配面**（数的是文件、行还是子串命中），否则下一轮只能把它当传闻重测一遍（本条与既有的 **PD-99** 是
+同一动作的两个方向：PD-99 管「打印命中了多少」，PD-128 管「命中为 0 时也要说清扫了多大一片」）。
+
+**PD-129 · 变异注入必须逐例还原，末尾统一还原会造成假证据**。本轮给 `p9-fixture-face-audit.py`
+做退红反证时，第一版 `mutation-probe.py` 把三例注入写完、只在 `finally` 里整体还原：于是 M1 改坏的
+GD-P11 一路带进 M2、M3 两次运行，输出里多出两条**不属于该用例**的 `[FAIL]`——看上去像「判据更严」，
+实际是污染，而且它没有让任何一列变红，只让归因变脏。修法是每例跑完立刻按字节还原并当场校验
+`read_bytes() == 原值`，再进下一例。**反证也要防串扰**：一条注入的证据只有在「其余文件与基线逐字节
+相同」时才算它自己的功劳。
+
+### 23.11 编号池占用与本轮未做的事
+
+**编号池**：本轮实际占用 **D-359 ~ D-382**（其中 D-370 分 a/b/c 三子条，D-371 分 1~4 四子条；
+D-372 是实施决定②时才发现的夹具校验器覆盖面缺口，不在最初的问题清单里；**D-373 ~ D-382 由收口
+复跑产出，十条全是判据件与门禁件自身的缺陷**，见 §23.13）、纪律面 **PD-125 ~ PD-129**（PD-129 由
+本轮变异探针自身的污染事故产出）。**下一轮起点：D-383 / PD-130**。
+本轮**未**新增风险表行、**未**建
+ADR-011——理由与影响见 §23.9 第 4 行（`p9-exit-gate.sh` 段三对 87 数据行的断言构成基准，动行数为零）。
+
+**本轮明确没做的事**（不是遗漏，是留给裁定或留给下一轮）：
+
+1. **未 push**（用户决定①：只 commit、不 push）。本 commit = **43 files changed,
+   3 888 insertions(+), 177 deletions(-)**（27 个 `.rs` + 16 个非 `.rs`：`.gitignore`、根
+   `Cargo.toml`、`Cargo.lock`、`crates/storage/Cargo.toml`、本文、`poc/reports/data/POC-05-real-chains.txt`、
+   新增三件 `scripts/dev/{module-tracked-audit,p9-fixture-face-audit,p9-test-log-summary}.py`、
+   §23.13 自修的五件 `scripts/dev/{p8-line-ref-audit,p8-decomposition-audit,p9-claim-count-audit,p9-case-name-audit}.py`
+   与 `scripts/dev/p9-exit-gate.sh`、
+   `tests/fixtures/hprof/GD-P10-…/meta.yaml`、`tests/fixtures/scripts/gen-hprof-golden.py`）；
+   commit 后 `git status --porcelain` **0** 条、`git log --oneline` 由登记时的 **1** 行变 **2** 行。
+   §23.1 环境行的「行数 1 / HEAD `179b01c`」与 §23.9 第 2 行是**登记时读数**，其结论不被这次提交动摇：
+   四个历史引用 `f278bc8549`/`f278bc8`/`daac955`/`2335432` 在当前对象库仍一律
+   `fatal: Not a valid object name`——新落一个 commit 不会让老 hash 变得可解析。
+   **这个数字是迭代收敛出来的**：登记时读到 35 / 3 008，决定②③把它推到 39 / 3 445，
+   §23.13 的十条登记加五件判据件自修再推到 43 / 3 888——终值本身要写进本文，写一次就得重量一次。
+   处理方式是把「add → 量 → 回写 → 再 add」跑到读数不再变化：本轮八轮读数
+   3 418 → 3 444 → 3 444 → 3 445 → 3 445 → 3 885 → 3 888 → 3 888 才停——第 3 次本已收敛，又被一次加行的
+   改动作废；第 7 次之后只剩就地改数字，行数不再动，故末两轮相等。
+   这正是 **D-367** 的「声称与树的漂移」在提交场景下的形状：不靠事后追述，只承认现场对得上的那一版。
+   **push 未做**：`ci.yml:8-10` 的三 OS 矩阵从未在本仓验证过（`ci.yml:3` 的「不会被触发」也已失效，
+   见 §23.9 第 1 行），且按 **D-370a** 它一定会停在 7 例夹具红。
+2. **Linux 真机未跑**——§22.7 限制 2 的另一半原样保留。
+3. **未扩 `.gitignore` 白名单、未修订 README §5 阈值、未补 34.7 MiB 三臂**——用户决定②选的是
+   「按 §5 走 external 登记」，落地情况与 schema 边界见 §23.8 末；**剩余**的是 D-372
+   （`verify.sh` 不遍历 `variants`，三臂缺失对夹具校验器不可见）。7 例红在干净检出上仍**结构性不可通过**，
+   本轮未使其转绿，也未使其静默。
+4. **`git remote -v` 与 `ci.yml:3` 的陈旧文案未改**（§23.9 第 1 行待裁）；远端真实前沿未 `fetch` 核验。
+5. **取证脚本只提了两件，其余仍在 `.qoder-tmp/`（被忽略）**。按用户决定③入库的是
+   `scripts/dev/p9-fixture-face-audit.py`（原 `fixture-face.py` 升格：从「打印四张表」改成「只对
+   不一致退红」）与 `scripts/dev/p9-test-log-summary.py`（原 `sum-log.py` 升格：加了 PD-127 的
+   退码语义与 D-368(1) 的跨流时序告警）；两件源探针已删除，避免同一判据两个真值源。删除前先做
+   **升格等价性核验**（`.qoder-tmp/equiv-check.py`）：新旧两件对 `test-ws5.log` 给出同一组核心读数
+   （汇总 **204** 条 / passed **4 128** / failed **7** / ignored **9**，红段同为 `real_dump.rs` 6 例 +
+   `skills_e2e.rs` 1 例）；夹具面那侧的等价由 §23.8 的四臂表直接对上——新件输出的磁盘/字节/入库/
+   忽略规则四列与表中数值逐格相同。
+   **未入库**的还有 `.qoder-tmp/` 下其余 **51** 件探针脚本（按 `*.py` + `*.sh` 计数，含 §23.13 为
+   D-373 ~ D-382 逐条取证新写的 `d373*-probe.py`、`d377-probe.sh`、`d378-*.py`、`d379-probe.sh`、
+   `d382-*.py`；早先登记的 `red-detail.py`、`ext-count.py`、`verify-ext.py`、`gen-block-check.py`、
+   `mutation-probe.py` 等，本节多处逐字读数由它们产出）——
+   也就是说 §23.8 的变异反证与 §23.10 的部分签名**当前仍不可随仓复算**。要不要把它们也升格，
+   请给口径：一次性探针（如 `gen-block-check.py` 依赖具体行号锚串）入库后会随树漂移成假判据，
+   比不入库更坏。
+   **另**：本轮对仓内既有判据件动了 **5** 处修改（`p8-line-ref-audit.py`、`p8-decomposition-audit.py`、
+   `p9-claim-count-audit.py`、`p9-case-name-audit.py`、`p9-exit-gate.sh`），全部是修判据件自己的缺陷
+   （§23.13）。这五处**一处也没有新增判据件**，也没有放宽任何阈值：段九对 `DECOMP` 的 `rc -eq 2` 分支是
+   **加了一条留痕**而不是把期望改成 2；`p9-case-name-audit.py` 扩定义面的同时把扩容规模打了出来
+   （**D-382**），让「靠树过」与「靠豁免过」可分。
+6. **`skills_e2e` 未改指 `-all` 臂**（改判据面，需先给口径）。
+7. **`agent-jvmti` 未做 Windows 移植**，只落到了早期 `degrade("WINDOWS_NOT_PORTED", …)`（§23.3 D-360）。
+8. **§22 的历史数字一处未改**，包括被本轮反证的 `4 140 passed` 可复现性问题——按「不事后改写历史」
+   处理，差异登记在本节。
+
+### 23.12 本轮末的三项用户裁定、落点与偏离
+
+裁定与实施之间**有过一次不等价**，所以这里记的不仅是「做了什么」，还包括「落地时与原口径差在哪」——
+否则下一轮读到的就是被实施改写过的裁定。
+
+| 决定 | 口径 | 落点 | 与原口径的偏差 |
+|---|---|---|---|
+| ① 提交方式 | 只 commit，不 push | 本地 `main` 落一个 commit（`git log --oneline` 1 行 → 2 行），工作树 0 条 | 无。不 push 的理由静态成立：`ci.yml:8-10` 的三 OS 矩阵从未验证过，且按 D-370a 必停在 7 例夹具红 |
+| ② GD-P10 夹具面 | 按 README §5 走 external 登记 | `GD-P10-…/meta.yaml:57` 补 `location` 逐臂 prose；`gen-hprof-golden.py:513-521` 让 h0 混合态可表达 | **有**。原口径写着「补 external 为 true」，但生成器把顶层 external 定义成「主臂不入库」，而 GD-P10 主臂确已入库 ⇒ 改它等于对一块 17 646 243 B 的在册件说谎。实施收敛为「只补 `location`、顶层保持 false」，并把生成器不能表达混合态这件事一并修掉（§23.8 末） |
+| ③ 取证脚本 | 提两件进 `scripts/dev/` | `p9-fixture-face-audit.py`、`p9-test-log-summary.py` 入库；两件源探针删除，避免双真值源 | 无，但是**升格而非搬运**：两件都补了退码语义（不判红的判据件等于没有判据），并各留一份等价性核验与变异反证（§23.11 第 5 条、§23.8 末） |
+
+**由此产生的新待裁项**：D-372（夹具校验器不遍历逐臂登记，三臂缺失对它不可见）与 §23.11 第 5 条末问
+（其余 51 件一次性探针脚本是否升格）。两者都要口径，本轮不代答。
+
+### 23.13 收口复跑再发现十条（**D-373** ~ **D-382**）
+
+段九那五件只读审计本轮全部重跑，并把整件 `p9-exit-gate.sh` 第一次在 Windows 上跑到收尾。**十条**
+都**不是产品代码的缺陷**：D-373 ~ D-375 是判据件自己带的——第一轮取证时没暴露，因为当时只读它们的
+输出，没有拿另一种克隆形状去对；D-376 ~ D-381 是**换主机**才现形的，全部落在门禁件与产品门禁的
+工具调用面上；D-382 则是登记过程中回头查判据自己的覆盖面时撞出来的，与平台无关。
+
+**D-373 · `p8-line-ref-audit.py` 的路径判据在 Windows 上双双失效，把一条正确引用判成 DRIFT。**
+
+- 现场（逐字，修复前）：
+
+```text
+[docs/adr/JPA-ADR-009-根因结论词表与指纹投影口径.md:103] DRIFT crates/data-access/tests/entity_store.rs:3365 锚点 wp_p8_010_conclusion_roundtrip_writes_the_status_into_confidence_level 不在此行 -> crates\data-access\src\entity_store.rs | '越界（1118 行）'
+共 97 条源码行号引用，其中带锚点且已漂移 1 条
+```
+
+  件退 **1**。**输出里那串反斜杠本身就是根因证据**，不必再猜。
+- 根因是同族两条：`rs_index()` 存的是 `str(relative_to(...))`（Windows 上是反斜杠），而过滤用的
+  `'/target/' in s` 与 `resolve()` 用的 `c.endswith(name)` 都按正斜杠写。实测 `rglob('*.rs')` 得
+  **687** 个，被那个过滤挡掉 **0** 个，而其中 **12** 个是构建产物（10 个住 `target/`、2 个住
+  `poc/target/`）；带前缀的精确匹配又永假 ⇒ 回落到取 rglob 顺序里的第一个同名件，也就是
+  1 118 行的那一侧。
+- 文档没错、件错了：`crates/data-access/tests/entity_store.rs` 现读第 **3 365** 行逐字是
+  `fn wp_p8_010_conclusion_roundtrip_writes_the_status_into_confidence_level() {`，锚点命中。
+  这个形状是**假阳性**，比假阴性贵——它诱发的是「去改一条本来正确的引用」。
+- 修 A 引入 B（已反证，不是设想）：只补 `as_posix()` 会把过滤从「永不命中」变成「过度命中」——
+  本轮刚入库的 `crates/diagnostics/src/target/{identity,resolver}.rs` 父目录恰好也叫 `target`，
+  会被一起挡掉。`.qoder-tmp/d373b-probe.py` 造出两份只差那一行的副本（并把 P7 入口文档追加进
+  `DOCS`，其 `:227` 处正引用 `crates/diagnostics/src/target/resolver.rs:18`）：朴素子串版报
+  `MISS … resolver.rs:18 无同名文件` 并退 **1**，parts 判据版不报。
+- 最终分两层：① 过滤换成按 parts 判定的 `is_build_output()`——`target` 这一段之前有 `src`/`tests`
+  就当源码目录名保留；被挡的 **12** 个已逐条点名，全是 `*/target/debug/build/*/out/*.rs`；
+  ② `resolve()` 的兜底次序改成**先问磁盘再退候选**，带前缀的引用在工作树里确有其文件时绝不退成
+  同名他件。两层各自独立生效：反证里那个朴素副本在 ② 之后也不再报 MISS，而 ① 单独存在时
+  P7 那条引用只是「暂时没被扫到」。
+- 修后读数：默认清单 **exit 0 / 97 条引用 / 漂移 0**，索引 **675** 个 `.rs`（687 − 12）。
+- 边界（别把没查的读成查过）：P7 入口文档**不在**本件 `DOCS` 里，追加扫描时另有 **2** 条 DRIFT，
+  源于 `anchor_of()` 把紧跟引用的**逐字断言失败输出**的首词当成了符号锚点（`:323` 处
+  `capability.rs:1107` 后面接的是 `assertion left == right failed, …`），属同一件的弱锚问题，
+  本轮未修、也未计入段九。
+
+**D-374 · `p8-decomposition-audit.py` 钉的两个历史锚点在本仓不可解，同一根因在一次运行里产出两种失真。**
+
+- 现场：`git cat-file -t 42c18b8` 与 `git cat-file -t 945a9a3` 均 `fatal: Not a valid object name`。
+- 反证掉「浅克隆」这个顺手解释：`rev-parse --is-shallow-repository` = **false**、`.git/shallow`
+  不存在、`rev-list --count HEAD` = **1**。它与 §23.9 第 2 行、§23.11 第 1 条里那四个不可解的
+  历史引用同一根因——本仓是单提交快照，`fetch --unshallow` 补不回来。
+- 两种失真：`NOW` 侧走 `missing_ok=False`，直接抛 `FileNotFoundError: 945a9a3:crates/domain/src`
+  崩件；`BASE` 侧走 `missing_ok=True`，把「拿不到基线」静默记 0，于是打印出
+
+```text
+FAIL jpa_domain: 声称 282 → 317（增量 +35）| 实测 0 → 332（增量 +332）
+FAIL jpa_visualization: 声称 61 → 89（增量 +28）| 实测 0 → 89（增量 +89）
+```
+
+  后者是**看起来像测量的数**，比崩掉更危险。复现法是 `.qoder-tmp/d373-d374-probe.py`——把守卫那一行
+  换成 `dead = []` 再跑，其余一字不动。
+- 修法只加诊断、不动任何阈值：新增 `refs_resolvable()`，锚点不可解时打印 `DECOMP-UNAVAILABLE`
+  并附三条现场证据与复算命令，退 **2**。
+- 由此定退码口径：**1 = 复算不符、0 = 通过、2 = 本环境不可判**，三段缺一不可。把「不可跑」写成 0
+  就是 §23.5 **D-358** / **D-366** 的复现（判据件把自己静默成通过）；写成 1 又会让任何单提交克隆
+  上永远挂一条与本轮改动无关的红。`p9-exit-gate.sh` 段九因此对该件单独走 `rc -eq 2` 分支：
+  只披露留痕、不计 `BAD`。这与 §23.10 **PD-127** 给 `p9-test-log-summary.py` 定的退码语义同源。
+
+**D-375 · 判据件的输出串自己带「汉字夹空格」，被段七d 复扫判红。**
+
+- 现场：`CJK-SPACE-SCAN：9 份 / 命中 1`，命中点在本文 `:2001`，形态是「同轮」与「否」之间
+  夹了一个半角空格（复扫器按正则读整行，不认识反引号代码段，所以这里不能照抄原样，否则
+  **登记这条红的动作本身会再触发一次红**）。
+- 根因不在文档：那半句是**逐字回抄** `p9-claim-count-audit.py:279` 的输出，而它的 format 串写成
+  `"HEAD 同轮 {3}"`，代入 `否` 之后就在两个汉字之间留下一个空格——只要照抄，这条红每次复算重现。
+- 两条路里选了改源头：输出改 `HEAD 同轮=否`，本文 `:2001` 同步。给文档开豁免清单是另一条路，
+  但 §23.8 里 `docs/release/QUICKSTART.md` 那条豁免有「命令原文保真」的正当理由，这里没有——
+  改一个等号不损失任何信息。
+- 口径：段七d 扫的是文档，**命中点若来自判据件自己的 print 串，优先改脚本而不是给文档加白名单**。
+
+**D-376 · 出口门写死 POSIX 工具名，在本机把整件退化成 15 条无归因红。**
+
+- 现场（修复前）：`bash scripts/dev/p9-exit-gate.sh` 一次给出 **15** 条 `!! 判据不符`，
+  每条实测 rc 一律是 **49**；段二另有 7 行 `line 25: [: : integer expression expected`。
+- 根因不在树上：`command -v python3` 命中的是 Microsoft Store 的 app execution alias 桩
+  （`C:\Users\…\WindowsApps\python3`），执行 `-c` 直接退 **49** 且不产生任何输出——于是
+  **26** 处 `python3` 站点全部拿到空读数；`shasum` 则根本不存在（`where.exe shasum` 无结果）。
+- 最坏的一条不是红，是**假绿**：那 7 个空 rc 走进 `[ "$2" -ne "$3" ]` 时 bash 报错、`if` 判假，
+  **完全不进 `BAD`**。也就是说台账那 7 条断言在这台机器上根本没执行，却没人报错。
+- 修法只做三件事，**未放宽任何阈值**：① `pick_pybin()` 逐个真跑一次 `-c 'sys.exit(0)'` 来选解释器
+  （光 `command -v` 命中不算，桩也会被命中），本机选到 `python`（3.13.1），文件首行打印
+  `解释器：python（Python 3.13.1）`；② 摘要工具探名进 `SHA` / `SHA_ARGS`（本机为 `sha256sum`）；
+  ③ `tally()` 加**非整数 rc 分支**，打 `判据不可判 … 缺席不等于通过` 并计红。
+- 修后：整件跑通，**不符判据 15 → 3**，剩下三条逐条归因见本节末的终态表。
+- 同族还有一处留在**建议行**：`p8-decomposition-audit.py` 退 2 时打印的复算指引原先写死
+  `python3 …`，等于把 Windows 用户指回那个桩。改为取本次调用的 `sys.executable` 名，实测现印
+  `python p8-decomposition-audit.py <BASE> <NOW|WORKTREE>`，退码仍是 **2**（改的是提示语，不是判据）。
+
+**D-377 · `code_files()` 的 `-not -path '*/target/*'` 连带挡掉本轮新增的两个真源文件。**
+
+- 三处同形：`quality-gate.sh:196`、`verify-increment.sh:49`、本门段八——都是
+  `-path '*/src/*' -not -path '*/target/*'`。本轮新增的 `crates/diagnostics/src/target/` 下
+  两个 `.rs` 因此不进 `src_digest` 的输入集。
+- 实测（`.qoder-tmp/d377-probe.sh`）：门禁口径给出 **543** 个文件，其中路径含 `src/target/` 的
+  **0** 个；把 `-not -path` 那条去掉，这两个文件才现身。
+- 后果：改这两个文件既不会让「权威轮 src 覆盖性」变红，也不会让门禁的 START/END 互校发现——
+  证据时效判据对它们是盲的。撞车的原因与 **D-373** 完全相同：`target` 既可能是构建目录，
+  也可能是被测对象所在的源码目录名。
+- **本轮不修**，理由给足：三处必须同步前进，而任何一处单独改都会让「现算 == 轮内」在下一次
+  归档之前永久不成立（归档里的 `src_digest` 是按旧集合算的）。正确时机是下轮产出新归档时一并改。
+
+**D-378 · 两条 `src_digest` 实现只在 POSIX 上同形：路径分隔符与摘要行格式各差一处。**
+
+- 第一层：`p9-claim-count-audit.py:204` 把 `f.relative_to(ROOT)` 直接写进被哈希的那一行，
+  Windows 上得到反斜杠路径（排序键同理），而门禁侧 `find` 永远给正斜杠 ⇒ 两边不可能相等。
+- 第二层是替换工具时新引出的：`shasum -a 256` 的行形是 `<hash>␠␠<path>`，Git Bash 的
+  `sha256sum` 是 `<hash>*<path>`。**二级摘要哈希的正是这段文本**，所以换工具就等于换口径。
+- 三个值把两层钉开（`.qoder-tmp/d378-verify.py`、`.qoder-tmp/d378-deep.py`）：修前 Python 侧
+  **a6807600677813ec**；只修 Python 侧而 shell 未归一时 shell 侧给 **7cd68c101c95c41f**；
+  两侧都修（Python 走 `as_posix()`，门禁在聚合前插 `sha_norm`）后同为 **9f5dc5b0ef77f257**。
+- 意义不只是数字对齐：本件存在的理由是**与门禁互校**而不是自成一套。互校不成立时，
+  §23.5 那句「`src_digest` 现算 …」其实是两套私有读数——所以 §23.5 那一格已同步改回新值。
+
+**D-379 · 产品门禁在摘要工具缺席时把空串写成读数，证据时效仍记 FRESH（假绿）。**
+
+- 站点：`quality-gate.sh:201-203` 的 `src_digest()` 是
+  `code_files | xargs shasum -a 256 2>/dev/null | shasum -a 256 | cut -c1-16`。`shasum` 缺席时
+  第一段的报错被 `2>/dev/null` 咽掉，函数**返回空串**。
+- 于是 :1447 的 `SRC_DIGEST_START != SRC_DIGEST_END` 比的是两个空串 ⇒ 相等 ⇒ `EVIDENCE` 保持
+  **FRESH**，而 :1455 把 `src_digest=`（空值）写进 `summary.txt`。在 Windows 上跑一轮门禁，
+  归档会带着「时效 FRESH 但摘要为空」这种自相矛盾的签名。
+- 本机反证（`.qoder-tmp/d379-probe.sh`）：把工具名换成不存在的 `nosuchsha` 跑同一条管道，
+  得 `src_digest=[]` 长度 **0**，而输入文件集是 **543** 个——非零输入产出零读数。
+- **本轮不修**：它改的是归档字段语义（空值要不要写、时效要不要降级成 `UNVERIFIABLE`），
+  会牵动 §22 历史归档的读法，需要口径。修法先记一行：`src_digest` 产出为空即令
+  `EVIDENCE=UNVERIFIABLE` 且该步退红，而不是拿空串互证。
+
+**D-380 · 段五的变异臂在 GNU `mktemp` 下没进临时目录，而是被写进了仓根。**
+
+- 旧写法 `mktemp -t p9-var-swallow-mutant`：BSD 的 `-t` 会自动补 `XXXXXX`，GNU / coreutils 不会，
+  本机于是报 `mktemp: too few X's in template 'p9-var-swallow-mutant'`，`MUTANT_BASE` 成空串，
+  `MUTANT=".sh"` ⇒ `printf … >"$MUTANT"` 把变异臂写成**仓根的 `.sh`**。
+- 危害不在脏文件本身（收尾 `rm -f` 会删，本轮跑完复核仓根无残留、`git status` 无未跟踪件）：
+  一是违反 **PD-95** 的落点纪律，二是中断路径会留下未跟踪文件，三是 `shell-var-swallow.py`
+  扫的其实是仓根那个文件而非隔离副本——变异证明的作用域被悄悄换了。
+- 修法：`mktemp "${TMPDIR:-/tmp}/p9-var-swallow-mutant.XXXXXX"`（BSD 与 GNU 都吃这一形）。
+  修后该段不再报 mktemp，`MUTANT-rc=1` 与「扫描 1 个 *.sh：交付面命中 1 处」照旧成立。
+
+**D-381 · 段十「引用的取证件必须在工作树可得」是一台机器的判据。**
+
+- 现场：本段列出被交付文档引用的 **15** 种 `.scratch` 件在本工作树**全部缺失**
+  （`append-p9-ledger.py`、`p9-exit-gate-5.log`、`s8c-matrix.log` 等），判据退红。
+- 它与沿用的 **D-301** 口径直接对冲：取证件**按裁定不入仓**（其中 9 种命中 `.gitignore`），
+  那么干净检出上这条判据**必然为真红**。上一轮在 macOS 取证机上跑到 **0**，只因为 `.scratch/`
+  还留着当轮文件——所以它校的是「本机跑过门禁」，不是「仓内可复算」。
+- 本轮**只登记不改**：把它降级成「缺失即披露」会连带废掉它防假引证的作用（同一条判据也用来抓
+  「文档引用了根本没跑过的件」）。要动需要口径，建议拆两条：**已入库**的取证件必须可得（硬判据），
+  未入库的只核对 `docs/reports/evidence/` 归档里有没有对应摘要（软披露）。
+
+**D-382 · `p9-case-name-audit.py` 只认「裸反引号标识符」，对括号形态的具名引用整体失明。**
+
+- 触发点是自查别的事时撞上的：本件登记 PASS 说的是「具名引用全部回得到树内 `fn`」，而文档里
+  `anchor_of()`、`rs_index()`、`is_build_output()` 这类引用一律带着括号——它们**从来没进过候选集**。
+- 实测（`.qoder-tmp/d382-probe.py`）：同一区间内裸形候选 116 个，带括号形态 21 个，其中 **19 个
+  只以括号形出现**；这 19 个里有 **10 个**确实是树内真 `fn`（`drain_unread`、`platform_dir`、
+  `serve_connection` 等）。也就是说文档一直在用一种判据看不见的形态引用真用例。
+- 变异反证证明缺口有牙齿（`.qoder-tmp/d382-mutation.py`，三臂各写各的临时文档，跑完即删）：
+
+```text
+修前：[a0] rc=1 未解释嫌疑=7 注入名被指认=无
+      [a1] rc=1 未解释嫌疑=8 注入名被指认=['wp_p9_fake_case_name_bare']
+      [a2] rc=1 未解释嫌疑=7 注入名被指认=无
+修后：[a0] rc=0 未解释嫌疑=0 注入名被指认=无
+      [a1] rc=1 未解释嫌疑=1 注入名被指认=['wp_p9_fake_case_name_bare']
+      [a2] rc=1 未解释嫌疑=1 注入名被指认=['wp_p9_fake_case_name_paren']
+```
+
+  a1 两版都能抓、a2 只有修后能抓 ⇒ 失明的是**形态**而不是判据强度；修后 a1/a2 各自只指认注入的那一个，
+  说明没有互相污染。
+- 修法两处：① 候选正则加可选尾巴 ``(?:\([^`]*\))?``；② 定义面从「只有 `crates`/`poc`/`fuzz` 的 `*.rs`」
+  扩到 `scripts/` 与 `tests/fixtures/scripts/` 的 `*.py`（`def`）与 `*.sh`（函数头）——本节的
+  `pick_pybin` / `sha_norm` / `check_poc16_report` 都是**真在仓里的函数**，不扩就会把它们判成假嫌疑。
+  两侧规模现在都打印（修后：`*.rs` 的 fn 10 811 个 / 门禁件 40 份另给 164 个）——**扩定义面是这次
+  唯一让判据变松的动作**，不亮出它的贡献量，下轮就分不清「靠树过」与「靠豁免过」。
+- 自陷一次，记下来免得读成「一次改对」：`SH_DEF` 首版要求 `{` 处在行尾，于是
+  `pick_pybin() {  # 注释` 与单行体 `sha_norm() { sed …; }` 两种写法都没被收成定义，这两个名字反而
+  进了嫌疑清单。放宽成 `[ \t]*\{` 后消失。**新写的判据面也要先被反证跑一遍**，否则修 A 引入 B。
+- 新增 8 条 `EXPLAINED`（`as_posix` / `mktemp` / `nosuchsha` / `python` / `python3` / `sha256sum` /
+  `shasum`，外加一个 `crates`——它是本条登记自己往文档里写的目录名，被新候选集顺手收了进来），
+  逐条写明是外部命令名、标准库方法名，还是 D-379 反证里那个**故意不存在**的桩名，并给仓内
+  调用点行号——不是把阈值调低，是给每个名字一个可复核的身份。
+- 读数：候选 116 → **138**，未解释嫌疑 7 → **0**，`CASE-NAME-AUDIT PASS`。
+
+**收口复跑的终态读数（Windows x86_64 真机 · Git Bash）：**
+
+| 站点 | 修前 | 修后 | 归因 |
+|---|---|---|---|
+| 整件不符判据 | 15 | **3** | 12 条是工具缺席（D-376）；余下三条见下面三行 |
+| 声称例数逐格复算 | rc=1 | rc=1 | **D-367**（183 个 `[陈旧]` 无参考系 + TREE 声称 33 / 实测 34） |
+| 权威轮 src 覆盖性 | rc=1 | rc=1 | 结构性：本轮真改了 src，现算 9f5dc5b0ef77f257 ≠ 轮内 edf20faad9142fb1 |
+| 取证件工作树可得 | rc=1 | rc=1 | **D-381**（判据绑机器，干净检出必然退红） |
+| `p8-line-ref-audit` | rc=1 | rc=0 | **D-373**（97 条引用 / 漂移 0） |
+| `p8-decomposition-audit` | rc=1 且 traceback | rc=2 | **D-374**（本克隆不可跑，段九只披露不计红） |
+| 段七d 汉字夹空格 | 命中 1 | 命中 0 | **D-375** |
+| 具名引用回树（`p9-case-name-audit`） | 候选 116 / 嫌疑 7 | 候选 **138** / 嫌疑 **0** | **D-382**（括号形态失明；嫌疑清零靠修判据面 + 8 条逐条证真的解释） |
+
+
+
+
+
+
 

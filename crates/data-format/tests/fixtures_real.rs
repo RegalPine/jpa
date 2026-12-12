@@ -491,11 +491,34 @@ fn gd001_jfr_satisfies_every_index_clause_or_proves_degradation() {
             )
             .expect("chunk 级原生解析不应因外部工具缺失而失败");
         let unsupported = sink.records_of_type(jfr_record_type::UNSUPPORTED_EVENT_TYPE);
+        let events = sink.records_of_type(jfr_record_type::EVENT);
         assert!(report.is_partial(), "工具缺失时报告必须标为部分成功");
-        assert!(
-            !unsupported.is_empty(),
-            "工具缺失必须逐类显式产出 Unsupported 记录，不得静默丢弃"
-        );
+        // 降级证据有**两种形态**，取决于自研 record 解码是否交付了事件
+        // （`parser-jfr/src/parser.rs::build_confidence_limit` 的 WP-P3-003 口径）：
+        // 自研也没解出事件 ⇒ 十类逐条 `JFR_UNSUPPORTED_EVENT_TYPE`；解出了事件 ⇒
+        // 缺的只是交叉校验通道，此时**不得**再产出 Unsupported（`parser-jfr` 的
+        // `native_output_prevents_false_full_degradation` 钉住反向那一半）。
+        // 本例原先只写第一支，于是「原生层够用」被当成缺陷判红（本轮 Windows 实测）。
+        if events.is_empty() {
+            assert!(
+                !unsupported.is_empty(),
+                "两条通道都拿不到事件时必须逐类显式产出 Unsupported 记录，不得静默丢弃"
+            );
+        } else {
+            assert!(
+                unsupported.is_empty(),
+                "自研已解出 {} 条事件，不得再声称十类全不支持",
+                events.len()
+            );
+            let limit = report
+                .confidence_limit
+                .clone()
+                .unwrap_or_else(|| panic!("工具缺失却没写置信度上界：{report:?}"));
+            assert!(
+                limit.contains("交叉校验"),
+                "解出事件时降级必须写成缺交叉校验，而不是缺事件：{limit}"
+            );
+        }
         let partial = report.to_partial_result();
         assert_ne!(
             partial.completeness,

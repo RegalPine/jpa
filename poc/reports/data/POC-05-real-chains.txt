@@ -1,0 +1,18 @@
+# POC-05 真实栈链取证件（GD-S02 的 jdk.ExecutionSample，根帧在前）
+# 生成命令: cargo test --manifest-path poc/Cargo.toml -p poc-05-profile --lib -- --ignored --nocapture probe_real_chains
+# 输入: tests/fixtures/jfr/GD-S02-jdk21-darwin-arm64-cpu/raw/recording.jfr（Chunks 1 / Duration 30 s）
+# 原始取证: HEAD f35bc41 / UTC 2026-12-02（见 docs/reports/acceptance/WP-P4-010/evidence/jfr-tool-crosscheck.txt）
+# 本件重建: HEAD 179b01c / UTC 2026-12-12T09:43:12Z / x86_64-pc-windows-msvc / rustc 1.100.1
+#   —— 重建而不是沿用本机工作树的旧件：该路径在 git 全部历史里从未被跟踪
+#      （`git log --all -- poc/reports/data` 为空、`git check-ignore` 也不命中），
+#      于是任何新 clone 跑 `tests/real_format.rs` 必红，而 WP-P4-010 README §5
+#      「git 已跟踪」那句是假话（⇒ 入口文档 D-359）。
+# 独立 oracle: JDK 官方 `jfr summary` 报 jdk.ExecutionSample 10371 条，
+#   `jfr print` 聚合出 10369 / 1 / 1（distinct=3），与下面三行逐数吻合
+#   ⇒ 期望值不来自被测代码（JPA-09-002 §16.3 第 4 条）。
+# 两处顺序口径要交代: ① 本件是根帧在前（PoC 解码后的栈顺序），`jfr print` 的聚合行是叶子在前；
+#   ② 本件保留完整栈深，`jfr print` 的聚合行会截断（其尾部的 `...`），故两者的帧序列不可逐字比对。
+distinct=3 total=10371
+10369	java/lang/Thread.run;java/lang/Thread.runWith;MvpWorkload$2.run;MvpWorkload.access$400;MvpWorkload.hotRoot
+1	java/lang/Thread.run;java/lang/Thread.runWith;MvpWorkload$2.run
+1	java/lang/Thread.run;java/lang/Thread.runWith;MvpWorkload$2.run;MvpWorkload.access$400;MvpWorkload.hotRoot;MvpWorkload.hotMid

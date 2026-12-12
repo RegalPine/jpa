@@ -401,12 +401,17 @@ mod tests {
                 .unwrap();
             seen.push(probe);
         }
-        // SQLite 会把路径规范化（macOS 下 /var → /private/var），因此比较canonical 形态
+        // SQLite 会把路径规范化（macOS 下 /var → /private/var），因此比较 canonical 形态。
+        // Windows 上同一件事更凶：`%TEMP%` 本身就是 8.3 短名（`C:\Users\WANGQI~1\...`），
+        // 而 `canonicalize` 返回长名的 `\\?\` 形态——**只规范化一边**会让 6 条连接被误判成
+        // 指向不同的库文件。两侧都过 canonicalize，比的才是「同一个文件」这件事本身。
+        // （同族过宽/不对称判据先例：**D-344**、`application::config` 的 `~` 误拒。）
         let expected = std::fs::canonicalize(file.path()).unwrap();
         assert!(
-            seen.iter()
-                .all(|path| std::path::Path::new(path) == expected.as_path()),
-            "所有读连接必须指向同一个库文件: {seen:?}"
+            seen.iter().all(|path| {
+                std::fs::canonicalize(path).is_ok_and(|canonical| canonical == expected)
+            }),
+            "所有读连接必须指向同一个库文件: {seen:?}（canonical 期望 {expected:?}）"
         );
         let _ = handles; // 保活至读连接全部用完
     }

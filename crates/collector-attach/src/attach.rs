@@ -1616,6 +1616,18 @@ mod tests {
 
     use super::*;
 
+    /// 用例里那个 agent JAR 的落点：**必须是本机视角下的绝对路径**。
+    ///
+    /// `verification_gaps()` 的第一项直接走 `Path::is_absolute()`，而 Windows 上
+    /// `"/opt/jpa/agent.jar"` 缺盘符、只算「当前盘根下的相对路径」——九项前置就会
+    /// 平白多出一条「路径不是绝对路径」缺口，`is_loadable()` 也永远为假。
+    /// 判据本身没错（§6.4 第 2 项），错的是夹具的平台假设（同族见 D-344）。
+    /// 两臂都取「带子目录的三段路径」，段数与叶子名一致，不给任一臂额外便利。
+    #[cfg(unix)]
+    const AGENT_JAR: &str = "/opt/jpa/agent.jar";
+    #[cfg(not(unix))]
+    const AGENT_JAR: &str = "C:/opt/jpa/agent.jar";
+
     /// 脚本化的应答（按 operation 匹配）。
     enum Answer {
         /// 成功并回一个 result
@@ -2288,7 +2300,7 @@ mod tests {
         );
         let mut bridge = validated_bridge(1234, transport);
         bridge.attach("r-1", Timestamp::now()).expect("attach");
-        let artifact = AgentArtifact::unverified("/opt/jpa/agent.jar");
+        let artifact = AgentArtifact::unverified(AGENT_JAR);
         assert!(!artifact.is_loadable());
         let error = bridge
             .load_agent("r-2", &artifact, Timestamp::now())
@@ -2315,7 +2327,7 @@ mod tests {
     #[test]
     fn a_fully_verified_artifact_reports_no_gaps() {
         let artifact = AgentArtifact {
-            path: PathBuf::from("/opt/jpa/agent.jar"),
+            path: PathBuf::from(AGENT_JAR),
             sha256: Some("a".repeat(64)),
             exists: true,
             manifest_ok: true,
@@ -2340,7 +2352,7 @@ mod tests {
     #[test]
     fn an_unverified_artifact_lists_every_gap_instead_of_a_bare_no() {
         // §6.4 末句「验证失败时提供明确的失败原因」：只给一个 bool 就让调用方只能猜。
-        let artifact = AgentArtifact::unverified("/opt/jpa/agent.jar");
+        let artifact = AgentArtifact::unverified(AGENT_JAR);
         let gaps = artifact.verification_gaps();
         // 绝对路径这一条已满足，剩下的八处全缺。
         assert_eq!(gaps.len(), 8, "八处前置逐条列出，实得 {gaps:?}");
@@ -2358,7 +2370,7 @@ mod tests {
     fn agent_options_reject_separator_bearing_keys() {
         let mut artifact = AgentArtifact {
             options: BTreeMap::from([("evil;x=1".to_string(), "y".to_string())]),
-            ..AgentArtifact::unverified("/opt/jpa/agent.jar")
+            ..AgentArtifact::unverified(AGENT_JAR)
         };
         artifact.approved = true;
         artifact.sha256 = Some("b".repeat(64));

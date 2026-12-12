@@ -145,7 +145,41 @@ def count_delta(rel: str) -> int:
     return count_now(rel) - count_base(rel)
 
 
+def refs_resolvable() -> list[tuple[str, str]]:
+    """BASE / NOW 两个锚点是否真在当前对象库里。
+
+    本件默认钉两个历史 commit（`42c18b8` / `945a9a3`）。当它们不在只有单个提交的克隆里时，
+    BASE 侧的 `count_at(..., missing_ok=True)` 会把「拿不到基线」**静默记成 0**，于是打印出
+    「实测 0 → 332（增量 +332）」这种长得像测量的数（NOW 侧相反，`missing_ok=False` 直接抛
+    `FileNotFoundError` 崩件）——同一根因一次运行里两种失真。见入口文档 **D-374**。
+    这里只加诊断、不改任何断言阈值：宁可显式「不可跑」，也不产出伪读数。
+    """
+    out = []
+    for tag, ref in (("BASE", BASE), ("NOW", REF)):
+        if ref is None:
+            continue
+        if subprocess.run(['git', '-C', str(ROOT), 'cat-file', '-t', ref],
+                          capture_output=True).returncode != 0:
+            out.append((tag, ref))
+    return out
+
+
 def main() -> int:
+    dead = refs_resolvable()
+    if dead:
+        n = subprocess.run(['git', '-C', str(ROOT), 'rev-list', '--count', 'HEAD'],
+                           capture_output=True, text=True).stdout.strip()
+        print("DECOMP-UNAVAILABLE：{} 不在当前对象库（`git cat-file -t` 全部 "
+              "fatal: Not a valid object name；`rev-list --count HEAD` = {}，"
+              "`rev-parse --is-shallow-repository` = false）".format(
+                  " / ".join("{0} {1}".format(t, r) for t, r in dead), n))
+        # 提示语里的解释器名跟着本次调用走：写死 `python3` 在 Windows 上会把人指到
+        # Microsoft Store 的桩上去（同 **D-376** 的形状，只是这次在建议行）。
+        exe = Path(sys.executable).name
+        print("继续跑只会把「缺基线」读成「基线为 0」（**D-374**）。要在此克隆上复算，"
+              "显式传可解析的锚点：{0} {1} <BASE> <NOW|WORKTREE>".format(
+                  exe[:-4] if exe.endswith('.exe') else exe, Path(__file__).name))
+        return 2
     bad = 0
     for label, claimed_total, parts in DECOMP:
         s = sum(n for _, n in parts)

@@ -188,6 +188,11 @@ pub fn mode_of(path: &Path) -> StorageResult<String> {
     Ok(format!("0{:o}", meta.permissions().mode() & 0o777))
 }
 
+/// [`mode_of`] 的非 Unix 臂：把「只读标记」合成为八进制文本（`0444` / `0644`）。
+///
+/// 合成而不是报错，是因为 §19.1 的权限披露在三个平台上都要有一行可写；诚实的做法
+/// 是让调用方看得见「这是合成值」（`RawArtifact::mode` 原样记录），而不是让非 Unix
+/// 臂缺席那一行。
 #[cfg(not(unix))]
 pub fn mode_of(path: &Path) -> StorageResult<String> {
     let meta =
@@ -226,7 +231,12 @@ pub fn clear_read_only(path: &Path) -> StorageResult<()> {
 
 /// 非 Unix 平台没有 POSIX 位模型，`set_readonly(false)` 是唯一手段，其语义即
 /// 「撤销只读标记」，不会扩大他人可见的写权限。
+///
+/// 因此这里**刻意不改成** Unix 臂那套补属主写位的写法：NTFS 上没有「组写位」可保留，
+/// 而 clippy 的 `permissions_set_readonly_false` 是按 Unix 语义发警的（它担心的是
+/// `0o222` 全局可写），在本臂恰好不适指——按上面的理由豁免，而不是删掉这条真实需求。
 #[cfg(not(unix))]
+#[allow(clippy::permissions_set_readonly_false)]
 pub fn clear_read_only(path: &Path) -> StorageResult<()> {
     let mut perms = std::fs::metadata(path)
         .map_err(|e| StorageFailure::Io(format!("读取权限失败: {e}")))?

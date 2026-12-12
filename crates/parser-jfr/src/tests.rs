@@ -6,6 +6,8 @@ mod tests {
     use super::*;
     use std::path::{Path, PathBuf};
     use jpa_kernel::{ClockDomainId, RawUnit};
+    // 只有下面两个 `#[cfg(unix)]` 用例（跑真 `jfr` 外部工具）会解构它，导入须同臂门控。
+    #[cfg(unix)]
     use crate::ir::Producer;
     use crate::sink::MemorySink;
 

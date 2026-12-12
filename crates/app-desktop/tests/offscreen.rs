@@ -356,13 +356,32 @@ fn jvm_page_loads_inventory_capabilities_describe_and_topology() {
     show_loaded(&mut app, View::Jvm, anchor::TOPOLOGY);
     // 三臂来源的可用性是枚举报告的字段，不是入口编的（C2 里拓扑区块的内容）。
     assert!(text.contains(&squash("确认 JVM")), "枚举汇总行必须渲染");
-    // **R-86**：本机枚举出数百行候选时，界面只裁上屏不裁数据，
-    // 而且裁了多少必须写在块底（不说就是隐藏数据）。
-    assert!(
-        text.contains(&squash("行未上屏")),
-        "超上限的区块必须披露未上屏行数，实际帧文本尾部：{:?}",
-        &app.rendered_text[app.rendered_text.len().saturating_sub(4)..]
-    );
+    // **R-86**：界面只裁上屏不裁数据，裁了多少必须写在块底（不说就是隐藏数据）。
+    // 期望值取自**区块自身的行数**，不取自「本机必然枚举出数百行候选」——后者是宿主
+    // 耦合：Windows 上三臂皆不可得时拓扑区块实测只有 4 行，压根没越上限，
+    // 凭空要求一条披露行等于要求一个不存在的分支（同族见 D-344 的过宽判据）。
+    let topology = section(&app, View::Jvm, anchor::TOPOLOGY).expect("拓扑区块必须已装载");
+    let total = topology.lines.len();
+    let hidden = total.saturating_sub(jpa_app_desktop::views::MAX_RENDERED_LINES);
+    if hidden > 0 {
+        assert!(
+            text.contains(&squash(&format!("另有 {hidden} 行未上屏（共 {total} 行"))),
+            "超上限的区块必须按实际裁掉的行数披露，实得 total={total} hidden={hidden}，帧文本尾部：{:?}",
+            &app.rendered_text[app.rendered_text.len().saturating_sub(4)..]
+        );
+    } else {
+        // 上限以下逐行全画：末行是最先被误裁的那一行，它不上屏就是「数据在
+        // `PageData` 里但界面上看不到」；同时不得凭空冒出一句未上屏披露。
+        let last = topology.lines.last().expect("区块非空");
+        assert!(
+            text.contains(&squash(last)),
+            "上限以下的区块末行必须上屏，缺: {last:?}"
+        );
+        assert!(
+            !text.contains(&squash("行未上屏")),
+            "没裁就不许说有行被裁：total={total}"
+        );
+    }
 
     app.page.pid = "99999".to_string();
     app.load_jvm_capabilities();
@@ -381,6 +400,54 @@ fn jvm_page_loads_inventory_capabilities_describe_and_topology() {
     assert!(
         app.page.artifacts.inventory.is_some(),
         "枚举报告入产物供 Reports 页复用"
+    );
+}
+
+/// R-86 裁上屏分支的**确定性**用例：不依赖本机有多少进程。
+///
+/// 上一条用例的披露断言取决于宿主枚举结果（Windows 上三臂皆不可得时不足上限，
+/// 那条分支根本不会被触发），因此这里造一个恰好越界 7 行的区块，把「裁多少 /
+/// 报多少 / 被裁的行确实不上屏 / 数据本身没被改」四件事钉死在每个平台上。
+#[test]
+fn a_section_over_the_render_cap_is_clipped_and_discloses_the_exact_count() {
+    use jpa_app_desktop::views::MAX_RENDERED_LINES;
+
+    let (_dir, mut app) = live_app();
+    let total = MAX_RENDERED_LINES + 7;
+    let lines: Vec<String> = (0..total)
+        .map(|index| format!("jpa-r86-row-{index:03}"))
+        .collect();
+    app.page
+        .put(View::Jvm, Section::new(anchor::TOPOLOGY, lines));
+
+    let text = show(&mut app, View::Jvm);
+    let hidden = total - MAX_RENDERED_LINES;
+    assert!(
+        text.contains(&squash(&format!("另有 {hidden} 行未上屏（共 {total} 行"))),
+        "披露必须给出精确的裁掉行数与总行数，帧文本尾部：{:?}",
+        &app.rendered_text[app.rendered_text.len().saturating_sub(2)..]
+    );
+    // 上屏侧：上限内的末行必须在。
+    assert!(
+        text.contains(&squash(&format!(
+            "jpa-r86-row-{:03}",
+            MAX_RENDERED_LINES - 1
+        ))),
+        "上限内的末行不得被吃掉"
+    );
+    // 未上屏侧：越界首行确实没画（画了就说明上限形同虚设）。
+    assert!(
+        !text.contains(&squash(&format!("jpa-r86-row-{MAX_RENDERED_LINES:03}"))),
+        "越界行必须被裁掉上屏"
+    );
+    // 裁上屏不等于裁数据：`Section::lines` 仍是全量，Reports 页走的是它。
+    assert_eq!(
+        section(&app, View::Jvm, anchor::TOPOLOGY)
+            .expect("区块还在")
+            .lines
+            .len(),
+        total,
+        "渲染裁剪不得回写数据"
     );
 }
 

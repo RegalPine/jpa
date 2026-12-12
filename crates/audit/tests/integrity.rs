@@ -20,10 +20,14 @@ use jpa_audit::integrity::{
     INTEGRITY_FIELD,
 };
 use jpa_audit::{
-    AuditAction, AuditEvent, AuditHealth, AuditOutcome, AuditSink, BreakReason, CriticalOperation,
-    EmergencyBuffer, FileAuditSink, IntegrityReport, MemoryAuditSink, SecuredAuditLog,
-    GENESIS_HASH, HASH_ALGORITHM, NOT_IMPLEMENTED,
+    AuditAction, AuditEvent, AuditHealth, AuditOutcome, AuditSink, BreakReason, FileAuditSink,
+    IntegrityReport, MemoryAuditSink, SecuredAuditLog, GENESIS_HASH, HASH_ALGORITHM,
+    NOT_IMPLEMENTED,
 };
+// 这两个名字只被下面那个 `#[cfg(unix)]` 的用例用到（要把文件改成不可写来造写入失败），
+// 所以导入也得同臂门控——否则非 Unix 平台上它就是一条真实的未使用导入。
+#[cfg(unix)]
+use jpa_audit::{CriticalOperation, EmergencyBuffer};
 use jpa_kernel::{ErrorKind, ExitCode, Timestamp};
 use sha2::{Digest, Sha256};
 

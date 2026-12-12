@@ -843,7 +843,13 @@ impl AppConfig {
                     "路径必须是绝对路径（跨平台解析，JPA-07-007 §18.3）",
                 ));
             }
-            if text.contains('~') {
+            if unexpanded_home(path) {
+                // 判据只看**首段**是不是 `~`，不做全串搜索。Windows 的 8.3 短名会把
+                // `%TEMP%` 交给 `std::env::temp_dir()` 成
+                // `C:\Users\WANGQI~1\AppData\Local\Temp`——那是已经展开、可直接使用的
+                // 绝对路径，按 `contains('~')` 判会让内置默认层装载即失败
+                // （`load_config(&[])` 报 `system.temp_dir: 路径含未展开的 ~`），
+                // 与下方 **D-344** 记录的 `Path::extension()` 误拒属同族过宽判据。
                 out.push(ConfigProblem::new(
                     ValidationKind::Path,
                     key,
@@ -1030,6 +1036,17 @@ fn join_problems(problems: &[ConfigProblem]) -> String {
 
 fn is_impact_level(value: &str) -> bool {
     matches!(value, "D0" | "D1" | "D2" | "D3" | "D4")
+}
+
+/// 路径是否仍以**未展开的家目录标记**开头：首段等于 `~` 或以 `~` 起始（`~user` 形态
+/// 一并拒绝——配置层没有实现按用户名展开，放过它只会把失败推迟到真正写文件那一刻）。
+///
+/// 判定只落在**首段**而不是全串搜索：Windows 的 8.3 短名会把合法绝对路径写成
+/// `C:\Users\WANGQI~1\AppData\Local\Temp`，全串搜索等于把「已经展开」当成「未展开」。
+fn unexpanded_home(path: &Path) -> bool {
+    path.components()
+        .next()
+        .is_some_and(|head| head.as_os_str().to_string_lossy().starts_with('~'))
 }
 
 fn config_error<'a>(
@@ -2401,7 +2418,40 @@ mod tests {
             "显式 task_db_path 必须优先于 db_path"
         );
         assert_eq!(config.schema_version, SCHEMA_VERSION);
+        // fixture 是 POSIX 形态的历史件（`/tmp/jpa-fixture/...`），不为了本机改它。
+        // 而 §18.3 的绝对性判据在 Windows 上要盘符前缀——`/tmp/x` 在那里确实是
+        // 「相对当前盘根」，被拒是**正确行为**，所以修的是用例口径而不是判据：
+        // 键搬迁与冲突优先级的断言全部在上面已完成，本步只校验「绝对路径」这一语义。
+        #[cfg(windows)]
+        re_root(&mut config);
         config.validate().expect("迁移结果必须自洽");
+    }
+
+    /// 把配置里的四个路径项锚定到当前盘根（`C:` + `/tmp/x` → `C:/tmp/x`）。
+    /// 仅在 Windows 上编译，理由见调用点。
+    #[cfg(windows)]
+    fn re_root(config: &mut AppConfig) {
+        // 盘符从 `current_dir()` 的首段取（`std::env::current_drive` 仍未稳定），
+        // 形如 `C:\` → 去掉尾分隔符得到 `C:`。
+        let drive = std::env::current_dir()
+            .ok()
+            .and_then(|cwd| {
+                cwd.components().next().map(|head| {
+                    head.as_os_str()
+                        .to_string_lossy()
+                        .trim_end_matches(['\\', '/'])
+                        .to_string()
+                })
+            })
+            .unwrap_or_else(|| "C:".to_string());
+        for path in [
+            &mut config.log_dir,
+            &mut config.data_dir,
+            &mut config.task_db_path,
+            &mut config.audit_path,
+        ] {
+            *path = PathBuf::from(format!("{drive}{}", path.to_string_lossy()));
+        }
     }
 
     #[test]
@@ -2467,6 +2517,58 @@ mod tests {
             .iter()
             .any(|p| p.kind == ValidationKind::Path && p.key == "data_dir"));
         assert!(problems.iter().any(|p| p.message.contains("未展开的 `~`")));
+    }
+
+    /// 正向锚点：**绝对路径**永远不该收到「未展开的 `~`」判词。旧判据是
+    /// `text.contains('~')`，在本机（`%TEMP%` = `C:\Users\WANGQI~1\AppData\Local\Temp`，
+    /// Windows 的 8.3 短名）把内置默认层直接拦死——`load_config(&[])` 报
+    /// `system.temp_dir: 路径含未展开的 ~`，于是 `jpa-agent-core` 里那个
+    /// 「内置默认层必须可装载」的断言恐慌。这与 **D-344** 的 `Path::extension()`
+    /// 误拒同族：判据宽到把合法值一起吃掉，而合法值恰恰是默认配置自己给出的。
+    #[test]
+    fn an_absolute_path_is_never_reported_as_an_unexpanded_home() {
+        let dir = tempfile::tempdir().unwrap();
+        for path in [
+            // 本机 `std::env::temp_dir()` 的真实形态（末段用户名带 `~1`）。
+            PathBuf::from("C:\\Users\\WANGQI~1\\AppData\\Local\\Temp\\jpa"),
+            // 同一缺陷的 POSIX 形态：中间段带 `~`。
+            dir.path().join("u-WANG~1").join("jpa"),
+            // 默认层的实际取值——它必须永远装得上。
+            std::env::temp_dir().join("jpa"),
+        ] {
+            if !path.is_absolute() {
+                // 相对路径归「必须是绝对路径」那条判词管，不在本用例口径内。
+                continue;
+            }
+            let mut config = scoped(dir.path());
+            config.system.temp_dir = path.clone();
+            let problems = config.validate_report();
+            assert!(
+                !problems.iter().any(|p| p.kind == ValidationKind::Path
+                    && p.key == "system.temp_dir"
+                    && p.message.contains("未展开的 `~`")),
+                "绝对路径 {path:?} 被误判为含未展开的 `~`: {problems:?}"
+            );
+        }
+    }
+
+    /// 负向锚点：判据收窄到首段之后，真正未展开的家目录标记必须照旧判红。首段是
+    /// `~` 或 `~user` 都算——本层不实现按用户名展开，放过去只会把失败推迟到写文件
+    /// 那一刻，而那时已经没有「哪个键写错了」这层信息了。
+    #[test]
+    fn a_leading_tilde_segment_is_still_rejected() {
+        let dir = tempfile::tempdir().unwrap();
+        for raw in ["~/audit.jsonl", "~jpa/audit.jsonl", "~"] {
+            let mut config = scoped(dir.path());
+            config.audit_path = PathBuf::from(raw);
+            let problems = config.validate_report();
+            assert!(
+                problems.iter().any(|p| p.kind == ValidationKind::Path
+                    && p.key == "audit_path"
+                    && p.message.contains("未展开的 `~`")),
+                "首段 `~` 形态 {raw:?} 未被判红: {problems:?}"
+            );
+        }
     }
 
     /// 正向锚点：末段带点的**合法目录**不得被拒。这条用例是回归守卫——旧实现用

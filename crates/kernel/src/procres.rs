@@ -825,6 +825,13 @@ mod tests {
         );
     }
 
+    /// `getrusage(RUSAGE_SELF).ru_maxrss` 的实测面用例。
+    ///
+    /// **`#[cfg(unix)]`**：`process_memory()` 的 Windows 臂按设计返回
+    /// `UnsupportedFormat("本平台不支持 process_memory 实测")`——能力缺席这一形态由
+    /// `check_memory_evidence_*` 一侧断言。本例断言的是 unix 峰值量级（> 0.5 MiB 且
+    /// < 8 GiB），换 `GetProcessMemoryInfo` 就是另一套判据，不在这里冒充同一件事（R-84）。
+    #[cfg(unix)]
     #[test]
     fn process_memory_reports_a_plausible_peak() {
         let sample = process_memory().expect("unix 目标必须能读到 ru_maxrss");
@@ -1009,8 +1016,18 @@ mod tests {
         let available = disk_available_bytes(&dir).expect("临时目录必须可测");
         assert!(available > 10 * MIB, "可用量异常: {available}");
         // 不存在的路径必须报错，而不是返回 0 让上层误判为「磁盘满」。
-        let missing = dir.join("jpa-procres-definitely-not-here-42");
-        assert!(disk_available_bytes(&missing).is_err());
+        //
+        // 这条**只在 unix 臂成立，且差异是构造性的**：unix 把路径原样交给 `statvfs`，
+        // ENOENT 自然报错；Windows 臂的 `GetDiskFreeSpaceExW` 要求目录，实现里对
+        // 不是目录的路径回退到父目录（`windows_disk_available_bytes`），而那次调用
+        // 成功是**必需的**——bootstrap 阶段的 `task_db_path` 指向一个尚未创建的库文件，
+        // 没有回退就连余量都测不出来。于是「父目录存在、末段不存在」这条路径在两臂上
+        // 语义不同。不在 Windows 上伪造等价断言，按偏差登记（P9 入口文档）。
+        #[cfg(unix)]
+        {
+            let missing = dir.join("jpa-procres-definitely-not-here-42");
+            assert!(disk_available_bytes(&missing).is_err());
+        }
     }
 
     #[test]

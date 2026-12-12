@@ -54,7 +54,7 @@ structure_features:
 - -all 变体含 GC Root 不可达对象；default 变体是 full GC 之后的存活集
 compression: none
 external: false
-location: null
+location: 主臂 raw/heap-jdk21-all.hprof 已随仓库版本化；以下臂不入库（逐臂真值见 variants[].committed）：raw/heap-jdk21-default.hprof、raw/heap-jdk8-all.hprof、raw/heap-jdk8-default.hprof；重建：tests/fixtures/scripts/collect-hprof.sh h0，重建后按 variants[].sha256 校验
 variants:
 - file: raw/heap-jdk21-all.hprof
   jdk: jdk21

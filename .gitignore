@@ -1,6 +1,13 @@
 # Rust
-target/
-**/target/
+# 构建目录**按 workspace 根锚定**。这里原先是 `target/` + `**/target/` 两条（后者是前者的
+# 重复——不带锚的 gitignore 模式本来就匹配任意层级），于是任意层级里名为 target 的
+# **源码**目录一起被吞掉：`crates/diagnostics/src/target/` 就是这么消失在工作树里的
+# （`git check-ignore -v` 命中该条），两个模块从未进过 index，换机器 clone 后
+# `jpa-diagnostics` 直接 E0583，而门禁检的是本地工作树、照样绿。
+# 新增 workspace 时在下面补一行，不要退回 `**/target/`。
+/target/
+/poc/target/
+/fuzz/target/
 # 根 Workspace 产出可执行二进制（jpa / jpa-desktop），依赖锁文件必须版本化
 # 以保证可复现构建（JPA-09-003 §11.2 统一版本管理）
 Cargo.lock

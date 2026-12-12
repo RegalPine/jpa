@@ -30,13 +30,35 @@ MATRIX = 'docs/reports/JPA-P0-003-追溯矩阵.md'
 REF = re.compile(r'`?([A-Za-z0-9_\-./]+\.rs):(\d{1,5})`?')
 
 
+def is_build_output(parts: tuple[str, ...]) -> bool:
+    """`target` 只有作为**构建目录**时才排除，不能只看路径子串。
+
+    两个反例都在本机现场：`poc/target/debug/build/serde/…/out/private.rs` 要挡掉，而本轮刚入库的
+    `crates/diagnostics/src/target/identity.rs` **必须留下**——它的父目录恰好也叫 `target`。
+    判据取「`target` 这一段之前有没有 `src` / `tests`」：有则是源码里的目录名，无则是 cargo 产物。
+    见入口文档 §23.13 **D-373** 的「修 A 引入 B」子条。
+    """
+    if '.git' in parts:
+        return True
+    if 'target' not in parts:
+        return False
+    head = parts[:parts.index('target')]
+    return 'src' not in head and 'tests' not in head
+
+
 def rs_index() -> dict[str, list[str]]:
     idx: dict[str, list[str]] = {}
     for p in ROOT.rglob('*.rs'):
-        s = str(p.relative_to(ROOT))
-        if '/target/' in s or '/.git/' in s:
+        rel = p.relative_to(ROOT)
+        # 必须走 parts 比较 + as_posix() 存储：原先的 `'/target/' in str(rel)` 在 Windows 上
+        # **一条都不命中**（687 个 *.rs 挡掉 0 个，而其中 12 个是构建产物），产物因此进索引；
+        # 而 `resolve()` 里的 `c.endswith(name)` 同样按正斜杠写，带目录前缀的精确匹配也**永假**，
+        # 于是回落到取第一个同名文件——`crates/data-access/tests/entity_store.rs:3365` 被
+        # 1 118 行的 `src` 同名件顶替并报「越界」，**把文档里正确的引用判成 DRIFT**。
+        # 见 §23.13 **D-373**（与 §23.7 D-369 同族：POSIX 假设不只住在产品代码里，也住在为取证写的脚本里）。
+        if is_build_output(rel.parts):
             continue
-        idx.setdefault(p.name, []).append(s)
+        idx.setdefault(p.name, []).append(rel.as_posix())
     return idx
 
 
@@ -44,7 +66,12 @@ def resolve(name: str, idx: dict[str, list[str]], hint: str) -> list[str]:
     base = Path(name).name
     cands = idx.get(base, [])
     if '/' in name:
-        return [c for c in cands if c.endswith(name)] or cands
+        exact = [c for c in cands if c.endswith(name)]
+        # 兜底次序讲究：**先问磁盘，再退候选**。带目录前缀的引用就是绝对坐标，工作树里有这个文件
+        # 却不在索引里，说明是**索引漏了**（过滤过宽、刚建未纳管），此时按名直读才是对的；
+        # 退回 `cands` 取第一个同名件正是 **D-373** 把正确引用判成 DRIFT 的那一步（该族只靠
+        # is_build_output 修不彻底——索引与磁盘还会因别的原因不一致）。
+        return exact or ([name] if (ROOT / name).is_file() else cands)
     # 只给 basename：用引用前后 80 字里的目录线索收窄
     scored = []
     for c in cands:

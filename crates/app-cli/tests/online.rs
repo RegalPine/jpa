@@ -154,10 +154,30 @@ fn jvm_list_reports_three_enumeration_arms() {
         .iter()
         .find(|(s, _, _)| *s == "ps")
         .expect("必须有 ps 臂");
-    assert!(
-        ps.1.as_u64().is_some_and(|n| n >= 1),
-        "ps 臂必须给出命中数而非 null：{ps:?}"
-    );
+    // 两臂断言的是**同一个纪律的两种形态**：命中数只能来自实测，缺能力时必须是
+    // null（不可得），既不得是数字也不得是 0。
+    #[cfg(unix)]
+    {
+        assert!(
+            ps.1.as_u64().is_some_and(|n| n >= 1),
+            "ps 臂必须给出命中数而非 null：{ps:?}"
+        );
+    }
+    // **`cfg(unix)` 门控的理由**：`ps` 是 POSIX 外部命令，Windows 上根本没有这一臂的
+    // 能力（实测 `("ps", Null, "Unavailable")`）。补 `Get-Process`/Toolhelp 属于另一套
+    // 判据，拿它冒充「ps 实测」等于伪造等价物（R-84）。
+    #[cfg(windows)]
+    {
+        assert_eq!(
+            ps.1,
+            &Value::Null,
+            "无 ps 能力的平台必须记为不可得，不得给出数字：{ps:?}"
+        );
+        assert_eq!(
+            ps.2, "Unavailable",
+            "不可得的落点要有状态标注，不能静默留在 Verified：{ps:?}"
+        );
+    }
     // 未提供 jcmd ⇒ Attach-API 臂不得谎报命中（hits=null 表未探测/不可得）。
     let jcmd = by_source
         .iter()

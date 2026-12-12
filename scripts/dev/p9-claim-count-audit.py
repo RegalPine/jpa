@@ -193,15 +193,23 @@ def src_files():
 
 
 def src_digest() -> str:
-    """与门禁 `src_digest()` 逐字同口径（quality-gate.sh:195-203）：`crates` + `poc` 下
+    """与门禁 `src_digest()` 同口径（quality-gate.sh:195-203）：`crates` + `poc` 下
     `*/src/*.rs` 按 `LC_ALL=C sort` 排序，两级 sha256 取前 16 位。本件用它而不是 mtime 来
-    判时效，理由同门禁注释：mtime 会被 `touch` 推动而内容不变。"""
+    判时效，理由同门禁注释：mtime 会被 `touch` 推动而内容不变。
+
+    **必须 `as_posix()`**（**D-378**）：排序键与被哈希的那一行都含路径，而 `find` 在哪个平台都给
+    正斜杠。写成 `str(relative_to(...))` 时，Windows 上得到的是反斜杠路径——排序键被 `\\`(0x5C)
+    的字典序改写，被哈希的字节流也与门禁不同形，于是「同口径」这句在 Windows 上根本不成立。
+    本机三个值：修复前本件 **a6807600677813ec**；只修本函数而 shell 侧不归一时 shell 给
+    **7cd68c101c95c41f**（差在 `sha256sum` 用 `*` 分隔而 `shasum` 用两空格，见 **D-378**）；
+    两侧都修后同为 **9f5dc5b0ef77f257**——两个语言的独立实现互校，这才是本函数存在的意义。
+    """
     import hashlib
     buf = b""
     for f in sorted((p for p in src_files() if "src" in p.parts),
-                    key=lambda p: str(p.relative_to(ROOT)).encode()):
+                    key=lambda p: p.relative_to(ROOT).as_posix().encode()):
         digest = hashlib.sha256(f.read_bytes()).hexdigest()
-        buf += "{0}  {1}\n".format(digest, f.relative_to(ROOT)).encode()
+        buf += "{0}  {1}\n".format(digest, f.relative_to(ROOT).as_posix()).encode()
     return hashlib.sha256(buf).hexdigest()[:16]
 
 
@@ -276,7 +284,9 @@ def main(argv) -> int:
                 touched.append(rel)
             else:
                 real.append(rel)
-        print("时效：{0} 个 .rs 的 mtime 晚于归档日志（src_digest 现算 {1} / 轮内 {2} / HEAD 同轮 "
+        # 「同轮=是/否」用等号而不是空格：汉字间夹单空格会被门禁七d 的 CJK 夹空格复扫判红，
+        # 而本行是文档要逐字回抄的输出（入口文档 §23.11 D-375）。
+        print("时效：{0} 个 .rs 的 mtime 晚于归档日志（src_digest 现算 {1} / 轮内 {2} / HEAD 同轮="
               "{3}；HEAD 不同轮不等于内容变了，定性看 {4}）".format(
                   len(stale), now, recorded or "未记录", "是" if same_head else "否",
                   "git diff --quiet <轮内 commit>"))

@@ -48,3 +48,6 @@ pub mod heap_dump;
 pub mod policy_templates;
 /// Recording 生命周期：七态机 + `jcmd` 四操作映射 + chunk 边界交接（JPA-03-003 §4）。
 pub mod recording;
+/// 测试侧的平台中性绝对路径构造（只在 `cfg(test)` 下编译，理由见模块头注）。
+#[cfg(test)]
+pub(crate) mod test_paths;

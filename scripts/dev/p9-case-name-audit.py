@@ -10,6 +10,12 @@ P9 的触发实例（登记为 **D-350**）：入口文档 §22.5 第 4 项写�
 `fn <name>`。找不到的进嫌疑清单；嫌疑必须在 `EXPLAINED` 里逐条写明「它不是用例名，是 X」
 才不判红。两侧集合规模一律打印（**PD-99**：不打印左集规模时，「换源」与「真缺陷」不可分）。
 
+候选形态原本是**裸标识符闭反引号**一种，于是写成 `` `foo()` `` / `` `foo(bar)` `` 的具名引用
+一律不进候选（**D-382**：同一区间实测 19 个名字只以括号形出现，其中 10 个确是树内 `fn`——
+说明文档确实按这个形态引用真用例，而判据对这个形态失明；变异反证见 §23.13）。现在正则放宽到
+可带参数尾巴，被引用面同时扩到 `scripts/` 下的 `*.py` / `*.sh`：那些是本轮大量引用的**门禁函数**
+（`pick_pybin` / `sha_norm` / `check_poc16_report` 等），只按目录判会误伤成假嫌疑。
+
 注意「在 src/ 下找到」**不等于**不是用例——本仓 agent-core 的单测写在模块内
 `#[cfg(test)] mod tests` 里（context/planner/tools/guard/evidence 五文件共 77 例），
 所以本件按 `fn` 定义存在性判定，不按目录判定。
@@ -23,11 +29,44 @@ import pathlib
 import re
 import sys
 
-DOC = pathlib.Path("docs/reports/JPA-P9-入口门禁判定与合规偏差.md")
+# 锚到仓根，不靠 cwd（入口文档 **D-301** / **D-304** 的口径：判据件必须能在任意 cwd 下复算）。
+# 原先 `DOC` 与 `SEARCH_ROOTS` 都是相对路径，在 `scripts/dev/` 下直接跑会得到「找不到文档」，
+# 而那看起来像「文档被删了」而不是「我站错目录了」。
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+DOC = ROOT / "docs/reports/JPA-P9-入口门禁判定与合规偏差.md"
 MARK = "## 22. Stage 9"
-CAND = re.compile(r"`([a-z][a-z0-9_]{5,})`")
+CAND = re.compile(r"`([a-z][a-z0-9_]{5,})(?:\([^`]*\))?`")
 DEF = re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?(?:unsafe\s+)?fn\s+([a-z][a-z0-9_]*)", re.M)
+# 门禁件侧的定义面（**D-382**）：文档同样逐字引用 shell 函数与 python 函数名，
+# 只收 `*.rs` 会把它们推成嫌疑——而它们既不是假名也不是需要豁免的引用。
+PY_DEF = re.compile(r"^(?:async\s+)?def\s+([a-z][a-z0-9_]*)", re.M)
+SH_DEF = re.compile(r"^\s*([a-z][a-z0-9_]*)(?:\(\))?[ \t]*\{", re.M)
 SEARCH_ROOTS = ("crates", "poc", "fuzz")
+SCRIPT_ROOTS = ("scripts", "tests/fixtures/scripts")
+# cargo 构建产物在 `target/` 下的特征子目录名。
+ARTIFACT_CHILDREN = ("debug", "release", "incremental", "tmp", "doc")
+
+
+def is_build_artifact(path: pathlib.Path) -> bool:
+    """区分「cargo 的 target 目录」与「恰好叫 target 的源码目录」。
+
+    原判据是 `"target" in path.parts: continue`——一条按**目录名**而非按**角色**的过滤，
+    于是 `crates/diagnostics/src/target/{identity,resolver}.rs` 整块被跳过：这两个模块里的
+    `fn` 永不进 `defined`，文档引用它们时本该「查无此人」却判 PASS。这与本轮查出的
+    `.gitignore` `**/target/` 吞源码是**同一词形的两处失守**（**D-350 族**：按名字猜角色）。
+    真产物的判据不是目录叫 target，而是它位于仓根的 `target/debug|release|...` 之下。
+    """
+    parts = path.parts
+    if "target" not in parts:
+        return False
+    index = parts.index("target")
+    if "src" in parts:
+        # 源码树里的 target 目录一律要扫，宁可多扫不可漏扫。
+        return False
+    if index == 0:
+        return True
+    return len(parts) > index + 1 and parts[index + 1] in ARTIFACT_CHILDREN
+
 
 # 非用例名但合法的反引号引用，逐条给理由；空集时本表就是零成本。
 EXPLAINED = {
@@ -35,6 +74,7 @@ EXPLAINED = {
     "assert_cmd": "Cargo 依赖名，非用例",
     "code_files": "quality-gate.sh 的函数名（src_digest 的输入集）",
     "contracts": "crate 名，非用例",
+    "crates": "目录名（workspace 成员所在树），§23.13 D-382 引它列本件的 `SEARCH_ROOTS` 清单",
     "enum_cardinality": "测试目标文件名（crates/domain/tests/enum_cardinality.rs），非用例名；§22.6 第 8 项专门纠过它的归属",
     "continue": "散文里引用的 Rust 关键字",
     "dataset_id": "结构体字段名（端到端用例的反查键）",
@@ -68,6 +108,39 @@ EXPLAINED = {
     "the_desktop_side_projection_rules_are_reproducible_here": "§22.4 记录的已被纠正旧名（缺陷本体）",
     # 同理：§22.6 D-350 登记的假引证名本体（文档当场写明它查无此人并给出实名）。
     "malformed_skill_metadata_risk_label_is_rejected": "§22.6 D-350 登记的假引证名（缺陷本体，实名 malicious_…）",
+    # ---- 以下 10 条由 §23（Windows 真机首轮）引入，逐条给身份而非放宽判据 ----
+    "binary": "git attribute 值（`.gitattributes:6` = `*.hprof binary`），§23.8 D-370b 引它证明未启用 LFS",
+    "closesocket": "Winsock API 名（见 `crates/collector-otel/src/receiver.rs` 的收尾注释），非用例",
+    # 两个 commit 号是**被证伪的锚点本身**：§23.9 第 2 行登记 `git cat-file -t` 对它们全部报
+    # `fatal: Not a valid object name`。文档必须继续出现它们，否则那条登记无从指认。
+    "daac955": "commit 号字面量（§23.9 第 2 行：当前对象库不可解析，引用的是「不可解」这件事本体）",
+    "f278bc8": "同上，commit 号短写（P9 权威轮 `src_digest` 互校引用它）",
+    "expect": "Rust 方法名 `Result::expect`，出现在 §23.10 的逐字 panic 签名里",
+    "getrusage": "POSIX API 名（`crates/kernel/src/procres.rs` 等 23 个文件），§23.7 D-369 的 `cfg(unix)` 门控族之一",
+    "reference_edges": "`meta.yaml` 的 `variants[]` 字段名，§23.8 引它列四臂的对象数/边数",
+    "sha256": "`meta.yaml` 字段名（`variants[].sha256`），§23.8 用它证明「缺的是文件而非校验依据」",
+    "skills_e2e": "测试目标文件名（`crates/agent-core/tests/skills_e2e.rs`），非用例名",
+    # 这条 lint 名经核为真：`cargo::unused_workspace_dependencies` 在本机 cargo 1.100 默认 warn，
+    # 28 份告警归档里都有 `set to `warn` by default` 的 note 行（§23.4 D-365 依赖它的存在）。
+    "unused_workspace_dependencies": "cargo lint 名，非用例",
+    # ---- 以下 5 条由 §23.8 末「决策② 落地」/ §23.10 / §23.11 的终稿引入，同样逐条证真 ----
+    "f278bc8549": "commit 号全写（§23.9 第 2 行与 §23.11 第 1 条引用的是「它在当前对象库不可解析」这件事本体）",
+    "finally": "Python 关键字，§23.10 PD-129 用它指认「只在收尾统一还原」这个错误写法",
+    "py_compile": "Python 标准库模块名（`.qoder-tmp/verify-ext.py` 用它做语法门），非用例",
+    "uncommitted": "`gen-hprof-golden.py:513` 的局部变量名（本轮新增），§23.8 引它说明逐臂清单的来源",
+    "variants": "`meta.yaml` 的顶层键名（`variants[]`），§23.8 D-372 用它证明 verify.sh 从不遍历（全文命中 0 次）",
+    # ---- 以下 1 条由 §23.13 D-373 的「弱锚边界」引入 ----
+    # 它不是符号名也不是用例名：P7 入口文档 `:323` 逐字引用的断言失败输出首词，
+    # 而 §23.13 登记的正是「`anchor_of()` 把这个词当成锚点」这一缺陷本体。
+    "assertion": "断言失败输出的首词（P7 文档 `:323` 逐字引文），§23.13 D-373 用它指认弱锚缺陷本体",
+    # ---- 以下 7 条由 **D-382** 引入：候选正则扩到括号形态后新进来的，全是外部命令名/标准库方法名 ----
+    "as_posix": "Python 标准库方法名（`pathlib.PurePath.as_posix`），仓内调用点 5 处（本文件同级 `p8-line-ref-audit.py` ×2、`p9-claim-count-audit.py` ×3），§23.13 D-378 的修法本体",
+    "mktemp": "外部命令名（coreutils / BSD），`scripts/quality-gate.sh:836`、`scripts/baseline.sh:182`、`scripts/dev/p9-exit-gate.sh:169`；§23.13 D-380 说的正是它的 BSD/GNU 语义差",
+    "nosuchsha": "故意不存在的命令名——§23.13 D-379 的反证用它替换 `shasum`，文档引用的是「它跑不起来」这件事本体（探针 `.qoder-tmp/d379-probe.sh` 未入库，见 §23.11 第 5 条）",
+    "python": "解释器命令名，`pick_pybin` 候选之一（`scripts/dev/p9-exit-gate.sh:45`），本机最终选中的就是它",
+    "python3": "解释器命令名（POSIX 惯例名），§23.13 D-376 登记的 Microsoft Store app execution alias 桩正是这个名字",
+    "sha256sum": "外部命令名（coreutils），`scripts/dev/p9-exit-gate.sh:61` 探名的第二候选，本机命中它",
+    "shasum": "外部命令名（perl 摘要工具），`scripts/quality-gate.sh:202`、`scripts/verify-increment.sh:50` 的 `src_digest` 只认它——D-376 的缺席即发生在这里",
 }
 
 
@@ -84,29 +157,61 @@ def main(argv) -> int:
         return 1
     cited = sorted(set(CAND.findall(text[at:])))
 
-    defined = set()
+    rs_defined = set()
     files = 0
+    skipped = []
     for base in SEARCH_ROOTS:
-        root = pathlib.Path(base)
+        root = ROOT / base
         if not root.exists():
             continue
         for path in root.rglob("*.rs"):
-            if "target" in path.parts:
+            if is_build_artifact(path):
+                skipped.append(str(path.relative_to(ROOT)))
                 continue
             files += 1
-            defined.update(DEF.findall(path.read_text(encoding="utf-8", errors="replace")))
+            rs_defined.update(DEF.findall(path.read_text(encoding="utf-8", errors="replace")))
 
+    # 门禁件与夹具脚本侧的定义面：`*.py` 的 `def`、`*.sh` 的函数头（**D-382**）。
+    script_defined = set()
+    n_scripts = 0
+    for base in SCRIPT_ROOTS:
+        root = ROOT / base
+        if not root.exists():
+            continue
+        for path in sorted(root.rglob("*")):
+            if path.suffix == ".py":
+                pat = PY_DEF
+            elif path.suffix == ".sh":
+                pat = SH_DEF
+            else:
+                continue
+            n_scripts += 1
+            script_defined.update(pat.findall(path.read_text(encoding="utf-8", errors="replace")))
+
+    defined = rs_defined | script_defined
+    # 回归哨兵：`is_build_artifact` 若被改回「按目录名一刀切」，源码目录就会重新进到这个列表里，
+    # 而本件会静默变绿（漏检的是判据自己）。这里把它抬成硬断言，宁可崩也不假绿。
+    inside_src = [p for p in skipped if "src" in pathlib.Path(p).parts]
     hits = [n for n in cited if n in defined]
     suspects = [n for n in cited if n not in defined and n not in EXPLAINED]
-    print("审计 {0} 之「{1}」之后：候选标识符 {2} 个 / 树内 *.rs {3} 个 / 命中 fn 定义 {4} 个".format(
+    print("审计 {0} 之「{1}」之后：候选标识符 {2} 个 / 树内 *.rs {3} 个 / 命中定义 {4} 个".format(
         doc, mark, len(cited), files, len(hits)))
+    # 两侧规模都要打印（**PD-99**）：脚本面扩容是这次放宽里唯一让判据**变松**的动作，
+    # 不亮出它贡献了多少个名字，下一次就没人能分辨「靠树过」与「靠豁免过」。
+    print("定义面：*.rs 的 fn {0} 个 / 门禁件 {1} 份（*.py 的 def + *.sh 的函数头）另给 {2} 个".format(
+        len(rs_defined), n_scripts, len(script_defined - rs_defined)))
+    print("按构建产物跳过的 *.rs {0} 个，其中落在 src/ 下的 {1} 个（必须为 0）".format(
+        len(skipped), len(inside_src)))
+    if inside_src:
+        print("[自指异常] 判据把源码目录当成构建产物跳过了：{0}".format(", ".join(sorted(inside_src)[:10])))
+        return 1
     print("未解释嫌疑 {0} 个".format(len(suspects)))
     for name in suspects:
         print("  嫌疑：{0}".format(name))
     if suspects:
         print("处置：改文档为仓内实名，或（确属合法引用时）在 EXPLAINED 里写明它是什么")
         return 1
-    print("CASE-NAME-AUDIT PASS（{0} 个具名引用全部回得到树内 `fn`，或已逐条解释）".format(len(cited)))
+    print("CASE-NAME-AUDIT PASS（{0} 个具名引用全部回得到树内定义，或已逐条解释）".format(len(cited)))
     return 0
 
 

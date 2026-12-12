@@ -120,7 +120,7 @@ pub struct ReceiverStats {
     pub rate_limited: u64,
     /// 声明长度超上限（先拒后读）的拒绝数
     pub over_limit: u64,
-    /// 被丢弃而未读的体字节（501/503/413 分支）
+    /// 被拒而未收进内存的体字节（501/503/413 分支，按**声明**体积计，不是实收体积）
     pub discarded_body_bytes: u64,
     /// 体未收满即断开的次数（声明与实收不符）
     pub short_bodies: u64,
@@ -672,7 +672,7 @@ fn accept_loop(
                     shared.stats.lock().expect("stats 锁不重入").over_concurrent += 1;
                     let _ = stream.set_nodelay(true);
                     let _ = stream.write_all(&response.to_bytes());
-                    let _ = stream.shutdown(std::net::Shutdown::Both);
+                    shutdown_after_reply(&mut stream);
                     continue;
                 }
                 shared.active.fetch_add(1, Ordering::SeqCst);
@@ -688,8 +688,23 @@ fn accept_loop(
                         // 额度归还交给 guard：连接线程 panic 时也必须放行，否则
                         // `max_concurrent_requests` 这个硬顶会被泄漏的计数顶死，
                         // 后续每个到达都只能拿到 503。
-                        let _guard = ActiveGuard(Arc::clone(&thread_shared));
-                        serve_connection(stream, peer, thread_shared, thread_sender, thread_stop);
+                        //
+                        // 收尾（FIN + 排空）刻意放在 guard **之外**：`active` 度量的是
+                        // 「本层还在为这个请求做事」，响应写出之后的排空只是关闭礼节，
+                        // 不该占着并发额度。放进来会改语义——并发 1 时顺序两次导出，
+                        // 第二次会在服务端还没归还额度时到达，被并发门挡成 503
+                        // （本机 Windows 首轮实测正是这样把 `drained_batches_come_out_in_arrival_order` 打红的）。
+                        let mut stream = {
+                            let _guard = ActiveGuard(Arc::clone(&thread_shared));
+                            serve_connection(
+                                stream,
+                                peer,
+                                thread_shared,
+                                thread_sender,
+                                thread_stop,
+                            )
+                        };
+                        shutdown_after_reply(&mut stream);
                     });
                 if let Err(error) = spawned {
                     // 起线程失败也不能静默：归还额度 + 回 503 并计数，
@@ -723,6 +738,74 @@ fn accept_loop(
             }
         }
     }
+}
+
+/// 拒答收尾的排空窗口：单次 `read` 最多等这么久。
+///
+/// 它的长度不是拍的：`Shutdown::Write` 之后套接字仍处于半关状态，对端**后续到达**的字节
+/// 会被正常收进队列；一旦 `close`，同样的字节会换来一个 RST，而 Windows 会连带清掉对端
+/// 已经收下的响应数据（实测 10053/10054，见 P9 入口文档 §23 的收尾矩阵）。所以这个窗口
+/// 要覆盖的是「对端把剩下的体写完之前被调度出去」的抖动，而不是一次回环往返。
+/// 代价有界：行为良好的客户端读完响应就关，排空以 `Ok(0)` 早退，真实耗时约一次往返；
+/// 且并发额度在排空**之前**已经归还（见 `accept_loop` 里的 guard 放置）。唯一没有让出节拍的
+/// 是 accept 循环内联的并发门拒绝——它最坏占用一个 grace（150 ms，远大于 `ACCEPT_POLL` 的
+/// 5 ms），期间新连接留在 listen 队列里排队而不是被拒。没有改成「每条被拒连接起一个线程」：
+/// 并发门的存在就是为了少做事，为拒绝再花一个线程等于让门本身成为负载。
+const REJECT_DRAIN_GRACE: Duration = Duration::from_millis(150);
+/// 排空的字节上限。**与 §14.1 的体积上限无关**，只给「对端持续灌数据」这一形状兜底：
+/// 收尾不该变成一次无界读。超限后按第 1 步的语义关闭（接收队列仍有残数据 ⇒ RST）。
+const REJECT_DRAIN_MAX_BYTES: usize = 1024 * 1024;
+
+/// 写完响应后的收尾：半关写侧发 FIN → 丢弃式排空未读字节 → 交给 `Drop`。
+///
+/// 两步各挡一个实测失败形态，两步都不可省。判据是本机 Windows x86_64 的收尾矩阵
+/// （4 轮 × 2 形状，逐格读数见 P9 入口文档 §23）：
+///
+/// | 收尾动作 | 体在关闭前已到 | 体在关闭后才到 |
+/// | --- | --- | --- |
+/// | 直接 `Drop` | 红 10054/10053 | 红 10053 |
+/// | `Shutdown::Both` | 红 10053 | 红 10053 |
+/// | 只 `Shutdown::Write` | 时红时绿（4 轮里 2 红） | **红 4/4** |
+/// | `Shutdown::Write` + 排空 | 绿 4/4 | 绿 4/4 |
+///
+/// 1. **半关写侧发 FIN，不用 `Shutdown::Both`**。后者在 Winsock 里被定义为「等价于
+///    `l_onoff = TRUE` 的 `closesocket`」，属强拆：刚写进去的 503/413 会随 RST 一起丢掉，
+///    客户端 `read_to_end` 拿到错误码而不是状态行——模块头第 3 条「显式拒绝，不许静默
+///    吃掉连接」被平台收尾语义破坏。矩阵第 2 行说明它连第 1 步都不如。
+/// 2. **FIN 之后还要把未读字节排掉，并且别急着关**。触发 RST 的不只是「关闭时队列里有
+///    未读数据」（第 1 列），更是「字节在关闭之后才到达」——那落在一个已关闭的套接字上，
+///    对端栈回 RST，而 Windows 会连带清掉客户端**已经收下**的响应（第 2 列全红）。
+///    排空把这两件事一起挡掉：半关后继续读，队列不残留、套接字也还活着。第 3 行的
+///    「时红时绿」正是本机首轮 workspace 并发下 `10053` 的来源——只补第 1 步等于没修完。
+///
+/// 排空**不分配**：只用栈上的 8 KiB 缓冲循环读，读到的字节直接丢。所以模块头第 3 条
+/// 「先拒后读」的不变量仍然成立——它约束的是「不为已判拒的请求分配体缓冲」，被拒的体积
+/// 从不进内存；`discarded_body_bytes` 记的仍是**声明**体积而不是实收体积（两者在残体场景
+/// 本就不同，混计会造出第二份真相）。
+fn shutdown_after_reply(stream: &mut TcpStream) {
+    // 顺序要紧：先发 FIN，客户端的 `read_to_end` 就能立刻拿到响应边界并收尾，
+    // 反过来先排空会让客户端多等一个排空窗口。
+    let _ = stream.shutdown(std::net::Shutdown::Write);
+    let _ = drain_unread(stream);
+}
+
+/// 读干接收队列里已到的一切，返回丢弃的字节数。
+///
+/// 结束条件有三：对端已 FIN（`Ok(0)`）、一个读窗口内没有新数据（`TimedOut`/
+/// `WouldBlock`）、连接已被重置。三者都意味着「再等也排不出东西」，不是错误。
+fn drain_unread(stream: &mut TcpStream) -> usize {
+    let mut chunk = [0_u8; 8192];
+    let mut drained = 0_usize;
+    let _ = stream.set_read_timeout(Some(REJECT_DRAIN_GRACE));
+    while drained < REJECT_DRAIN_MAX_BYTES {
+        match stream.read(&mut chunk) {
+            Ok(0) => break,
+            Ok(got) => drained += got,
+            Err(ref error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(_) => break,
+        }
+    }
+    drained
 }
 
 /// 连接线程的并发额度归还闸。
@@ -761,19 +844,22 @@ impl Shared {
 }
 
 /// 处理一条连接：读头 → 判定 → 分派 → 读体 → 入队 → 写响应。
+///
+/// 把 `stream` 交回调用方而不是就地关闭，是为了让收尾落在 [`ActiveGuard`] 之外
+/// （理由见 `accept_loop` 里的调用点）。
 fn serve_connection(
     mut stream: TcpStream,
     peer: SocketAddr,
     shared: Arc<Shared>,
     sender: SyncSender<Incoming>,
     stop: Arc<AtomicBool>,
-) {
+) -> TcpStream {
     let response = serve(&mut stream, peer, &shared, &sender, &stop);
     // 写响应失败（客户端先断）不算本层错误，但计数不能因此少一笔：
     // response 已经生成，`serve` 内部就已记账。
     let _ = stream.set_nodelay(true);
     let _ = stream.write_all(&response.to_bytes());
-    let _ = stream.shutdown(std::net::Shutdown::Both);
+    stream
 }
 
 fn serve(
@@ -803,7 +889,8 @@ fn serve(
             let response = Response::rejected(&error);
             shared.note_request();
             shared.note_reject(response.status, &response);
-            // 声明体积超上限 ⇒ 一字节体都不读（先拒后读）。
+            // 声明体积超上限 ⇒ 不为它分配体缓冲（先拒后读）。收尾的丢弃式排空会读走
+            // socket 上已到达的字节，那是为了关闭时走 FIN 而不是 RST，不改变这一条。
             if let HeadError::BodyExceedsLimit { declared, .. } = error {
                 shared.note_discarded(declared);
             }
@@ -832,7 +919,7 @@ fn dispatch(
 
     if !parsed.signal.is_delivered() {
         // Metrics / Logs：识别得到，本轮不交付 ⇒ 501 + 计数（模块头论证）。
-        // 不读体：读了也只是丢弃，而那会把 §14.1 的体积上限变成内存压力。
+        // 不把体读进内存：读了也只是丢弃，而那会把 §14.1 的体积上限变成内存压力。
         shared.note_discarded(parsed.content_length);
         let response = Response::unsupported_signal(parsed.signal);
         shared.note_reject(response.status, &response);
@@ -1066,6 +1153,33 @@ mod tests {
         Ok(out)
     }
 
+    /// 头部与体**分两段送、中间留延迟**的投递。
+    ///
+    /// 形状的意义在收尾语义：`post` 把头部与体连着写完，服务端作答时体多半已经在接收队列
+    /// 里，于是只剩「关闭时队列有未读数据」这一半分量，`Shutdown::Write` 单独也能蒙对。
+    /// 真实负载下客户端会被调度出去，体在服务端写完成响应之后才到达——那时它落在一个已关闭
+    /// 的套接字上，对端栈回 RST，而 Windows 会连带清掉客户端**已经收下**的响应（本机实测
+    /// 矩阵：该形状下只半关写侧 4/4 红，见 P9 入口文档 §23）。把延迟做成参数，是为了让
+    /// 「排空缺席」变成确定红，而不是竞态绿。
+    ///
+    /// 返回响应字节。写体自身的失败**不**算用例前置错误——被拒的连接上对端先关是允许的
+    /// 形态，要判的是「已写出的状态行能不能送达」。
+    fn post_split(port: u16, head: &str, body: &[u8], delay: Duration) -> Vec<u8> {
+        let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("连接接收器");
+        stream
+            .set_read_timeout(Some(Duration::from_secs(3)))
+            .expect("客户端读超时");
+        stream.write_all(head.as_bytes()).expect("头部可写出");
+        stream.flush().expect("flush 头部");
+        std::thread::sleep(delay);
+        let _ = stream.write_all(body);
+        let mut out = Vec::new();
+        stream
+            .read_to_end(&mut out)
+            .expect("响应必须送达（收尾未排空 ⇒ RST 连带清掉已收下的响应）");
+        out
+    }
+
     fn traces_head(length: usize) -> String {
         format!(
             "POST /v1/traces HTTP/1.1\r\nhost: 127.0.0.1\r\ncontent-type: application/x-protobuf\r\ncontent-length: {length}\r\n\r\n"
@@ -1200,6 +1314,54 @@ mod tests {
     }
 
     #[test]
+    fn a_refusal_answered_before_the_body_arrives_still_reaches_the_client() {
+        // 本用例钉的是**关闭语义**，不是拒绝语义。形状：客户端写完头部就被调度出去，服务端
+        // 在读到头部后判定、写出 503 并收尾；晚到的体若落在已关闭的套接字上，对端会回 RST，
+        // 而 Windows 连带清掉客户端已经收下的响应——`read_to_end` 拿到 10053/10054 而不是
+        // 状态行，模块头第 3 条「显式拒绝，不许静默吃掉连接」就此失效。
+        //
+        // 判据能跑红：把 `shutdown_after_reply` 里的 `drain_unread` 摘掉，本用例在本机是
+        // 确定红（同一形状的裸 socket 矩阵 4/4 红，见 P9 入口文档 §23），不是竞态绿。
+        //
+        // 体取 20 KiB，大于 `drain_unread` 的 8 KiB 栈缓冲：排空必须循环多次才走得完，
+        // 只读一次的实现在这里仍会留下未读数据。
+        let late = Duration::from_millis(60);
+        assert!(
+            late < REJECT_DRAIN_GRACE,
+            "迟到窗口必须落在排空窗口之内，否则本用例测的是一个我们不承诺的形状"
+        );
+        let rx = receiver(64 * 1024, 8, 2, 1_000);
+        let bound = rx.start().unwrap();
+        let payload = vec![0x0a_u8; 20 * 1024];
+        let head = traces_head(payload.len());
+        let first = post(bound.port(), &head, &payload).unwrap();
+        assert!(
+            String::from_utf8_lossy(&first).starts_with("HTTP/1.1 200"),
+            "{}",
+            String::from_utf8_lossy(&first)
+        );
+        // 走已入队上限/关停这条 503：它是**连接线程**里的拒答，与并发门（accept 循环里）
+        // 共用同一个收尾函数，两条路都得把响应送到对端。
+        bound.request_stop();
+        let response = post_split(bound.port(), &head, &payload, late);
+        let text = String::from_utf8_lossy(&response).into_owned();
+        assert!(text.starts_with("HTTP/1.1 503"), "{text}");
+        assert!(text.contains("retry-after"), "503 必须可重试：{text}");
+        let queued = bound.drain_bounded(usize::MAX);
+        assert_eq!(queued.len(), 1, "被拒的那一批不得往队列里塞东西");
+        assert_eq!(queued[0].body, payload);
+        let report = bound.shutdown();
+        assert_eq!(report.stats.accepted, 1);
+        assert_eq!(report.stats.dropped_backpressure, 1);
+        assert_eq!(
+            report.stats.discarded_body_bytes,
+            payload.len() as u64,
+            "丢弃量按声明体积计，与排空实读量无关"
+        );
+        assert_eq!(report.unconsumed_batches, 0);
+    }
+
+    #[test]
     fn chunked_post_is_refused_without_producing_an_artifact() {
         let rx = receiver(1024, 4, 2, 100);
         let bound = rx.start().unwrap();
@@ -1220,11 +1382,11 @@ mod tests {
     fn oversized_declared_body_is_refused_before_allocation() {
         let rx = receiver(64, 4, 2, 100);
         let bound = rx.start().unwrap();
-        // 声明 1 MiB 而本层上限 64 字节：客户端随后根本不需要发体，也不会被读。
+        // 声明 1 MiB 而本层上限 64 字节：客户端不必先发体就能拿到 413，体也不会进内存。
         let response = post(bound.port(), &traces_head(1024 * 1024), b"").unwrap();
         let text = String::from_utf8_lossy(&response).into_owned();
         assert!(text.starts_with("HTTP/1.1 413"), "{text}");
-        assert!(text.contains("未读取任何体字节"), "{text}");
+        assert!(text.contains("未把体读入内存"), "{text}");
         let stats = bound.stats();
         assert_eq!(stats.over_limit, 1);
         assert_eq!(stats.discarded_body_bytes, 1024 * 1024);

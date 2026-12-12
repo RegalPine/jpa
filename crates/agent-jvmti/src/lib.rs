@@ -30,13 +30,15 @@
 //! C 侧，由 `cc` 针对**目标 JDK 自己的 `include/jvmti.h`** 编译取真偏移
 //! （已核实：Temurin 21 arm64 与 Oracle 8u202 x86_64 两臂的 `include/jvmti.h` 均在位）。
 //!
-//! # 无 JDK 臂（`build.rs` 报 `NO_HEADERS`）
+//! # 降级臂（`build.rs` 报 `NO_HEADERS` 或 `WINDOWS_NOT_PORTED`）
 //!
 //! 该臂**不编 C**，转发层因此落到一组只打印原因、直接返回失败的桩上（`cfg` 门由
 //! `build.rs` 的 `cargo:rustc-cfg=jpa_agent_compiled` 控制）。这样做的理由是：本 crate
 //! 是 cdylib 产物、不进任何 rlib 依赖图，让它在 CI 臂上编译失败等于把整个 workspace
 //! 拖红；而把它编成一个「装载即失败且把原因写在 stderr」的 agent，比让它缺席更可查。
-//! 降级事实经 `env!("JPA_AGENT_JVMTI_STATUS")` 供用例断言，不静默。
+//! 两种降级的**下一步动作不同**（补 JDK 头文件 vs 等 POSIX→Win32 移植完成），所以
+//! `degraded()` 按 STATUS 分开说，不合成一句。降级事实经 `env!("JPA_AGENT_JVMTI_STATUS")`
+//! 供用例断言，不静默。
 //!
 //! # 生命周期归属
 //!
@@ -161,11 +163,22 @@ pub unsafe extern "C" fn Agent_OnUnload(_vm: *mut c_void) {}
 #[cfg(not(jpa_agent_compiled))]
 fn degraded() {
     use std::io::Write;
+    let status = env!("JPA_AGENT_JVMTI_STATUS");
+    // 两种降级的下一步动作不同，说成一句就是把指引给错了人：`NO_HEADERS` 的主人
+    // 该去设 `JPA_JVMTI_INCLUDE`/`JAVA_HOME` 再重编，而 `WINDOWS_NOT_PORTED` 的主人
+    // 设了这两个变量也不会变——缺的是 POSIX→Win32 的移植，不是路径。
+    let advice = if status == "WINDOWS_NOT_PORTED" {
+        "本平台的 C 胶水尚未从 POSIX 移植到 Win32（依赖 pthread/socket/poll 一类头），\
+         计划 §9.3 把该臂限定为 cargo check；设 JPA_JVMTI_INCLUDE 或换 JDK 都不改变结论"
+    } else {
+        "设 JPA_JVMTI_INCLUDE 或 JAVA_HOME 后重新构建才能装载"
+    };
     let _ = writeln!(
         std::io::stderr(),
-        "[jpa-agent] 本 dylib 编译时未找到 include/jvmti.h（JPA_AGENT_JVMTI_STATUS={}, \
-         JPA_AGENT_JVMTI_HEADER={}）；设 JPA_JVMTI_INCLUDE 或 JAVA_HOME 后重新构建才能装载",
-        env!("JPA_AGENT_JVMTI_STATUS"),
+        "[jpa-agent] 本 dylib 未编入 C（JPA_AGENT_JVMTI_STATUS={}, \
+         JPA_AGENT_JVMTI_HEADER={}）；{}",
+        status,
         env!("JPA_AGENT_JVMTI_HEADER"),
+        advice,
     );
 }

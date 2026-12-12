@@ -2,10 +2,14 @@
 //! （`poc/reports/data/POC-14-G-arm-{jdk21,jdk8}.txt`）。落点路径写成中性形态
 //! （`/srv/jpa/…`）：证据文件里该路径已被脱敏成 `$HOME/…`，而登记段**拒相对路径**，
 //! 故不能照抄脱敏后的样子。
+//!
+//! 两类路径要分开看：**回显正文**里的 `/srv/jpa/…` 是取证对照，原样保留；
+//! **送进 [`assess`] 的请求落点**要过 `Path::is_absolute()`，必须经
+//! [`crate::test_paths::abs`] 变成本机绝对形态（该判据在 Windows 上要求盘符前缀）。
 
 use std::cell::RefCell;
 use std::collections::VecDeque;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use jpa_collector_core::budget::OnlineBudget;
 use jpa_domain::diagnostic::{AuthorizationRef, ImpactSeverity, TargetImpact};
@@ -14,6 +18,7 @@ use jpa_kernel::{ErrorKind, JpaError};
 use crate::command::JcmdReply;
 use crate::heap_dump::*;
 use crate::recording::RecordingTransport;
+use crate::test_paths::{abs, abs_text};
 
 // ───────────────────────────── 假通道与实测原文 ─────────────────────────────
 
@@ -155,7 +160,9 @@ fn authorized() -> HeapDumpAuthorization {
 
 fn request(path: &str, flags: HeapDumpFlags) -> HeapDumpRequest {
     HeapDumpRequest {
-        path: PathBuf::from(path),
+        // 落点一律过 `abs`：段 2 的硬规则 1 用 `Path::is_absolute()` 拦相对路径，
+        // 而 POSIX 形态的 `/tmp/x` 在 Windows 上恰恰不算绝对（缺盘符）。
+        path: abs(path),
         allowed_root: None,
         flags,
         thread_count: Some(24),
@@ -170,6 +177,8 @@ fn heap() -> HeapObservation {
     }
 }
 
+/// 请求落点的**POSIX 源形态**（POC-14 取证时用的就是这一族路径）。送进 `request`
+/// 时才由 `abs` 换成本机绝对形态，故本常量本身不得直接喂给 `Path::new`。
 const DUMP_PATH: &str = "/tmp/jpa-heap-dump-test.hprof";
 
 /// 一条**已成功执行**的记录（供登记段直接构造，不重复走段 3）。
@@ -365,7 +374,7 @@ fn a_relative_path_is_refused_before_anything_is_sent() {
 #[test]
 fn a_path_outside_the_session_root_is_refused_with_the_root_named() {
     let req = HeapDumpRequest {
-        allowed_root: Some(PathBuf::from("/srv/jpa/session")),
+        allowed_root: Some(abs("/srv/jpa/session")),
         ..request("/tmp/elsewhere.hprof", HeapDumpFlags::NONE)
     };
     let error = assess(&req, &budget(512), Some(&heap())).expect_err("越界落点必须拒");
@@ -376,7 +385,8 @@ fn a_path_outside_the_session_root_is_refused_with_the_root_named() {
             .diagnostics
             .get("allowed_root")
             .map(String::as_str),
-        Some("/srv/jpa/session")
+        // 被测代码写进诊断的是 `root.display()`，所以期望值也走同一个构造。
+        Some(abs_text("/srv/jpa/session").as_str())
     );
 }
 
@@ -688,7 +698,7 @@ fn unprobed_flags_are_dropped_and_said_to_be_unprobed() {
         .expect("组装");
     assert_eq!(
         statement,
-        format!("GC.heap_dump {DUMP_PATH}"),
+        format!("GC.heap_dump {}", abs_text(DUMP_PATH)),
         "实测形态：文件名是位置参数"
     );
     assert_eq!(disclosed.len(), 2, "{disclosed:?}");
@@ -729,7 +739,10 @@ fn a_supported_flag_set_survives_into_the_statement_in_the_measured_order() {
         .expect("组装");
     assert_eq!(
         statement,
-        "GC.heap_dump -all -overwrite -gz=1 /tmp/jpa-heap-dump-all.hprof"
+        format!(
+            "GC.heap_dump -all -overwrite -gz=1 {}",
+            abs_text("/tmp/jpa-heap-dump-all.hprof")
+        )
     );
     assert!(disclosed.is_empty(), "{disclosed:?}");
     assert_eq!(
@@ -1402,9 +1415,11 @@ fn the_executor_reports_a_dead_channel_without_a_reply() {
 fn a_path_is_accepted_only_under_the_session_root_when_one_is_given() {
     // 与 recording.rs 的 dump 段同口径：给了 root 就必须落在其内。
     let req = HeapDumpRequest {
-        allowed_root: Some(PathBuf::from("/tmp")),
+        allowed_root: Some(abs("/tmp")),
         ..request("/tmp/jpa-heap-dump-root.hprof", HeapDumpFlags::NONE)
     };
     assert!(assess(&req, &budget(512), Some(&heap())).is_ok());
-    assert!(Path::new(DUMP_PATH).is_absolute());
+    // 钉子防的是「把落点构造换回裸 `Path::new(DUMP_PATH)`」：必须成立的是**送进校验的
+    // 那条路径**，而不是未改写的 POSIX 源形态（后者在 Windows 上恰恰不绝对）。
+    assert!(abs(DUMP_PATH).is_absolute());
 }

@@ -1313,9 +1313,35 @@ mod tests {
         assert_eq!(entries.len(), 2);
         assert_eq!(entries[0], jar);
         assert!(entries[1].display().to_string().ends_with("tools.jar"));
+        // 按**条目序列**比对，不按拼好的整串比对：`classpath_flag` 的语义是
+        // 「jar 与 tools.jar 以 Java 的 pathSeparator 连接」，而条目内部的分隔符是
+        // 平台形态（Windows 上 `home.join("lib/tools.jar")` 渲染成 `/jdk8\lib/tools.jar`）。
+        // 拿 POSIX 文本钉整串会把「分隔符选择」误判成缺陷，掩盖真正要审的两件事：
+        // 顺序（jar 在前）与分隔符（`;`/`:` 取 Java 的，不是 `MAIN_SEPARATOR`）。
+        let flag = jdk8
+            .classpath_flag(&entries)
+            .expect("两条目必须拼得出 -cp 值");
+        let parts: Vec<&str> = flag.split(CLASSPATH_SEPARATOR).collect();
+        assert_eq!(parts.len(), 2, "分隔符两侧各一个条目：{flag}");
         assert_eq!(
-            jdk8.classpath_flag(&entries).unwrap_or_default(),
-            format!("/opt/jpa/jpa-bridge.jar{CLASSPATH_SEPARATOR}/jdk8/lib/tools.jar")
+            Path::new(parts[0]),
+            jar.as_path(),
+            "首条必须是 bridge jar：{flag}"
+        );
+        // 根分隔符本身也是平台形态（Windows 的 `Component::RootDir` 回显 `\`），
+        // 所以比「根 + 段序列」，不比根字符。
+        let mut components = Path::new(parts[1]).components();
+        assert!(
+            matches!(components.next(), Some(std::path::Component::RootDir)),
+            "8 臂的 tools.jar 必须挂在绝对 home 之下：{flag}"
+        );
+        let segments: Vec<String> = components
+            .map(|c| c.as_os_str().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(
+            segments,
+            vec!["jdk8", "lib", "tools.jar"],
+            "8 臂必须拼 <home>/lib/tools.jar 这一 JDK 布局路径：{flag}"
         );
 
         let jdk21 = installation("/jdk21", 21, "21.0.13.1", false, true);
@@ -1337,10 +1363,17 @@ mod tests {
             .installation
             .classpath_for_bridge(Path::new("/opt/jpa/jpa-bridge.jar"));
         let argv = build_command(&spec, &entries).expect("合法规格必须拼得出命令");
-        assert_eq!(argv[0], "/jdk8/bin/java");
         assert_eq!(argv[1], "-cp");
         assert_eq!(argv[3], "com.jpa.bridge.AttachBridge");
         assert_eq!(argv.len(), 4, "默认规格不应有多余参数：{argv:?}");
+        // `argv[0]` 按 **Path 相等** 比对而不是按文本：`home.join("bin/java")` 在
+        // Windows 上渲染成 `/jdk8\bin/java`（`join` 插平台分隔符），两者指向同一条路径。
+        // 按字符串钉会把「分隔符选择」混进「命令拼装顺序」这条被测判据里。
+        assert_eq!(
+            Path::new(&argv[0]),
+            Path::new("/jdk8/bin/java"),
+            "首元素必须是所选 JDK 的 java 可执行文件：{argv:?}"
+        );
     }
 
     #[test]
