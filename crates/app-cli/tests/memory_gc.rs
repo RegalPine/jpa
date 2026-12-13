@@ -35,6 +35,16 @@ const HPROF_ID8: &str = "hprof/synthetic/synthetic-h0-id8.hprof";
 /// 合成 GC Log（带 G1 臂与大量事件）。
 const GC_LOG: &str = "events/GD-P21-synthetic-gclog-columnar/raw/gc.log";
 
+/// 合成件 `synthetic-h0-id8.hprof` 的期望退出码：**PARTIAL_SUCCESS(17)**，不是 0。
+///
+/// 该件 169 个节点里有 45 个不可达（44 真不可达 + 虚拟根），支配树判 `Degraded`。
+/// **D-397**「exit_code 纳入支配树降级」之后，`decide_exit_code` 对任何非 `Accepted`
+/// 的支配树一律退 `PartialSuccess`——与 `--policy` 无关（strong_only / strong_soft /
+/// all_refs 实测都是 45 不可达 → 17）。旧断言写死「合法输入退出码 0」是 D-397 之前
+/// 的口径；0 只在支配树 `Accepted` 时才出现。改这里的期望值前，先确认用例读到的
+/// `data["dominator"]["verdict"]` 仍是 `Degraded`（否则是 fixture 变了，另当别论）。
+const EXIT_PARTIAL_SUCCESS: i32 = 17;
+
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
@@ -137,7 +147,13 @@ impl AssertExt for assert_cmd::assert::Assert {
 #[test]
 fn memory_analyze_parses_the_synthetic_dump_and_carries_the_summary() {
     let run = run_memory_json(&["--top", "5"]);
-    assert_eq!(run.code, 0, "合成件是合法输入，退出码 0: {}", run.stdout);
+    // 退出码不是 0：合成件 45/169 不可达 → 支配树 Degraded → D-397 退 PARTIAL_SUCCESS。
+    // 这条与下面的 dominator.verdict 互锁——verdict 若变 Accepted，本断言会先红，提示 fixture 变了。
+    assert_eq!(
+        run.code, EXIT_PARTIAL_SUCCESS,
+        "支配树降级应退 PARTIAL_SUCCESS(17)，实得 {}: {}",
+        run.code, run.stdout
+    );
     let data = run.data();
     // golden synthetic-h0-id8.expected.yaml：instances=106 / obj_arrays=18 /
     // primitive_arrays=15 / class_dumps=29 / root 记录=27 / 根对象=24。
@@ -155,6 +171,14 @@ fn memory_analyze_parses_the_synthetic_dump_and_carries_the_summary() {
     // 支配树：golden reachable=124；45 = 44 unreachable + 虚拟根。
     assert_eq!(data["dominator"]["reachable_nodes"], 124);
     assert_eq!(data["dominator"]["unreachable_nodes"], 45);
+    // 与上面的退出码互锁：正是这个 Degraded 让 decide_exit_code 退 PARTIAL_SUCCESS(17)。
+    assert!(
+        data["dominator"]["verdict"]
+            .as_str()
+            .is_some_and(|v| v.starts_with("Degraded")),
+        "支配树必须判 Degraded（退出码 17 的前提）: {}",
+        data["dominator"]["verdict"]
+    );
     // Top-N：--top 生效（不超过 N），但真实行数由 dump 里的 class 分组数决定
     //（合成件只有 2 个可分组 class：索引 0 与未映射类）。
     let top = data["top_classes"]
@@ -203,7 +227,11 @@ fn leak_candidates_carry_reason_and_disproof_and_never_say_leak() {
 fn the_policy_knob_is_wired_through_and_rejects_unknown_labels() {
     // 合法标签：strong_soft 接通后 policy 字段必须反映出来。
     let run = run_memory_json(&["--policy", "strong_soft"]);
-    assert_eq!(run.code, 0);
+    // 退出码仍是 PARTIAL_SUCCESS：换 policy 不改变合成件 45 不可达 → 支配树 Degraded 的事实。
+    assert_eq!(
+        run.code, EXIT_PARTIAL_SUCCESS,
+        "strong_soft 下支配树仍降级 → PARTIAL_SUCCESS(17)"
+    );
     assert_eq!(run.data()["graph"]["policy"], "StrongSoft");
     // 连字符写法同收（CLI 层归一化，不逼用户背下划线）。
     let run = run_memory_json(&["--policy", "all-refs"]);
@@ -249,7 +277,12 @@ fn memory_report_markdown_has_disclaimer_before_numbers() {
         .current_dir(repo_root())
         .output()
         .expect("进程可启动");
-    assert_eq!(out.status.code(), Some(0));
+    // report 出口同样透传分析层的 PARTIAL_SUCCESS（支配树 Degraded），不是 0。
+    assert_eq!(
+        out.status.code(),
+        Some(EXIT_PARTIAL_SUCCESS),
+        "报告出口应透传 PARTIAL_SUCCESS(17)"
+    );
     let text = String::from_utf8_lossy(&out.stdout);
     let disclaimer = text.find("## 免责声明").expect("免责声明段存在");
     let summary = text.find("## 摘要").expect("摘要段存在");
