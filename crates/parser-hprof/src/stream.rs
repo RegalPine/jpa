@@ -212,6 +212,11 @@ struct Tally {
     edges: EdgeCounts,
     resolved_edges: u64,
     dangling_edges: u64,
+    /// 因索引预算耗尽而**根本没去判定**的边数（M-6）。
+    ///
+    /// 少了这一项，预算耗尽的样本会把 `dangling_edges` 报成 0，而 0 在读者眼里
+    /// 等于「引用完整」——实际是「没数」。
+    unassessed_edges: u64,
     layout_partial: u64,
     last_byte: u64,
     first_bad: Option<u64>,
@@ -244,6 +249,16 @@ struct Scanner<'o, R: Read> {
     support: VersionSupport,
     /// 单遍模式（流式输入）：字段布局保持未展开
     one_pass: bool,
+    /// 本遍是否持有**可写**索引（`false` = 索引是上一遍借来的，只读）。
+    ///
+    /// 这是 D-385 / M-3 的闸门。两遍扫描的第二遍走 `reuse_index` 复用第一遍建好的
+    /// 索引，但 `handle_subrecord` 与顶层记录分支过去照样往里 `note_*`，于是
+    /// `objects_observed`、`dropped_objects`、`integrity.unknown_classes` 与预算
+    /// `used` 全按两遍累加。`dropped_objects` 伤得最重：第一遍把预算装满之后，
+    /// 第二遍从头 charge 失败到底，连**已经索引**的对象也被追加成「丢弃」——
+    /// 真实样本上报出的丢弃数因此比实际高一个量级，而丢弃数正是「对象表是否
+    /// 完整」的唯一判据。
+    index_writable: bool,
     window: Vec<u8>,
     seq: u64,
 }
@@ -308,14 +323,28 @@ impl<'o, R: Read> Scanner<'o, R> {
             format,
             support,
             one_pass,
+            index_writable: true,
             window: Vec::new(),
             seq: 0,
         })
     }
 
     /// 换上一遍建好的索引（第二遍复用，不重建）。
+    ///
+    /// 复用即只读：上一遍已经把「观察过哪些对象/字符串/类」记完账，这一遍再记一次
+    /// 就是把同一批对象数两遍（见字段 `index_writable` 的说明）。
     fn reuse_index(&mut self, index: HprofIndex) {
         self.index = index;
+        self.index_writable = false;
+    }
+
+    /// 索引写入的唯一入口：借来索引的那一遍返回 `None`。
+    ///
+    /// **只挡「观察类」记账**（`note_*` 与按记录条数累加的 `integrity.unknown_classes`）。
+    /// 只在展开字段那一遍才算得出的事实——`integrity.layout_mismatch` 是其一，它住在
+    /// `writer.is_some()` 的分支里——不走这条路，否则会被整段丢掉。
+    fn index_mut(&mut self) -> Option<&mut HprofIndex> {
+        self.index_writable.then_some(&mut self.index)
     }
 
     fn take_index(&mut self) -> HprofIndex {
@@ -424,15 +453,19 @@ impl<'o, R: Read> Scanner<'o, R> {
             self.tally.last_byte = self.stream.offset();
             match record {
                 TopRecord::Utf8 { key, text, .. } => {
-                    self.index.note_string(key, &text);
+                    if let Some(index) = self.index_mut() {
+                        index.note_string(key, &text);
+                    }
                     self.tally.structural += 1;
                 }
                 TopRecord::LoadClass(load) => {
-                    self.index.note_load_class(
-                        load.class_object_key,
-                        load.serial,
-                        load.name_string_key,
-                    );
+                    if let Some(index) = self.index_mut() {
+                        index.note_load_class(
+                            load.class_object_key,
+                            load.serial,
+                            load.name_string_key,
+                        );
+                    }
                     if writer.is_some() {
                         self.emit_load_class(&load, &mut writer, at)?;
                     }
@@ -898,7 +931,7 @@ impl<'o, R: Read> Scanner<'o, R> {
         Ok(())
     }
 
-    /// 处理一条子记录：先更新索引（两遍都要），再按模式落库。
+    /// 处理一条子记录：先更新索引（**只有建索引那一遍写**，见 `index_mut`），再按模式落库。
     fn handle_sub(
         &mut self,
         sub: &HeapSubRecord,
@@ -910,17 +943,19 @@ impl<'o, R: Read> Scanner<'o, R> {
     ) -> ParserResult<()> {
         match sub {
             HeapSubRecord::Class(dump) => {
-                self.index.note_class_dump(dump);
-                self.index.note_object(ObjectEntry {
-                    object_key: dump.class_key,
-                    class_key: 0,
-                    record_offset: dump.source_record_offset,
-                    // HPROF 不给类对象的 shallow；对象头口径由分析层按 JPA-04-004 决定
-                    shallow: 0,
-                    kind: NodeKind::Class,
-                    depth: DEPTH_UNKNOWN,
-                    is_gc_root: false,
-                });
+                if let Some(index) = self.index_mut() {
+                    index.note_class_dump(dump);
+                    index.note_object(ObjectEntry {
+                        object_key: dump.class_key,
+                        class_key: 0,
+                        record_offset: dump.source_record_offset,
+                        // HPROF 不给类对象的 shallow；对象头口径由分析层按 JPA-04-004 决定
+                        shallow: 0,
+                        kind: NodeKind::Class,
+                        depth: DEPTH_UNKNOWN,
+                        is_gc_root: false,
+                    });
+                }
                 let links = [
                     dump.super_class_key,
                     dump.class_loader_key,
@@ -977,17 +1012,19 @@ impl<'o, R: Read> Scanner<'o, R> {
             }
             HeapSubRecord::Instance(instance) => {
                 let shallow = u64::from(instance.instance_data_length);
-                self.index.note_object(ObjectEntry {
-                    object_key: instance.object_key,
-                    class_key: instance.class_key,
-                    record_offset: instance.source_record_offset,
-                    shallow,
-                    kind: NodeKind::Instance,
-                    depth: DEPTH_UNKNOWN,
-                    is_gc_root: false,
-                });
-                if instance.class_key != 0 && !self.index.has_class(instance.class_key) {
-                    self.index.integrity.unknown_classes += 1;
+                if let Some(index) = self.index_mut() {
+                    index.note_object(ObjectEntry {
+                        object_key: instance.object_key,
+                        class_key: instance.class_key,
+                        record_offset: instance.source_record_offset,
+                        shallow,
+                        kind: NodeKind::Instance,
+                        depth: DEPTH_UNKNOWN,
+                        is_gc_root: false,
+                    });
+                    if instance.class_key != 0 && !index.has_class(instance.class_key) {
+                        index.integrity.unknown_classes += 1;
+                    }
                 }
                 if writer.is_none() {
                     return Ok(());
@@ -1069,17 +1106,19 @@ impl<'o, R: Read> Scanner<'o, R> {
             }
             HeapSubRecord::ObjectArray(array) => {
                 let shallow = array.element_count * self.idsize.bytes() as u64;
-                self.index.note_object(ObjectEntry {
-                    object_key: array.object_key,
-                    class_key: array.array_class_key,
-                    record_offset: array.source_record_offset,
-                    shallow,
-                    kind: NodeKind::ObjectArray,
-                    depth: DEPTH_UNKNOWN,
-                    is_gc_root: false,
-                });
-                if array.array_class_key != 0 && !self.index.has_class(array.array_class_key) {
-                    self.index.integrity.unknown_classes += 1;
+                if let Some(index) = self.index_mut() {
+                    index.note_object(ObjectEntry {
+                        object_key: array.object_key,
+                        class_key: array.array_class_key,
+                        record_offset: array.source_record_offset,
+                        shallow,
+                        kind: NodeKind::ObjectArray,
+                        depth: DEPTH_UNKNOWN,
+                        is_gc_root: false,
+                    });
+                    if array.array_class_key != 0 && !index.has_class(array.array_class_key) {
+                        index.integrity.unknown_classes += 1;
+                    }
                 }
                 let non_null = array.element_keys.iter().filter(|key| **key != 0).count() as u64;
                 self.tally.edges.object_array += non_null;
@@ -1117,15 +1156,17 @@ impl<'o, R: Read> Scanner<'o, R> {
                 )?;
             }
             HeapSubRecord::Primitive(array) => {
-                self.index.note_object(ObjectEntry {
-                    object_key: array.object_key,
-                    class_key: 0,
-                    record_offset: array.source_record_offset,
-                    shallow: array.data_byte_length,
-                    kind: NodeKind::PrimitiveArray,
-                    depth: DEPTH_UNKNOWN,
-                    is_gc_root: false,
-                });
+                if let Some(index) = self.index_mut() {
+                    index.note_object(ObjectEntry {
+                        object_key: array.object_key,
+                        class_key: 0,
+                        record_offset: array.source_record_offset,
+                        shallow: array.data_byte_length,
+                        kind: NodeKind::PrimitiveArray,
+                        depth: DEPTH_UNKNOWN,
+                        is_gc_root: false,
+                    });
+                }
                 if writer.is_none() {
                     return Ok(());
                 }
@@ -1154,16 +1195,18 @@ impl<'o, R: Read> Scanner<'o, R> {
                 element_count,
                 element_type,
             } => {
-                self.index.note_object(ObjectEntry {
-                    object_key: *object_key,
-                    class_key: 0,
-                    record_offset: base,
-                    // 无数据字节：shallow 按 0 计，**不得**按声明元素数 × 宽度记账
-                    shallow: 0,
-                    kind: NodeKind::PrimitiveArray,
-                    depth: DEPTH_UNKNOWN,
-                    is_gc_root: false,
-                });
+                if let Some(index) = self.index_mut() {
+                    index.note_object(ObjectEntry {
+                        object_key: *object_key,
+                        class_key: 0,
+                        record_offset: base,
+                        // 无数据字节：shallow 按 0 计，**不得**按声明元素数 × 宽度记账
+                        shallow: 0,
+                        kind: NodeKind::PrimitiveArray,
+                        depth: DEPTH_UNKNOWN,
+                        is_gc_root: false,
+                    });
+                }
                 if writer.is_none() {
                     return Ok(());
                 }
@@ -1190,7 +1233,9 @@ impl<'o, R: Read> Scanner<'o, R> {
                 )?;
             }
             HeapSubRecord::Root(root) | HeapSubRecord::RootFromExtension(root) => {
-                self.index.note_root(root.object_key, &root.kind);
+                if let Some(index) = self.index_mut() {
+                    index.note_root(root.object_key, &root.kind);
+                }
                 if writer.is_none() {
                     return Ok(());
                 }
@@ -1216,7 +1261,9 @@ impl<'o, R: Read> Scanner<'o, R> {
             HeapSubRecord::Extension(ext) => {
                 if ext.tag == crate::heap_records::heap_tag::CLASS_DUMP_INFO {
                     if let Some(key) = ext.primary_key {
-                        self.index.note_class_dump_info(key, ext.name_string_key);
+                        if let Some(index) = self.index_mut() {
+                            index.note_class_dump_info(key, ext.name_string_key);
+                        }
                     }
                 }
                 if writer.is_none() {
@@ -1259,8 +1306,11 @@ impl<'o, R: Read> Scanner<'o, R> {
     ///
     /// 索引被预算裁掉时目标**必然**查不到，那不代表引用悬空——此时不计入
     /// `dangling_edges`，改由 [`HprofIndex::index_exhausted`] 触发整体降级说明。
+    /// 但**必须单独记一笔**（M-6）：只降级不计数，读到的 `dangling_edges = 0`
+    /// 就成了「引用完整」的假证据，而它真实含义是「这批边没判过」。
     fn account_edge(&mut self, target: u64) {
         if self.index.index_exhausted {
+            self.tally.unassessed_edges += 1;
             return;
         }
         if self.index.objects().contains_key(&target) {
@@ -1300,6 +1350,13 @@ impl<'o, R: Read> Scanner<'o, R> {
     /// 最后一遍收尾：把索引里的完整性事实并进账目（§8.5 六类逐条）。
     fn after_emit(&mut self) {
         self.index.count_dangling_roots();
+        // §8.5 第 2 类的计数过去**没有任何写入点**：`Integrity::dangling_references`
+        // 声明了却没人填，于是「引用悬空」只留一条 INVALID_REFERENCE warning，
+        // 不参与 `is_degraded()` 的快照 PARTIAL 判定。
+        // 该缺口此前被 M-3 掩盖——第二遍重复 `note_object` 把 `duplicate_objects`
+        // 灌成非零，任何 dump 都恰好「降级」了；闸门装上之后才露出真面目。
+        // `unassessed_edges` 刻意**不并进**此数（M-6）：未判定不等于悬空。
+        self.index.integrity.dangling_references = self.tally.dangling_edges;
         let integrity = self.index.integrity;
         let edges = self.tally.edges.total();
         if integrity.dangling_roots > 0 {
@@ -1317,6 +1374,21 @@ impl<'o, R: Read> Scanner<'o, R> {
                 format!(
                     "引用边双口径：raw={edges} resolved={} dangling={}（§8.5 第 2 类；R-50 要求两个口径同时保留）",
                     self.tally.resolved_edges, self.tally.dangling_edges
+                ),
+            ));
+        }
+        if self.tally.unassessed_edges > 0 {
+            // M-6：索引预算耗尽后这批边一条都没判，`dangling_edges = 0` 因此
+            // 不是「引用完整」的证据，而是「没数」。不写这一句，降级样本的读者
+            // 会把 0 当成 §8.5 第 2 类干净。
+            self.tally.issues.push(ParseIssue::warning(
+                issue_codes::RESOURCE_LIMIT_EXCEEDED,
+                format!(
+                    "引用边判定中断：raw={edges} resolved={} dangling={} 未判定={}（索引预算耗尽后不再查表）。\
+                     dangling=0 在此只说明未判定，不构成引用完整的证据（§8.5 第 2 类）",
+                    self.tally.resolved_edges,
+                    self.tally.dangling_edges,
+                    self.tally.unassessed_edges
                 ),
             ));
         }

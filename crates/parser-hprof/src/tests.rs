@@ -446,6 +446,26 @@ mod tests {
         dump.finish()
     }
 
+    /// 只有 `count` 个无字段实例的合法 dump，专门用来把**索引预算**压穿（**D-390**）。
+    ///
+    /// `minimal_dump` 只有 4 个对象，任何预算都装得下——「调小 `memory_limit_bytes`」
+    /// 这个杠杆因此从未被真正触发，而当时的断言第三个析取项是 `counts.total() > 0`，
+    /// 在任何一次成功解析上都成立，等于没断。本件让索引在第
+    /// `memory_limit × 750‰ ÷ 64` 个对象处停止插入，降级变成可断言的事实。
+    ///
+    /// 注意 `count` 不能大到让 heap 段超过 `max_record_size`——那会先走 TooLarge
+    /// 分支把整段弃掉，索引反而填不满，测试就测不到预算杠杆。
+    fn instance_heavy_dump(idsize: IdentifierSize, count: u64) -> Vec<u8> {
+        let mut dump = Dump::new(idsize);
+        let mut sub = Sub::new(idsize);
+        sub.class_dump(OBJECT_CLASS, 0, 0, 0, &[], &[]);
+        for i in 0..count {
+            sub.instance(0x1000 + i, OBJECT_CLASS, &[]);
+        }
+        dump.with_segment(sub.bytes());
+        dump.finish()
+    }
+
     // ---------------------------------------------------------------------
     // 断言辅助
     // ---------------------------------------------------------------------
@@ -1014,17 +1034,35 @@ mod tests {
                 || report.confidence_limit.is_some(),
             "max_record_size 必须产生降级痕迹"
         );
-        // 2) memory_limit_bytes：调小 → INDEX_EXHAUSTED（须 > max_record_size，
-        //    否则 ParseOptions::validate 直接拒；这里 1 MiB 是最小的可用组合）
+        // 2) memory_limit_bytes：调小 → INDEX_EXHAUSTED。**必须用一份真能被压穿的输入**
+        //    （**D-390**：过去用 `minimal_dump` 配 1 MiB，索引根本不会耗尽，而断言的
+        //    第三个析取项 `counts.total() > 0` 在任何成功解析上都成立——永真断言。）
+        //    索引预算 = 65 536 × 750‰ = 49 152 B，对象条目 64 B ⇒ 约 766 个之后停插；
+        //    造 2 000 个实例（heap 段约 50 KB，仍小于 max_record_size，不会先走 TooLarge）。
+        let heavy = instance_heavy_dump(IdentifierSize::Bits64, 2_000);
         let mut opts = ParseOptions::default();
-        opts.max_record_size = 4096;
-        opts.memory_limit_bytes = 1024 * 1024;
-        let (report, _sink) = parse_with(&bytes, opts);
+        opts.max_record_size = 65_536;
+        opts.memory_limit_bytes = 65_536;
+        let (report, _sink) = parse_with(&heavy, opts);
         assert!(
-            has_issue(&report, hprof_issue::INDEX_EXHAUSTED)
-                || report.confidence_limit.is_some()
-                || report.counts.total() > 0,
-            "memory_limit_bytes 必须影响索引或降级"
+            has_issue(&report, hprof_issue::INDEX_EXHAUSTED),
+            "调小 memory_limit_bytes 必须真把索引压穿并留 INDEX_EXHAUSTED：{:?}",
+            report
+                .issues
+                .iter()
+                .map(|i| i.code.as_str())
+                .collect::<Vec<_>>()
+        );
+        assert!(
+            report.confidence_limit.is_some(),
+            "索引耗尽必须同时降 confidence_limit——对象表已不完整，不能只留一条 issue"
+        );
+        // 反向对照：同一份输入放开预算后不得耗尽。缺了这条，上面的断言就只是
+        // 「这份输入总会降级」，杠杆是否接了线仍然没证明。
+        let (clean, _sink) = parse_with(&heavy, ParseOptions::default());
+        assert!(
+            !has_issue(&clean, hprof_issue::INDEX_EXHAUSTED),
+            "默认预算下这份合成件不该耗尽索引"
         );
         // 3) cancel：预置 true → ParserError::Cancelled 而不是 Ok
         let mut opts = ParseOptions::default();
@@ -1128,5 +1166,145 @@ mod tests {
             // 兜底：至少要有一堆段被识别（否则本测试的 fixture 有问题）
             assert!(report.counts.total() >= 1);
         }
+    }
+
+    // ---------------------------------------------------------------------
+    // 九、入口体检（§6.3 校验面）：预算预告与估算口径（P9 **D-389** / **D-392**）
+    // ---------------------------------------------------------------------
+
+    /// 跑一次 `validate`：体检面与解析面是两条独立代码路径，必须分开钉。
+    fn validate_bytes(bytes: &[u8], options: &ParseOptions) -> ValidationResult {
+        let mut cursor = std::io::Cursor::new(bytes.to_vec());
+        HprofParser::new()
+            .validate(&mut cursor, options)
+            .expect("合法合成件的体检不得报错")
+    }
+
+    /// 2 000 个无字段实例的堆段，专供体检的预算预告用例。
+    fn forecast_fixture() -> (Vec<u8>, u64) {
+        let idsize = IdentifierSize::Bits64;
+        let mut sub = Sub::new(idsize);
+        sub.class_dump(OBJECT_CLASS, 0, 0, 0, &[], &[]);
+        for i in 0..2_000u64 {
+            sub.instance(0x1000 + i, OBJECT_CLASS, &[]);
+        }
+        let heap_bytes = sub.len() as u64;
+        let mut dump = Dump::new(idsize);
+        dump.with_segment(sub.bytes());
+        (dump.finish(), heap_bytes)
+    }
+
+    #[test]
+    fn the_inspection_forecasts_an_index_budget_the_heap_will_not_fit() {
+        // **D-389** 登记前的现场：同一份 483 MB 堆，`data inspect` 出
+        // `issues: [] / ready: true`，`memory analyze` 立刻 PARTIAL。
+        let (bytes, heap_bytes) = forecast_fixture();
+        let mut opts = ParseOptions::default();
+        // 索引预算 = memory_limit × 750‰；`max_record_size` 保持大于段长，
+        // 否则段会先走 TooLarge，本用例要钉的就不是预告了。
+        opts.max_record_size = 65_536;
+        opts.memory_limit_bytes = 65_536;
+        let need = heap_bytes / TYPICAL_SUBRECORD_BYTES * crate::index::OBJECT_ENTRY_BYTES;
+        let budget = crate::stream::index_budget(&opts);
+        // 夹具自检：构造不出「装不下」的输入时，下面的断言全是空断言（**D-390** 的教训）。
+        assert!(
+            need > budget,
+            "夹具必须超预算：需要 {need} B 索引 / 预算 {budget} B"
+        );
+
+        let report = validate_bytes(&bytes, &opts);
+        let forecast = report
+            .issues
+            .iter()
+            .find(|issue| issue.code == hprof_issue::INDEX_BUDGET_FORECAST)
+            .unwrap_or_else(|| {
+                panic!(
+                    "堆段 {heap_bytes} B 需要 {need} B 索引、预算只有 {budget} B，体检必须预告；实得 {:?}",
+                    report
+                        .issues
+                        .iter()
+                        .map(|issue| issue.code.as_str())
+                        .collect::<Vec<_>>()
+                )
+            });
+        assert_eq!(
+            forecast.severity,
+            IssueSeverity::Warning,
+            "预告要能进退出码视野，Info 会被「issues 非空但都是提示」的脚本忽略"
+        );
+        // 两侧数字都要落在文案里，否则用户无法判断「差多少」与「调到多少够用」。
+        for number in [need.to_string(), budget.to_string(), heap_bytes.to_string()] {
+            assert!(
+                forecast.message.contains(&number),
+                "预告文案缺少读数 {number}：{}",
+                forecast.message
+            );
+        }
+        assert!(
+            forecast.message.contains("memory_limit"),
+            "必须给出可调的旋钮名：{}",
+            forecast.message
+        );
+        // 只披露不拒绝：同一份输入在预算够用时全量通过（D-383 的反证），
+        // 把 `ok` 翻成 false 是另一种失真。
+        assert!(report.ok, "预告降级不得把体检判成校验失败：{:?}", report.issues);
+        assert_eq!(
+            report.estimated_records,
+            Some(2),
+            "顶层记录只有 heap 段 + HEAP_DUMP_END 两条，而堆里有 2 001 个对象"
+        );
+        // 估算口径（**D-389** 第 1 项）：顶层记录数 ≠ 对象数，实测差 8.1 倍。
+        let caliber = report
+            .issues
+            .iter()
+            .find(|issue| issue.code == hprof_issue::ESTIMATED_RECORDS_TOP_LEVEL_ONLY)
+            .expect("顶层记录口径与对象数差一个量级时必须说明");
+        assert!(
+            caliber.message.contains("顶层记录") && caliber.message.contains("1"),
+            "口径说明要点明统计对象与实得数字：{}",
+            caliber.message
+        );
+
+        // 反向对照：默认预算下同一份件不得出预告（否则预告只是「永远报警」）。
+        let clean = validate_bytes(&bytes, &ParseOptions::default());
+        assert!(
+            !clean
+                .issues
+                .iter()
+                .any(|issue| issue.code == hprof_issue::INDEX_BUDGET_FORECAST),
+            "默认预算装得下，不该有预告：{:?}",
+            clean
+                .issues
+                .iter()
+                .map(|issue| issue.code.as_str())
+                .collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
+    fn an_oversized_top_record_does_not_desync_the_inspection_walk() {
+        // **D-392**：`RecordStream::next` 产出 `TooLarge` 时**已经**把整段 drain 掉
+        // 并把 offset 推到下一条记录（`records.rs:489-499`）。旧代码把 `TooLarge` 与
+        // `HeapSegment` 合并在同一臂里再 `skip_bytes(length)`，等于对同一条记录跳过两次
+        // ——`max_record_size` 调小后体检遍历从文件中间读起，产出假的
+        // `TRUNCATED_INPUT` / `RECORD_LENGTH_MISMATCH`。
+        let bytes = minimal_dump(IdentifierSize::Bits64);
+        let mut opts = ParseOptions::default();
+        opts.max_record_size = 16;
+        let report = validate_bytes(&bytes, &opts);
+        assert_eq!(
+            report.input_size,
+            Some(bytes.len() as u64),
+            "遍历必须走到文件末尾，不得在超预算记录处错位"
+        );
+        assert!(
+            report.ok,
+            "错位会留下假的截断/长度不符问题：{:?}",
+            report
+                .issues
+                .iter()
+                .map(|issue| (issue.code.as_str(), issue.message.as_str()))
+                .collect::<Vec<_>>()
+        );
     }
 }

@@ -2264,7 +2264,11 @@ GD-P11 一路带进 M2、M3 两次运行，输出里多出两条**不属于该�
 **编号池**：本轮实际占用 **D-359 ~ D-382**（其中 D-370 分 a/b/c 三子条，D-371 分 1~4 四子条；
 D-372 是实施决定②时才发现的夹具校验器覆盖面缺口，不在最初的问题清单里；**D-373 ~ D-382 由收口
 复跑产出，十条全是判据件与门禁件自身的缺陷**，见 §23.13）、纪律面 **PD-125 ~ PD-129**（PD-129 由
-本轮变异探针自身的污染事故产出）。**下一轮起点：D-383 / PD-130**。
+本轮变异探针自身的污染事故产出）。**真实生产样本轮（§23.14）续占 D-383 ~ D-390：七条产品代码缺陷
+加一条测试件永真断言，前七条没有一条会在夹具上现形，而第八条正是它们不可见的原因。
+**D-391 由 §23.15 占用**——它不是产品缺陷，是判据件 `DEF` 定义面的漏收
+（`pub const fn` 与 `pub` 字段声明两类，配套报告侧实测 54 个嫌疑里 50 个属后者）。
+下一轮起点：D-392 / PD-130**（纪律面本轮无新增）。
 本轮**未**新增风险表行、**未**建
 ADR-011——理由与影响见 §23.9 第 4 行（`p9-exit-gate.sh` 段三对 87 数据行的断言构成基准，动行数为零）。
 
@@ -2535,6 +2539,303 @@ FAIL jpa_visualization: 声称 61 → 89（增量 +28）| 实测 0 → 89（增�
 | `p8-decomposition-audit` | rc=1 且 traceback | rc=2 | **D-374**（本克隆不可跑，段九只披露不计红） |
 | 段七d 汉字夹空格 | 命中 1 | 命中 0 | **D-375** |
 | 具名引用回树（`p9-case-name-audit`） | 候选 116 / 嫌疑 7 | 候选 **138** / 嫌疑 **0** | **D-382**（括号形态失明；嫌疑清零靠修判据面 + 8 条逐条证真的解释） |
+
+### 23.14 真实生产样本轮再发现八条（**D-383** ~ **D-390**）
+
+前二十三节的取证对象都是仓内夹具（最大 17 646 243 B）。本节第一次把 `memory analyze` 推到一份
+**真实生产堆转储**上（客户侧现场采集，**绝对路径与机构名按合规要求不落仓**；
+样本文件名形如 `<服务名>_2026-12-04113157.hprof`，四份线程转储同名族），
+483 228 347 B，`sha256:ab1ebcab8646a1c3373117c38c49b9e9ab3d7c763f3def33a98e7166f33b4b87`，
+TongWeb 7 + OpenJDK 8u432 + G1。**八条里七条是产品代码的缺陷**（与 §23.13 那十条相反，那十条全在
+判据件与门禁件上），第八条（D-390）是**测试件的永真断言**，而它正是前七条能一路活到真数据上的原因：
+`index_exhausted` 这条分支在仓内**唯一**一处覆盖它的断言是永真的（详见该条）。
+
+现场逐字取自 `.qoder-tmp/mem-4ctl-json.out.txt`（`jpa memory analyze --file … --json`，退出码 17）
+与 `.qoder-tmp/mem-4ctl-debug.out.txt`（同一份输入的人类可读输出）。本轮**只登记不改**：八条里
+有五条要动的是「报告说什么」而不是「程序算什么」，改哪一侧需要口径，见 §23.14 末的待裁清单。
+
+**D-383 · `memory analyze` 的解析预算被硬写成默认值，CLI 没有开关，而 caveats 披露的是另一个大 32 倍的预算。**
+
+- 现场：同一份 JSON 里两条 caveats 与一条 `confidence_limit` 互相否证——
+
+```text
+caveats[3]  "预算 = 8589934592 字节（保守口径 153 B/节点，POC-09 R-FIT 与 D-85 双轨）"
+parse.confidence_limit  "索引预算耗尽（丢弃对象 6718196 条）"
+exit_code  "PARTIAL_SUCCESS"（rc=17）
+```
+
+  用户读到「预算 8 GiB」，而拦住这次解析的是 **192 MiB**。
+- 根因是两个预算字段零传递：`memory_service.rs:123` 把解析层写死成 `ParseOptions::default()`，
+  即 `parser-core/src/options.rs:60` 的 `memory_limit_bytes: 256 * MIB`；索引再按
+  `parser-hprof/src/stream.rs:89` 的 `INDEX_BUDGET_PERMILLE = 750` 取千分之七百五十
+  ⇒ 真正生效的是 `268 435 456 × 750 / 1000 = 201 326 592 B`。而
+  `MemoryAnalyzeOptions.memory_limit_bytes`（`memory_service.rs:84`，默认
+  `ANALYSIS_BUDGET_BYTES` = 8 GiB）只喂给 `build_compact` 与 caveats 文案（`:194-195`），
+  **从来没有传到解析器**。
+- 对照：`data import` 有 `--memory-limit`（`app-cli/src/main.rs:1036-1038` → `import_service.rs:791-796`，
+  且那里还知道要连带调低单记录上限以免 `validate` 先报「限额互相矛盾」）；而 `MemoryAnalyzeArgs`
+  （`main.rs:1165-1178`）只有 `--file / --policy / --top / --big-threshold` 四个旋钮，
+  `to_options()`（`:1182-1199`）用 `..MemoryAnalyzeOptions::default()` 兜底 ⇒ **没有任何路径能把预算调大**。
+- 后果：这份 483 MB 的输入在 `memory analyze` 上**不可解**，且用户没有自救手段——同一份文件走
+  `data import --memory-limit 8g` 是能过的（落库回执见 D-387）。也就是说产品自己有一条能走通的路，
+  只是 `memory analyze` 这条路上没装那个开关。
+
+**D-384 · 类直方图的 `retained_sum` 对支配子树重复计数，注释声称「两列可对账」，实测差 4.1 倍。**
+
+- 现场：`top_classes` 只有两条，两列合计严重失衡——
+
+```text
+class#0            instances=3397149  shallow=144361692  retained=1233343619   （8.5 倍）
+class#4294967295   instances=1092332  shallow=248136859  retained= 378255652
+合计                                  shallow=392498551  retained=1611599271   （4.1 倍）
+dominator.super_root_retained = 274005919
+```
+
+  类桶 retained 合计是**根节点 retained 的 5.9 倍**、是**全图 shallow 合计的 4.1 倍**。
+- 根因：`analysis-memory/src/hotspot.rs:114-116` 对每个节点独立取 `dom.retained(idx)` 再按类求和。
+  `retained(v)` 是 v 的**支配子树**累加；同类节点 u 被 v 支配时 `retained(u) ⊂ retained(v)`，
+  两者都进同一个桶 ⇒ 嵌套重复计数。这与降级态无关，**正常态同样成立**。
+- 与自身文档相反：`:112-113` 的注释逐字写「仍计入 retained_sum 让 histogram 内部两列可对账」——
+  实测不可对账，差 4.1 倍。
+- 还违反了另一处已声明的不变量：`dominator.rs:26` 逐字列了「`Σ 子树 retained ≤ 快照总 shallow`」
+  并说「断言失败即 `DominatorVerdict::InvariantViolation`」，而本次
+  `dominator.verdict` = `Degraded("2019481 个对象不可达；0 条引用悬空")` ⇒ **那条不变量根本没被检查**，
+  4.1 倍的违例静默通过。
+
+**D-385 · 泄漏候选的百分比分母是 shallow、分子是 retained，量纲不一致，输出「占据全堆 314.2%」。**
+
+- 现场逐字（`leak_candidates[0].reason`）：`class_idx 0 的 3397149 个实例占据全堆 314.2%（retained 1233343619 字节）`。
+  验算 `1 233 343 619 / 392 498 551 = 3.142` ⇒ 分母确是 Σshallow。
+- 根因：`analysis-memory/src/leak.rs:134-137` 把 `total_heap` 定义成图内 Σ`n.shallow`，
+  而 H2 在 `:235` 用 `e.retained_sum / total * 100`、H1 在 `:184` 用 `retained / total * 100`
+  —— **分子是支配树保留量，分母是浅堆总量**，两个量纲。叠加 D-384 的重复计数，比值必然可以 >1。
+- 无 clamp，且仓内其它百分比都有：`task/src/core.rs:869` 与 `contracts/src/lib.rs:127` 都是
+  `ratio.clamp(0.0, 1.0) * 100.0`；`analysis-cpu/src/metric.rs:126-131` 还在分母不合时输出
+  `n/a（分母 {}，不可计算）` 而不是硬算。内存侧两条启发式都没走这个口径。
+- 措辞把量纲错误说成了事实：「占据全堆 314.2%」在中文报告里是一个**不可能成立的占比**，
+  而它带着 `confidence: Medium` 排在 11 条候选的第一位。
+
+**D-386 · 类维度整体塌成 `class#0` 与 `class#4294967295` 两桶，4 万个类零类名，报告不披露。**
+
+- 现场：`parse.class_dumps = 40998`，而 `top_classes` 只有 2 条，且两条的 `instance_count` 精确瓜分了全图——
+
+```text
+class#0           3397149  == instance_dumps 3397149          （所有 INSTANCE_DUMP）
+class#4294967295  1092332  == object_arrays 317034 + primitive_arrays 734300 + class_dumps 40998
+合计              4489481  == node_count 4489482 − 1（超级根）
+```
+
+  ⇒ **没有一个实例拿到真实类索引**，40 998 个 `CLASS_DUMP` 全部落进「类未解析」哨兵桶。
+- 根因在字符串索引与类名的耦合：`parser-hprof/src/index.rs:339-345` 的 `note_string` 在预算不足时
+  **丢弃字符串条目**并计 `dropped_strings`；而 `:388` 的类名是 `self.strings.get(&name_key).cloned()`
+  ⇒ 字符串一丢，`ClassEntry.name` 全为 `None`（`:139-143` 的文档明确列了这条成因）。
+  与对象索引不同，类索引本身「没预算也插」（`:18-20`、`:379-382`），所以塌缩不是类条目丢了，
+  而是**类名丢了**。
+- 报告侧不披露也不映射：`report/src/memory.rs:167-176` 的直方图直接打印 `class_idx` 原值，
+  既不过滤 `u32::MAX` 哨兵也不查类名 ⇒ 用户拿到的是「class#0」与「class#4294967295」两个无法解读的桶。
+  对照 `leak.rs:217` 在 H2 里明确 `filter(|e| e.class_idx != u32::MAX)` —— **泄漏侧知道要滤哨兵，直方图侧没滤**。
+- 后果（本轮的实际代价）：我用两支 python 探针（`.qoder-tmp/hprof-histogram.py`、`hprof-obj.py`）
+  独立算出这份堆的真实类分布——`TrueTypeFontUnicode` 153 个、`PooledClusterConnectionProvider` 306 个、
+  `ClusterDistributionChannelWriter` 459 个、`AESCrypt` 318 个、`DeferredDocumentImpl` 84 个——
+  这些在 JPA 报告里**一条都出不来**。这是「JPA 在真实 GB 级样本上给不出可用结论」的直接原因，
+  而报告对此只说了一句「索引预算耗尽」。
+
+**D-387 · `dropped_objects` 跨两遍重复记账，读数虚高 3.01 倍；违反自身的 `dropped ≤ observed` 不变量。**
+
+- 现场：`confidence_limit` 逐字「丢弃对象 **6 718 196** 条」。而这份堆的对象总数可由 JSON 自身算出：
+  `class_dumps 40 998 + instance_dumps 3 397 149 + object_arrays 317 034 + primitive_arrays 734 300
+  = 4 489 481`，与 `node_count 4 489 482`（含超级根）差 1 吻合。**丢弃数比对象总数还多 1.50 倍。**
+- 根因：`stream.rs:1-20` 的模块头写明解析是两遍（第一遍只建索引、第二遍复用索引并落库），
+  `:317` 的 `reuse_index` 注释逐字是「换上一遍建好的索引（第二遍复用，不重建）」，
+  而 `:901` 的 `handle_sub` 注释逐字是「处理一条子记录：先更新索引（**两遍都要**），再按模式落库」
+  ⇒ `index.rs:568-579` 的 `note_object` 对同一条子记录被调用**两次**，`objects_observed`（`:569`）
+  与 `dropped_objects`（`:577`）都记两遍。第二遍时预算早在第一遍耗尽，于是第二遍的 4 489 481 条
+  **全部**计入 `dropped_objects`。
+- 算术闭环（用 `OBJECT_ENTRY_BYTES = 64`，`index.rs:42`）：
+
+```text
+第二遍重复计入            4 489 481
+第一遍真实丢弃            2 228 715   = 6 718 196 − 4 489 481
+第一遍真实入索引          2 260 766   = 4 489 481 − 2 228 715
+第一遍对象条目占用        144 689 024 B = 2 260 766 × 64
+索引预算                  201 326 592 B
+余额（字符串 + 类 + root） 56 637 568 B   ← 量级合理（40 998 类 × 128 B ≈ 5.2 MB 起）
+```
+
+  ⇒ **真实索引缺口是 2 228 715 条，报告说的是 6 718 196 条，虚高 3.01 倍**。
+- 与不变量冲突：`index.rs:569` 与 `:577` 在同一函数体内，`dropped_objects ≤ objects_observed`
+  是硬不变量；`objects_observed` 单遍口径是 4 489 481，实测 dropped 6 718 196 ⇒ 不变量被违反，
+  而 `:633` 的文档注释还在强调「已索引对象数（≠ 观察到的对象数，差额是 `dropped_objects`）」——
+  这个「差额」现在是负数。
+- 高预算反证（本条的正面证据）：同一份文件走 `data import --memory-limit 8g` 落库成功，
+  `.qoder-tmp/jpa-real/workspace.db` 里 `parse_task` 逐字为
+  `status=COMPLETED / records_total=4540890 / records_failed=0 / progress=1.0`，
+  `dataset.status=READY / record_count=4540890`，
+  `completed_at − started_at = 1 797 083 620 710 − 1 797 082 476 010 = 1 144 700 ms`（19.1 分钟），
+  落库产物 `workspace.db` 现为 8 126 267 392 B。**解析器能力不是拦路石，预算才是**——
+  同一条解析路径、同一份输入，给了预算就 `records_failed=0` 全量通过。
+- 顺带一条口径缺失：`records_total` 在两路上完全相同（导入 4 540 890 / 降级态 `parse.records` 4 540 890）
+  ⇒ **索引预算不影响记录产出，只影响二级索引的可查性**。那么「丢弃对象 N 条」这个措辞本身就是错的：
+  丢的不是对象（`node_count` 是全量），丢的是「按 objId 反查位置/类名」的能力。
+
+**D-388 · `account_edge` 在索引耗尽后停止统计，于是 `dangling_edges: 0` 是「没数」而不是「没有」，verdict 把它报成事实。**
+
+- 现场逐字：`dominator.verdict = "Degraded(\"2019481 个对象不可达；0 条引用悬空\")"`，
+  同一份 JSON 的 `graph.edge_count = 7221141`、`strength_counts.STRONG = 7221141`。
+- 根因：`stream.rs:1262-1265`——
+
+```rust
+fn account_edge(&mut self, target: u64) {
+    if self.index.index_exhausted {
+        return;                      // ← 7 221 141 条边一条都没统计
+    }
+```
+
+  `:1258-1261` 的注释解释了动机（「索引被预算裁掉时目标**必然**查不到，那不代表引用悬空」），
+  这个动机是对的；**错的是下游把「未统计」渲染成「0」**。
+- 后果：0 在这里是一个有语义的读数（「引用完整性良好」），而它实际是「7 221 141 条边全部跳过了检查」。
+  `resolved_edges` / `dangling_edges` 双双为 0，报告里没有任何一处说明这两个 0 是哨兵值。
+  §8.5 的六类引用完整性在这份真数据上**整体未被检验**，而输出读起来像检验过了。
+
+**D-389 · `data inspect` 对同一份文件给 `HIGH / issues: [] / ready: true`，`memory analyze` 立刻降级 PARTIAL；记录数估算低估 8.1 倍。**
+
+- 现场（`.qoder-tmp/insp-4ctl.json`，`jpa data inspect --json`，8.4 s，rc=0，逐字）：
+
+```text
+"confidence": "HIGH"        "validation_ok": true     "issues": []
+"ready": true               "version_support": "FULL" "suggested_dataset_type": "HEAP"
+"estimated_records": 551868
+```
+
+  同一份文件 `memory analyze`：`issues: 4`、`exit_code: PARTIAL_SUCCESS`、rc=17、
+  对象 4 489 481 个 / 子记录 4 540 890 条。
+- 两个独立的缺口：
+  1. **估算低估 8.1 倍**：`551 868` vs 实际 `4 540 890`（子记录）或 `4 489 481`（对象）。
+     而这个估算带着 `confidence: HIGH` 输出，没有任何区间或口径说明。
+  2. **入口体检不预告解析预算**：`inspect` 的 `issues: []` 与 `ready: true` 完全看不到
+     「192 MiB 索引预算装不下这份堆」这件事，尽管 `size_bytes: 483228347` 就在同一个 JSON 里，
+     而 `capabilities.requires_index: true` 也在——两个字段都在手边，却没有一条判据把它们对起来。
+- 后果是行为性的：用户按 `ready: true / HIGH` 决定导入，19.1 分钟后拿到一份类维度全丢、
+  百分比 314.2%、引用完整性未检验的 PARTIAL 报告。**门禁说可用，执行说不可用，两者对同一份输入给出相反判断**，
+  与 §23.9 D-371 那条「四处既有声称与当下事实相反」同族，只是这次相反的两句话分别在两个子命令里。
+
+**D-390 · 仓内唯一覆盖 `index_exhausted` 的断言是永真的，第三个析取项在任何成功解析上都成立。**
+
+- 现场（`parser-hprof/src/tests.rs:1004-1028`，测试名 `seven_budget_levers_are_all_wired`，逐字）：
+
+```rust
+// 2) memory_limit_bytes：调小 → INDEX_EXHAUSTED（须 > max_record_size，
+//    否则 ParseOptions::validate 直接拒；这里 1 MiB 是最小的可用组合）
+let mut opts = ParseOptions::default();
+opts.max_record_size = 4096;
+opts.memory_limit_bytes = 1024 * 1024;
+let (report, _sink) = parse_with(&bytes, opts);
+assert!(
+    has_issue(&report, hprof_issue::INDEX_EXHAUSTED)
+        || report.confidence_limit.is_some()
+        || report.counts.total() > 0,
+    "memory_limit_bytes 必须影响索引或降级"
+);
+```
+
+- 第三个析取项 `report.counts.total() > 0` 对 `bytes = minimal_dump(IdentifierSize::Bits64)`
+  （`:1007`）必然成立——那是一份合法夹具，解析成功即有记录 ⇒ **整条 `assert!` 永真**，
+  前两个析取项是否成立从未被检验。这是 §23.13 D-382 那条「判据看不见某种形态」的更严重版本：
+  那里是候选集漏收，这里是断言恒过。
+- 同一个测试的 `:1006` 注释逐字声称「每个杠杆独立触发一次可观测降级即可证明『接了线』」——
+  而这一条杠杆**连触发都没触发**：1 MiB × `INDEX_BUDGET_PERMILLE` 750‰ = 786 432 B 的索引预算，
+  对 `minimal_dump` 这种微型夹具根本用不完，`budget.charge` 从未返回 false。
+  对照杠杆 1（`:1009-1016`，`max_record_size = 16`）是双重 `||` 且第二项不永真 ⇒ 杠杆 1 有效，
+  **只有杠杆 2 是空断言**。
+- 这是 D-383 ~ D-388 六条的**共同上游**：`index_exhausted` 一旦为真会连带触发六条不同的失真
+  （类名塌缩、边统计跳过、跨遍重复计数、百分比越界、支配树不变量失守、caveats 预算错报），
+  而仓内唯一声称覆盖它的那条断言恒过 ⇒ **六条在 CI 上全部不可见**，只有 GB 级真数据能让它们现形。
+- 修法不需要新口径，只需要两件事：① 把夹具换成「对象数 × `OBJECT_ENTRY_BYTES` > 索引预算」的规模
+  （按 64 B/条，786 432 B 预算只需 > 12 288 个对象即可稳定触发，不必真造 1 MiB 数据）；
+  ② 断言去掉第三个析取项，直接 `has_issue(&report, hprof_issue::INDEX_EXHAUSTED)` 单条硬判。
+  本轮**未改**：改它会让 `cargo test` 立刻变红（六条失真中至少 D-386/D-388 会在断言里暴露成
+  「触发了但没有对应 issue」），红在哪一侧要先有口径。
+
+**八条的相互关系（不是八个独立故障，是一条链）**：
+
+```text
+D-390 唯一覆盖 index_exhausted 的断言永真 ⇒ 下面六条在 CI 上全部不可见
+   ⇣（不是因果链的一环，是「为什么这一整条链能活到生产」的原因）
+D-383 预算硬写 256 MiB（无开关）
+   ↓
+D-387 第一遍索引在 2 260 766 个对象处耗尽 → index_exhausted = true
+   ↓                        ↓                              ↓
+D-386 字符串被裁 →       D-388 account_edge 直接 return →  D-387 第二遍 4 489 481 条
+      类名全 None →            dangling/resolved 双 0            全部重复计入 dropped
+      class_idx 塌成两桶       却渲染成「0 条引用悬空」
+   ↓
+D-384 retained_sum 嵌套重复计数（本身与降级无关，但塌成两桶后被放大到 4.1 倍）
+   ↓
+D-385 分母 Σshallow / 分子 retained_sum → 「占据全堆 314.2%」
+```
+
+而 **D-389 是这条链的入口**：它在链启动前就说了 `HIGH / ready`。
+
+**本轮只登记不改的理由与待裁清单**：八条里有五条的第一选择是「改报告说什么」而不是「改程序算什么」
+（D-384 的注释、D-385 的措辞、D-386 的哨兵渲染、D-387 的计数口径、D-388 的 0 值语义），
+动哪一侧会改变既有断言面，需要口径。四条明确的待裁：
+
+| # | 待裁问题 | 两种口径的后果 |
+|---|---|---|
+| 1 | D-383 修哪一侧：给 `memory analyze` 加 `--memory-limit`，还是把 `MemoryAnalyzeOptions.memory_limit_bytes` 直接透传到 `ParseOptions` | 加开关 = 与 `data import` 对齐但把预算判断推给用户；透传 = 默认 8 GiB 直接生效，但 `parser-hprof` 的 192 MiB 默认从此在内存分析路径上不再起作用，§11.5「无预算不得建立全量索引」的口径要重述 |
+| 2 | D-387 的 `dropped_objects` 改成单遍口径，还是保留两遍累加但在文案里分开报 | 改单遍 = 与 `objects_observed` 恢复可对账，但第二遍的「查不到」这个事实就不再被计数；分开报 = 两个数都要在 `confidence_limit` 里有位置，文案变长 |
+| 3 | D-386 的哨兵桶：从直方图里滤掉（对齐 `leak.rs:217`），还是保留但映射成显式标签 | 滤掉 = Top-N 可能空表（本次两桶滤完只剩 class#0）；保留 + 标签 = 需要一个新的「未解析」类名常量，与 `issue_codes` 词表对齐 |
+| 4 | D-390 先修断言还是先修产品：把永真断言改成硬判会立刻让 `cargo test` 变红 | 先修断言 = 红一次，把 D-386/D-388 的缺失 issue 暴露成可复现的失败，但这一轮的测试基线要重跑；先修产品 = 断言仍恒过，修没修好只有真数据能证明，等于继续依赖 `.qoder-tmp/` 探针 |
+
+**本轮新增的取证件**（按 D-301 口径**不入仓**，留在 `.qoder-tmp/`，此处只登记它们的存在与用途）：
+`hprof-refs.py`（反向引用归属探针，支持 `id:` 手工指定目标与多跳上溯）、
+`hprof-obj.py`（对象级摊开：字段布局、静态字段反查、String 解码、按类计数、容器排行）、
+`hprof-histogram.py`（类直方图独立实现，用于与 D-386 的塌缩桶对账）、
+`wsdb.py` / `wsdb2.py` / `wsdb3.py`（落库 `workspace.db` 只读查询，D-387 反证读数的来源）。
+两支主探针在开发过程中各自修掉了一个 `CLASS_DUMP` 布局误读（`cls_super` 曾取
+`q + 2*idsize + 4`，那是 loader 字段；super 在 `q + idsize + 4`），修后
+`DeferredDocumentImpl` 318 B / `TrueTypeFontUnicode` 282 B 的字段声明合计与 `INSTANCE_DUMP.nbytes`
+逐字节吻合——**这条自校也顺带反证了 `heap_records.rs` 里的布局实现是对的**，
+D-386 的塌缩不是布局误读造成的。
+
+### 23.15 D-391：判据件 `DEF` 的定义面漏收两类真声明
+
+**这是判据件自身的覆盖面缺口，不是文档的假引证。** 登记它的量化依据如下。
+
+**触发点（单一实例）**：§23.14 D-386 的取证件引用 `dangling_edges`，
+它在仓内是**真定义**——`crates/analysis-memory/src/dominator.rs:277` 逐字为
+`pub const fn dangling_edges(&self) -> u64`（同名字段在 `:72`）。
+判据件把它列为「未解释嫌疑」，因为 `DEF` 的前缀交替只允许
+`pub` / `pub(...)` / `unsafe` 三种形态后**紧跟** `fn`，`const fn` 落在中间隔了一层。
+同一形态族还有 `async fn` 与 `extern "…" fn`，同样收不进来。
+
+**同类漏收的规模（本轮实测，不是推测）**：对本轮的配套能力验证报告
+（含现场机构名与样本绝对路径，**按合规要求不入仓、已删除**，其结论已归并进 §23.14 八条）
+跑判据件，得候选 90 / 命中定义 29 / **嫌疑 54**；
+用 `.qoder-tmp/verify-name-decls.py` 逐个回仓定位后：
+
+| 构成 | 数量 | 位置 |
+| :--- | ---: | :--- |
+| `pub` **结构体字段声明**（`pub 名: 类型`） | **50** | `crates/report/src/model/thread.rs`、`model/lock.rs`、`model/memory.rs` |
+| 报告自己造出又自己登记的假名（该被抓） | **4** | `lettucef`、`pool_kind`、`top_locks`、`hotspot_count` |
+
+⇒ **54 个嫌疑里 50 个是合法引用**，占比 92.6%。漏收的根因与 `const fn` 同源：
+`DEF` 的定义面只覆盖「函数/命令/表」三类，**对字段声明与 `pub const fn` 整类失明**。
+这也解释了为什么 §23.14 那 14 条 `EXPLAINED` 几乎全是字段名——
+不是那批引用特殊，是判据件看不见这一类。
+
+**为什么本件不在这里直接放宽 `DEF`**（沿用 PD-99 的口径）：
+放宽规则必须连带给出「放宽后新放进多少假引证」的量化，否则「靠树过」与「靠豁免过」不可分。
+当前可给出的最紧约束是：把定义面从「`fn` 名」扩到「`pub` 后紧跟的任意合法标识符」，
+则本轮 50 个字段名会全部转为命中、4 个假名仍全部落网——
+**这是可以机械复算的**（`verify-name-decls.py` 已把这 54 个的真声明位置全部落盘）。
+
+**待裁（第 5 条，接 §23.14 的 4 条之后）**：
+
+| # | 待裁问题 | 两种口径的后果 |
+|---|---|---|
+| 5 | `DEF` 是否扩到「字段声明 + `const`/`async`/`extern` 前缀的 `fn`」 | 扩 = 判据件对本仓的主要引用面（输出 DTO 字段）开始有效，`EXPLAINED` 里 50 条人工债可清；不扩 = 每个新文档都要手抄一遍字段名清单，且人工债越多，真假的信噪比越低 |
+
 
 
 

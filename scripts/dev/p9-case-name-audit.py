@@ -141,6 +141,39 @@ EXPLAINED = {
     "python3": "解释器命令名（POSIX 惯例名），§23.13 D-376 登记的 Microsoft Store app execution alias 桩正是这个名字",
     "sha256sum": "外部命令名（coreutils），`scripts/dev/p9-exit-gate.sh:61` 探名的第二候选，本机命中它",
     "shasum": "外部命令名（perl 摘要工具），`scripts/quality-gate.sh:202`、`scripts/verify-increment.sh:50` 的 `src_digest` 只认它——D-376 的缺席即发生在这里",
+    # ---- 以下 14 条由 §23.14（真实生产数据能力验证）引入，逐条核过仓内声明位置 ----
+    # 这一批几乎全不是 `fn`：结构体字段、局部变量、SQLite 表/列名、标准库方法。
+    # 判据件的定义面只收 `fn`/`def`/shell 函数头，所以对「字段」这一整类引用天然失明——
+    # 与 **D-382**（候选面只认裸标识符）是同一枚硬币的两面。此处逐条给身份而**不放宽 DEF**，
+    # 因为放宽到「任意 `name:`」会把真正的假引证也一并放过。
+    "class_idx": "结构体字段名（`crates/report/src/model/memory.rs:17` 的 `ClassHistogramSummary.class_idx`、`crates/analysis-memory/src/graph.rs` 的 `Node.class_idx`），§23.14 D-386 引用的正是这个字段被硬写为 0 这件事",
+    "cls_super": "仓外探针 `.qoder-tmp/hprof-refs.py` 的字典键（按 **D-301** 口径探针不入仓，故树内查无此人），§23.14 引它说明类继承关系的对照取数方式",
+    # 这一条是**判据件自身的覆盖面缺口**，不是假引证：它在仓内是真定义，只是 `DEF` 不认 `const fn`
+    # 形态（`DEF` 只允许 `pub` / `pub(...)` / `unsafe` 三种前缀后紧跟 `fn`）。
+    # 同区间还有 `async fn` / `extern "…" fn` 两种形态同样收不进来，故登记为 **D-391** 待裁，
+    # 不在此处放宽——放宽规则要连带给出「漏收面有多大」的量化，否则「靠树过」与「靠豁免过」不可分（PD-99）。
+    "dangling_edges": "真定义，非字段：`crates/analysis-memory/src/dominator.rs:277` 的 `pub const fn dangling_edges(&self) -> u64`（同名字段在 `:72`）。判据件 `DEF` 不认 `const fn` 前缀所以收不到它 ⇒ 见 **D-391**",
+    "dropped_objects": "结构体字段名（`crates/parser-hprof/src/index.rs:262` 的 `HprofIndex.dropped_objects`，doc 注释逐字「被预算裁掉的对象条目数」），§23.14 D-387 用它证明跨遍重复记账",
+    "dropped_strings": "结构体字段名（`crates/parser-hprof/src/index.rs:260`，逐字「被预算裁掉的字符串条目数」），§23.14 D-386 引它说明类名解析断链的一环",
+    "filter": "Rust 标准库迭代器方法名（`Iterator::filter`），§23.14 引的是 `crates/analysis-memory/src/leak.rs:217` 的 `filter(|e| e.class_idx != u32::MAX)` 这一句",
+    "index_exhausted": "结构体字段名（`crates/parser-hprof/src/index.rs:264`，逐字「索引是否已因预算耗尽而停止插入第二级」），§23.14 D-387/D-388 的短路条件本体",
+    "instance_count": "结构体字段名（`crates/report/src/model/memory.rs:18` 的 `ClassHistogramSummary.instance_count`），§23.14 D-386 用它做 3397149 == instance_dumps 的对账",
+    "objects_observed": "结构体字段名（`crates/parser-hprof/src/index.rs:266`，逐字「观察到的对象声明总数（含被裁掉的，用于记录数对账）」）——该注释正是 §23.14 D-387 判定「丢弃数 > 观测数」为违反不变量的文档依据",
+    "parse_task": "SQLite 表名（`workspace.db`，76 张表之一），§23.14 D-387 的反证读的是它的 `status` / `records_total` / `started_at` 三列",
+    "records_total": "SQLite 列名（`parse_task.records_total`）与 JSON 字段名，§23.14 D-387 引的逐字读数 4540890 来自它",
+    "resolved_edges": "结构体字段名（`crates/parser-hprof/src/stream.rs:213`），§23.14 D-388 用它与 `dangling_edges` 双双为 0 证明边统计被短路",
+    "retained_sum": "结构体字段名（`crates/report/src/model/memory.rs:20` 的 `ClassHistogramSummary.retained_sum`；累加点在 `crates/analysis-memory/src/hotspot.rs:114-116`），§23.14 D-384 说的就是它按支配子树重复计数",
+    "total_heap": "局部变量名（`crates/analysis-memory/src/leak.rs:134`），§23.14 D-385 引它证明百分比的分子分母量纲不一致",
+    # ---- 以下 6 条由 §23.15（**D-391**，判据件定义面漏收）引入 ----
+    # 前两条是 Rust 关键字，出现在「`DEF` 的前缀交替只允许 pub / pub(...) / unsafe」这句
+    # 对本件自身正则的描述里；后四条是配套报告**自己造出又自己撤回**的假名本体，
+    # 与 `malformed_skill_metadata_risk_label_is_rejected` 同例——缺陷本体必须继续可见。
+    "unsafe": "Rust 关键字，§23.15 引的是本件 `DEF` 前缀交替里的三种合法前缀之一",
+    "extern": "Rust 关键字（`extern \"…\" fn` 形态），§23.15 用它说明 `DEF` 漏收的第二种 fn 前缀",
+    "lettucef": "配套报告 §3 登记的**作者自造假池名**（逐字不在 jpa.exe 输出里，实名 `lettuce-nioEventLoop`）——引用的是「它曾出现在初稿」这件事本体",
+    "pool_kind": "同上，**不存在的字段名**（该键在四份 JSON 里根本不存在）",
+    "top_locks": "同上，**不存在的字段名**（真实路径是 `data.contention.hotspots`），配套报告 §3.6 开头已登记",
+    "hotspot_count": "同上，**不存在的字段名**（真实读数 20 条，初稿误写为空榜）",
 }
 
 

@@ -49,8 +49,19 @@ pub struct LockContentionSummary {
     pub rejected_without_evidence: usize,
     pub uncalibrated: usize,
     pub open_waits: usize,
-    /// 只有单次快照、任何时长都给不出（此时本段只出「谁在等谁」）
+    /// 单次快照口径下任何时长都给不出（此时本段只出「谁在等谁」）
     pub snapshot_only: bool,
+    /// `snapshot_only` 的**成因码**（T-6a）。`snapshot_only = false` 时为 `None`。
+    ///
+    /// `SINGLE_SNAPSHOT` = 现场只有一份 dump；`NO_CROSS_SNAPSHOT_INTERVAL` = 有 ≥2 份
+    /// 但时间戳算不出间隔（同秒 `kill -3` 常见）；`NO_REPEATED_WAIT` = 间隔能算但跨快照
+    /// 没有重复的等待关系。三者给的证据强度完全不同，过去合成一句「只有单次快照」，
+    /// 在同秒采集的现场里与同输出的 `snapshot_count` 直接矛盾。
+    pub snapshot_only_basis: Option<String>,
+    /// 跨快照间隔（毫秒）。`None` = 时间戳定不出间隔（此时下界口径不可用）。
+    pub cross_snapshot_interval_ms: Option<i64>,
+    /// 跨快照能对齐的等待关系数（未按间隔过滤，纯事实计数）。
+    pub cross_snapshot_repeat_pairs: usize,
     pub totals_by_caliber: Vec<CaliberRow>,
     /// 可对外发布的总时长；跨口径时为 `None`（§9.1 末段）
     pub publishable_total_ns: Option<u64>,

@@ -70,6 +70,11 @@ impl LockService {
 
         // 跨快照重复等待关系：只有两份以上快照才给得出，且间隔必须能算（否则不建）。
         let repeats = repeated_observations(&bundle);
+        // 成因与配套事实必须在同一个 bundle 上判定：`snapshot_only` 光看 repeats，
+        // 会把「两份同秒采集」说成「只有单次快照」（T-6a）。
+        let snapshot_only_basis = classify_snapshot_only_basis(&bundle, &repeats);
+        let cross_interval_ms = cross_snapshot_interval(&bundle).map(|ns| ns / 1_000_000);
+        let repeat_pairs = cross_snapshot_repeat_pairs(&bundle);
         let report = contention::correlate(&contention::ContentionInput {
             events: &bundle.events,
             observed_at: &observed_at,
@@ -140,11 +145,28 @@ impl LockService {
             ));
         }
         if report.snapshot_only {
-            notes.push(
-                "只有单次快照：任何等待时长都给不出（精确值、下界、估算、依实现四类皆无），\
-                 本段只输出「谁在等哪把锁、谁持有」的瞬时关系。"
+            // 成因分三种，说错一种就是把现场抹掉（T-6a）：过去不分成因，
+            // 两份同秒采集的现场被统一披露成「只有单次快照」，与同输出的
+            // `snapshot_count = 2` 自相矛盾。
+            let note = match snapshot_only_basis.as_deref() {
+                Some("NO_CROSS_SNAPSHOT_INTERVAL") => format!(
+                    "采到 {} 份快照，但相邻两份的时间戳定不出间隔（同秒采集或时间行缺失）：\
+                     下界时长依赖间隔，间隔取不到即四类时长皆无（精确值、下界、估算、依实现）。\
+                     跨快照可对齐的等待关系 {} 条——这支撑「同一条等待关系在两次采集里都存在」\
+                     的**定性**说法，支撑不了任何纳秒数字。本段只输出「谁在等哪把锁、谁持有」\
+                     的瞬时关系。",
+                    bundle.snapshot_count, repeat_pairs,
+                ),
+                Some("NO_REPEATED_WAIT") => format!(
+                    "快照间隔可定（{} ms），但跨快照没有重复出现的等待关系：\
+                     下界口径无对象可套，本段只输出「谁在等哪把锁、谁持有」的瞬时关系。",
+                    cross_interval_ms.unwrap_or_default(),
+                ),
+                _ => "只有单次快照：任何等待时长都给不出（精确值、下界、估算、依实现四类皆无），\
+                      本段只输出「谁在等哪把锁、谁持有」的瞬时关系。"
                     .to_string(),
-            );
+            };
+            notes.push(note);
         }
         if bundle.ledger.ownable_is_gap {
             notes.push(
@@ -169,6 +191,9 @@ impl LockService {
                 uncalibrated: report.uncalibrated,
                 open_waits: report.open_waits,
                 snapshot_only: report.snapshot_only,
+                snapshot_only_basis: snapshot_only_basis.clone(),
+                cross_snapshot_interval_ms: cross_interval_ms,
+                cross_snapshot_repeat_pairs: repeat_pairs,
                 totals_by_caliber: totals,
                 publishable_total_ns: publishable.as_ref().and_then(|total| total.sum_ns),
                 publishable_caliber: publishable.map(|total| format!("{:?}", total.caliber)),
@@ -222,25 +247,75 @@ impl LockService {
     }
 }
 
-/// 把两份快照里「同一条 (锁, 等待者) 的等待关系」配成重复观测。
+/// 相邻两份快照之间的可定时间隔（纳秒）。
 ///
-/// 间隔取不到（时间行缺失、两份快照同秒、或只有一份快照）时**不产出**重复项：
-/// 没有间隔就没有下界，硬给一个数会把 §9.1 的第 3 行读成第 1 行。
-fn repeated_observations(bundle: &DumpBundle) -> Vec<contention::RepeatObservation> {
+/// 取不到即 `None`：只有一份快照、时间行缺失、或两份同秒（真实现场就是这样——
+/// 四份 `kill -3` 的时间戳同一秒）。**同秒必须是同秒的样子**，不能因为
+/// 「有两份快照」就当成间隔已知。
+fn cross_snapshot_interval(bundle: &DumpBundle) -> Option<i64> {
     if bundle.snapshots.len() < 2 {
-        return Vec::new();
+        return None;
     }
     let (earlier, later) = (bundle.snapshots.len() - 2, bundle.snapshots.len() - 1);
     let (Some(first), Some(second)) = (
         bundle.snapshot_naive_ns[earlier],
         bundle.snapshot_naive_ns[later],
     ) else {
-        return Vec::new();
+        return None;
     };
     let delta = second.saturating_sub(first);
-    if delta <= 0 {
-        return Vec::new();
+    (delta > 0).then_some(delta)
+}
+
+/// 跨快照重复出现的等待关系条数（**与间隔能否定出无关**）。
+///
+/// 「同一 (锁, 等待者) 在两次采集里都堵着」是一个不依赖计时的事实，它能支撑
+/// 「这条等待关系持续存在」的定性说法，但支撑不了任何纳秒数字。
+fn cross_snapshot_repeat_pairs(bundle: &DumpBundle) -> usize {
+    if bundle.snapshots.len() < 2 {
+        return 0;
     }
+    let (earlier, later) = (bundle.snapshots.len() - 2, bundle.snapshots.len() - 1);
+    match (bundle.wait_pairs.get(earlier), bundle.wait_pairs.get(later)) {
+        (Some(a), Some(b)) => a.intersection(b).count(),
+        _ => 0,
+    }
+}
+
+/// `snapshot_only` 的成因（不靠文案猜）。
+///
+/// 这是 **T-6a** 的落点：`contention::correlate` 只能看 `repeats` 是否为空，
+/// 无从知道现场到底有几份快照，于是「两份同秒采集」被披露成「只有单次快照」——
+/// 同一份输出里 `lifecycle.single_snapshot = false` 与 `snapshot_count = 2`
+/// 直接跟这句话打架。成因判定需要 bundle，因此只能在服务层做。
+fn classify_snapshot_only_basis(
+    bundle: &DumpBundle,
+    repeats: &[contention::RepeatObservation],
+) -> Option<String> {
+    if !repeats.is_empty() {
+        return None;
+    }
+    Some(
+        if bundle.snapshots.len() < 2 {
+            "SINGLE_SNAPSHOT"
+        } else if cross_snapshot_interval(bundle).is_none() {
+            "NO_CROSS_SNAPSHOT_INTERVAL"
+        } else {
+            "NO_REPEATED_WAIT"
+        }
+        .to_string(),
+    )
+}
+
+/// 把两份快照里「同一条 (锁, 等待者) 的等待关系」配成重复观测。
+///
+/// 间隔取不到（时间行缺失、两份快照同秒、或只有一份快照）时**不产出**重复项：
+/// 没有间隔就没有下界，硬给一个数会把 §9.1 的第 3 行读成第 1 行。
+fn repeated_observations(bundle: &DumpBundle) -> Vec<contention::RepeatObservation> {
+    let Some(delta) = cross_snapshot_interval(bundle) else {
+        return Vec::new();
+    };
+    let (earlier, later) = (bundle.snapshots.len() - 2, bundle.snapshots.len() - 1);
     let interval = Duration::from_nanos(delta);
     bundle.wait_pairs[earlier]
         .intersection(&bundle.wait_pairs[later])

@@ -130,9 +130,24 @@ impl<'a> LockReport<'a> {
             contention.rejected_without_evidence,
             contention.open_waits
         ));
+        // 「时长给不出」的成因必须一起出，否则两份同秒采集会被读成只采了一份（T-6a）。
+        let basis = contention
+            .snapshot_only_basis
+            .as_deref()
+            .map_or_else(String::new, |code| {
+                format!(
+                    "（成因 {code}，快照 {} 份，跨快照间隔 {}，可对齐的等待关系 {} 条）",
+                    report.snapshot_count,
+                    contention
+                        .cross_snapshot_interval_ms
+                        .map_or_else(|| "取不到".to_string(), |ms| format!("{ms} ms")),
+                    contention.cross_snapshot_repeat_pairs,
+                )
+            });
         out.push_str(&format!(
-            "- 只有单次快照：{}；能否断言持续竞争：{}\n",
+            "- 单次快照口径（本段无任何时长）：{}{}；能否断言持续竞争：{}\n",
             yes_no(contention.snapshot_only),
+            basis,
             yes_no(contention.sustained_is_assertable)
         ));
         out.push_str(&format!(

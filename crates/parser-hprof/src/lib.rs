@@ -108,9 +108,19 @@ pub mod hprof_issue {
     pub const RECORD_LENGTH_MISMATCH: &str = "RECORD_LENGTH_MISMATCH";
     /// 文件末尾在记录边界处截断（§7.4 第 9 项：尾部不完整不得当合法结束）。
     pub const TRUNCATED_INPUT: &str = "TRUNCATED_INPUT";
+    /// 入口体检按 heap 段声明字节预告「按当前预算索引装不下」（**D-389**）。
+    ///
+    /// 登记前的现场：同一份 483 MB 堆，`data inspect` 出 `issues: [] / ready: true`，
+    /// `memory analyze` 立刻 PARTIAL——两个子命令对同一输入给出相反判断。
+    pub const INDEX_BUDGET_FORECAST: &str = "INDEX_BUDGET_FORECAST";
+    /// `estimated_records` 是**顶层记录**口径，与 heap 段内子记录/对象数差一个数量级（**D-389**）。
+    ///
+    /// 实测 551 868（顶层）vs 4 540 890（子记录）——低估 8.1 倍，而这个数字过去带着
+    /// `confidence: HIGH` 原样输出，既不说明口径也不给区间。
+    pub const ESTIMATED_RECORDS_TOP_LEVEL_ONLY: &str = "ESTIMATED_RECORDS_TOP_LEVEL_ONLY";
 
     /// 本模块补充的问题码全集（供守护测试核对没有游离码）。
-    pub const ALL: [&str; 14] = [
+    pub const ALL: [&str; 16] = [
         CAPABILITY_NOT_DELIVERED,
         BAD_MAGIC,
         HEADER_ONLY_EVIDENCE,
@@ -125,6 +135,8 @@ pub mod hprof_issue {
         SUBRECORD_OVER_BUDGET,
         RECORD_LENGTH_MISMATCH,
         TRUNCATED_INPUT,
+        INDEX_BUDGET_FORECAST,
+        ESTIMATED_RECORDS_TOP_LEVEL_ONLY,
     ];
 }
 
@@ -141,6 +153,17 @@ const KNOWN_VERSION_TAIL: &[u8] = b"0123";
 
 /// 读头所需的最小字节数（魔数前缀 + 版本尾 + NUL）。
 const HEAD_LEN: usize = MAGIC_PREFIX.len() + 2;
+
+/// 体检阶段推算对象数用的**典型 heap 子记录字节数**（**D-389** 预算预告用）。
+///
+/// 取值依据：真实生产样本（483 228 347 B 堆）上子记录 4 540 890 条、对象 4 489 481 个，
+/// 平均 ≈ 106 字节/条。这里取 64 是**偏保守**的一侧——估出的对象数偏多、预告偏严。
+/// 取向理由：入口体检漏报的代价是用户等 19 分钟拿到一份类维度全丢的 PARTIAL 报告，
+/// 误报的代价只是一条 Info/Warning 文案，两者不对等。
+///
+/// 它**不参与**任何精确对账，只用于 `data inspect` 阶段的量级预告；真正决定索引
+/// 何时停插的是 [`crate::index::Budget`] 的逐条记账。
+const TYPICAL_SUBRECORD_BYTES: u64 = 64;
 
 /// 解析出的 HPROF 文件头版本。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -311,18 +334,19 @@ impl Parser for HprofParser {
         let mut estimated = 0u64;
         let mut ok = true;
         let mut scanned = 0u64;
+        // **D-389**：heap 段声明的总字节。顶层记录条数与它不成比例（一份 483 MB 的堆
+        // 只有 551 868 条顶层记录却有 4 540 890 条子记录），预算预告只能看字节。
+        let mut heap_bytes = 0u64;
         match records::RecordStream::open(input) {
             Ok(mut stream) => {
                 loop {
                     match stream.next(options.max_record_size) {
                         Ok(None) => break,
-                        // heap 段与超预算记录都必须把声明的字节跳完，否则下一条
-                        // 记录头会从 payload 中间读起（POC-04 §7.4 的错位同型问题）。
-                        Ok(Some(
-                            records::TopRecord::HeapSegment { length, .. }
-                            | records::TopRecord::TooLarge { length, .. },
-                        )) => {
+                        // heap 段必须把声明的字节跳完，否则下一条记录头会从 payload
+                        // 中间读起（POC-04 §7.4 的错位同型问题）。
+                        Ok(Some(records::TopRecord::HeapSegment { length, .. })) => {
                             estimated += 1;
+                            heap_bytes += u64::from(length);
                             if stream.skip_bytes(u64::from(length)).is_err() {
                                 ok = false;
                                 issues.push(ParseIssue::error(
@@ -333,6 +357,22 @@ impl Parser for HprofParser {
                                     ),
                                 ));
                                 break;
+                            }
+                        }
+                        // **不能**再 skip：`RecordStream::next` 生成 `TooLarge` 时已经
+                        // `drain` 过整段并把 `offset` 推到下一条记录（`records.rs:489-499`）。
+                        // 旧代码把 `TooLarge` 与 `HeapSegment` 合并在同一臂里重复跳过，
+                        // 于是 `max_record_size` 调小后体检遍历会从文件中间读起——
+                        // 新登记为 **D-392**（D-389 的同函数附带发现）。
+                        Ok(Some(records::TopRecord::TooLarge { tag, length, .. })) => {
+                            estimated += 1;
+                            // 超预算的 heap 段同样是堆字节：漏算它会让预告随
+                            // `max_record_size` 档位变化，而对象数与它无关。
+                            if matches!(
+                                tag,
+                                records::TAG_HEAP_DUMP | records::TAG_HEAP_DUMP_SEGMENT
+                            ) {
+                                heap_bytes += u64::from(length);
                             }
                         }
                         Ok(Some(_)) => estimated += 1,
@@ -356,6 +396,7 @@ impl Parser for HprofParser {
                 ));
             }
         }
+        issues.extend(budget_forecast(&probe, options, heap_bytes, estimated));
         Ok(ValidationResult {
             ok,
             input_size: Some(scanned),
@@ -372,6 +413,106 @@ impl Parser for HprofParser {
     ) -> ParserResult<ParseReport> {
         stream::parse(&mut input, &options, sink)
     }
+}
+
+/// 入口体检的**预算预告 + 估算口径**（**D-389**）。
+///
+/// 登记前的现场：同一份 483 228 347 B 的堆，`data inspect` 出 `confidence: HIGH /
+/// issues: [] / ready: true`，紧接着 `memory analyze` 给 `PARTIAL_SUCCESS`（rc=17）——
+/// 门禁说可用、执行说不可用，两句相反的话分在两个子命令里。
+///
+/// 缺口不是判定逻辑，是**体检从不把已在手的数字对起来**：`size_bytes` 与
+/// `capabilities.requires_index` 同属一份报告，却没有任何一条判据把它们与
+/// `memory_limit_bytes` 换算出的索引预算比一比。本函数补的就是这条判据，并顺手
+/// 交代 `estimated_records` 的口径（顶层记录 ≠ 对象数，实测差 8.1 倍）。
+///
+/// 判定只**披露**不改 `ok`：同一份文件在 `--memory-limit 8g` 下全量通过
+/// （`records_failed=0`），说明结构上确实可解析，把 `ready` 翻成 false 是另一种失真。
+/// 正确的说法是「能解析，但按当前预算会降级，需要 ≥ N 字节」。
+fn budget_forecast(
+    probe: &detector::Probe,
+    options: &ParseOptions,
+    heap_bytes: u64,
+    estimated: u64,
+) -> Vec<ParseIssue> {
+    let mut out = Vec::new();
+    // 没有堆段就没有索引可言：`HEAD_LEN` 级别的极小输入与纯结构件走这条出口，
+    // 不给 0/0 造成的假预告。
+    if heap_bytes == 0 {
+        return out;
+    }
+    // 一条 `INSTANCE_DUMP` 的最小长度 = tag 1 + 对象 id + 栈序列号 4 + 类对象 id + 字段区长度 4。
+    // 这是对象数的**上界**分母（`idsize` 只来自文件头字段，取不到时按 64 位宽算）。
+    let idsize = probe
+        .header
+        .as_ref()
+        .map_or(8, |header| header.identifier_size.bytes() as u64);
+    let min_sub = 9 + 2 * idsize;
+    let budget = stream::index_budget(options);
+    let entry = index::OBJECT_ENTRY_BYTES;
+    let typical_objects = heap_bytes / TYPICAL_SUBRECORD_BYTES;
+    let worst_objects = heap_bytes / min_sub;
+    let need_typical = typical_objects.saturating_mul(entry);
+    let need_worst = worst_objects.saturating_mul(entry);
+
+    // 索引预算只吃 `memory_limit_bytes` 的一部分，反推预算时要除回去，
+    // 否则给用户的建议值本身就不够（建议 192 MiB 却仍需 192 MiB 索引）。
+    let permille = u64::from(u32::try_from(stream::INDEX_BUDGET_PERMILLE).unwrap_or(u32::MAX));
+    let suggest = |need: u64| need.saturating_mul(1_000).div_ceil(permille);
+
+    if need_typical > budget {
+        out.push(ParseIssue::warning(
+            hprof_issue::INDEX_BUDGET_FORECAST,
+            format!(
+                "堆段声明 {}（按典型子记录 {TYPICAL_SUBRECORD_BYTES} B/条推算约 {typical_objects} 个对象）\
+                 需要索引约 {}，超过当前索引预算 {}（= memory_limit_bytes {} 的 {permille}‰）：\
+                 二级索引约在 {} 个对象处停插，届时类名反查、按 objId 定位与引用边统计一并降级。\
+                 把 memory_limit 提到 ≥ {} 可整份装入索引；按最坏布局（每条子记录都是最小实例，\
+                 {worst_objects} 个对象）则需要 {}。",
+                mib(heap_bytes),
+                mib(need_typical),
+                mib(budget),
+                mib(options.memory_limit_bytes),
+                budget / entry,
+                mib(suggest(need_typical)),
+                mib(suggest(need_worst)),
+            ),
+        ));
+    } else if need_worst > budget {
+        out.push(ParseIssue::info(
+            hprof_issue::INDEX_BUDGET_FORECAST,
+            format!(
+                "堆段声明 {}：按典型子记录长推算索引约 {}，在当前索引预算 {} 之内；\
+                 但若该堆以最小实例为主（上界 {worst_objects} 个对象、需 {}），索引仍会停插。\
+                 留出的余量只有 {:.1} 倍，属边缘档位。",
+                mib(heap_bytes),
+                mib(need_typical),
+                mib(budget),
+                mib(need_worst),
+                budget as f64 / need_typical.max(1) as f64,
+            ),
+        ));
+    }
+
+    // 估算口径：顶层记录数与对象数不是一个量级，`confidence: HIGH` 不等于估算精确。
+    if typical_objects > estimated.saturating_mul(2) && estimated > 0 {
+        out.push(ParseIssue::info(
+            hprof_issue::ESTIMATED_RECORDS_TOP_LEVEL_ONLY,
+            format!(
+                "estimated_records = {estimated} 统计的是**顶层记录**（每个 heap 段算 1 条），\
+                 不是对象数也不是子记录数。按堆段 {} 推算对象约 {typical_objects} 个\
+                 （上界 {worst_objects}），比该估算高约 {:.1} 倍——容量规划请用对象数口径。",
+                mib(heap_bytes),
+                typical_objects as f64 / estimated as f64,
+            ),
+        ));
+    }
+    out
+}
+
+/// 字节数读数：同时给原值与 MiB，避免读者拿 8 位数字自己除错。
+fn mib(bytes: u64) -> String {
+    format!("{bytes} B（≈{:.1} MiB）", bytes as f64 / 1_048_576.0)
 }
 
 // 单元用例模块自带 `#[cfg(test)] mod tests { … }` 外壳（内含 `use super::*`），

@@ -39,7 +39,10 @@ const CLASS_FIELD_BYTES: u64 = 16;
 /// constant pool / static field 每条的估算字节（只为量级，不参与精确对账）。
 const CLASS_TABLE_ENTRY_BYTES: u64 = 8;
 /// 对象条目估算字节（`ObjectEntry` 48 字节 + `HashMap` 槽位与增长摊薄）。
-const OBJECT_ENTRY_BYTES: u64 = 64;
+///
+/// 公开给入口体检做**预算预告**（**D-389**）：`data inspect` 需要在不解析全文件的
+/// 前提下判断「这份堆按当前 `memory_limit_bytes` 装不进索引」，用的就是这个系数。
+pub const OBJECT_ENTRY_BYTES: u64 = 64;
 /// 字符串条目的固定估算字节（`String` 头 + 槽位；长度另计）。
 const STRING_ENTRY_BYTES: u64 = 48;
 /// root 集合每个新条目的估算字节（`HashSet<u64>` 槽位摊薄）。
