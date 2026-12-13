@@ -174,6 +174,23 @@ EXPLAINED = {
     "pool_kind": "同上，**不存在的字段名**（该键在四份 JSON 里根本不存在）",
     "top_locks": "同上，**不存在的字段名**（真实路径是 `data.contention.hotspots`），配套报告 §3.6 开头已登记",
     "hotspot_count": "同上，**不存在的字段名**（真实读数 20 条，初稿误写为空榜）",
+    # ---- 以下 14 条由 §23.16（**D-392** ~ **D-397**）引入 ----
+    # 与 §23.15 同一形态：全是结构体字段名 / 形参名 / 模块名 / git 短哈希，
+    # `DEF` 只认 `fn` 所以整批落进嫌疑。本节同样**不改判据**（D-391 仍待裁），只逐条写清它是什么。
+    "a476b88": "本轮基线的 **git commit 短哈希**（`test: P9 Windows x86_64 真机首轮验证与跨平台缺陷修复`），既非用例名也非标识符",
+    "class_loader_key": "结构体字段名（`crates/parser-core/src/ir.rs:608` 的 `pub class_loader_key: u64`；domain 侧同名可选字段在 `crates/domain/src/memory.rs:1075`），§23.16 D-394 用它说明「仅旁证命中」被单独计成 `id_only_hits`",
+    "graph_verdict": "`decide_exit_code` 的形参名（`crates/application/src/memory_service.rs:806`），§23.16 D-397 说的就是旧实现只看了它和 `confidence_limit` 两个入参",
+    "id_only_hits": "结构体字段名（`crates/application/src/memory_service.rs:414`，`LoaderClassifier` 的统计项），装「只靠 CLASS_DUMP 的 loader id 旁证命中」的实例数",
+    "issue_details": "结构体字段名（`crates/report/src/model/memory.rs:171` 的 `pub issue_details: Vec<ParseIssueSummary>`），§23.16 D-395 新增——改前回执里根本没有这个键",
+    "leak_candidates": "结构体字段名（`crates/report/src/model/memory.rs:145`），§23.16 用它做「13 条 H1 候选改前改后逐字节相同」的对账",
+    "load_classes": "结构体字段名（`crates/report/src/model/memory.rs:179`），§23.16 D-395 的 LOAD_CLASS 计数落点，实测 45 787",
+    "loaded_classes": "结构体字段名（`crates/analysis-memory/src/hotspot.rs:82` 的 `ClassLoaderRetained.loaded_classes`，报告侧同名字段在 `crates/report/src/model/memory.rs:85`），§23.16 D-394 用它证明多层 loader 的累加已穿透",
+    "max_record_size": "结构体字段名（`crates/parser-core/src/options.rs:30`），§23.16 D-392 说的「调小它之后体检走位从文件中间读起」调的就是它",
+    "memory_service": "模块名（`crates/application/src/lib.rs:37` 的 `pub mod memory_service;`），§23.16 用它标注 D-393 / D-394 / D-397 三处的落点文件",
+    "other_heap_records": "结构体字段名（`crates/report/src/model/memory.rs:183`），§23.16 D-395 八项等式的最后一项，实测 0",
+    "retained_by_idom": "结构体字段名（`crates/analysis-memory/src/hotspot.rs:54`，报告侧在 `crates/report/src/model/memory.rs:31`），§23.16 的分轮边界就是被它卡住的：`leak.rs` 引用它而它声明在第一条 commit 里",
+    "unmodeled_heap_records": "结构体字段名（`crates/report/src/model/memory.rs:181`），§23.16 D-395 八项等式的第七项，实测 0",
+    "vertex": "结构体字段名（`crates/analysis-memory/src/dominator.rs:66` 的 `vertex: Vec<u32>`），`dfs_order()` 返回的就是它——§23.16 D-394 的「逆 dfs 序即拓扑序」落在这条切片上",
 }
 
 

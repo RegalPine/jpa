@@ -13,10 +13,17 @@
 //!
 //! ## 四条启发式（v1，POC-04 §7.3 采纳）
 //!
-//! - **H1 支配树根下大 retained**：某节点 retained ≥ 阈值（默认 5% 总堆）且非 GC Root
-//!   本身；候选理由"该对象支配了整个堆的显著份额"。
-//! - **H2 单类集中度**：某 class_idx 的 retained 合计 ≥ 阈值（默认 20%）且实例数 ≥ 1000；
-//!   候选理由"同一类实例占据堆的显著份额，可能存在缓存/容器堆积"。
+//! **占比的分母一律是「可达堆」= 超级根的 retained（`dom.retained(0)`），不是 `Σ shallow`**
+//! （**D-385**）：分子是 retained（含被支配的下级）、分母是 shallow 合计，两者不同量纲，
+//! 真数据上会算出「占据全堆 314.2%」这种物理上不可能的读数。可达堆为 0 时占比出
+//! `n/a` 而不是 0%（见 [`share_text`]）。
+//!
+//! - **H1 支配树根下大 retained**：某节点 retained ≥ 阈值（默认占可达堆 5%）且非 GC Root
+//!   本身；候选理由"该对象支配了可达堆的显著份额"。
+//! - **H2 单类集中度**：某 class_idx 的 **by-idom retained**（每节点只计一次，可对账）
+//!   ≥ 阈值（默认占可达堆 20%）且实例数 ≥ 1000；候选理由"同一类实例占据可达堆的显著份额，
+//!   可能存在缓存/容器堆积"。`retained_sum`（嵌套重复计数的上界）只在理由里附带披露，
+//!   不参与阈值判定（**D-384**）。
 //! - **H3 大容器 + 深链**：数组或集合的 shallow ≥ 阈值，且其支配链上的 ClassLoader
 //!   非 SystemClassLoader 类；候选理由"某个非启动加载器的容器占据大量内存"。
 //! - **H4 Finalizer 队列滞留**：`GcRootKind::Finalizing` 的 root 数 ≥ 阈值（默认 100）
@@ -95,9 +102,9 @@ pub struct CandidateEvidence {
 /// 泄漏候选扫描阈值（保守默认，caller 可覆盖）。
 #[derive(Debug, Clone, Copy)]
 pub struct LeakThresholds {
-    /// H1：单点 retained ≥ 总堆 × `h1_retained_share`（0.0~1.0）
+    /// H1：单点 retained ≥ 可达堆 × `h1_retained_share`（0.0~1.0）
     pub h1_retained_share: f64,
-    /// H2：某类 retained ≥ 总堆 × `h2_class_share`
+    /// H2：某类按直接支配者归因的 retained ≥ 可达堆 × `h2_class_share`
     pub h2_class_share: f64,
     /// H2：某类实例数下限
     pub h2_min_instances: u64,
@@ -131,13 +138,14 @@ pub fn scan(
     dom: &DominatorTree,
     thresholds: &LeakThresholds,
 ) -> Vec<LeakCandidate> {
-    let total_heap: u64 = (0..graph.node_count())
-        .filter_map(|i| graph.node(i))
-        .map(|n| u64::from(n.shallow))
-        .sum();
+    // 百分比的分母必须与分子**同量纲**（**D-385**）：H1/H2 的分子是支配树的 retained，
+    // 分母就得是可达堆总量 = 超级根 retained（`INV-2` 保证它 ≤ 图内 Σshallow）。
+    // 过去分母取的是图内 Σshallow（含不可达），分子是 retained——两个量纲，叠加
+    // `retained_sum` 的重复计数，就能算出「占全堆 314.2%」这种中文报告里不可能成立的占比。
+    let reachable = dom.retained(0);
     let mut out: Vec<LeakCandidate> = Vec::new();
-    out.extend(scan_h1(graph, dom, thresholds, total_heap));
-    out.extend(scan_h2(graph, dom, thresholds, total_heap));
+    out.extend(scan_h1(graph, dom, thresholds, reachable));
+    out.extend(scan_h2(graph, dom, thresholds, reachable));
     out.extend(scan_h3(graph, dom, thresholds));
     out.extend(scan_h4(graph, dom, thresholds));
     out.sort_by(|a, b| {
@@ -149,6 +157,29 @@ pub fn scan(
     out
 }
 
+/// 占比文本（**D-385**）：分母 ≤ 0 时输出 `n/a` 而不是硬算。
+///
+/// 仓内其它百分比已有同口径先例：`task/src/core.rs` 与 `contracts/src/lib.rs` 用
+/// `ratio.clamp(0.0, 1.0)`，`analysis-cpu/src/metric.rs` 在分母不合法时出
+/// 「n/a（分母 {}，不可计算）」。内存侧两条启发式过去两样都没走。
+///
+/// **`part > whole` 不 clamp**：这种读数在支配树里结构不可能（子节点保留量不会超过根），
+/// 出现即说明上游口径有缺陷。早期版本把它 clamp 成「100.0%」，等于把 **D-393**（不可达节点
+/// 带着自己的 shallow 冒充 retained 进 H1 候选）压成一个看起来合理的数字——这与 **D-388**
+/// 「把未统计渲染成 0」同族，属于用格式化掩盖错误。改为原样报出并明写不自洽。
+fn share_text(part: u64, whole: u64) -> String {
+    if whole == 0 {
+        return "n/a（可达堆为 0，占比不可计算）".to_string();
+    }
+    if part > whole {
+        let pct = (part as f64 / whole as f64) * 100.0;
+        return format!(
+            "不自洽（{part} 字节 > 可达堆合计 {whole} 字节，占比 {pct:.1}%，读数不可信）"
+        );
+    }
+    format!("{:.1}%", (part as f64 / whole as f64) * 100.0)
+}
+
 const fn confidence_rank(c: Confidence) -> u8 {
     match c {
         Confidence::Low => 0,
@@ -157,20 +188,27 @@ const fn confidence_rank(c: Confidence) -> u8 {
     }
 }
 
-/// H1：单点 retained ≥ 总堆 × share 且节点不是 GC Root。
+/// H1：单点 retained ≥ 可达堆 × share 且节点不是 GC Root。
+///
+/// 分母是**可达堆**（超级根 retained），不是图内 Σshallow：后者含不可达对象，
+/// 与支配树量纲不一致（**D-385**）。
+///
+/// 候选域**只取可达节点**（`dom.idom(idx)` 为 `None` 即不可达，直接跳过）：
+/// 不可达对象已经不被任何东西持有，报成"泄漏候选"是反向结论（**D-393**）。
 fn scan_h1(
     graph: &ObjectGraph,
     dom: &DominatorTree,
     th: &LeakThresholds,
-    total: u64,
+    reachable: u64,
 ) -> Vec<LeakCandidate> {
-    let threshold = (total as f64 * th.h1_retained_share).floor() as u64;
+    let threshold = (reachable as f64 * th.h1_retained_share).floor() as u64;
     if threshold == 0 {
         return Vec::new();
     }
     (1..graph.node_count())
         .filter_map(|idx| {
             let n = graph.node(idx)?;
+            dom.idom(idx)?;
             let retained = dom.retained(idx);
             if retained >= threshold && !n.is_root {
                 Some(LeakCandidate {
@@ -180,9 +218,10 @@ fn scan_h1(
                     retained_bytes: retained,
                     instance_count: 1,
                     reason: format!(
-                        "非 GC Root 的节点支配了全堆的 {:.1}%（retained {} 字节）",
-                        (retained as f64 / total as f64) * 100.0,
-                        retained
+                        "非 GC Root 的节点支配了可达堆的 {}（retained {} 字节，可达堆合计 {} 字节）",
+                        share_text(retained, reachable),
+                        retained,
+                        reachable
                     ),
                     disproof: "若同一 objId 在多个 dump 中 retained 单调下降，\
                         或该节点被业务确认为合法长生命周期缓存，本候选不成立。"
@@ -201,21 +240,27 @@ fn scan_h1(
         .collect()
 }
 
-/// H2：某 class 的 retained 合计 ≥ 总堆 × share 且实例数 ≥ 阈值。
+/// H2：某类**按直接支配者归因**的 retained ≥ 可达堆 × share 且实例数 ≥ 阈值。
+///
+/// 分子刻意**不用** `retained_sum`：那一列把同类节点的支配子树逐个相加，同类互相支配时
+/// 子树嵌套，实测比真实保留量大 4.1 倍（**D-384**）。`retained_by_idom` 一个节点只归一处，
+/// 与分母同为 retained 量纲，占比因此不可能超过 100%（**D-385**）。
 fn scan_h2(
     graph: &ObjectGraph,
     dom: &DominatorTree,
     th: &LeakThresholds,
-    total: u64,
+    reachable: u64,
 ) -> Vec<LeakCandidate> {
-    let threshold = (total as f64 * th.h2_class_share).floor() as u64;
+    let threshold = (reachable as f64 * th.h2_class_share).floor() as u64;
     if threshold == 0 {
         return Vec::new();
     }
     let hist = hotspot::class_histogram(graph, dom);
     hist.into_iter()
         .filter(|e| e.class_idx != u32::MAX)
-        .filter(|e| e.retained_sum >= threshold && e.instance_count >= th.h2_min_instances)
+        .filter(|e| {
+            e.retained_by_idom >= threshold && e.instance_count >= th.h2_min_instances
+        })
         .map(|e| {
             // 代表节点：该 class_idx 下第一个非 root 可达节点
             let rep = (1..graph.node_count())
@@ -226,13 +271,16 @@ fn scan_h2(
                 heuristic: Heuristic::ClassConcentration,
                 node_idx: rep,
                 obj_id: rep_obj,
-                retained_bytes: e.retained_sum,
+                retained_bytes: e.retained_by_idom,
                 instance_count: e.instance_count,
                 reason: format!(
-                    "class_idx {} 的 {} 个实例占据全堆 {:.1}%（retained {} 字节）",
+                    "按直接支配者归因，class_idx {} 的 {} 个实例占可达堆 {}（retained {} 字节，\
+                     可达堆合计 {} 字节）；逐节点支配子树相加为 {} 字节，含嵌套重复计数，只作上界读",
                     e.class_idx,
                     e.instance_count,
-                    (e.retained_sum as f64 / total as f64) * 100.0,
+                    share_text(e.retained_by_idom, reachable),
+                    e.retained_by_idom,
+                    reachable,
                     e.retained_sum
                 ),
                 disproof: "若该类是集合元素/字符串这类高频小对象且总量符合业务预期，\
@@ -242,7 +290,7 @@ fn scan_h2(
                 evidence: vec![CandidateEvidence {
                     idx: rep,
                     shallow: graph.node(rep).map_or(0, |n| n.shallow),
-                    retained: e.retained_sum,
+                    retained: e.retained_by_idom,
                 }],
             }
         })
@@ -399,6 +447,10 @@ mod tests {
         (src, dst, ReferenceStrength::Strong)
     }
 
+    fn weak(src: u64, dst: u64) -> (u64, u64, ReferenceStrength) {
+        (src, dst, ReferenceStrength::Weak)
+    }
+
     fn root(id: u64, kind: GcRootKind) -> (u64, GcRootKind) {
         (id, kind)
     }
@@ -432,6 +484,65 @@ mod tests {
             .expect("H1 应命中");
         assert_eq!(h1.obj_id, 2);
         assert!(!contains_forbidden_word(&h1.reason));
+    }
+
+    /// 不可达对象不得进 H1（**D-393**）。
+    ///
+    /// 夹具照真数据形态搭：一个只被弱引用挂住的四 MB 数组，堆里真正可达的只有 140 字节。
+    /// 修 `compute_retained` 之前，那个数组带着自己的 shallow 冒充 retained，会以
+    /// 「支配了可达堆的 100.0%」挤掉真正的候选并占住 Top-1。
+    #[test]
+    fn h1_skips_objects_that_are_no_longer_reachable() {
+        let g = build_compact(
+            &[inst(1, 100, 0), inst(2, 40, 0), arr(3, 4_000_016)],
+            &[strong(1, 2), weak(1, 3)],
+            &[root(1, GcRootKind::JavaFrame)],
+            crate::graph::ReachabilityPolicy::StrongOnly,
+        );
+        let dt = dominator::build(&g, crate::graph::ReachabilityPolicy::StrongOnly);
+        assert_eq!(dt.unreachable(), 1, "夹具本身要先立住：objId 3 不可达");
+        let th = LeakThresholds {
+            h1_retained_share: 0.05,
+            ..LeakThresholds::default()
+        };
+        let out = scan(&g, &dt, &th);
+        assert!(
+            out.iter()
+                .all(|c| c.heuristic != Heuristic::DominatedRetained || c.obj_id != 3),
+            "不可达对象成了 H1 泄漏候选：{:?}",
+            out.iter()
+                .map(|c| (c.heuristic, c.obj_id, c.retained_bytes))
+                .collect::<Vec<_>>()
+        );
+        // 剩下的候选里没有"比可达堆还大"的保留量
+        let reachable = dt.retained(0);
+        assert_eq!(reachable, 140);
+        assert!(
+            out.iter().all(|c| c.retained_bytes <= reachable),
+            "候选 retained 超过可达堆合计：{:?}",
+            out.iter()
+                .map(|c| (c.obj_id, c.retained_bytes))
+                .collect::<Vec<_>>()
+        );
+    }
+
+    /// 占比文本不得用 clamp 抹平不自洽的读数（**D-393** 的呈现侧）。
+    #[test]
+    fn share_text_names_an_impossible_ratio_instead_of_clamping() {
+        // 正常档
+        assert_eq!(share_text(700, 1_400), "50.0%");
+        assert_eq!(share_text(1_400, 1_400), "100.0%");
+        // 分母为 0 → n/a，不是 0%
+        assert_eq!(
+            share_text(10, 0),
+            "n/a（可达堆为 0，占比不可计算）",
+            "分母 0 必须出 n/a"
+        );
+        // 分子 > 分母 → 明写不自洽，两个原始读数都要在文案里，且不得出现被 clamp 出来的整值
+        let bad = share_text(4_000_016, 1_137_523);
+        assert!(bad.contains("不自洽"), "{bad}");
+        assert!(bad.contains("4000016") && bad.contains("1137523"), "{bad}");
+        assert!(!bad.ends_with("100.0%"), "不得把超额读数压成 100%：{bad}");
     }
 
     #[test]

@@ -15,18 +15,39 @@ use std::collections::BTreeMap;
 #[allow(missing_docs)]
 pub struct ClassHistogramSummary {
     pub class_idx: u32,
+    /// 类名。`None` = 该类没有 CLASS_DUMP / LOAD_CLASS 依据，**不得编一个名字**。
+    ///
+    /// 此前产品视图只有 `class_idx` 一列数字，直方图对人不可读——算法层的紧凑索引
+    /// 需要 application 侧的类对照表才能还原，故本列由上层注入。
+    pub class_name: Option<String>,
     pub instance_count: u64,
     pub shallow_sum: u64,
+    /// 逐节点支配子树相加（**含嵌套重复计数**，只作上界读，不可与 `shallow_sum` 对账）。
     pub retained_sum: u64,
+    /// 按直接支配者所属类归因的 retained（每个节点的 shallow 只计一次，**可对账**）。
+    ///
+    /// 产品视图必须两列同时出：只有 `retained_sum` 时，读者拿它当"这类占了多少堆"，
+    /// 而它是被重复计数放大过的（**D-384**）。
+    pub retained_by_idom: u64,
 }
 
 impl From<&ClassHistogramEntry> for ClassHistogramSummary {
     fn from(e: &ClassHistogramEntry) -> Self {
+        Self::with_name(e, None)
+    }
+}
+
+impl ClassHistogramSummary {
+    /// 带类名的构造（application 侧持有 `class_idx` → 名字 的对照表时用这个）。
+    #[must_use]
+    pub fn with_name(e: &ClassHistogramEntry, name: Option<&str>) -> Self {
         Self {
             class_idx: e.class_idx,
+            class_name: name.map(str::to_string),
             instance_count: e.instance_count,
             shallow_sum: e.shallow_sum,
             retained_sum: e.retained_sum,
+            retained_by_idom: e.retained_by_idom,
         }
     }
 }
@@ -131,20 +152,51 @@ pub struct MemoryAnalysisReport {
 }
 
 /// 解析阶段摘要。
+///
+/// **heap 子记录分解必须可对账**（**D-395**）：`heap_sub_records` 恒等于下面八项之和
+/// （`class_dumps + instance_dumps + object_arrays + primitive_arrays + gc_roots +
+/// load_classes + unmodeled_heap_records + other_heap_records`）。此前 `LOAD_CLASS`
+/// 落进 `_ => {}` 被静默吞掉，于是五个计数加不出总数，而 `records` 又等于
+/// `heap_sub_records`——真实快照上 45 787 条 LOAD_CLASS 在报告里凭空消失。
 #[derive(Debug, Clone, serde::Serialize)]
 #[allow(missing_docs)]
 pub struct ParseSummary {
     pub records: u64,
     pub partial_records: u64,
+    /// 解析问题条数（**总数**；[`Self::issue_details`] 是其明细，超长时截断并以显式标记收尾）。
     pub issues: u64,
+    /// 解析问题明细（码 / 严重度 / 说明 / 是否可恢复）。
+    ///
+    /// 此前只留 `len()`，应用层把明细全丢了——报告里「issue 2」无从知道是哪两条。
+    pub issue_details: Vec<ParseIssueSummary>,
     pub heap_sub_records: u64,
     pub class_dumps: u64,
     pub instance_dumps: u64,
     pub object_arrays: u64,
     pub primitive_arrays: u64,
     pub gc_roots: u64,
+    /// 顶层 `LOAD_CLASS`（类名的唯一权威来源，JPA-03-007 §7.2）。
+    pub load_classes: u64,
+    /// heap 子记录里 tag 未建模的那部分（只留定位，不产出语义）。
+    pub unmodeled_heap_records: u64,
+    /// 已建模但不属上面六类的 heap 子记录（`Extension` / `PrimitiveArrayNoData` 等）。
+    pub other_heap_records: u64,
+    /// 未知记录总数 = `unmodeled_heap_records` + 顶层 `ParsedPayload::Unknown` 载荷。
     pub unknown_records: u64,
     pub confidence_limit: Option<String>,
+}
+
+/// 解析问题明细（产品视图）。
+///
+/// application 层从 `jpa_data_format::ParseIssue` 投影而来；本层**不**依赖解析层
+/// （报告只做渲染），因此严重度用稳定标签串而不是解析层的枚举。
+#[derive(Debug, Clone, serde::Serialize)]
+#[allow(missing_docs)]
+pub struct ParseIssueSummary {
+    pub code: String,
+    pub severity: String,
+    pub message: String,
+    pub recoverable: bool,
 }
 
 /// 图阶段摘要。

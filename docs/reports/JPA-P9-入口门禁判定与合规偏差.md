@@ -2268,7 +2268,9 @@ D-372 是实施决定②时才发现的夹具校验器覆盖面缺口，不在�
 加一条测试件永真断言，前七条没有一条会在夹具上现形，而第八条正是它们不可见的原因。
 **D-391 由 §23.15 占用**——它不是产品缺陷，是判据件 `DEF` 定义面的漏收
 （`pub const fn` 与 `pub` 字段声明两类，配套报告侧实测 54 个嫌疑里 50 个属后者）。
-下一轮起点：D-392 / PD-130**（纪律面本轮无新增）。
+**§23.16 的修代码轮续占 D-392 ~ D-397**（六条全部改到实现，含 §23.14 五条待裁的落地），
+纪律面 **PD-130**（fmt 门禁排序）。
+下一轮起点：**D-398 / PD-131**。
 本轮**未**新增风险表行、**未**建
 ADR-011——理由与影响见 §23.9 第 4 行（`p9-exit-gate.sh` 段三对 87 数据行的断言构成基准，动行数为零）。
 
@@ -2835,6 +2837,190 @@ D-386 的塌缩不是布局误读造成的。
 | # | 待裁问题 | 两种口径的后果 |
 |---|---|---|
 | 5 | `DEF` 是否扩到「字段声明 + `const`/`async`/`extern` 前缀的 `fn`」 | 扩 = 判据件对本仓的主要引用面（输出 DTO 字段）开始有效，`EXPLAINED` 里 50 条人工债可清；不扩 = 每个新文档都要手抄一遍字段名清单，且人工债越多，真假的信噪比越低 |
+
+### 23.16 修代码轮（**D-392** ~ **D-397**）：§23.14 的五条待裁全部落到实现
+
+§23.14 末尾留了五条待裁，本节是它的执行结果：**六条全改到代码里**，一条没有靠放宽口径过关；
+其中 **D-392** 不是待裁项，是修 **D-389** 时在同一个函数里撞见的第二个缺陷。
+
+样本与 §23.14 **不同份**：`<服务名>_2026-12-04113140.hpro`，1 138 623 308 B，
+`sha256:04d790f7b6a1353dc6941ec75a4e6afaf9ddc02a1866e0f585a2882885b06f28`，
+`JAVA PROFILE 1.0.2`，heap 段声明 1 104 834 070 B（≈1 053.7 MiB），顶层记录 524 710 条
+——改前回执里那两条 `sha256` 与本轮独立重算逐字相同，所以下面所有 before/after 都是同一份输入。
+取证件仍按 D-301 口径**不入库**：`.qoder-tmp/analyze-3control.json`（改前）/
+`analyze-3control-v2.json`（改后）/ `inspect-3control{,-v2}.json` / `v2-numbers.txt` /
+`v1-v2-diff.txt`（两份 JSON 拍平后逐键比对：68 键里 16 键不同、52 键相同）。
+
+**提交拆成两轮，边界按符号而不是按主题**：
+
+1. 第一条 commit = 9 files changed, **922 insertions(+), 93 deletions(-)**（`parser-hprof` 四件 +
+   `application/lock_service.rs` + `report/{lock,model/lock}.rs` + 本文 §23.14/§23.15 +
+   `scripts/dev/p9-case-name-audit.py`），含 D-385 / D-389 / **D-392** / D-390 / T-6a。
+2. 本条 commit = 9 个 `.rs`，**+1 508 / −143**，含 **D-393 ~ D-397**。
+
+切不开的证据：按轮次直切会让第一条**不可编译**——`leak.rs`（D-393）引用 `retained_by_idom`、
+`app-cli/main.rs` 引用 `inspect_at_budget`、`parser-core/registry.rs` 引用 `inspect_with`，
+而这三个符号都声明在本轮的 `hotspot.rs` / `model/memory.rs` / `import_service.rs` 里。
+判定用的是「HEAD 版本不存在该符号 + 被第一条引用」，实测 12 处命中，故把这三件下沉到第二条。
+第一条的树**实测过**而不是推断：临时 worktree + 共享 target 跑
+`cargo check --offline --workspace --all-targets` ⇒ rc=0、0 error、57.8 s；
+`cargo fmt --check`（六个受影响 crate）⇒ rc=0、5.3 s。
+
+**D-392 · `validate()` 把「超大顶层记录」与「heap 段」合臂处理并重复跳过，`max_record_size` 调小后体检遍历从文件中间读起。**
+
+- 落点第一条 commit，`crates/parser-hprof/src/lib.rs:362-366`。契约是
+  `RecordStream::next` 产出 `TooLarge` 时**已经** `drain` 过整段并把 offset 推到下一条记录
+  （`records.rs:489-499`），旧代码在同一臂里再 `skip_bytes(length)` ⇒ 对同一条记录跳过两次。
+- 为什么 §23.14 没抓到它：那条臂只在「单条顶层记录超预算」时走到，而仓内没有一份夹具会让
+  顶层记录超限——与 **D-390**「唯一覆盖该分支的断言是永真的」同一成因，只是这次是分支本身不可达。
+- 修法：`TooLarge` 独立成臂、不再 skip，并把超预算的 heap 段字节计入预算预告；
+  回归钉 `an_oversized_top_record_does_not_desync_the_inspection_walk`（`tests.rs:1285`）。
+
+**D-393 · 不可达对象带着自己的 shallow 冒充 retained 流进 H1，四条不变量全部放行。**
+
+- 现场（§23.14 那份 483 MB 件，`dominator.rs:479-484` 逐字记录）：某个已失效的大数组
+  reported `retained = 4 000 016`，而它声称「支配」的可达堆合计只有 `1 137 523` 字节——
+  **子节点保留量超过整棵树根部的保留量**，结构上不可能，却成了泄漏候选的第一名。
+- 根因：`compute_retained` 对**全部**节点播种 shallow，累加循环却只走 `vertex`（可达），
+  于是不可达节点把播种值原样留在数组里当成自己的 retained。这不是渲染层问题，是数据层。
+- 四条不变量逐条为什么抓不到：INV-1 是单点自洽（`retained ≥ shallow` 对不可达节点恰好成立）、
+  INV-2 只看超级根、INV-3 只走 idom 链、INV-4 只算超级根的直接可达子节点 ⇒ 追加 **INV-5**
+  （不可达 retained 恒 0；可达节点 retained ≤ 超级根 retained），让它在 verdict 里当场暴露而不是流到报告。
+- 同一次修复连带三处：`scan_h1` 只取可达节点；呈现侧**不做 clamp**，分子 > 分母时明写
+  「不自洽」并保留两个原始读数（`leak.rs:543-547` 的回归钉把 `4000016`/`1137523` 逐字钉住，
+  并要求文案不得以 `100.0%` 结尾）；caveats 增加一条口径说明（`memory_service.rs:224`）。
+- **复测读数没变，且这不算反证**：本份 1.06 GiB 件上 13 条 H1 候选改前改后逐字节相同
+  （`v1-v2-diff.txt` 里 `leak_candidates[0..5].*` 全落在「相同 52 键」内）。这条缺陷的触发条件是
+  「不可达对象挤进 H1」，本样本的 13 条恰好都可达。改前现场的 4 000 016 出自另一份样本，
+  两条读数不可互证，也不得混写成一条。
+
+**D-394 · ClassLoader 节点在生产路径上从不产生，而 `dominated_set` 文档写 O(k) 实为 O(k·n)——必须先修复杂度再接线。**
+
+- 现场（改前）：`classloader_retained.len = 0`。`NodeKindCode::ClassLoaderObject` 只在测试夹具里
+  被手工塞进图，`memory_service` 从不产出它 ⇒ H3（`scan_h3`，`leak.rs:303`）**能力齐备但输入恒空**，
+  报告里那条「无 ClassLoader 维度读数」的空态文案把一个接线缺陷读成了一份正常结果。
+- 判定实现（`memory_service.rs:421` 的 `LoaderClassifier`）：沿 `CLASS_DUMP.super_class_key`
+  链上溯到 `java/lang/ClassLoader` 的类，其实例才标为 loader；带 memo 与环保护，
+  **继承链在本 dump 内不完整即不判定、不猜**；`class_loader_key` 只作旁证，命中数单独计成
+  `id_only_hits`——两个依据来源不合并成一个布尔。
+- 为什么先修复杂度：`children_of` 是 O(n) 全表扫，旧 `dominated_set` 对每个 loader 各调一次
+  ⇒ 实际 O(k·n)，而 `dominator.rs` 的文档写的是 O(k)。真件 20 502 896 节点 × 数十 loader
+  会直接卡死，接线只是把一个「跑不出来」的功能改成「跑得更慢」。修法是建一次 children CSR
+  （O(n)）+ 公开 `dfs_order()`（支配者恒为 DFS 祖先 ⇒ 逆 dfs 序即拓扑序），
+  `classloader_retained` 改成一趟自底向上累加（`hotspot.rs:325`），多层嵌套 loader 的
+  `loaded_classes` 也随之穿透（回归钉 `classloader_counts_accumulate_through_nested_loaders`）。
+- 复测读数：判定 loader 类 **40** 个、loader 实例 **7 525** 个、dump 内出现 **7 509** 个 loader 对象 id、
+  继承链断链 **0**、仅旁证命中 **0**；`classloader_retained` 由 `0 条` → **20 条**
+  （首位 idx 819945 / objId 29576647968 / retained 9 099 394 / loaded_classes 11 143）；
+  caveats 9 条 → **11 条**（新增 ClassLoader 盲区披露 + 计数对账披露）。
+- H3 **仍出 0 条，但根因换了**，这一点必须算出来而不是含糊过去：全文 `shallow ≥ 1 MiB` 的对象
+  只有 **2** 个（`big_objects.len = 2`，64 MiB 与 20 MiB 两个数组），即 H3 的候选池上限就是 2，
+  而这两个都不在任何 loader 的支配链下 ⇒ 0 条是**样本属性**，不再是能力缺失。
+- 更正上一轮的口头预期：我当时说「接线后 `classloader_retained` 变 331 条、H3 首次产出 3 条」。
+  实测 20 条 / 0 条。20 是 `--top` 缺省的 Top-N 截断值，331 是我按 loader 类数推的另一个量，
+  两者不同量纲；H3 的 3 条则是拿 §23.14 那份 483 MB 件的形状套在本份上算的，不成立。
+
+**D-395 · LOAD_CLASS 被通配分支吞掉，分解加不出总数，解析 issue 只剩一个 `len()`。**
+
+- 现场（改前旧文案只列五项）：五项合计 `20 511 076`，而 `heap_sub_records = 20 556 863`，
+  差 `45 787` = **恰好等于 LOAD_CLASS 条数**。它走同一条 HeapRecord 通道，却落进了
+  `summarize_records` 的通配臂 ⇒ 读者拿任何两个数都对不上账（`memory_service.rs:705`）。
+- 另一半：改前 JSON 里**没有** `issue_details` 这个键，只有 `issues: 2`——明细全丢，
+  「2 条问题」既不能说是什么问题，也不能反驳任何说法（`memory_service.rs:748`）。
+- 修：`ParseSummary` 增 `load_classes` / `unmodeled_heap_records` / `other_heap_records` /
+  `issue_details` 四字段；明细用新 DTO `ParseIssueSummary{code,severity,message,recoverable}`，
+  **上限 200 条且截断必须显式标记**（静默截断等于新造一个「只剩条数」的形态）；
+  渲染侧把分解写成等式而不是括号列表（`report/src/memory.rs:137`），并新增「## 解析问题」段。
+- 复测等式（本轮逐字成立）：
+
+```text
+Heap 子记录 20 556 863 = Class 43 490 + Instance 12 028 869 + ObjArr 393 408 + PrimArr 8 037 128
+                       + Root 8 181 + LoadClass 45 787 + 未建模 0 + 其他 0
+```
+
+- 顺带对上的第二条：`graph.node_count = 20 502 896` = 四类对象之和 `20 502 895` + 超级根 1。
+  caveat 同时写明 LOAD_CLASS **不进对象表**，所以它计入记录账但不计入节点账。
+- 没修、也没掩盖的一处：`parse.gc_roots = 8 181` 与 `graph.root_count = 6 708` 不等。
+  两者定义不同（ROOT **记录条数** vs 策略下去重后的**图内根节点数**，`memory_service.rs:149`），
+  故不构成矛盾，但差额 1 473 的逐项拆分本轮没做——同因去重还是软/虚根被策略排除，未证。
+
+**D-396 · 两个入口的预算不同档而互不披露：`inspect` 报 `ready: true`，同一份输入 `data import` 会被门禁硬拒。**
+
+- 现场：`inspect` 按 `ParseOptions::default()` 的 268 435 456 B 判定（索引侧取 750‰ = 201 326 592 B），
+  而 `memory analyze` 缺省是 8 589 934 592 B——差 32 倍。输入 1 138 623 308 B 在第一档下
+  必然被 `RESOURCE_EXHAUSTED` 拒掉（JPA-07-004 §16.1），可回执只有 `ready: true`。
+- **裁定：披露，不对齐默认值**（理由写进 `import_service.rs:446-455`）：256 MiB 是导入侧护住存储的
+  安全边界，静默调大会让「超预算硬拒」这条负例失效，也会让历史回执里的预算读数悄悄变义；
+  而两个入口的预算本来就该不同档。
+- 落地两条 issue 码：`IMPORT_GATE_SIZE_OVER_BUDGET`（`ready` 只表示识别通过，不表示预算够，
+  要导入请显式传 `--memory-limit`）与 `BUDGET_DIFFERS_FROM_ANALYZE_DEFAULT`
+  （报告里的 `INDEX_BUDGET_FORECAST` 预警与本体检不是同一档）。
+- 复测：`inspect` 的 issues 2 条 → **4 条**，`ready` 仍为 true（口径不变，只是不再误导）。
+
+**D-397 · 退出码完全忽略支配树档位：87% 对象不可达仍判 `SUCCESS`。**
+
+- 现场（改前）：`dominator.verdict = Degraded("17858184 个对象不可达；0 条引用悬空")`，
+  图侧 `Accepted`、解析侧无 `confidence_limit` ⇒ `exit_code = SUCCESS`、信封 `ok = true`。
+  也就是说，一份只覆盖了 12.9%（2 644 712 / 20 502 896）对象图的报告，与一份完整报告共用退出码。
+- 根因：判定只看 `graph_verdict` 与 `confidence_limit` 两个入参，支配树 verdict 根本没传进去
+  （`memory_service.rs:798`）。与 **D-390** 同成因——这段逻辑没有纯函数入口，
+  能覆盖它的断言只能是永真的。
+- 修：抽成纯函数 `decide_exit_code(graph, dominator, confidence_limit)`，三档取最重：
+  图 `Rejected` 或支配树 `InvariantViolation` → `GeneralFailure`；任一侧非 `Accepted` 或有
+  `confidence_limit` → `PartialSuccess`；否则 `Success`。测试把三条臂分别钉住（`:988`）。
+- 复测：`exit_code` `SUCCESS` → **`PARTIAL_SUCCESS`**，并且**信封位 `ok` 由 true 翻转为 false**
+  ——这是本轮唯一一处会改变下游门禁行为的读数，任何按 `ok` 判成功的调用方从本条 commit 起
+  会看见这份样本本来就不该算成功。
+
+**复测总表（同一份输入，改前 exe vs 改后 exe；16 处差异全列，其余 52 键逐字节相同）**
+
+| 键 | 改前 | 改后 | 归属 |
+|---|---|---|---|
+| `exit_code` | `SUCCESS` | `PARTIAL_SUCCESS` | D-397 |
+| `ok` | `true` | `false` | D-397 |
+| `classloader_retained.len` | 0 | 20 | D-394 |
+| `caveats.len` | 9 | 11 | D-394 / D-395 |
+| `parse.load_classes` | 无此键 | 45 787 | D-395 |
+| `parse.unmodeled_heap_records` / `other_heap_records` | 无此键 | 0 / 0 | D-395 |
+| `parse.issue_details` | 无此键 | 2 条明细 | D-395 |
+| `inspect.data.issues.len` | 2 | 4 | D-396 |
+
+未变的读数同样要写下来，否则「修了」会被读成「结果全变了」：`graph.*`（20 502 896 节点 /
+24 504 492 边 / 6 708 根 / `Accepted`）、`dominator.*`（可达 2 644 712 / 不可达 17 858 184 /
+悬空 0 / `Degraded` / `super_root_retained 297 147 822`）、`leak_candidates`（13 条，全为 H1）、
+`top_classes`、`big_objects` 全部未变——本轮动的是**判定与披露**，不是算法产出。
+
+**判据件侧的连带读数（给 §23.15 待裁第 5 条补量化）**：本节写完跑 `p9-case-name-audit.py`，
+候选标识符 205 个、未解释嫌疑 **14 个**，逐条数过去**没有一个是假引证**：11 个是结构体字段名
+（`issue_details` / `load_classes` / `unmodeled_heap_records` / `other_heap_records` /
+`loaded_classes` / `retained_by_idom` / `id_only_hits` / `class_loader_key` / `max_record_size` /
+`vertex` / `leak_candidates`）、1 个是形参名（`graph_verdict`）、1 个是模块名（`memory_service`）、
+1 个是 git 短哈希（`a476b88`）。14 条已全部写进 `EXPLAINED` 并随本 commit 入库（判据本身不改）。
+也就是说：**每写一节台账，就要手抄十几条豁免**——这是「不扩 `DEF`」的实时成本，不是一次性代价。
+
+**PD-130 · 门禁序列把 `cargo fmt --check` 排在 `cargo check` 之后，两处格式债一度进入已提交状态。**
+
+- 基线实测：在 `a476b88` 的临时 worktree 上跑六个受影响 crate 的 `cargo fmt --check` ⇒ **rc=0、0 处 diff**；
+  本轮工作区同一命令 rc=1、**15 处 diff** ⇒ 全部由未提交改动引入，不是历史欠债。
+- 其中 2 处落在**已经提交过一次**的树里（`lock_service.rs` 的 `Some(...)` 尾逗号、`report/lock.rs`
+  的链式换行）——也就是说第一条 commit 当时是一棵 fmt 不干净的树，而 `cargo check` 全绿完全看不出来。
+- 处置：并回第一条 commit（`--amend --only` 限定路径，不把第二条的 9 个文件卷进去），
+  再按上文的实测重跑 fmt + check 双绿。**不是**用 `--no-verify` 跳过钩子。
+- 结论：`p9-exit-gate.sh` 应把 `cargo fmt --check` 提到 `cargo check` 之前——5.3 s 的成本，
+  换来的是「格式债不会先进历史再被 amend」。
+
+**编号池**：本节占用 **D-392 ~ D-397**、**PD-130**（PD-130 此前只在 §23.11 的「下一轮起点」里
+出现过一次，未被实际占用，本轮正式启用）。下一轮起点：**D-398 / PD-131**。
+
+**本轮明确没做的事**：
+
+1. **H1~H4 的阈值既不在 CLI 上、也不在报告里**——本轮取证时唯一能算清「H3 为什么是 0 条」的
+   办法是去读 `LeakThresholds::default()`（`leak.rs:125` 的 `h3_shallow_bytes = 1 MiB`），
+   而 `--big-threshold` 只管 `big_objects`，四个启发式阈值用户侧不可调；报告里
+   `report/src/memory.rs:217` 只写「无超过阈值的大对象」，不写阈值是多少。
+   **本节不给它编号**（用户裁定的本轮范围是六条），建议下一轮占 **D-398**。
+2. `parse.gc_roots` 与 `graph.root_count` 的差额 1 473 未逐项拆分（见 D-395 末条）。
+3. **未 push**。
 
 
 

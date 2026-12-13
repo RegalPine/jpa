@@ -1041,6 +1041,11 @@ enum DataCommand {
     Inspect {
         /// 文件路径，或已登记数据集的 ID（UUID）
         target: String,
+        /// 按哪个内存预算体检（字节）。缺省用内置默认预算；给了 `--memory-limit`
+        /// 体检才会按你将要导入的那一档预告索引是否装得下（D-389：不传这个旋钮时
+        /// 体检永远按默认预算说话，于是它对 GB 级堆说的 `ready` 与执行结果相反）
+        #[arg(long, value_name = "BYTES")]
+        memory_limit: Option<u64>,
     },
 }
 
@@ -1175,6 +1180,10 @@ struct MemoryAnalyzeArgs {
     /// 大对象阈值（字节）
     #[arg(long, default_value_t = 1_048_576, value_name = "BYTES")]
     big_threshold: u32,
+    /// 内存预算（字节）。缺省用内置保守预算；调小会更早触发索引预算耗尽（**D-383**：
+    /// 过去这个旋钮根本不存在，报告打印的预算与实际生效的预算是两个数）
+    #[arg(long, value_name = "BYTES")]
+    memory_limit: Option<u64>,
 }
 
 impl MemoryAnalyzeArgs {
@@ -1194,6 +1203,15 @@ impl MemoryAnalyzeArgs {
                 ))
                 .with_operation(operation.to_string())
             })?);
+        }
+        if let Some(bytes) = self.memory_limit {
+            if bytes == 0 {
+                return Err(JpaError::invalid_input(
+                    "--memory-limit 必须大于 0（0 不是「不限」，而是让第一条记录就撞预算）",
+                )
+                .with_operation(operation.to_string()));
+            }
+            options.memory_limit_bytes = bytes;
         }
         Ok(options)
     }
@@ -3491,8 +3509,19 @@ fn run_data(
         // §7 写的是 `inspect <path|id>`：先试 UUID，能解析的当数据集看，否则当路径。
         // 不做「存在同名文件」的反向启发：一个名为 UUID 的文件不是常见场景，
         // 而误把 id 当路径会得到一个进不进去的ENOENT，更难排障。
-        DataCommand::Inspect { target } => {
+        DataCommand::Inspect {
+            target,
+            memory_limit,
+        } => {
             if let Ok(dataset_id) = DatasetId::parse(target) {
+                if memory_limit.is_some() {
+                    // 已登记数据集没有「再解析一遍」这回事，静默忽略一个不生效的
+                    // 参数等于让用户以为看到的读数带着他自己的预算。
+                    return Err(JpaError::invalid_input(
+                        "--memory-limit 只对文件路径的体检生效；已登记数据集请走 data import --memory-limit",
+                    )
+                    .with_operation("data.inspect"));
+                }
                 let report = imports.inspect_dataset(dataset_id)?;
                 let code = report.exit_code();
                 return Ok(if cli.json {
@@ -3504,7 +3533,10 @@ fn run_data(
                     }
                 });
             }
-            let report = imports.inspect(std::path::Path::new(target))?;
+            // **D-389**：体检按用户将要使用的预算出预告。换算规则在应用层
+            // （`ImportService::inspect_at_budget`），与 `run_import` 同源——
+            // 入口层自己拼 `ParseOptions` 早晚与服务层那份不一致。
+            let report = imports.inspect_at_budget(std::path::Path::new(target), *memory_limit)?;
             // 码由报告自己说（与 gate 同源），入口不再自己比较字段。
             let code = report.exit_code();
             Ok(if cli.json {
@@ -4979,9 +5011,22 @@ fn lock_brief(focus: &str, report: &LockAnalysisReport) -> String {
             "- 记录 {} 条；可进统计 {}；无口径 {}；无证据被拒 {}；等待未闭合 {}\n",
             c.records, c.aggregatable, c.uncalibrated, c.rejected_without_evidence, c.open_waits
         ));
+        let basis = c
+            .snapshot_only_basis
+            .as_deref()
+            .map_or_else(String::new, |code| {
+                format!(
+                    "（成因 {code}，快照 {} 份，跨快照间隔 {}，可对齐的等待关系 {} 条）",
+                    report.snapshot_count,
+                    c.cross_snapshot_interval_ms
+                        .map_or_else(|| "取不到".to_string(), |ms| format!("{ms} ms")),
+                    c.cross_snapshot_repeat_pairs,
+                )
+            });
         out.push_str(&format!(
-            "- 只有单次快照：{}；能否断言持续竞争：{}\n",
+            "- 单次快照口径（本段无任何时长）：{}{}；能否断言持续竞争：{}\n",
             yes_no(c.snapshot_only),
+            basis,
             yes_no(c.sustained_is_assertable)
         ));
         out.push_str(&format!(
@@ -5260,15 +5305,20 @@ fn memory_brief(report: &jpa_application::MemoryAnalysisReport) -> String {
     if report.top_classes.is_empty() {
         out.push_str("类直方图：（无数据）\n");
     } else {
-        out.push_str("类直方图 Top-N（retained 降序）：\n");
+        out.push_str(
+            "类直方图 Top-N（retained 降序；by-idom = 按直接支配者归因、可对账那一列）：\n",
+        );
         for (i, e) in report.top_classes.iter().take(10).enumerate() {
             out.push_str(&format!(
-                "  {}. class#{} instances={} shallow={} retained={}\n",
+                "  {}. {} (class#{}) instances={} shallow={} retained={} by-idom={}\n",
                 i + 1,
+                // 类名解析不出来就明写，不让用户把 class#0 读成某个具体的类
+                e.class_name.as_deref().unwrap_or("(类名未解析)"),
                 e.class_idx,
                 e.instance_count,
                 e.shallow_sum,
                 e.retained_sum,
+                e.retained_by_idom,
             ));
         }
     }

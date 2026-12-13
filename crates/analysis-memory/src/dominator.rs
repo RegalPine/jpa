@@ -289,7 +289,10 @@ impl DominatorTree {
 
     /// 支配树"子节点"列表（idom 树的直接子）；供 Top-N 排序与遍历使用。
     ///
-    /// 复杂度 O(n)，一次性物化；调用方若只需 retained 值不必走这条。
+    /// 复杂度 **O(n)**（扫全表找 `idom[v] == idx`），一次性物化；调用方若只需
+    /// retained 值不必走这条。需要整棵子树时用 [`Self::dominated_set`]（内部走 CSR），
+    /// 需要「每个节点的子树统计」时用 [`Self::dfs_order`] 逆序累加——**不要**在
+    /// 循环里调本方法，那会把 O(n) 乘上调用次数。
     #[must_use]
     pub fn children_of(&self, idx: u32) -> Vec<u32> {
         if idx >= self.node_count {
@@ -300,23 +303,71 @@ impl DominatorTree {
             .collect()
     }
 
-    /// 遍历"某节点支配集"（含自身），按 dfs 编号升序（跨轮可复现）。
+    /// dfs 序列（`vertex[i]` = dfs 编号 i 的节点下标；**只含可达节点**）。
     ///
-    /// 物化 O(k)；k = 子树节点数。用于 leak.rs 的候选证据链。
+    /// 支配者恒为 DFS 祖先，故 `dfs_num(idom(v)) < dfs_num(v)` 恒成立——**逆序遍历本
+    /// 切片即「子先于父」**，任何自底向上的子树累加都只需 O(n) 一趟。
+    /// `hotspot::classloader_retained` 的 `loaded_classes` 正是靠这一条：旧实现对每个
+    /// ClassLoader 各调一次 [`Self::dominated_set`]，而后者每次都要重建 children 表，
+    /// 真实堆上（20M 节点 × 数十个 loader）会直接卡死（**D-394**）。
+    #[must_use]
+    pub fn dfs_order(&self) -> &[u32] {
+        &self.vertex
+    }
+
+    /// idom 树的 children CSR：`(offsets, kids)`，`kids` 按节点下标升序。
+    ///
+    /// `offsets.len() == node_count + 1`，节点 v 的直接子为 `kids[offsets[v]..offsets[v+1]]`。
+    /// 按 `0..node_count` 顺序填充即天然升序，与旧 `children_of` + `sort_unstable` 同序，
+    /// 因此 [`Self::dominated_set`] 的 BFS 输出顺序不变（跨轮可复现）。
+    fn children_csr(&self) -> (Vec<u32>, Vec<u32>) {
+        let n = self.node_count as usize;
+        let mut offsets = vec![0u32; n + 1];
+        for v in 0..n {
+            let parent = self.idom.get(v).copied().unwrap_or(u32::MAX);
+            // 不可达节点（`u32::MAX`）与超级根自指（`idom[0] == 0`）都不是任何人的子
+            if parent == u32::MAX || parent as usize == v {
+                continue;
+            }
+            offsets[parent as usize + 1] += 1;
+        }
+        for i in 0..n {
+            offsets[i + 1] = offsets[i + 1].saturating_add(offsets[i]);
+        }
+        let mut cursor = offsets.clone();
+        let mut kids = vec![0u32; offsets[n] as usize];
+        for v in 0..n {
+            let parent = self.idom.get(v).copied().unwrap_or(u32::MAX);
+            if parent == u32::MAX || parent as usize == v {
+                continue;
+            }
+            let slot = cursor[parent as usize] as usize;
+            kids[slot] = v as u32;
+            cursor[parent as usize] += 1;
+        }
+        (offsets, kids)
+    }
+
+    /// 遍历"某节点支配集"（含自身），BFS 序（子节点按 idx 升序，跨轮可复现）。
+    ///
+    /// 代价 = 建 children CSR 一次 **O(n)** + BFS **O(k)**（k = 子树节点数）。
+    /// 这**不是**「物化 O(k)」——旧实现对子树里每个节点各调一次 `children_of`（O(n)），
+    /// 实际是 O(k·n)，文档却写成 O(k)，真实堆上按 ClassLoader 数量调用会卡死（**D-394**）。
+    /// 需要「每个节点的子树统计」时改走 [`Self::dfs_order`] 逆序一趟累加。
     #[must_use]
     pub fn dominated_set(&self, idx: u32) -> Vec<u32> {
         let mut out = Vec::new();
         if idx >= self.node_count || self.dfs_num[idx as usize] == u32::MAX {
             return out;
         }
-        // idom 树自顶向下 BFS，按 (dfs_num, idx) 升序保证可复现
+        let (offsets, kids) = self.children_csr();
         let mut queue: VecDeque<u32> = VecDeque::new();
         queue.push_back(idx);
         while let Some(v) = queue.pop_front() {
             out.push(v);
-            let mut kids = self.children_of(v);
-            kids.sort_unstable();
-            for c in kids {
+            let start = offsets[v as usize] as usize;
+            let end = offsets[v as usize + 1] as usize;
+            for &c in &kids[start..end] {
                 queue.push_back(c);
             }
         }
@@ -420,12 +471,31 @@ fn compress(v: u32, state: &mut DomState) {
 ///
 /// `retained[v] = shallow[v] + Σ_{c: idom[c]=v} retained[c]`
 /// `retained_excl[v] = (is_array ? 0 : shallow[v]) + Σ_{c: idom[c]=v} retained_excl[c]`
+///
+/// **播种只针对可达节点**（`dfs_num != u32::MAX`），不可达节点两列一律留 `0`。
+/// 这是 [`DominatorTree::retained`] 字段注释（"不可达节点 = 0"）与
+/// [`DominatorTree::unreachable`] 注释（"这些节点 shallow 不进 `retained`"）写下的契约。
+///
+/// 此前这里对**全部**节点播种 shallow，而累加循环只走 `vertex`（可达），于是不可达对象
+/// 把播种值原样留在数组里当自己的 retained。真实生产件上直接产出自相矛盾的读数：某个
+/// 已失效的大数组 reported `retained = 4 000 016`，而它声称"支配"的可达堆总共只有
+/// `1 137 523` 字节（**D-393**）。`check_invariants` 的 INV-1/2/4 都抓不到这条——
+/// INV-1 是单点自洽（`retained ≥ shallow` 恰好成立）、INV-2 只看超级根、INV-4 只算可达子节点，
+/// 所以偏差一路穿透到 H1 泄漏候选（`scan_h1` 也不判可达性）。
 fn compute_retained(graph: &ObjectGraph, tree: &mut DominatorTree) {
-    // 超级根 shallow=0，不占位
+    // 超级根 shallow=0，不占位；不可达节点保持 0（见函数注释 D-393）
     for (idx, r) in tree.retained.iter_mut().enumerate() {
-        *r = graph.node(idx as u32).map_or(0, |n| u64::from(n.shallow));
+        *r = if tree.dfs_num[idx] == u32::MAX {
+            0
+        } else {
+            graph.node(idx as u32).map_or(0, |n| u64::from(n.shallow))
+        };
     }
     for (idx, r) in tree.retained_excl_arrays.iter_mut().enumerate() {
+        if tree.dfs_num[idx] == u32::MAX {
+            *r = 0;
+            continue;
+        }
         let n = match graph.node(idx as u32) {
             Some(n) => n,
             None => continue,
@@ -452,7 +522,7 @@ fn compute_retained(graph: &ObjectGraph, tree: &mut DominatorTree) {
     }
 }
 
-/// 十条不变量抽四条核心（JPA-04-005 §5.5 第 10 步）。
+/// 十条不变量抽四条核心（JPA-04-005 §5.5 第 10 步），另加本层因 **D-393** 追加的 INV-5。
 fn check_invariants(graph: &ObjectGraph, tree: &DominatorTree) -> DominatorVerdict {
     let mut notes: Vec<String> = Vec::new();
 
@@ -461,7 +531,14 @@ fn check_invariants(graph: &ObjectGraph, tree: &DominatorTree) -> DominatorVerdi
     // 「循环变量只用来按下标取同一个容器」的形态。写成切片而不用 `.take(node_count)`，
     // 是为了保留越界即 panic 的原有语义——`node_count` 大于 `retained.len()` 是本层的
     // 构造缺陷，静默截断会让 INV-1 少查一段而照样判绿。
+    //
+    // **只查可达节点**：不可达节点的 retained 按契约就是 0（见 `compute_retained`），
+    // 而它们的 shallow 仍 > 0，若不跳过，每条不可达对象都会报 INV-1 违例，把"口径正确"
+    // 渲染成"不变量崩溃"（**D-393**）。
     for (idx, &retained) in tree.retained[..tree.node_count as usize].iter().enumerate() {
+        if tree.dfs_num[idx] == u32::MAX {
+            continue;
+        }
         let shallow = graph.node(idx as u32).map_or(0, |n| u64::from(n.shallow));
         if retained < shallow {
             notes.push(format!(
@@ -529,6 +606,34 @@ fn check_invariants(graph: &ObjectGraph, tree: &DominatorTree) -> DominatorVerdi
                 tree.retained[0],
                 sum_children + root_shallow
             ));
+        }
+    }
+
+    // INV-5: 不可达节点 retained 必须为 0；可达节点 retained ≤ 超级根 retained（可达堆）。
+    //
+    // JPA-04-005 §5.5 抽的是四条核心，这一条是本层追加的：**D-393** 的现场读数是
+    // 「单节点 retained=4 000 016 > 可达堆合计 1 137 523」，而 INV-1（单点自洽）、
+    // INV-2（只看超级根）、INV-3（只看 idom 链）、INV-4（只算超级根的直接可达子节点）
+    // 四条全部放行——一个支配树的子节点保留量超过整棵树根部的保留量，在任何一条文档里
+    // 都属结构不可能，必须让它在 verdict 里当场暴露而不是流到报告。
+    if tree.node_count > 0 {
+        let root_retained = tree.retained[0];
+        for (idx, &retained) in tree.retained[..tree.node_count as usize].iter().enumerate() {
+            if tree.dfs_num[idx] == u32::MAX {
+                if retained != 0 {
+                    notes.push(format!(
+                        "INV-5 违例：不可达节点 {idx} retained={retained}，按口径应恒为 0"
+                    ));
+                    break;
+                }
+                continue;
+            }
+            if retained > root_retained {
+                notes.push(format!(
+                    "INV-5 违例：节点 {idx} retained={retained} > 可达堆合计={root_retained}"
+                ));
+                break;
+            }
         }
     }
 
@@ -646,8 +751,96 @@ mod tests {
         assert_eq!(dt.unreachable(), 1);
         let b = g.index_of(2).unwrap();
         assert_eq!(dt.idom(b), None);
-        assert_eq!(dt.retained(b), 999);
+        // **D-393**：不可达节点的 retained 是 0，不是它自己的 shallow。旧断言写的是
+        // `999`，等于把「已失效但仍占着 shallow 字节的对象」当成支配树里的合法保留量——
+        // 真数据上它会以「retained 4 000 016 支配了可达堆 100%」的形态出现在泄漏候选里。
+        assert_eq!(dt.retained(b), 0);
+        assert_eq!(dt.retained_excluding_arrays(b), 0);
         assert_eq!(dt.retained(0), 1);
+        // 有不可达对象 → Degraded；若 retained 口径不自洽则会是 InvariantViolation，
+        // 两者必须能区分开（否则 INV-5 的追加会把正常降级误报成崩溃）。
+        assert!(
+            matches!(dt.verdict(), DominatorVerdict::Degraded(_)),
+            "{:?}",
+            dt.verdict()
+        );
+    }
+
+    /// 不可达的大数组不得带 retained（**D-393** 回归钉）。
+    #[test]
+    fn unreachable_objects_hold_no_retained() {
+        let g = build_compact(
+            &[inst(1, 16), arr(2, 4_000_016), arr(3, 64)],
+            &[strong(1, 3), weak(1, 2)],
+            &[jf(1)],
+            ReachabilityPolicy::StrongOnly,
+        );
+        let dt = build(&g, ReachabilityPolicy::StrongOnly);
+        let garbage = g.index_of(2).unwrap();
+        let held = g.index_of(3).unwrap();
+        let a = g.index_of(1).unwrap();
+        assert_eq!(dt.idom(garbage), None);
+        assert_eq!(dt.retained(garbage), 0, "不可达对象不支配任何东西");
+        // 可达堆 = A 的 shallow + 它支配的那个数组 = 16 + 64
+        assert_eq!(dt.retained(a), 80);
+        assert_eq!(dt.retained(held), 64);
+        assert_eq!(dt.retained(0), 80);
+        // 超级根 retained 必须覆盖每一个非零 retained，否则 H1 的分母不可信
+        let max_child = (1..g.node_count())
+            .map(|i| dt.retained(i))
+            .max()
+            .unwrap_or(0);
+        assert!(
+            max_child <= dt.retained(0),
+            "最大单点 retained={max_child} 超过可达堆={}",
+            dt.retained(0)
+        );
+    }
+
+    /// **D-394**：`dfs_order` 逆序即「子先于父」，且 CSR 版 `dominated_set` 与
+    /// 「逐层 `children_of` 展开」给出同一集合（顺序另算，但集合必须相等）。
+    #[test]
+    fn dfs_order_is_topological_and_dominated_set_matches_children_walk() {
+        let g = build_compact(
+            &[
+                inst(1, 10),
+                inst(2, 20),
+                inst(3, 30),
+                inst(4, 40),
+                inst(5, 50),
+            ],
+            &[strong(1, 2), strong(2, 3), strong(1, 4), weak(1, 5)],
+            &[jf(1)],
+            ReachabilityPolicy::StrongOnly,
+        );
+        let dt = build(&g, ReachabilityPolicy::StrongOnly);
+        // 支配者恒为 dfs 祖先 → 逆序遍历时子一定先于父被处理
+        for &v in dt.dfs_order() {
+            if let Some(p) = dt.idom(v) {
+                if p != v {
+                    assert!(
+                        dt.dfs_num(p).unwrap() < dt.dfs_num(v).unwrap(),
+                        "支配者必须是 dfs 祖先：p={p} v={v}"
+                    );
+                }
+            }
+        }
+        // 不可达节点不在 dfs 序列里
+        let garbage = g.index_of(5).unwrap();
+        assert!(!dt.dfs_order().contains(&garbage));
+        assert!(dt.dominated_set(garbage).is_empty());
+
+        let a = g.index_of(1).unwrap();
+        let mut expected: Vec<u32> = Vec::new();
+        let mut stack = vec![a];
+        while let Some(v) = stack.pop() {
+            expected.push(v);
+            stack.extend(dt.children_of(v));
+        }
+        expected.sort_unstable();
+        let mut got = dt.dominated_set(a);
+        got.sort_unstable();
+        assert_eq!(got, expected, "CSR 版不得丢节点");
     }
 
     /// 数组口径：super → A → Array[10]；A 的 retained 含数组，retained_excl_arrays 不含。

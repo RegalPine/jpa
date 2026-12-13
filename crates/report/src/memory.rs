@@ -128,17 +128,25 @@ impl<'a> MemoryReport<'a> {
         out.push_str("\n## 摘要\n\n");
         out.push_str("### 解析阶段\n\n");
         out.push_str(&format!(
-            "- 记录：{}（部分 {} / 未知 {}）\n",
-            report.parse.records, report.parse.partial_records, report.parse.unknown_records
+            "- 记录：{}（部分 {} / 未知 {} / issue {}）\n",
+            report.parse.records,
+            report.parse.partial_records,
+            report.parse.unknown_records,
+            report.parse.issues
         ));
+        // 分解写成等式而不是括号列表（**D-395**）：旧文案只列五项，与 `heap_sub_records`
+        // 加不起来，读者无从判断是「少了一类」还是「写错了」。八项相加必须等于总数。
         out.push_str(&format!(
-            "- Heap 子记录：{}（Class {} / Instance {} / ObjArr {} / PrimArr {} / Root {}）\n",
+            "- Heap 子记录：{} = Class {} + Instance {} + ObjArr {} + PrimArr {} + Root {} + LoadClass {} + 未建模 {} + 其他 {}\n",
             report.parse.heap_sub_records,
             report.parse.class_dumps,
             report.parse.instance_dumps,
             report.parse.object_arrays,
             report.parse.primitive_arrays,
-            report.parse.gc_roots
+            report.parse.gc_roots,
+            report.parse.load_classes,
+            report.parse.unmodeled_heap_records,
+            report.parse.other_heap_records
         ));
         if let Some(limit) = &report.parse.confidence_limit {
             out.push_str(&format!("- 置信度降级：{limit}\n"));
@@ -160,21 +168,49 @@ impl<'a> MemoryReport<'a> {
             report.dominator.super_root_retained,
             report.dominator.retained_excl_arrays_root,
         ));
+        out.push_str("\n## 解析问题\n\n");
+        if report.parse.issue_details.is_empty() {
+            out.push_str("_（解析层未报任何问题）_\n");
+        } else {
+            out.push_str(
+                "| # | 码 | 严重度 | 可恢复 | 说明 |\n| ---: | :--- | :--- | :--- | :--- |\n",
+            );
+            for (i, issue) in report.parse.issue_details.iter().enumerate() {
+                out.push_str(&format!(
+                    "| {} | {} | {} | {} | {} |\n",
+                    i + 1,
+                    issue.code,
+                    issue.severity,
+                    if issue.recoverable { "是" } else { "否" },
+                    issue.message,
+                ));
+            }
+        }
         out.push_str("\n## 类直方图 Top-N\n\n");
         if report.top_classes.is_empty() {
             out.push_str("_（无数据）_\n");
         } else {
-            out.push_str("| # | class_idx | instances | shallow | retained |\n| ---: | ---: | ---: | ---: | ---: |\n");
+            // 两列 retained 分开放（**D-384**）：`retained↑` 是逐节点支配子树相加、含嵌套
+            // 重复计数；`by-idom` 按直接支配者归因、每个节点只计一次，才是可对账的那列。
+            out.push_str("| # | class | class_idx | instances | shallow | retained↑ | by-idom |\n| ---: | :--- | ---: | ---: | ---: | ---: | ---: |\n");
             for (i, e) in report.top_classes.iter().enumerate() {
                 out.push_str(&format!(
-                    "| {} | {} | {} | {} | {} |\n",
+                    "| {} | {} | {} | {} | {} | {} | {} |\n",
                     i + 1,
+                    // 未解析就写未解析，不拿 class_idx 冒充类名
+                    e.class_name.as_deref().unwrap_or("(类名未解析)"),
                     e.class_idx,
                     e.instance_count,
                     e.shallow_sum,
                     e.retained_sum,
+                    e.retained_by_idom,
                 ));
             }
+            out.push_str(
+                "\n_retained↑ = 逐节点支配子树之和，同类节点互相支配时嵌套重复计数，只作上界读；\
+                          by-idom = 按直接支配者所属类归因，每个节点的 shallow 只计一次，\
+                          可与 shallow 列及可达堆合计对账。\n",
+            );
         }
         out.push_str("\n## 大对象 Top-N\n\n");
         if report.big_objects.is_empty() {
@@ -194,7 +230,9 @@ impl<'a> MemoryReport<'a> {
         }
         out.push_str("\n## ClassLoader 保留量\n\n");
         if report.classloader_retained.is_empty() {
-            out.push_str("_（无 ClassLoader 记录）_\n");
+            out.push_str(
+                "_（本快照未判定出 ClassLoader 节点；判定依据与已知盲区见「口径注意事项」）_\n",
+            );
         } else {
             out.push_str(
                 "| # | obj_id | loaded_classes | retained |\n| ---: | ---: | ---: | ---: |\n",
@@ -255,7 +293,8 @@ mod tests {
     // `crate::model::<域>`），用例继承它才等于「测的是同一个出口」。
     use super::*;
     use crate::model::memory::{
-        ClassHistogramSummary, DominatorSummary, GraphSummary, LeakCandidateSummary, ParseSummary,
+        ClassHistogramSummary, DominatorSummary, GraphSummary, LeakCandidateSummary,
+        ParseIssueSummary, ParseSummary,
     };
     use std::collections::BTreeMap;
 
@@ -266,13 +305,22 @@ mod tests {
             parse: ParseSummary {
                 records: 10,
                 partial_records: 0,
-                issues: 0,
+                issues: 1,
+                issue_details: vec![ParseIssueSummary {
+                    code: "INDEX_BUDGET_FORECAST".into(),
+                    severity: "WARNING".into(),
+                    message: "索引预算预警".into(),
+                    recoverable: true,
+                }],
                 heap_sub_records: 8,
                 class_dumps: 1,
                 instance_dumps: 4,
                 object_arrays: 1,
                 primitive_arrays: 1,
                 gc_roots: 1,
+                load_classes: 0,
+                unmodeled_heap_records: 0,
+                other_heap_records: 0,
                 unknown_records: 0,
                 confidence_limit: None,
             },
@@ -293,9 +341,12 @@ mod tests {
             },
             top_classes: vec![ClassHistogramSummary {
                 class_idx: 1,
+                class_name: Some("java.lang.String".into()),
                 instance_count: 4,
                 shallow_sum: 64,
                 retained_sum: 100,
+                // 夹具里给一个不超过 shallow 的归因值，让「可对账列」的渲染本身可验
+                retained_by_idom: 64,
             }],
             big_objects: Vec::new(),
             classloader_retained: Vec::new(),
@@ -337,6 +388,46 @@ mod tests {
         assert!(text.contains("LeakCandidate"));
         // 红线双保险：候选文案不得越线。
         assert!(!text.contains("已确认内存泄漏"));
+    }
+
+    #[test]
+    fn histogram_locks_class_name_and_both_retained_calibers() {
+        // **D-386**：直方图必须出类名，只有 class_idx 数字等于没有类维度。
+        // **D-384**：两列 retained 必须同时出并标注口径，只出 `retained_sum` 会被
+        // 读者当成「这类占了多少堆」，而它是嵌套重复计数后的上界。
+        let r = sample();
+        let text = MemoryReport::new(&r).markdown();
+        assert!(text.contains("java.lang.String"), "类名列必须渲染：{text}");
+        assert!(text.contains("by-idom"), "可对账列的表头必须存在");
+        assert!(text.contains("嵌套重复计数"), "上界口径必须随表披露");
+        // 夹具值：retained_sum=100（上界）、retained_by_idom=64（可对账）
+        assert!(text.contains("| 100 | 64 |"), "两列必须各出各的数：{text}");
+    }
+
+    #[test]
+    fn markdown_renders_reconcilable_heap_equation_and_issue_details() {
+        // **D-395**：分解必须是等式（八项相加等于总数），且解析问题明细要渲染出来。
+        let r = sample();
+        let text = MemoryReport::new(&r).markdown();
+        assert!(text.contains("= Class 1 + Instance 4"), "{text}");
+        assert!(
+            text.contains("+ LoadClass 0 + 未建模 0 + 其他 0"),
+            "八项分解必须完整：{text}"
+        );
+        assert!(text.contains("## 解析问题"), "{text}");
+        assert!(text.contains("INDEX_BUDGET_FORECAST"), "{text}");
+        assert!(text.contains("| WARNING |"), "{text}");
+    }
+
+    #[test]
+    fn classloader_empty_state_does_not_claim_there_are_no_loaders() {
+        let r = sample();
+        let text = MemoryReport::new(&r).markdown();
+        assert!(text.contains("未判定出 ClassLoader 节点"), "{text}");
+        assert!(
+            !text.contains("无 ClassLoader 记录"),
+            "空态文案不得把「本层没判定」说成「快照里没有」：{text}"
+        );
     }
 
     #[test]

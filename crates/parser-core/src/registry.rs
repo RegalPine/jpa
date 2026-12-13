@@ -252,7 +252,16 @@ impl ParserRegistry {
     }
 
     /// 单文件的「识别 + 校验 + 解析」汇总，供 CLI `jpa import` 一阶段调用。
+    ///
+    /// 校验走默认预算；需要让体检反映用户真实预算（`--memory-limit`）时走
+    /// [`ParserRegistry::inspect_with`]（P9 **D-389**：体检与执行用的是两套预算，
+    /// 于是前者永远说 `ready: true`）。
     pub fn inspect(&self, path: &Path) -> ParserResult<Inspection> {
+        self.inspect_with(path, &ParseOptions::default())
+    }
+
+    /// 同 [`ParserRegistry::inspect`]，但校验阶段套用调用方的预算。
+    pub fn inspect_with(&self, path: &Path, options: &ParseOptions) -> ParserResult<Inspection> {
         let detection = self.detect_file(path)?;
         let candidate = detection.clone().require_decided()?;
         let parser = self
@@ -260,7 +269,7 @@ impl ParserRegistry {
             .ok_or_else(|| ParserError::InvalidFormat("识别结果指向未注册的解析器".to_string()))?;
         let mut file = std::fs::File::open(path)
             .map_err(|error| ParserError::Io(std::io::Error::new(error.kind(), sanitize(path))))?;
-        let validation = parser.validate(&mut file, &ParseOptions::default())?;
+        let validation = parser.validate(&mut file, options)?;
         Ok(Inspection {
             path: path.to_path_buf(),
             detection,

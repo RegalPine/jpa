@@ -427,13 +427,59 @@ impl ImportReceipt {
             .iter()
             .any(|issue| issue.severity != IssueSeverity::Info)
         {
-            parts.push(format!("{} 条识别侧问题", self.inspect.issues.len()));
+            parts.push(format!("{} 条体检问题", self.inspect.issues.len()));
         }
         if parts.is_empty() {
             return "无缺口".to_string();
         }
         parts.join("，")
     }
+}
+
+/// 门禁会拒：输入体积超出本体检预算（**D-396**）。
+const IMPORT_GATE_SIZE_OVER_BUDGET: &str = "IMPORT_GATE_SIZE_OVER_BUDGET";
+
+/// 体检预算与 `memory analyze` 缺省预算不是同一档（**D-396**）。
+const BUDGET_DIFFERS_FROM_ANALYZE_DEFAULT: &str = "BUDGET_DIFFERS_FROM_ANALYZE_DEFAULT";
+
+/// 预算口径披露（**D-396**）。
+///
+/// 两条 issue 在体检侧补，**刻意不改默认预算**：`ParseOptions::default()` 的 256 MiB 是
+/// 导入侧的安全边界，静默调大会让「超预算硬拒」这条负例失效，也会让历史回执里的预算
+/// 读数悄悄变义。披露而不是对齐，是因为两个入口的预算本来就该不同档（导入要护住
+/// 存储，analyze 要吃下整份堆）。
+///
+/// 1. 体积超预算 → `data import` 会被门禁以 `RESOURCE_EXHAUSTED` 拒绝，而 `inspect`
+///    的 `ready` 只表示识别通过。不披露的话，读者拿 `ready: true` 当成「可以导」。
+/// 2. 与 `memory analyze` 缺省档不同 → 报告里的 `INDEX_BUDGET_FORECAST` 预警是按本体检
+///    预算算的，与 analyze 实际跑的那一档不是同一个数。
+fn budget_disclosure_issues(probe: &IntegrityProbe, options: &ParseOptions) -> Vec<ParseIssue> {
+    let mut out = Vec::new();
+    if probe.size_bytes > options.memory_limit_bytes {
+        out.push(ParseIssue::warning(
+            IMPORT_GATE_SIZE_OVER_BUDGET,
+            format!(
+                "输入 {} B 超出本体检预算 {} B：按这一档执行 `data import` 会被门禁以 \
+                 RESOURCE_EXHAUSTED 拒绝（JPA-07-004 §16.1）；`inspect` 的 ready 只表示识别通过，\
+                 不表示预算够——要导入请显式传 `--memory-limit`",
+                probe.size_bytes, options.memory_limit_bytes
+            ),
+        ));
+    }
+    let analyze_default = jpa_analysis_memory::budget::ANALYSIS_BUDGET_BYTES;
+    if options.memory_limit_bytes != analyze_default {
+        out.push(ParseIssue::info(
+            BUDGET_DIFFERS_FROM_ANALYZE_DEFAULT,
+            format!(
+                "本体检按 {} B 判定，而 `memory analyze` 的缺省预算是 {} B（索引侧取 {}‰）；\
+                 报告里的 INDEX_BUDGET_FORECAST 预警是按本体检预算算的，与 analyze 缺省档不是同一个数",
+                options.memory_limit_bytes,
+                analyze_default,
+                jpa_data_format::hprof::stream::INDEX_BUDGET_PERMILLE,
+            ),
+        ));
+    }
+    out
 }
 
 /// 识别 → 完整性 → 登记 → 数据集版本 的应用层入口。
@@ -531,6 +577,58 @@ impl ImportService {
     /// `INVALID_INPUT` / `PERMISSION_DENIED`——两者退出码不同（2 vs 11），
     /// 统一笼成输入错误会让脚本里的重试策略失效。
     pub fn inspect(&self, path: &Path) -> Result<InspectReport, JpaError> {
+        self.inspect_with(path, &ParseOptions::default())
+    }
+
+    /// 按 `--memory-limit` 的**意图**体检（§7 `jpa data inspect --memory-limit`）。
+    ///
+    /// 入口层不自己换算预算：换算规则必须与 `run_import` 同源（见
+    /// [`ImportService::options_with_memory_limit`]），否则「体检说的预算」与
+    /// 「导入生效的预算」又是两个数——那正是 P9 **D-389** 的形态。
+    pub fn inspect_at_budget(
+        &self,
+        path: &Path,
+        memory_limit: Option<u64>,
+    ) -> Result<InspectReport, JpaError> {
+        let options = Self::options_with_memory_limit(memory_limit)?;
+        self.inspect_with(path, &options)
+    }
+
+    /// `--memory-limit` → 一份自洽的 `ParseOptions`（**D-389** 起 `gate`/`inspect`/`run_import` 共用）。
+    ///
+    /// 两条换算：
+    /// - `0` 直接拒绝。它不是「不限」，而是让第一条记录就撞预算；想用默认值就别传该参数。
+    /// - 单条记录上限与字符串上限跟着降。否则 `ParseOptions::validate` 会先报「限额互相
+    ///   矛盾」（USAGE_ERROR），而 §7 那条负例要的结论是「超内存预算」（RESOURCE_EXHAUSTED）。
+    ///   语义上预算就是总上限：一条记录不可能允许得比整轮预算还大。
+    fn options_with_memory_limit(limit: Option<u64>) -> Result<ParseOptions, JpaError> {
+        let mut options = ParseOptions::default();
+        let Some(bytes) = limit else {
+            return Ok(options);
+        };
+        if bytes == 0 {
+            return Err(JpaError::invalid_input(
+                "--memory-limit 必须大于 0（0 不是「不限」，而是让第一条记录就撞预算）",
+            )
+            .with_operation("application.import.memory_limit")
+            .with_module("jpa-application"));
+        }
+        options.memory_limit_bytes = bytes;
+        options.max_record_size = options.max_record_size.min(bytes);
+        options.max_string_length = options.max_string_length.min(bytes);
+        Ok(options)
+    }
+
+    /// 同 [`ImportService::inspect`]，但体检套用调用方的预算（`jpa data inspect --memory-limit`）。
+    ///
+    /// 这一条是 P9 **D-389** 的接地点：`inspect` 原本固定用 `ParseOptions::default()`，
+    /// 而 `parser-hprof` 的预算预告（`INDEX_BUDGET_FORECAST`）依赖 `memory_limit_bytes`——
+    /// 不给旋钮，体检就永远只能按默认 256 MiB 说话，与用户实际执行的那一档脱节。
+    pub fn inspect_with(
+        &self,
+        path: &Path,
+        options: &ParseOptions,
+    ) -> Result<InspectReport, JpaError> {
         let probe = self.probe(path);
         if !probe.exists {
             return Err(
@@ -561,7 +659,7 @@ impl ImportService {
         let mut probe = probe;
         probe.extension_agrees = extension_agrees;
 
-        let Some(inspection) = self.inspect_quiet(path) else {
+        let Some(inspection) = self.inspect_quiet_with(path, options) else {
             // 未判定：给出诚实的空能力，但把识别侧的问题原样带出。
             return Ok(InspectReport {
                 probe,
@@ -602,6 +700,9 @@ impl ImportService {
                 "binary"
             }
         });
+        // **D-396**：预算口径随体检报告一起披露（不改默认预算，见 `budget_disclosure_issues`）。
+        let mut issues = inspection.issues();
+        issues.extend(budget_disclosure_issues(&probe, options));
         Ok(InspectReport {
             probe,
             format: resolved,
@@ -616,7 +717,7 @@ impl ImportService {
             confidence,
             validation_ok: inspection.validation.ok,
             estimated_records: inspection.validation.estimated_records,
-            issues: inspection.issues(),
+            issues,
             ready: inspection.ready(),
             suggested_dataset_type: resolved.map_or(DatasetType::Unknown, dataset_type_for),
             traceability: Traceability {
@@ -735,8 +836,13 @@ impl ImportService {
     ///
     /// 路径不存在 / 不可读这两类已在 [`ImportService::inspect`] 里按各自的
     /// `ErrorKind` 报出，此处不再重复判定（两份判定早晚不一致）。
+    ///
+    /// 体检必须套 `options` 而不是默认预算（**D-389**）：门禁与紧随其后的导入用的
+    /// 是同一份预算，否则报告里会同时出现「按 256 MiB 判定的 ready: true」与
+    /// 「按 8 GiB 执行的降级读数」——同一个数字在两条路径上取不同的口径，
+    /// 比两侧都降级更难排障。
     pub fn gate(&self, path: &Path, options: &ParseOptions) -> Result<InspectReport, JpaError> {
-        let inspect = self.inspect(path)?;
+        let inspect = self.inspect_with(path, options)?;
         // 预算判定必须在读文件之前落到 size 上：等到解析器 OOM 才失败，
         // 代价是整轮 IO 白做，而且此时资产已登记（见模块头）。
         if inspect.probe.size_bytes > options.memory_limit_bytes {
@@ -788,15 +894,7 @@ impl ImportService {
         workspace_id: WorkspaceId,
         at: Timestamp,
     ) -> Result<ImportReceipt, JpaError> {
-        let mut options = ParseOptions::default();
-        if let Some(limit) = request.memory_limit_bytes {
-            options.memory_limit_bytes = limit;
-            // 单条记录上限必须跟着降：否则 `validate` 会先报「限额互相矛盾」（
-            // USAGE_ERROR），而 §7 那条负例要的结论是「超内存预算」（RESOURCE_EXHAUSTED）。
-            // 语义上预算就是总上限：一条记录不可能允许得比整轮预算还大。
-            options.max_record_size = options.max_record_size.min(limit);
-            options.max_string_length = options.max_string_length.min(limit);
-        }
+        let options = Self::options_with_memory_limit(request.memory_limit_bytes)?;
         let declared = request
             .dataset_type
             .as_deref()
@@ -1006,8 +1104,11 @@ impl ImportService {
     }
 
     /// 只跑识别 + 校验，格式未判定时返回 `None`（不升级为错误）。
-    fn inspect_quiet(&self, path: &Path) -> Option<Inspection> {
-        self.registry().inspect(path).ok()
+    ///
+    /// 校验预算由调用方给定（**D-389**）：体检必须按用户将要使用的预算来判断，
+    /// 否则它对 GB 级堆给出的 `ready` 与实际执行结果必然相反。
+    fn inspect_quiet_with(&self, path: &Path, options: &ParseOptions) -> Option<Inspection> {
+        self.registry().inspect_with(path, options).ok()
     }
 }
 
