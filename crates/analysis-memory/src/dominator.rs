@@ -279,6 +279,9 @@ impl DominatorTree {
     }
 
     /// dfs 编号（超级根 = 0；不可达 = `u32::MAX`）。
+    ///
+    /// 验证面：供集成测试核对可达性与「支配者恒为 DFS 祖先」的拓扑序，
+    /// 产品链路（memory_service / report）不直接消费——因此保 `pub` 但不入报告。
     #[must_use]
     pub fn dfs_num(&self, idx: u32) -> Option<u32> {
         self.dfs_num
@@ -293,6 +296,9 @@ impl DominatorTree {
     /// retained 值不必走这条。需要整棵子树时用 [`Self::dominated_set`]（内部走 CSR），
     /// 需要「每个节点的子树统计」时用 [`Self::dfs_order`] 逆序累加——**不要**在
     /// 循环里调本方法，那会把 O(n) 乘上调用次数。
+    ///
+    /// 验证面：当前只被本 crate 的不变量测试用来与 [`Self::dfs_order`] 对照，
+    /// 产品链路不直接消费（降 `pub(crate)` 会在非测试构建触发 `dead_code`，故保 `pub`）。
     #[must_use]
     pub fn children_of(&self, idx: u32) -> Vec<u32> {
         if idx >= self.node_count {
@@ -354,6 +360,10 @@ impl DominatorTree {
     /// 这**不是**「物化 O(k)」——旧实现对子树里每个节点各调一次 `children_of`（O(n)），
     /// 实际是 O(k·n)，文档却写成 O(k)，真实堆上按 ClassLoader 数量调用会卡死（**D-394**）。
     /// 需要「每个节点的子树统计」时改走 [`Self::dfs_order`] 逆序一趟累加。
+    ///
+    /// 验证面：`hotspot::classloader_retained` 已改走 `dfs_order`（**D-394**），本方法
+    /// 当前只被不变量测试用来核对「CSR 版子树 == 逐层 children 展开」，产品链路不直接消费
+    ///（降 `pub(crate)` 会在非测试构建触发 `dead_code`，故保 `pub`）。
     #[must_use]
     pub fn dominated_set(&self, idx: u32) -> Vec<u32> {
         let mut out = Vec::new();

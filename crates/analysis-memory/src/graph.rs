@@ -225,15 +225,11 @@ impl ObjectGraph {
         self.obj_to_idx.get(&obj_id).copied()
     }
 
-    /// 反向：下标 → objId。
-    #[must_use]
-    pub fn obj_id_of(&self, idx: u32) -> Option<u64> {
-        self.nodes.get(idx as usize).map(|n| n.obj_id)
-    }
-
     /// 节点出边下标区间 `[start, end)`。
+    ///
+    /// 只供本 crate 内部的 [`Self::outgoing`] 取边使用（非产品对外接口，故 `pub(crate)`）。
     #[must_use]
-    pub fn edge_range(&self, idx: u32) -> (usize, usize) {
+    pub(crate) fn edge_range(&self, idx: u32) -> (usize, usize) {
         let start = *self.csr_offsets.get(idx as usize).unwrap_or(&0) as usize;
         let end = *self
             .csr_offsets
@@ -252,15 +248,6 @@ impl ObjectGraph {
         (start..end)
             .map(|k| (self.csr_edges[k], self.edge_strength[k]))
             .filter(move |&(_, s)| policy_accepts(policy, s))
-    }
-
-    /// 全量出边（不过滤）——供不变量断言用。
-    pub fn outgoing_unfiltered(
-        &self,
-        idx: u32,
-    ) -> impl Iterator<Item = (u32, ReferenceStrength)> + '_ {
-        let (start, end) = self.edge_range(idx);
-        (start..end).map(|k| (self.csr_edges[k], self.edge_strength[k]))
     }
 
     /// 虚拟超级根的直接子节点（即所有 GC Root 的 objId→idx）。

@@ -5,7 +5,9 @@
 //! application 侧以 `pub use jpa_report::model::memory::{…}` 保留既有路径。
 
 use jpa_analysis_memory::graph::NodeKindCode;
-use jpa_analysis_memory::hotspot::{BigObject, ClassHistogramEntry, ClassLoaderRetained};
+use jpa_analysis_memory::hotspot::{
+    BigCollectionCandidate, BigObject, ClassHistogramEntry, ClassLoaderRetained,
+};
 use jpa_analysis_memory::leak::LeakCandidate;
 use jpa_kernel::{DatasetId, ExitCode};
 use std::collections::BTreeMap;
@@ -52,6 +54,38 @@ impl ClassHistogramSummary {
     }
 }
 
+/// 引用路径上的一跳（产品视图）。
+///
+/// `from_label` / `to_label` 由 application 侧用类对照表还原为 `"{类名}@{objId}"`；
+/// 类名解析不出写 `"(未解析)"`，**不得编名**（沿用 `ClassHistogramSummary::class_name`
+/// 纪律）。首跳起点是虚拟超级根，`from_label` 固定 `"SUPER_ROOT"`。
+#[derive(Debug, Clone, serde::Serialize)]
+#[allow(missing_docs)]
+pub struct PathHopSummary {
+    pub from_label: String,
+    pub to_label: String,
+    /// 引用强度稳定标签（与 `strength_counts` 的键同源）
+    pub strength: String,
+    /// 本跳起点若是超级根直接子节点则为对应 GC Root 档位标签；否则 `None`
+    pub root_kind: Option<String>,
+}
+
+/// 一条超级根 → 目标对象的最短引用路径（产品视图，`paths::nearest_path` 的投影）。
+#[derive(Debug, Clone, serde::Serialize)]
+#[allow(missing_docs)]
+pub struct ReferencePathSummary {
+    pub target_obj_id: u64,
+    /// 跳数（= `hops.len()`）
+    pub length: u32,
+    /// 终止原因稳定标签（`ReachedTarget` / `Unreachable` / …）
+    pub terminated: String,
+    /// 目标在给定 policy 下不可达（此时 `hops` 为空）
+    pub unreachable: bool,
+    /// 同层其他最短候选数；> 0 表示「最短路径不唯一」，渲染层必须标注
+    pub alternate_shortest: u32,
+    pub hops: Vec<PathHopSummary>,
+}
+
 /// 大对象条目（产品视图）。
 #[derive(Debug, Clone, serde::Serialize)]
 #[allow(missing_docs)]
@@ -61,6 +95,8 @@ pub struct BigObjectSummary {
     pub shallow: u32,
     pub retained: u64,
     pub kind: String,
+    /// 超级根 → 本对象的最短引用路径；`None` = 未计算（`From` 缺省）。
+    pub path: Option<ReferencePathSummary>,
 }
 
 impl From<&BigObject> for BigObjectSummary {
@@ -71,6 +107,44 @@ impl From<&BigObject> for BigObjectSummary {
             shallow: b.shallow,
             retained: b.retained,
             kind: kind_label(b.kind),
+            path: None,
+        }
+    }
+}
+
+impl BigObjectSummary {
+    /// 带引用路径的构造（application 侧持有 `graph` + 类对照表时用这个）。
+    #[must_use]
+    pub fn with_path(b: &BigObject, path: ReferencePathSummary) -> Self {
+        Self {
+            path: Some(path),
+            ..Self::from(b)
+        }
+    }
+}
+
+/// 大集合候选条目（产品视图，`hotspot::BigCollectionCandidate` 的投影）。
+///
+/// `shallow` 只是**近似**，不等于集合元素数（真正 size 需读 array length / map size，
+/// 属 data-access 层能力）——渲染层必须随表披露这条口径，不得当成「集合大小」直读。
+#[derive(Debug, Clone, serde::Serialize)]
+#[allow(missing_docs)]
+pub struct BigCollectionSummary {
+    pub idx: u32,
+    pub obj_id: u64,
+    pub shallow: u32,
+    pub retained: u64,
+    pub kind: String,
+}
+
+impl From<&BigCollectionCandidate> for BigCollectionSummary {
+    fn from(c: &BigCollectionCandidate) -> Self {
+        Self {
+            idx: c.idx,
+            obj_id: c.obj_id,
+            shallow: c.shallow,
+            retained: c.retained,
+            kind: kind_label(c.kind),
         }
     }
 }
@@ -106,6 +180,8 @@ pub struct LeakCandidateSummary {
     pub retained_bytes: u64,
     pub reason: String,
     pub disproof: String,
+    /// 超级根 → 候选代表节点的最短引用路径；`None` = 未计算（`From` 缺省）。
+    pub path: Option<ReferencePathSummary>,
 }
 
 impl From<&LeakCandidate> for LeakCandidateSummary {
@@ -117,6 +193,18 @@ impl From<&LeakCandidate> for LeakCandidateSummary {
             retained_bytes: c.retained_bytes,
             reason: c.reason.clone(),
             disproof: c.disproof.clone(),
+            path: None,
+        }
+    }
+}
+
+impl LeakCandidateSummary {
+    /// 带引用路径的构造（application 侧持有 `graph` + 类对照表时用这个）。
+    #[must_use]
+    pub fn with_path(c: &LeakCandidate, path: ReferencePathSummary) -> Self {
+        Self {
+            path: Some(path),
+            ..Self::from(c)
         }
     }
 }
@@ -139,6 +227,8 @@ pub struct MemoryAnalysisReport {
     pub top_classes: Vec<ClassHistogramSummary>,
     /// 大对象 Top-N（retained desc）
     pub big_objects: Vec<BigObjectSummary>,
+    /// 大集合候选 Top-N（数组 / `java.util.*` 系，shallow 近似——见 `BigCollectionSummary`）
+    pub big_collections: Vec<BigCollectionSummary>,
     /// ClassLoader 保留量 Top-N
     pub classloader_retained: Vec<ClassLoaderRetainedSummary>,
     /// 泄漏候选（H1~H4，只出候选，见模块头纪律 §1）

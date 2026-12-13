@@ -16,7 +16,7 @@
 use serde::Serialize;
 
 use crate::cpu::ReportFormat;
-use crate::model::memory::MemoryAnalysisReport;
+use crate::model::memory::{MemoryAnalysisReport, ReferencePathSummary};
 use jpa_kernel::ExitCode;
 
 /// JSON 报告的外层信封（结构仿 [`crate::report::cpu::CpuReport`]）。
@@ -87,7 +87,7 @@ impl<'a> MemoryReport<'a> {
     pub fn json(&self) -> String {
         let envelope = Envelope {
             kind: "jpa-memory-report",
-            schema_version: 1,
+            schema_version: 2,
             analysis_version: env!("CARGO_PKG_VERSION"),
             generated_at_unix_ms: self.generated_at_unix_ms,
             conclusion: self.conclusion(),
@@ -227,6 +227,38 @@ impl<'a> MemoryReport<'a> {
                     b.retained,
                 ));
             }
+            // 引用路径（WP-P5-006）：逐个大对象给出超级根→目标的最短路径。
+            if report.big_objects.iter().any(|b| b.path.is_some()) {
+                out.push_str("\n### 大对象引用路径\n\n");
+                for b in &report.big_objects {
+                    if let Some(path) = &b.path {
+                        out.push_str(&format!(
+                            "- obj_id = {}：{}\n",
+                            b.obj_id,
+                            Self::path_line(path)
+                        ));
+                    }
+                }
+            }
+        }
+        out.push_str("\n## 大集合候选 Top-N\n\n");
+        if report.big_collections.is_empty() {
+            out.push_str("_（无超过阈值的大集合候选）_\n");
+        } else {
+            out.push_str("| # | obj_id | kind | shallow | retained |\n| ---: | ---: | :--- | ---: | ---: |\n");
+            for (i, c) in report.big_collections.iter().enumerate() {
+                out.push_str(&format!(
+                    "| {} | {} | {} | {} | {} |\n",
+                    i + 1,
+                    c.obj_id,
+                    c.kind,
+                    c.shallow,
+                    c.retained,
+                ));
+            }
+            out.push_str(
+                "\n_shallow 为近似值，不等于集合元素数（真正 size 需读 array length / map size）。_\n",
+            );
         }
         out.push_str("\n## ClassLoader 保留量\n\n");
         if report.classloader_retained.is_empty() {
@@ -262,6 +294,9 @@ impl<'a> MemoryReport<'a> {
                 ));
                 out.push_str(&format!("   - 依据：{}\n", c.reason));
                 out.push_str(&format!("   - 反证：{}\n", c.disproof));
+                if let Some(path) = &c.path {
+                    out.push_str(&format!("   - 引用路径：{}\n", Self::path_line(path)));
+                }
             }
         }
         out.push_str("\n## 引用强度分布\n\n");
@@ -274,6 +309,30 @@ impl<'a> MemoryReport<'a> {
             out.push_str(&format!("- {c}\n"));
         }
         out
+    }
+
+    /// 把一条引用路径排成单行：`SUPER_ROOT → A@id → … → 目标@id（N 跳…）`。
+    ///
+    /// 不可达时不把空链当「干净」，而是显式写「不可达」（与 `nearest_path` 的
+    /// `PathTermination::Unreachable` 同口径）。`alternate_shortest > 0` 必须标注「最短不唯一」。
+    fn path_line(path: &ReferencePathSummary) -> String {
+        if path.unreachable || path.hops.is_empty() {
+            return format!(
+                "不可达（目标 obj_id = {} 在当前 policy 下不在可达堆内）",
+                path.target_obj_id
+            );
+        }
+        let mut chain = path.hops[0].from_label.clone();
+        for hop in &path.hops {
+            chain.push_str(" → ");
+            chain.push_str(&hop.to_label);
+        }
+        let mut suffix = format!("（{} 跳", path.length);
+        if path.alternate_shortest > 0 {
+            suffix.push_str(&format!("，最短不唯一: {} 备选", path.alternate_shortest));
+        }
+        suffix.push('）');
+        format!("{chain}{suffix}")
     }
 
     /// 结论段：判定不在本层比较字段，直接取 `exit_code`。
@@ -293,8 +352,9 @@ mod tests {
     // `crate::model::<域>`），用例继承它才等于「测的是同一个出口」。
     use super::*;
     use crate::model::memory::{
-        ClassHistogramSummary, DominatorSummary, GraphSummary, LeakCandidateSummary,
-        ParseIssueSummary, ParseSummary,
+        BigCollectionSummary, ClassHistogramSummary, DominatorSummary, GraphSummary,
+        LeakCandidateSummary, ParseIssueSummary, ParseSummary, PathHopSummary,
+        ReferencePathSummary,
     };
     use std::collections::BTreeMap;
 
@@ -349,6 +409,7 @@ mod tests {
                 retained_by_idom: 64,
             }],
             big_objects: Vec::new(),
+            big_collections: Vec::new(),
             classloader_retained: Vec::new(),
             leak_candidates: vec![LeakCandidateSummary {
                 heuristic: "H1_DOMINATOR_CONCENTRATION".into(),
@@ -357,6 +418,7 @@ mod tests {
                 retained_bytes: 1_000_000,
                 reason: "单节点 retained 占比 ≥ 30%".into(),
                 disproof: "也可能是合法缓存".into(),
+                path: None,
             }],
             strength_counts: BTreeMap::from([("STRONG".to_string(), 3u64)]),
             caveats: vec!["测试 caveat".into()],
@@ -370,7 +432,7 @@ mod tests {
         let text = MemoryReport::new(&r).json();
         let value: serde_json::Value = serde_json::from_str(&text).expect("合法 JSON");
         assert_eq!(value["kind"], "jpa-memory-report");
-        assert_eq!(value["schema_version"], 1);
+        assert_eq!(value["schema_version"], 2);
         assert_eq!(value["conclusion"]["code"], 0);
         assert_eq!(value["conclusion"]["label"], "SUCCESS");
         // 泄漏候选必须完整进 JSON——不能只在 Markdown 里出。
@@ -428,6 +490,71 @@ mod tests {
             !text.contains("无 ClassLoader 记录"),
             "空态文案不得把「本层没判定」说成「快照里没有」：{text}"
         );
+    }
+
+    #[test]
+    fn reference_paths_and_big_collections_render() {
+        // WP-P5-006 接线后，引用路径与大集合候选必须同时进 Markdown。
+        let mut r = sample();
+        r.big_collections = vec![BigCollectionSummary {
+            idx: 7,
+            obj_id: 99,
+            shallow: 2_000_000,
+            retained: 2_000_000,
+            kind: "ARRAY".into(),
+        }];
+        r.leak_candidates[0].path = Some(ReferencePathSummary {
+            target_obj_id: 42,
+            length: 2,
+            terminated: "ReachedTarget".into(),
+            unreachable: false,
+            alternate_shortest: 1,
+            hops: vec![
+                PathHopSummary {
+                    from_label: "SUPER_ROOT".into(),
+                    to_label: "java.lang.Thread@7".into(),
+                    strength: "STRONG".into(),
+                    root_kind: Some("ThreadObject".into()),
+                },
+                PathHopSummary {
+                    from_label: "java.lang.Thread@7".into(),
+                    to_label: "com.acme.Cache@42".into(),
+                    strength: "STRONG".into(),
+                    root_kind: None,
+                },
+            ],
+        });
+        let text = MemoryReport::new(&r).markdown();
+        assert!(text.contains("## 大集合候选 Top-N"), "{text}");
+        assert!(
+            text.contains("不等于集合元素数"),
+            "大集合口径必须随表披露：{text}"
+        );
+        assert!(text.contains("引用路径"), "{text}");
+        assert!(
+            text.contains("SUPER_ROOT → java.lang.Thread@7 → com.acme.Cache@42"),
+            "路径链必须逐跳渲染：{text}"
+        );
+        assert!(
+            text.contains("最短不唯一: 1"),
+            "alternate_shortest 必须标注：{text}"
+        );
+    }
+
+    #[test]
+    fn unreachable_reference_path_is_disclosed_not_hidden() {
+        // 不可达不得渲染成空链「干净」，而要显式写「不可达」。
+        let mut r = sample();
+        r.leak_candidates[0].path = Some(ReferencePathSummary {
+            target_obj_id: 42,
+            length: 0,
+            terminated: "Unreachable".into(),
+            unreachable: true,
+            alternate_shortest: 0,
+            hops: Vec::new(),
+        });
+        let text = MemoryReport::new(&r).markdown();
+        assert!(text.contains("不可达（目标 obj_id = 42"), "{text}");
     }
 
     #[test]

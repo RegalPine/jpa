@@ -132,7 +132,7 @@ pub use lock_service::{
 };
 pub use memory_service::{
     admitted_policy_labels, looks_like_hprof, parse_policy_label, GraphSummary,
-    MemoryAnalysisReport, MemoryAnalyzeOptions, MemoryService, ParseSummary,
+    MemoryAnalysisReport, MemoryAnalyzeOptions, MemoryService, ParseSummary, ReferencePathSummary,
 };
 pub use monitor_service::{
     JvmCapabilityReport, JvmDescribeReport, JvmDivergenceRow, JvmInventoryReport, JvmTargetRow,

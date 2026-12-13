@@ -44,6 +44,7 @@ use jpa_analysis_memory::dominator::{self, DominatorTree, DominatorVerdict};
 use jpa_analysis_memory::graph::{self, NodeKindCode, ObjectGraph};
 use jpa_analysis_memory::hotspot;
 use jpa_analysis_memory::leak::{self, LeakThresholds};
+use jpa_analysis_memory::paths::{self, ExcludedEdges};
 use jpa_data_format::ir::{HeapRecordDetail, HprofClassDump, HprofLoadClass};
 use jpa_data_format::{
     MemorySink, ParseIssue, ParseOptions, ParseReport, ParsedPayload, ParsedRecord, Parser,
@@ -54,8 +55,9 @@ use jpa_kernel::{ExitCode, JpaError};
 // C10 / D-338：报告 DTO 已迁出为 `jpa-report`（本层只做取数与组装），
 // 这里保留既有路径以免入口与测试的 import 被动漂移。
 pub use jpa_report::model::memory::{
-    BigObjectSummary, ClassHistogramSummary, ClassLoaderRetainedSummary, DominatorSummary,
-    GraphSummary, LeakCandidateSummary, MemoryAnalysisReport, ParseIssueSummary, ParseSummary,
+    BigCollectionSummary, BigObjectSummary, ClassHistogramSummary, ClassLoaderRetainedSummary,
+    DominatorSummary, GraphSummary, LeakCandidateSummary, MemoryAnalysisReport, ParseIssueSummary,
+    ParseSummary, PathHopSummary, ReferencePathSummary,
 };
 
 /// 内存分析的入口旋钮（P5 计划 §Stage 7.1，CLI/Desktop 共用）。
@@ -170,11 +172,27 @@ impl MemoryService {
             .iter()
             .map(|e| ClassHistogramSummary::with_name(e, classes.name(e.class_idx)))
             .collect();
+        // 引用路径的排除边集：产品链路不做「假设切断」分析，全轮复用一个空集，
+        // 不在每行目标上重建（`nearest_path` 只对真正渲染的 Top-N 调用，成本上界 = top 次 BFS）。
+        let excluded = ExcludedEdges::new();
         let big_objects: Vec<BigObjectSummary> =
             hotspot::big_objects(&graph, &dom, options.big_threshold_bytes)
                 .iter()
                 .take(top)
-                .map(BigObjectSummary::from)
+                .map(|b| {
+                    BigObjectSummary::with_path(
+                        b,
+                        reference_path_summary(
+                            &graph, &classes, b.idx, b.obj_id, policy, &excluded,
+                        ),
+                    )
+                })
+                .collect();
+        let big_collections: Vec<BigCollectionSummary> =
+            hotspot::big_collection_candidates(&graph, &dom, options.big_threshold_bytes)
+                .iter()
+                .take(top)
+                .map(BigCollectionSummary::from)
                 .collect();
         let classloader_retained: Vec<ClassLoaderRetainedSummary> =
             hotspot::classloader_retained(&graph, &dom, policy)
@@ -186,7 +204,14 @@ impl MemoryService {
         let leak_candidates: Vec<LeakCandidateSummary> =
             leak::scan(&graph, &dom, &options.thresholds)
                 .iter()
-                .map(LeakCandidateSummary::from)
+                .map(|c| {
+                    LeakCandidateSummary::with_path(
+                        c,
+                        reference_path_summary(
+                            &graph, &classes, c.node_idx, c.obj_id, policy, &excluded,
+                        ),
+                    )
+                })
                 .collect();
         let strength_counts: BTreeMap<String, u64> = leak::strength_snapshot(&graph)
             .into_iter()
@@ -272,6 +297,14 @@ impl MemoryService {
             parse_summary.unmodeled_heap_records,
             parse_summary.other_heap_records,
         ));
+        // **WP-P5-006**：引用路径口径必须随报告走——不披露的话，「最短路径」会被读成
+        // 「唯一路径」，而同一 BFS 层可能有多个等长前驱（`alternate_shortest > 0`）。
+        caveats.push(
+            "引用路径：对 Top-N 大对象与泄漏候选各给一条超级根→目标的最短路径（按当前 policy、\
+             无排除边，走 paths::nearest_path）；标注「最短不唯一: k」表示同层还有 k 条等长候选，\
+             「不可达」表示该目标在当前 policy 下不在可达堆内（JPA-04-005 §2.6）"
+                .to_string(),
+        );
         // 8) 双保险扫红线（本层产出的 caveat 与候选 reason 都不得越线）。
         for c in &leak_candidates {
             if leak::contains_forbidden_word(&c.reason) {
@@ -296,6 +329,7 @@ impl MemoryService {
             dominator: dominator_summary,
             top_classes,
             big_objects,
+            big_collections,
             classloader_retained,
             leak_candidates,
             strength_counts,
@@ -695,6 +729,62 @@ fn strength_label(s: ReferenceStrength) -> String {
         ReferenceStrength::Unknown => "UNKNOWN",
     }
     .to_string()
+}
+
+/// 组装一条超级根 → 目标的最短引用路径（产品视图）。
+///
+/// 算法仍走 `paths::nearest_path`（应用层不重写图遍历，遵守 JPA-09-003 §5.3）；
+/// 本函数只做「紧凑下标 → 人类可读标签」的还原。目标不可达时返回
+/// `unreachable:true` 的空路径而不是 `None`——「不可达」本身是要披露的事实。
+fn reference_path_summary(
+    graph: &ObjectGraph,
+    classes: &ClassIndexTable,
+    target_idx: u32,
+    target_obj_id: u64,
+    policy: jpa_domain::memory::ReachabilityPolicy,
+    excluded: &ExcludedEdges,
+) -> ReferencePathSummary {
+    let verdict = paths::nearest_path(graph, target_idx, policy, excluded);
+    let Some(path) = verdict.path else {
+        return ReferencePathSummary {
+            target_obj_id,
+            length: 0,
+            terminated: "Unreachable".to_string(),
+            unreachable: true,
+            alternate_shortest: verdict.alternate_shortest,
+            hops: Vec::new(),
+        };
+    };
+    let hops = path
+        .hops
+        .iter()
+        .map(|hop| PathHopSummary {
+            from_label: node_label(graph, classes, hop.from_idx),
+            to_label: node_label(graph, classes, hop.to_idx),
+            strength: strength_label(hop.strength),
+            root_kind: hop.root_kind.map(|kind| format!("{kind:?}")),
+        })
+        .collect();
+    ReferencePathSummary {
+        target_obj_id,
+        length: path.length,
+        terminated: format!("{:?}", path.terminated),
+        unreachable: false,
+        alternate_shortest: verdict.alternate_shortest,
+        hops,
+    }
+}
+
+/// 节点展示标签：超级根固定 `SUPER_ROOT`，其余 `{类名}@{objId}`；类名解析不出写 `(未解析)`。
+fn node_label(graph: &ObjectGraph, classes: &ClassIndexTable, idx: u32) -> String {
+    if idx == 0 {
+        return "SUPER_ROOT".to_string();
+    }
+    let Some(node) = graph.node(idx) else {
+        return format!("(缺失节点)@{idx}");
+    };
+    let name = classes.name(node.class_idx).unwrap_or("(未解析)");
+    format!("{name}@{}", node.obj_id)
 }
 
 /// 解析问题明细的保留上限（超出即截断并以显式标记收尾，**不静默丢**）。

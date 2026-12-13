@@ -5322,6 +5322,10 @@ fn memory_brief(report: &jpa_application::MemoryAnalysisReport) -> String {
             ));
         }
     }
+    out.push_str(&format!(
+        "大集合候选：{} 条（shallow 近似，不等于集合元素数）\n",
+        report.big_collections.len()
+    ));
     if report.leak_candidates.is_empty() {
         out.push_str("泄漏候选：未触发任何启发式（只出候选，不下结论）\n");
     } else {
@@ -5340,6 +5344,9 @@ fn memory_brief(report: &jpa_application::MemoryAnalysisReport) -> String {
                 c.reason,
                 c.disproof,
             ));
+            if let Some(path) = &c.path {
+                out.push_str(&format!("     引用路径：{}\n", memory_path_line(path)));
+            }
         }
     }
     if report.exit_code != jpa_kernel::ExitCode::Success {
@@ -5351,6 +5358,27 @@ fn memory_brief(report: &jpa_application::MemoryAnalysisReport) -> String {
     }
     out.push_str("注：堆快照是静态视图，不证明历史分配与泄漏时间序列；完整口径见 caveats（--json 或 jpa report memory）。\n");
     out
+}
+
+/// 引用路径单行渲染（与 `jpa-report` 的 Markdown 同源字段，人读摘要用紧凑形态）。
+fn memory_path_line(path: &jpa_application::ReferencePathSummary) -> String {
+    if path.unreachable || path.hops.is_empty() {
+        return format!("不可达（obj_id = {}）", path.target_obj_id);
+    }
+    let mut chain = path.hops[0].from_label.clone();
+    for hop in &path.hops {
+        chain.push_str(" → ");
+        chain.push_str(&hop.to_label);
+    }
+    if path.alternate_shortest > 0 {
+        chain.push_str(&format!(
+            "（{} 跳，最短不唯一: {} 备选）",
+            path.length, path.alternate_shortest
+        ));
+    } else {
+        chain.push_str(&format!("（{} 跳）", path.length));
+    }
+    chain
 }
 
 /// GC 报告的人读摘要。
