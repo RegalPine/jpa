@@ -191,6 +191,54 @@ EXPLAINED = {
     "retained_by_idom": "结构体字段名（`crates/analysis-memory/src/hotspot.rs:54`，报告侧在 `crates/report/src/model/memory.rs:31`），§23.16 的分轮边界就是被它卡住的：`leak.rs` 引用它而它声明在第一条 commit 里",
     "unmodeled_heap_records": "结构体字段名（`crates/report/src/model/memory.rs:181`），§23.16 D-395 八项等式的第七项，实测 0",
     "vertex": "结构体字段名（`crates/analysis-memory/src/dominator.rs:66` 的 `vertex: Vec<u32>`），`dfs_order()` 返回的就是它——§23.16 D-394 的「逆 dfs 序即拓扑序」落在这条切片上",
+    # ---- 以下 17 条由 §24（P10 内存链规模基线）引入，全不是 `fn` ----
+    # 这一批的身份只有三类：`memory-scale.csv` 的**列名**、列的**取值**、以及
+    # parser/graph 层的**字段名与边类型名**。本件的定义面只收 `fn`/`def`/shell 函数头，
+    # 对数据 schema 这一整类引用天然失明（同 **D-382**）⇒ 逐条给身份而不放宽 DEF，
+    # 否则真正的假引证也会被一并放过。
+    "analyze_e2e": "CSV 的 `caliber` / `stage` 取值（产品端到端对照行），写入点 `crates/application/tests/memory_scale_baseline.rs` 的 measured(…, \"analyze_e2e\", …)，非用例名",
+    "budget_ms": "CSV 列名（本表**故意没有**的那一列，口径见 `docs/reports/baseline/README.md` §9.1 第 ⑥ 条）；它被引用的是「不存在」这件事",
+    "caliber": "CSV 列名（口径轴：`build` / `build_compact` / `parse_memory` / `parse_stream` / `analyze_e2e` / `synth_probe`），非用例名",
+    "class_link": "四分解边类型名（`crates/analysis-memory/src/graph.rs:21` 的注释与 `parser-hprof` 的 `EdgeCounts`），§24.2 D-401 用它解释 census 边数与本层的 2 541 差额",
+    "dominator_build": "CSV 的 `stage` 取值（支配树构建段），非用例名",
+    "equivalence": "CSV `note` 列内的字段名（并行探针的等价性标记，本轮改为 PASS / NODES-ONLY / FAIL 三值），§24.3 PD-135 登记的缺陷本体就是它",
+    "graph_build": "CSV 的 `stage` 取值（建图段），非用例名",
+    "instance_field": "四分解边类型名（同 `class_link`，另见 `crates/domain/src/memory.rs:1220`），§24.2 D-407 用它证明本层边集是 census 边集的子集",
+    "live_delta_bytes": "CSV 列名（计数分配器口径的活量增量），§24.4 第 2 件用它的两轮逐字节相同做「内存可绝对对账」的论证",
+    "obj_to_idx": "私有结构体字段名（`crates/analysis-memory/src/graph.rs:146` 的 `obj_to_idx: HashMap<u64, u32>`），非用例名；D-406 的「跨片边」丢弃成因就是它只在片内可见",
+    "parse_pass2": "CSV 的 `stage` 取值（派生行：`parse_total − parse_pass1`），不参与求和（§24.2 D-404）",
+    "parse_stream": "CSV 的 `caliber` 取值（单遍差分臂），非用例名",
+    "parse_total": "CSV 的 `stage` 取值（两遍解析总成本），§24.4 第 1 件的真件侧第一成本项",
+    "paths_to_root_group": "CSV 的 `stage` 取值；对应的真函数是 `crates/analysis-memory/src/paths.rs` 的 `to_root_group_paths`（已进入定义面命中集），本名只是行标签",
+    "static_field": "四分解边类型名（同 `class_link`，另见 `crates/parser-core/src/ir.rs:632`），§24.2 D-401 追加事实引用它",
+    "unreachable": "CSV `note` 列内的字段名与 `facts.tsv` 的列名（不可达对象数），§24.2 D-407 说的是它不可等式对账",
+    "workers": "CSV 列名（并行分片探针的 K 值），PD-134 里「表 5 键缺 workers」引用的就是它",
+    # ---- 以下 7 条由 §24.6（守护验证实测）、**D-409**、**PD-136** 与 **PD-137** 引入 ----
+    # 这一批连「数据 schema」都不是：测试目标文件名、cargo 输出里的固定词、
+    # CSV 列取值、Python 标准库方法名、Rust 关键字。它们被引用的是「某个命令给出了
+    # 某个数」或「改了这一处可见性编译就退」这件事，而不是任何仓内 `fn`。
+    "memory_scale_baseline": "测试目标文件名（`crates/application/tests/memory_scale_baseline.rs`，本轮新建），非用例名",
+    "resource_budget": "测试目标文件名（本轮新建的 `crates/analysis-memory/tests/resource_budget.rs`；同名件在 `crates/analysis-cpu/tests/` 早已存在，是本轮骨架的照抄来源），非用例名",
+    "ignored": "cargo `test result:` 行的固定列名（本轮 §24.6 引的是 14 / 3 / 2 三个计数），另与 Rust 属性 `#[ignore]` 同名，两者都不是用例名",
+    "splitlines": "Python 标准库方法名（`str.splitlines`），**PD-136** 用它作为行数的真值取法",
+    "synth_probe": "CSV 的 `caliber` 取值（并行分片探针行），PD-134 里「被当成阶段分解」引用的就是它，非用例名",
+    # 这条是 Rust 关键字，只出现在 **D-409** 的反证描述里（「把 `pub struct LoaderStats`
+    # 改回 `struct` 后 `cargo check` 退 101」）——引用的是可见性变更这件事本体。
+    "struct": "Rust 关键字，§24.2 **D-409** 的反证句「把 `pub struct LoaderStats` 改回 `struct`」引用的是可见性变更本体，非用例名",
+    # **PD-137** 描述的「判据件入口固定输出流编码」引用的是 Python 标准库方法本身。
+    "reconfigure": "Python 标准库方法名（`io.TextIOWrapper.reconfigure`），§24.3 **PD-137** 里判据件入口固定 stdout/stderr 编码用的就是它，非用例名",
+    # ---- 以下 5 条由 §24.3 **PD-138** 引入：`announce_knobs` 的输出字段名 ----
+    # 它们不是仓内符号也不是 CSV 列，而是两侧测量件开口自报落点时的 `println!` 键名
+    # （定义在 `resource_budget.rs` / `memory_scale_baseline.rs` 的 `fn announce_knobs`）。
+    # 文档引它们是为了说「下一轮起日志里能看到落点」这件事本体。
+    "csv_name": "`announce_knobs` 的输出字段名（基线 CSV 的目标文件名），§24.3 **PD-138** 的处置本体",
+    "csv_env_overridden": "同上输出字段名（`JPA_MEM_SCALE_CSV` 是否被显式指定），**PD-138** 要暴露的就是它",
+    "big_tier": "同上输出字段名（`JPA_SCALE_TIER=big` 的解析结果），非仓内符号",
+    "hprof_set": "application 侧 `announce_knobs` 的输出字段名（`JPA_SCALE_HPROF` 只报布尔、绝不回显路径），**PD-138** 的敏感纪律",
+    "ram_bytes_set": "application 侧 `announce_knobs` 的输出字段名（`JPA_MACHINE_RAM_BYTES` 只报布尔），非仓内符号",
+    # ---- 以下 1 条由 §24.2 **D-410** 引入：CSV 的 `stage` 取值 ----
+    "retained_seed": "CSV `stage` 列取值（合成阶梯第三段，`resource_budget.rs` 的逆 dfs 序累加），"
+                     "**D-410** 的表 2-bis 发现清单里引它，非仓内 `fn`",
 }
 
 

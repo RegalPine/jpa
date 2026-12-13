@@ -7,12 +7,12 @@
 # 淹没、没人去看。因此 quality-gate.sh 的 `13-baseline` 只在显式要求时调用本脚本。
 #
 # 用法：
-#   scripts/baseline.sh                 # 热构建 + CLI 端到端 + kernel 微基准 + RSS 校准
+#   scripts/baseline.sh                 # 热构建 + CLI 端到端 + kernel 微基准 + RSS 校准 + 内存链规模曲线
 #   scripts/baseline.sh --cold          # 追加冷构建（空 target 目录全量 release，耗时最长）
 #   scripts/baseline.sh --offline       # 兼容旧调用（本项目默认已离线，等价于不传）
 #   scripts/baseline.sh --no-offline    # 去掉 --offline（有网环境下想让 cargo 解析新依赖时用）
 #   scripts/baseline.sh --out DIR       # CSV 输出目录（默认 docs/reports/baseline）
-#   scripts/baseline.sh --only STEPS    # 只跑指定步骤，逗号分隔：build,cli,kernel,p8,rss,cpu
+#   scripts/baseline.sh --only STEPS    # 只跑指定步骤，逗号分隔：build,cli,kernel,p8,rss,cpu,mem
 set -uo pipefail
 # macOS 自带 bash 3.2 在 UTF-8 locale 下会把紧跟变量名的全角字符字节误归入标识符。
 export LC_ALL=C
@@ -25,7 +25,7 @@ COLD=0
 # 本机无网：默认全部命令带 --offline（`--no-offline` 可退出）。
 # 注意不能在命令里再硬编码一次 --offline —— cargo 会报「参数重复」而整步失败。
 CARGO_FLAGS=("--offline")
-ONLY="build,cli,kernel,p8,rss,cpu"
+ONLY="build,cli,kernel,p8,rss,cpu,mem"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -57,7 +57,13 @@ RUSTC_VERSION="$(rustc --version 2>/dev/null | head -1 || echo 未知)"
 CARGO_VERSION="$(cargo --version 2>/dev/null | head -1 || echo 未知)"
 HOST="$(uname -srm)"
 CORES="$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 未知)"
-MEM_BYTES="$(sysctl -n hw.memsize 2>/dev/null || echo 0)"
+# Linux 分支补上（D-399：本机无 bash，这段在本机从未被执行过，Linux/macOS 参考机首跑时要核）。
+# `MemTotal` 是 kB，乘 1024 换成字节，与 `sysctl hw.memsize` 同量纲——两者混用会让
+# 内存保护闸门（memory_scale_baseline.rs 的 0.8×RAM 判据）差 1024 倍。
+MEM_BYTES="$(sysctl -n hw.memsize 2>/dev/null || awk '/MemTotal/{print $2*1024}' /proc/meminfo 2>/dev/null || echo 0)"
+# 探测失败一律退化为 0 而不是空串：下游两个闸门（本脚本的披露行 +
+# memory_scale_baseline.rs 的 JPA_MACHINE_RAM_BYTES）都要拿它做算术。
+[[ "$MEM_BYTES" =~ ^[0-9]+$ ]] || MEM_BYTES=0
 
 # 毫秒级计时器。`date +%s` 的 1 秒粒度会把「2 秒的热构建」和「3 秒的热构建」
 # 记成同一个量，而热构建本来就是秒级 —— 基线表里全是噪声。
@@ -284,6 +290,57 @@ if wants p8; then
     tail -n 10 "$RAW_DIR/p8-build-poc.log" "$RAW_DIR/p8-build-engine.log" 2>/dev/null | sed 's/^/    /'
     FAILED=1
   fi
+fi
+
+if wants mem; then
+  # D-90 补账（P10）：内存链规模曲线 —— 合成阶梯 + 真实 HPROF 六段归因。
+  # 刻意放在最后：这是本轮最长的两步，前面那些短步骤的日志应当先拿到手。
+  #
+  # 三条接线缺一个就是「写了但跑不到」：
+  # ① JPA_MEM_SCALE_CSV 必须是绝对路径——cargo 把集成测试二进制的 cwd 设成**包目录**
+  #    （crates/analysis-memory 与 crates/application），传相对路径会让 CSV 落到包目录里去；
+  # ② JPA_PERF_MEASURE=1 是测量闸门，不设时两个文件只跑冒烟且不写行（防误进常规轮）；
+  # ③ --test-threads=1 必需：两个文件都用 `#[global_allocator]` 的活量增量做锚，
+  #    并发跑会把别人的分配算到本 stage 头上。
+  RUN_ID="${STAMP}-$(git rev-parse --short HEAD 2>/dev/null || echo nogit)"
+  echo "▶ memory-scale/内存链规模曲线（release，run_id=${RUN_ID}）"
+  if [[ "$MEM_BYTES" -gt 0 ]]; then
+    echo "  RAM=${MEM_BYTES} 字节 ⇒ 内存保护闸门可用"
+  else
+    # 披露而不是失败（与 ms_now 退化时往 stderr 喊一声同口径）。
+    echo "  RAM 未知 ⇒ 只跑 N1~N3 + gd-p10-h0（ext 档仅按 ANALYSIS_BUDGET 判）" >&2
+  fi
+  # 两个档位旋钮只回显、不设默认值（未设 = 测试自己跑全档）：
+  #   JPA_SCALE_TIERS  逗号清单，未选中的档落 Skipped 行而不是静默缺失；
+  #   JPA_SCALE_TIER   =big 才放开 N4/N5。
+  # 首轮实测：16 GiB 单机上 N3-wide（8 边/节点）与 N3-tall（root 扇出 98 900）
+  # 单档成本高于 N3 本身，而测件把行攒到循环结束才写⇒「跑到一半」等于「一无所获」。
+  # 测件改为逐档落盘后，这两个旋钮就是控制采证窗口的唯一入口（口径见画像件 P10）。
+  echo "  JPA_SCALE_TIERS=${JPA_SCALE_TIERS:-<未设 ⇒ 全档>} / JPA_SCALE_TIER=${JPA_SCALE_TIER:-<未设 ⇒ N4/N5 落 Skipped>}"
+  JPA_PERF_MEASURE=1 \
+  JPA_MEM_SCALE_CSV="$OUT_DIR/memory-scale.csv" \
+  JPA_RUN_ID="$RUN_ID" \
+  JPA_MACHINE_RAM_BYTES="$MEM_BYTES" \
+  JPA_SCALE_TIERS="${JPA_SCALE_TIERS-}" \
+  JPA_SCALE_TIER="${JPA_SCALE_TIER-}" \
+    cargo test ${FLAGS[@]+"${FLAGS[@]}"} --release -p jpa-analysis-memory --test resource_budget \
+    -- --ignored --nocapture --test-threads=1 \
+    >"$RAW_DIR/memory-scale.log" 2>&1 || FAILED=1
+  grep -E '^(合成阶梯|超预算三态|并行分片探针|冒烟完成):?' "$RAW_DIR/memory-scale.log" | sed 's/^/  /'
+  # 真实 HPROF 链只能住 application 层：`analysis-memory` 禁依赖 `parser-*`，
+  # dev-dependency 同样被 architecture_guard 拦（deps_of 的 kind 集合含 dev）。
+  # 外部件不在本脚本里设——`JPA_SCALE_HPROF` 的敏感路径不得进日志（日志目录是 git 跟踪的）。
+  JPA_PERF_MEASURE=1 \
+  JPA_MEM_SCALE_CSV="$OUT_DIR/memory-scale.csv" \
+  JPA_RUN_ID="$RUN_ID" \
+  JPA_MACHINE_RAM_BYTES="$MEM_BYTES" \
+    cargo test ${FLAGS[@]+"${FLAGS[@]}"} --release -p jpa-application --test memory_scale_baseline \
+    -- --ignored --nocapture --test-threads=1 \
+    >>"$RAW_DIR/memory-scale.log" 2>&1 || FAILED=1
+  grep -E 'gd-p10-h0:|^test result:' "$RAW_DIR/memory-scale.log" | sed 's/^/  /'
+  # 这里只报行数、不判数值：全 0 的表与取数失败的表在计数上看不出区别（D-288），
+  # 因此下面只做一个 grep -c 的行数汇总，数值合法性交给 scripts/dev/mem-scale-report.py 的哨兵。
+  grep -cE '^[0-9]{4}-[0-9]{2}-[0-9]{2}T' "$OUT_DIR/memory-scale.csv" | sed 's/^/  memory-scale.csv 累计行数: /'
 fi
 
 echo "────────────────────────────"

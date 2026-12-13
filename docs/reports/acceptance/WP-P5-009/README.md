@@ -41,3 +41,27 @@ Darwin 25.6.0 arm64；rustc 1.99.1；`cargo test --offline --workspace --all-fea
 ## 8. 验收结论
 
 **ACCEPTED（带 §7 限制）**。判定关键在 §16.3 第 5/6/7 条：四个触发面成对验证（触发 + 不触发）、空图零候选、禁词机械可检（内联 + CLI 黑盒双重）、「快照不证历史」负例在位。**候选制（永不输出结论）是本包的验收锚点**：`forbidden_word_never_appears_in_any_reason` 把 §4.6 语义约束做成了可执行断言。零新增外部依赖。
+
+## 9. 后续轮补记（2026-12-13 · P10 内存链规模画像）
+
+四个启发式的扫描成本已进入规模曲线：h1~h4 **各一行**（不合并成一行，否则下一个优化无从定位到
+具体启发式），住 `crates/analysis-memory/tests/resource_budget.rs` 的
+`synthetic_scale_ladder_measured` 用例，**合成侧 stage 值为 `leak_h1` / `leak_h2` /
+`leak_h3` / `leak_h4`**；真件侧在
+`crates/application/tests/memory_scale_baseline.rs` 的 `gd_p10_h0_six_stage_attribution`，
+那边只有**一行 `leak_scan`**（产品入口本就是一次 `LeakThresholds::default()` 全扫，note 里的
+`H1~H4 同入口` 逐字写明）——两个 stage 值不是同一件事，不得归并统计。
+
+- 实测结论（`docs/reports/baseline/P10-内存链规模画像.md` §3 / §4；读数行是
+  `docs/reports/baseline/memory-scale.csv` 中 `stage ∈ {leak_h1, leak_h2, leak_h3, leak_h4}`
+  的合成档行与 `stage=leak_scan` 的 `gd-p10-h0` 真件行）：四条指数 **1.05~1.15**，
+  是全表最接近线性的那一族；但在剔掉 `paths_*` 后的产品链路 Σ 里四行合计只占 **13.4%**
+  （N3 档，单行 ≤ 3.5%）⇒ **本轮不给 leak 排优化优先级**（上限低于 `dominator_build` 52.0% /
+  `graph_build` 28.1%）。
+
+- 本轮量的是**扫描成本**，不改 §7 任何一条限制：候选制语义、禁词断言、阈值默认值均未动。
+- **仍欠的那一条**：h1~h4 的阈值（`LeakThresholds::default()`）既不在 CLI 上也不在报告里，
+  用户侧不可调——本包 §7 没记它，它也未因本轮采证而关闭，当前挂在
+  `JPA-P9-入口门禁判定与合规偏差.md` §23.16「本轮明确没做的事」第 1 条，建议占 **D-398**。
+- 大档的 leak 行有一个读法陷阱：候选条数随图规模变化，但**不得**把它当「泄漏率」引用——
+  无 ground truth，本轮同样不伪造命中率（§8 的锚点口径延续）。

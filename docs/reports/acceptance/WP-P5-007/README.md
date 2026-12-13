@@ -42,3 +42,26 @@ Lengauer-Tarjan 的规模化时延无实测（同 **D-90**）。golden 对账的
 ## 8. 验收结论
 
 **ACCEPTED（带 §7 限制）**。判定关键在 §16.3 第 5/6/7 条：手算可验的两种构造图、环负例、策略联动、口径双出各有显式断言；golden 对账在 CLI 黑盒 + PoC 三臂两处成立且差异三处**逐字登记**（R-53）——不是隐藏差异而是口径标注。零新增外部依赖。
+
+## 9. 后续轮补记（2026-12-13 · P10 内存链规模画像）
+
+§7 第 2 条的 **D-90**（支配树构建的规模实测基准）本轮**已销**（只销内存链那一份）：
+
+- 测量行住 `crates/analysis-memory/tests/resource_budget.rs` 的 `synthetic_scale_ladder_measured`
+  （dominator 段与 retained 段各一行）与 `crates/application/tests/memory_scale_baseline.rs` 的
+  `gd_p10_h0_six_stage_attribution`（真件侧唯一量级点），落 `docs/reports/baseline/memory-scale.csv`。
+- **retained 只取两个只读接口**（`retained` / `retained_excluding_arrays` 的单点口径），
+  **禁止走 `retained_sum`** —— 后者按支配子树重复计数（§23.14 的 **D-384** 实测 4.1×），
+  拿它画规模曲线会把一个已知缺陷乘进斜率里。
+- 下一轮建议动作的前置结论：Lengauer-Tarjan 是指针追逐型内禀（intrinsic）串行算法，
+  **不优先考虑接并行**；
+  是否转磁盘驻留 / Semi-NCA 换算法需等 P10 的 dominator 增长指数与 `gain-adj@4` 同时命中该条
+  判定式才能定（见 `docs/reports/baseline/README.md` §9.2 判定表第 6 行）。
+- **本轮该条未命中 ⇒ 不动算法**：`dominator_build` 指数 **1.28**（落在窗外，上界 1.2）、
+  `gain-adj@4` **1.50**（不满足 < 1.5）——两个条件均不成立。同轮另有两条实测事实应当记上：
+  它在剔掉 `paths_*` 后的产品链路 Σ 里占 **52.0%**（N3 档，第一大头），而
+  `live_delta/nodes` 恒定 67~74 B（内存项指数 ≈ 1.00）⇒ **超线性不来自分配量**。
+  但按 P10 §9，五条未命中的共同原因是**门槛没定在实测处**（实测指数 1.05~1.38）而不是
+  数据不足 ⇒ 磁盘驻留 / Semi-NCA 的评估**顺延到窗口重定档之后**，本轮不据此立项，
+  也不把它当作与 P10 §10 那个单一动作并列的第二条建议。
+- §7 第 1 条（R-53 三处口径差）与第 3 条**不变**，本轮未重跑 golden 对账、未回改历史读数。

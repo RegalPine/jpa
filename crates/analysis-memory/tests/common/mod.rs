@@ -5,15 +5,12 @@
 
 #![allow(dead_code)]
 
+use jpa_domain::ids::{GcRootId, GraphSnapshotId, HeapSnapshotId, ObjectRefId, ObjectReferenceId};
 use jpa_domain::memory::{
     ArrayElementRef, FieldRef, GcRoot, GcRootKind, HeapObject, ObjectKind, ObjectReference,
     ReferenceKind, ReferenceStrength,
 };
-use jpa_domain::{
-    GraphSnapshotId, HeapSnapshotId, JvmInstanceId, ObjectRefId, ObjectReferenceId,
-};
-use jpa_domain::memory::GcRootId as _; // 让 GcRootId 的 `new` 可见
-use jpa_kernel::Provenance;
+use jpa_kernel::{JvmInstanceId, Provenance};
 
 /// 共享的"快照三元组"——`jvm` 与 `heap` 全部测试内复用；`graph` 每个用例可以不同。
 pub struct SnapshotCtx {
@@ -40,13 +37,14 @@ impl Default for SnapshotCtx {
 
 /// 造一个 HeapObject；只填 `object_key` 与 `kind`，其他保持默认。
 /// `shallow_bytes` = `None` 时不设浅大小（区别于 0，见 domain §17.7）。
-pub fn object(ctx: &SnapshotCtx, object_key: u64, kind: ObjectKind, shallow_bytes: Option<u64>) -> HeapObject {
+pub fn object(
+    ctx: &SnapshotCtx,
+    object_key: u64,
+    kind: ObjectKind,
+    shallow_bytes: Option<u64>,
+) -> HeapObject {
     let mut obj = HeapObject::new(
-        jpa_domain::memory::ObjectIdentity::new(
-            ctx.jvm,
-            ctx.heap,
-            ObjectRefId::new(),
-        ),
+        jpa_domain::memory::ObjectIdentity::new(ctx.jvm, ctx.heap, ObjectRefId::new()),
         object_key,
         kind,
     );
@@ -72,26 +70,24 @@ pub fn reference(
         ObjectRefId::new(),
         ObjectRefId::new(),
         ReferenceKind::InstanceField,
-        jpa_domain::memory::GraphReferenceType::Field,
+        jpa_domain::memory::GraphReferenceType::InstanceField,
         Provenance::unknown(),
     );
     r.source_key = source_key;
     r.target_key = target_key;
     r.strength = strength;
-    r.field = Some(FieldRef::new(0, 0, "value"));
+    r.field = Some(FieldRef {
+        field_key: 0,
+        name: Some("value".to_string()),
+    });
     r.array_element = Option::<ArrayElementRef>::None;
     r
 }
 
 /// 造一个 GC Root；只填 target_object_key 与 kind，其他默认。
-pub fn root(
-    ctx: &SnapshotCtx,
-    root_key: u64,
-    target_object_key: u64,
-    kind: GcRootKind,
-) -> GcRoot {
+pub fn root(ctx: &SnapshotCtx, root_key: u64, target_object_key: u64, kind: GcRootKind) -> GcRoot {
     GcRoot::new(
-        jpa_domain::GcRootId::new(),
+        GcRootId::new(),
         root_key,
         ctx.heap,
         ctx.graph,

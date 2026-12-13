@@ -1898,7 +1898,7 @@ Windows 上 `cargo check --workspace --all-targets` 整片红，失败正文是 
 `jvmti.rs` 臂按 **R-84** 保持 `#[ignore]`，**不转绿、不计入达成**。
 
 **(2) D-361 · `crates/application/src/config.rs` 用 `contains('~')` 拒路径，在 Windows 上打死内置默认层。**
-该判据的本意是「不接受含未展开 `~` 的路径」，但 Windows 的 8.3 短名（`C:\\Users\\WANGQI~1\\…`）
+该判据的本意是「不接受含未展开 `~` 的路径」，但 Windows 的 8.3 短名（`C:\\Users\\<登录名短形>\\…`）
 天然含 `~`，而**内置默认层的来源标识也走同一条校验** ⇒ 配置加载在零用户输入的情况下就失败。
 这是本轮四条「POSIX/Windows 假设」里唯一落在**产品代码**而非测试里的一条，另三条同类见 D-369。
 修法是按来源分别判定（用户显式路径才查 `~` 前缀），不用字符扫描代替来源判定。
@@ -3021,6 +3021,577 @@ Heap 子记录 20 556 863 = Class 43 490 + Instance 12 028 869 + ObjArr 393 408 
    **本节不给它编号**（用户裁定的本轮范围是六条），建议下一轮占 **D-398**。
 2. `parse.gc_roots` 与 `graph.root_count` 的差额 1 473 未逐项拆分（见 D-395 末条）。
 3. **未 push**。
+
+---
+
+## 24. P10 补账轮（2026-12-13 · D-90 内存链规模基线）
+
+- **本轮性质**：补账，不是新能力。交付的是**归因数据**与能持续复算它的两个测量目标，
+  不是「更快」。判定面零变更——未改任何阈值、未新增门禁步、未动 `quality-gate.sh` 与
+  `p9-exit-gate.sh`（PD-96 的 43 步 tally 与新步骤零耦合，`13-baseline` 本就只在显式
+  `--baseline` 时才调）。
+- **范围边界（必须先读这条）**：**D-90 只销内存链那一份**。计划与验收包里的 D-90 是一个
+  **同族偏差**，另在 P3/P5/P6 的 15+ 个验收包 §6/§7 出现（线程 / 锁 / Trace / GC 各域）。
+  本节闭合的是 `parser-hprof → graph → dominator → hotspot → paths → leak` 那一条，
+  **不宣布 D-90 整体关闭**，其余逐条保持开放（同 **D-357** 的「只销可证的那一份」口径）。
+- **销到了什么程度（不得读成「规模风险已清」）**：内存链那一份的三件欠账**均已 Measured**
+  （§24.4），但**档位上界只到 100 万节点**、结构维度只有一个点 ⇒ 交付的是
+  「已建曲线 + 已量三态 + 已证分片不等价」，而不是「大 dump 已验证」。
+- **交付件清单**（哪件管什么）：
+
+| 件 | 职责 |
+|---|---|
+| `crates/analysis-memory/tests/resource_budget.rs` | 合成阶梯 N1~N5 + 超预算三态 + 并行分片探针（D-90 三件全在此） |
+| `crates/application/tests/memory_scale_baseline.rs` | 真件 HPROF 六段归因 + `analyze_e2e` 对照行 |
+| `docs/reports/baseline/memory-scale.csv` | 读数控位（宽表 20 列，表头冻结；现 **90 行 / 3 个 run_id**：权威 67 + 对照 7 + 收尾补采 16） |
+| `scripts/dev/mem-scale-report.py` | 判读件（六表 + 瓶颈判定表 + 三道哨兵，只读 CSV、报告只能写仓外）；输出首段的「## 哨兵自证」表逐条打 S1/S2/S3 命中数与 PASS/RED，本轮三条均 **0 命中 PASS**（退出码 1 不等于哨兵红，见 `baseline/README.md` §8） |
+| `docs/reports/baseline/P10-内存链规模画像.md` | 本轮真正的产出：逐 stage 判读 + **下一轮单一动作** |
+| `scripts/baseline.sh` 的 `mem` 步 + `baseline/README.md` §8/§9 | 采集接线与口径声明（六条不可比声明） |
+| `crates/application/src/memory_service.rs` 的 `collect_records`（L561）+ `LoaderStats`（L411） | 本轮对 `crates/*/src` 的**唯一**触碰文件：**两处**可见性变更（私有 → `pub`）+ 7 行文档注释，零语句增删（`git diff --numstat` = **+11/−2**，两条 `-` 行只是同一行加前缀）。`LoaderStats` 是被迫的第二处，见 **D-409** |
+
+### 24.1 环境实测（PD-26：日期与硬件取命令实测，禁由上轮 +1 推得）
+
+| 项 | 实测值 | 取法 |
+|---|---|---|
+| 日期 | 2026-12-13（UTC） | `Get-Date` 的 UTC 分支 |
+| HEAD | `1a5243e` | `git rev-parse --short HEAD` |
+| run_id（权威轮） | `20261213T044948Z-1a5243e`（**67 行**） | 测试侧只读 env，不在用例内 spawn git |
+| run_id（对照轮） | `20261213T034524Z-1a5243e`（**7 行**：探针 + 三态） | 同上；**只用于轮间噪声**，不参与任何拟合 |
+| 物理内存 | 16 794 288 128 B（≈ 15.64 GiB） | `Get-CimInstance Win32_ComputerSystem` |
+| 逻辑核 | 12 | `Get-CimInstance Win32_Processor` |
+| 工具链 | rustc / cargo 1.100.1 (20ddd0171 2026-11-25) | `rustc --version` / `cargo --version` |
+| rustfmt | 1.11.0-stable (20ddd01716 2026-11-25) | `rustfmt --version` |
+| 平台 | Windows x86_64 | 同 §23 的 Windows 真机臂 |
+| 本机 bash | **不存在** | 见 **D-399** |
+
+**作废轮披露（不得省）**：本节最早的草案读数取自一次 `20261213T043455Z` 轮，该轮的
+`skipped_row` 与探针跨片边数公式均有缺陷（见 **PD-132**），其 CSV 行**整批作废、未入仓**。
+本轮仓内 `memory-scale.csv` 只含上表两个 run_id；§24.4 的读数全部为 **C/D 轮**，任何引用
+不得混用作废轮。
+
+### 24.2 本轮新开偏差（D-399 ~ D-410）
+
+**D-399 · 本机无 `bash` ⇒ `baseline.sh` 新增的 `mem` 步在本机不可执行。**
+
+- 事实：`scripts/baseline.sh` 本轮已接线 `mem` 步（`--only` 取值集合、`ONLY=` 默认值、`wants()`
+  三处同步），但本机 `bash --version` 直接 CommandNotFoundException ⇒ **写了、接线了、跑不到**。
+- 处置：采证改走等价的两条 `cargo test` 命令，逐字写进 `docs/reports/baseline/README.md` §8；
+  env（`JPA_PERF_MEASURE` / `JPA_MEM_SCALE_CSV` / `JPA_RUN_ID` / `JPA_MACHINE_RAM_BYTES`）由调用方
+  传入，与脚本内的传法一致。**这不是绕过脚本**——脚本侧的 `MEM_BYTES` 还顺手补了 Linux
+  `MemTotal` 分支与「取不到 RAM 只跑 N1~N3」的披露行，那部分是给有 bash 的机器用的。
+- 连带：跨机基线顺延 macOS / Linux 参考机（`baseline/raw/` 的历史 CSV 行**全为 Darwin arm64**，
+  本轮起才混进 Windows 行 ⇒ 任何跨轮比值都必须带平台限定）。
+
+**D-400 · RSS 第二源在 Windows 不可得 ⇒ 峰值单源。**
+
+- 事实：`crates/kernel/src/procres.rs:136-140` 在非 unix 上直接返回 unsupported ⇒
+  **R-15 当年建立的「计数分配器 vs getrusage 双源互证」在 Windows 上只剩一源**。
+- 落盘口径（不是填 0）：`os_rss_bytes` 列留空、`peak_source=counting_global_allocator`、
+  行内 `verdict` 之外以 note 标注不可得。判读件对空列一律不参与求和。
+- 残留风险：计数分配器不覆盖非全局分配路径，且 `peak_bytes` 是**进程级单调高水位**——
+  对照轮（`20261213T034524Z`）的 7 行全部等于同一个 1 263 929 885（三态臂写行时探针
+  已把水位抬到那里），即 **R-42** 记载的「高水位继承」现象，该列**只能当兜底上界、
+  不得用于档位排序**。但**不得读成「整表同值」**：权威轮的阶梯进程自己就有三个水位
+  （9 565 898 → 103 992 458 → 519 742 704），全表共 **9 个不同值** + 5 条 `Skipped` 留空；
+  逐行分布与「四个进程段」的划分见 `P10-内存链规模画像.md` §2 第 3 条。
+
+**D-401 · 仓内真实 HPROF 只有一个量级点 ⇒ 真实阶梯靠合成档，曲线主体不是真件。**
+
+- 事实：唯一入库真件 `tests/fixtures/hprof/GD-P10-jdk21-macos-aarch64-small/raw/heap-jdk21-all.hprof`
+  （17 646 243 B / 72 037 obj / 989 root / 28 460 unreachable）；`GD-P11-medium` 与
+  `POC-04-scale-h2/h3` 目录**只有 census 文本、无 `.hprof`**（`.gitignore:47` 排除 `raw/*.hprof`）。
+  ⇒ 真件侧只有一个点，**两点不能拟合斜率**。
+- 因此本轮的增长指数全部来自合成档（N1 5 万 / N2 25 万 / N3 100 万节点），真件那行只作
+  「合成口径与真件口径是否同量级」的锚点。**计划档位里的 N3-wide（8.0 边/节点）与
+  N3-tall（98 900 root）本轮未采**——采证窗口按 `JPA_SCALE_TIERS` 只选了 N1~N3，两档
+  落的是 `verdict=Skipped` 行（数值列留空）。⇒ **结构维度（边密度 / root 密度）在本轮
+  没有实测点**，指数只在「1.76 边/节点、989 root」这一个结构点上成立。
+- 同轮追加事实（**这条比 D-401 本身更容易被漏掉**）：collect_records 只落
+  instance_field 58 344 + object_array 75 392 = **133 736** 条边，而 census 的 136 277
+  含 static_field 1 494 + class link 1 047。⇒ 计划草案里「与 facts.tsv 逐数对账」这条判据
+  **对 edges 不成立**，已改为硬断言 objects / unreachable + 关系断言 staged.edges ≤ census_edges，
+  差额进 note。这是口径差不是丢数，写进 `baseline/README.md` §9 以免下轮当成缺陷重查。
+
+**D-402 · `paths` 三形态无产品调用方 ⇒ 那条曲线量的是库能力不是产品路径。**
+
+- 事实：`nearest_path` / `all_paths` / `to_root_group_paths` 在全仓 `crates/*/src` 的命中集
+  **只在 `analysis-memory/src/paths.rs` 自己那一侧**（doc 示例与 crate 内单测），产品入口
+  `MemoryService::analyze` 七步里没有它们。
+- 处置：照 **D-64**（`analysis-method` 零产品消费者）的先例——量，但**不参与瓶颈判定**。
+  判读件把 `paths_*` 全部摘出求和面并在表 5 里显式标「不参与决策」。
+
+**D-403 · `build_compact` 才是产品口径；`graph::build` 全仓零产品调用方，且源码文档与现状相反。**
+
+- 计划草案的前提是反的。草案事实 12 写「`build_compact` 仅用于构造图，产品路径必须走
+  `graph::build`」——那句话的出处是 `analysis-memory/src/graph.rs:447-448` 的**文档注释**。
+  实测：产品入口 `memory_service.rs:148` 调的是 `graph::build_compact`，而 `build` 在
+  `crates/*/src` 里**一个调用方都没有**（与 D-402 的 `paths` 同族）。
+- 于是两条口径同时成立：**大档只能走 `build_compact`**（走 `build` 要先造带 UUIDv7 的
+  domain 对象，实测约 1 µs/个，测的会是 UUID 分配而不是图布局）；而 `build` 口径的行
+  量的是**库能力**。两类的 `caliber` 列不同（`build` / `build_compact`），判读件跨口径拒算。
+- **文档矛盾本身要登记**：`graph.rs:447-448` 那句「产品路径必须走 build」与现状不符。
+  本轮**不改它**（改注释会让「本轮零行为变更」的声称变味，且这句话可能是给未来入口立的目标态），
+  但禁止再把它当既有事实引用。
+
+**D-404 · parse_pass2 与单遍臂语义不等价，差分只作成本归因不作结论。**
+
+- 两遍扫描的第二遍走 `Budget::new(0)` 加索引复用，而单遍 Stream 臂会进入
+  layout_partial 分支（`parser-hprof/src/stream.rs:1038-1042`）⇒ 两臂产出的**不是同一件事**。
+- 落盘纪律：caliber 分成 parse_memory / parse_stream 两值，pass2 行 note 带
+  `cost-only, semantics differ`，判读件把 `parse_pass2` 列为**派生行**，不参与 stage 占比求和。
+
+**D-405 · `crates/analysis-memory/tests/common/mod.rs` 此前从未被编译，构造器 API 已整体漂移。**
+
+- 触发：本轮按计划「复用 `tests/common/mod.rs` 的 object()/reference()/root()，接上即编译」。
+- 实测：全仓 mod common 的声明数在改前是 **0**（`grep -rn 'mod common' crates/analysis-memory/tests`
+  只命中本轮新建的那一个测试目标）⇒ 该文件**不在任何编译单元的模块树里**，`cargo check` /
+  clippy / `cargo fmt --all` 全都看不见它。文件里保留着过时的 API 形态：`FieldRef::new(0, 0, "value")`
+  与 `GraphReferenceType::Field` 在现行 domain 里都不存在（真形是 `FieldRef { field_key, name }`
+  与 `GraphReferenceType::InstanceField`），且 `GcRootId` 早已迁到 `jpa_domain::ids`。
+- 后果面不止编译：**WP-P5-005 §4 写的「内联测试用 `tests/common/mod.rs` 的构造图构造器」
+  当时就不成立**——`src/` 里的内联测试无法引用 `tests/` 下的文件，而没有任何集成测试目标声明它。
+  该声称属「描述了一件不存在的事」，同 **D-350** 族（按名字猜角色 / 按语义顺手编）。
+- 处置：本轮把它接进编译单元并就地修好三处漂移（不新建构造器、不复制第二份）。
+  同时 `cargo fmt --all --check` 首次把这个文件纳入格式化集合，暴露出它自带的历史格式债
+  （长签名超 `max_width=100`）——一并 fmt，属本轮触碰面的必要收口，不改语义。
+
+**D-406 · 按 objId 区间朴素切分会整片丢弃跨片边 ⇒ 探针 `gain@K` 有上偏，且它是接 D-57/D-58 前的阻塞项。**
+
+- 实测（N3 负载，100 万节点 / 1 760 989 边，`parallel_shard_gain_probe`）：K=2/4/8 分别
+  丢回 **263 244 / 395 303 / 461 032** 条边（15.0% / 22.4% / 26.2%），而节点侧
+  `node-sum` 各 K 均等于 1 000 000——**不等价只发生在边侧**。
+- 根因不是 bug 而是分片语义：每片只登记本片 objId 区间内的对象，目标落在片外时
+  `obj_to_idx` 查不到 ⇒ 该边进入悬空/丢弃分支。**因此「各片结果归并 = 整体」对图结构
+  不成立**，不能拿它当并行化可行性的证据。
+- 直接后果：naive `gain@K` 把「少干了 22% 的活」读成「跑得快 1.94 倍」。按边数归一后
+  `gain-adj@4 = 1.50`（naive 1.94），判定表第 1 条（≥ 2.5）与第 2 条（< 1.5）**双双落在边界外**
+  ⇒ 本轮既不能宣称「切得动」，也不能宣称「带宽主导」。
+- 处置：测试侧 note 改三值 `equivalence=PASS / NODES-ONLY / FAIL` 并追加
+  `blocker=D-406-cross-shard-edges`（见 **PD-135**）；判读件表 3 一律用 `gain-adj` 判定。
+- 若要给 D-57/D-58 立项，**先解跨片边**：两阶段（先全局建 `obj_to_idx` 再分片挂边）或改成
+  CSR 区间切分；否则并行度越高丢边越多，是一个**随 K 单调恶化**的正确性问题。
+
+**D-407 · 真件侧 `unreachable` 与 census 不可等式对账 ⇒ 只能下界断言 + 差额披露。**
+
+- 事实（`gd-p10-h0`）：本层 `unreachable=48 318`，`facts.tsv` 的 census `=28 460`，
+  差 **19 858**；同档 `edges` 133 736 vs 136 277（差 2 541，见 D-401 追加事实）。
+- 根因：可达性判定的**边集不同**。census 含 `static_field` 1 494 + `class_link` 1 047，
+  本层 `collect_records` 只落 `instance_field` + `object_array` ⇒ 本层边集是 census 边集的
+  **子集**，判为不可达的对象只会更多、不会更少。
+- 首跑形态：**这里写的是 `assert_eq!` 当场判红**——把一个口径差当成一次回归。已改为
+  `staged.unreachable ≥ census.unreachable` 的下界断言，并把两个数同时落进 note。
+- 纪律（与 D-401 同源但代价不同）：任何「本层与 census 逐数相等」的判据，先问
+  「两边的边集是不是同一口径」；不等价的改用**关系断言 + 差额披露**。
+- 残留：48 318 里有多少是「本层缺 2 541 条边」造成的，本轮**未逐项拆分**；若要给
+  「不可达占比」定产品口径，需先补一次按边类型分桶的可达性差分。
+
+**D-408 · 本机常规轮 `cargo test --workspace` 有 10 例必红，且与本轮 diff 无交集。**
+
+- 形态（`20261213T…` 权威全量轮，`--offline --workspace --all-features --no-fail-fast`）：
+  **4 143 passed / 10 failed / 14 ignored**，10 例分两层：
+  - **7 例（夹具文件缺失）**：`jpa-parser-hprof/tests/real_dump.rs` 六例与
+    `jpa-agent-core/tests/skills_e2e.rs` 的 `every_skill_reaches_a_real_outlet_end_to_end` 均
+    panic 在同一根因——`heap-jdk21-default.hprof` **不在仓里**（`.gitignore:47` 排除
+    `tests/fixtures/**/raw/*.hprof`，只拉回主臂 `-all`），该 `raw/` 目录实测 **31 件**
+    = 30 个伴生件（4 `census-*.json` + 6 `heap-dump-*.log` + 20 `*.txt`）+ 唯一的
+    `heap-jdk21-all.hprof`；四条 `FIXTURES` 臂里只有 `-all` 在仓。该臂的用例**没有「夹具
+    缺失 ⇒ 显式 skip」分支**，直接把环境事实报成测试失败。
+  - **3 例（HEAD 侧退出码）**：`jpa-app-cli/tests/memory_gc.rs` 的三例均得 CLI 退 **17**
+    （期望 0），原因是 `memory analyze` 对 `synthetic-h0-id8.hprof`（12 014 B，已入库）
+    报了 `FILE_TRUNCATED`（`severity=ERROR, recoverable=false`）⇒ `ok:false`。矛盾点在于：
+    同一份输出的六个 parse 计数（`instance_dumps=106 / object_arrays=18 /
+    primitive_arrays=15 / class_dumps=29 / gc_roots=27 / node_count=169`）**逐项等于 golden**
+    ⇒ 截断判定与记录计数自相矛盾（它一边说读崩了，一边把全部记录数对了）。
+- 归因（为什么不是本轮造成的）：本轮 tracked 改动只含 `crates/application/src/memory_service.rs`
+  （提 `pub`）与 `crates/analysis-memory/tests/common/mod.rs`，**不含 `parser-hprof` /
+  `app-cli` / `agent-core` / `tests/fixtures/**`** ⇒ 这 10 例在 HEAD 上就是红的。
+  本轮**未逐因追到具体 commit**（需 `git bisect`，不属本轮范围）。
+- 代价：它把「全量轮绿」这个信号在本机**废掉**了——任何后续轮拿 `cargo test --workspace`
+  当出口判据时都会看到 10 红，久而久之就被读成「反正那十个总是红」而跳过（**D-349**
+  「双红被当成背景噪声」同族）。因此本节把基线写死：**常规轮的红项集合必须是这 10 例的
+  子集**，新增红不得拿「环境问题」兼顶。
+- 本轮**不修**（零行为变更是硬约束，且修 `memory_gc.rs` 的期望值就是改产品断言面）；
+  下一轮的两个候选动作：① 把 default 臂纳入仓（LFS / 或给夹具缺失路径加显式 skip +
+  披露行）；② 单独归因 `FILE_TRUNCATED` 与计数不一致那一条（先定哪边是真相）。
+
+**D-409 · 计划的 T1「唯一触点 1 行」与「用既有 golden 兜语义」两条均未按原样成立。**
+
+- **触点数量**：草案写「`fn collect_records` → `pub fn collect_records`」是唯一生产触点。实测必须**同时**
+  把 `LoaderStats`（`memory_service.rs:411`）提为 `pub`——它是 `collect_records` 返回元组的第五项。
+  本轮**跑过这条反证而不是推的**：把 `pub struct LoaderStats` 改回 `struct` 后
+  `cargo check --offline -p jpa-application --all-targets` 退 **101**，4 处逐字报错
+  `error: type memory_service::LoaderStats is private` 全部落在
+  `crates/application/tests/memory_scale_baseline.rs`（`:715 / :731 / :732 / :734`），随后已复原。
+  故真实面是**两处可见性变更 + 7 行文档注释**（`git diff --numstat` = **+11/−2**）
+  ⇒「零语句增删」仍成立，但「1 行」不成立。
+- **语义回归的兜底件在本仓不存在**：草案 T1 验收写「四项计数与改前逐字相同，用既有 golden 用例兜」。
+  实测：引用 GD-P10 hprof 的既有测试只有 `crates/parser-hprof/tests/real_dump.rs` 与
+  `crates/agent-core/tests/skills_e2e.rs`，而**两者跑的都是未入库的 `-default` 臂**（即 **D-408** 的
+  7 例红）；`72037` 这个数在既有断言里**零命中** ⇒ 没有任何现成用例钉住 `-all` 臂的四项计数，
+  「与改前逐字相同」本轮**无法按原样验**。
+- 替代证据（三条都是本轮新取的，不是沿用）：① **构造性证明**——diff 只含 `pub` 前缀与注释；
+  ② **本包全绿**——`cargo test --release --offline -p jpa-application` 退 0（179 passed / 0 failed，
+  含 `memory_service` 自己的 120 例单测与 D-394/D-395 断言面）；③ **同轮两臂逐数等价断言实测通过**
+  ——`analyze_e2e` 行与 `graph_build` / `dominator_build` 分段行的 `nodes/edges/root_count` 同为
+  **72 037 / 134 070 / 929**（`memory_scale_baseline.rs` 的硬断言面，CSV 行可直接复算）。
+- 代价：语义回归面从「golden 用例」换成了「diff 构造性 + 本包全绿 + 同轮双臂」，**弱一档**——
+  前者能在 CI 里长期拦住行为漂移，后三者只在有 diff 的那一轮成立。⇒ `-all` 臂的四项 golden 基线
+  列为下一轮动作，并与 **D-408** 的夹具动作**合做一件**（一次同时补齐夹具可达性与计数回归面）。
+
+**D-410 · 判读件缺结构轴：边数独立档进了 CSV 却出不了报告。**
+
+- **缺口形态**：草案 T5 的表 2 只按 `exponent = d ln(median) / d ln(nodes)` 沿 **nodes** 分组，
+  而 D-90 第 1 件的 verbatim 是「峰值随**对象数 / 边数**增长曲线」（`WP-P5-005/README.md:34,38`）。
+  `synth-n3-wide` 的 `nodes` 与 `synth-n3` **逐字相同**（都是 1 000 000）⇒ 在同一
+  `(family, caliber, stage)` 分组里它不是「新档位」而是同一点的重复读数，于是补采的六行 wide
+  数据在判读输出里**零呈现**（复跑实测：表 1 无 wide 分组、表 2 无任何 E 轴行）。
+- **这是计划自身的不自洽**，不是执行偏差：T2.1 的档位表把 wide/tall 列为独立结构档，
+  T5 的表定义却只给了 nodes 轴。发现时机在收尾补采之后（**PD-138** 那一次），
+  因为在那之前 wide 根本没有行，缺口不可见。
+- **处置（已落代码）**：`scripts/dev/mem-scale-report.py` 新增 `table_structure`，输出
+  **表 2-bis · 结构轴**——按 `(stage, caliber, policy, workers)` 分组，只在「同 nodes 且
+  只动一个结构量（edges 或 root_count）、极小比 > 1.5×」时配对；时延与 `live_delta_bytes`
+  **各自成列**；逐行标两侧 `run_id`；**不做任何求和**（跨进程取数 ⇒ 只给比值与量级，
+  口径同 §9 第 ③ 条与 **PD-137**）。复跑后 P10 §3-bis 的六行全部机读可复现，包括
+  `dominator_build` 的 live **逐字节相同**（28 000 104）那条内存侧结论。
+- 顺带修掉一处歧义：Skipped 段此前只列本轮 run_id（报 5 条）而全表是 8 条 ⇒ 改为全表列出并加
+  `run_id` 列，「不计入任何求和」的语义不变。
+- **遗留**：root 密度轴仍无行（`synth-n3-tall` 整档未跑），表 2-bis 对它只能输出「无配对」并落
+  一条发现 ⇒ D-90 第 1 件的第三个维度仍未闭合，动作与 §24.5 第 3 条合做。
+
+
+### 24.3 八条纪律（PD-131 ~ PD-138）
+
+**PD-131 · 会话终端状态不是交付证据：一次未闭合的 here-string 让三轮采证不可执行。**
+
+- 现象：`Bash` 工具连续三轮只回 `>>` 续行提示符与「Command status: running」，据此判定
+  「本机不可采证」并把 T8/T9 顺延。**实际是上一会话遗留的未闭合 here-string 挂住了同一个
+  shell**，与本任务的可行性无关。
+- 恢复：向同一终端投一个裸 `"` 打断续行，PowerShell 当场回显积压的解析错误并回到提示符，
+  之后 `cargo` / `git` / `python` 全部可用。三条采证轮当场跑通。
+- **本轮收尾复发一次，且上面的做法不通用**：那条命令里嵌的是 `python -c "…'ok\": false'…"`，
+  PowerShell 不认反斜杠转义 ⇒ 实际挂在续行的是**单引号串**，裸 `"` 投三次（含 `exit`）全部
+  被吐进串里、终端不回提示符；改投一个裸 `'` 才断开并回显出 `SyntaxError: unterminated string
+  literal`。修正后的口径：**闭合符要与开引号同型**；拿不准时先投 `'` 再投 `"`，或用
+  `GetTerminalOutput` 看 `>>` 是否跟着回显你刚投的字符（不跟 = 被当正文吃了）。
+  根治办法只有一条：**多行带引号的判读脚本落文件跑，不要塞进 `-c`**（本轮后续取数全部
+  改成 `.qoder-tmp/*.py` 后零复发）。
+- 结论：**「工具持续返回 running」必须当成待证的会话态而非环境事实**——先花一次调用试探
+  闭合符，再下「本机不可执行」的结论。与 **D-356**（拿 mtime 单独定案）同一形态：
+  把一个间接信号读成了终局判定。
+
+**PD-132 · 判据件的注释与实现不一致时，只有真跑一轮能发现（本轮抓到自己三处）。**
+
+- `skipped_row` 的文档逐字写着「**数值列留空而不是填 0**（D-288）」，首轮落盘的却是
+  `nodes=0,edges=0,median_ms=0.0`——**注释承担了意图，代码没兑现**。同一文件的
+  防空跑断言（`live_delta_bytes > 底线`）与探针行硬写的 `live_delta_bytes: 0` 直接自相矛盾。
+- 跨片边数公式错：旧式把 `dangling + root_count` 掺进差分，K=8 时算出 **989**（恰好等于
+  root 数，看起来「合理」），真实丢掉 **461 032** 条。**这条错值恰好等于另一个合法列值，
+  是「假绿」最典型的形态**；而它要证明的正是「接 D-57 前必须先解的阻塞项」。
+- 探针的 live 差分只剩 96 B（每片图在线程闭包返回时已析构）——一个**真读数但无意义**的数，
+  入表会被读成「建 100 万节点只花 96 B」，改为按 `NO_LIVE_SAMPLE` 哨兵落空。
+- 结论：**基线件的第一轮必须当「判据自检轮」跑**，产出作废行不丢人；把未跑过的判据当交付
+  口径写进报告才丢人（同 **D-350**「抄来的判据要在新树上重证一次它测的东西存在」）。
+
+**PD-133 · 长测试轮要主动终止，不要在旧二进制上凑独占性。**
+
+- 首轮在缺陷版二进制上跑到 48 min 仍未落盘（阶梯 N3-wide/N3-tall 是真慢，不是卡死），
+  而它产出的行无论如何都要作废。处置是 `Stop-Process` 终止测试进程后重建重跑，而不是
+  「等它跑完再说」或「并行再开一轮」——后者会让两轮争抢同一台 16 GiB 机器，直接违反
+  `README.md` §9 的「非独占机器读数不得入基线」。
+
+**PD-134 · 判读件的一条过宽正则把两个产品 stage 从基线表里删掉了，而且不报错。**
+
+- 现象：`mem-scale-report.py` 首版的 `TRI_STATE` 在 note 的**任意位置**匹配
+  `Accepted|Rejected|Degraded` ⇒ 真件行 `verdict=Degraded("597 条引用悬空")` 与
+  `verdict=Degraded("48318 个对象不可达…")` 被当成三态实验行剔除 ⇒ `gd-p10-h0` 的
+  `graph_build` / `dominator_build` 从表 1 / 表 2 里**彻底消失**，Σ 少算 24.2 ms，
+  `paths` 占比被抬到 70.7%——而真件侧的产品事实恰好相反（paths 零调用方）。
+- 最危险的形态：**判读件不报错也不判红，只是安静地少两行**，所有下游表格看起来完整。
+  本节一度因此写成「真件第一成本是 paths」。
+- 修复：正则收紧为 `(?:^|;)verdict=(?:Accepted|Rejected|Degraded)(?:;|$)`（枚举值后必须是
+  行尾或分号），并新增 `is_tri_state`：优先认 `tri-state=1` 令牌（测试侧已补落），
+  历史行回退「`synth-` 前缀 ∧ 裸枚举值」双条件。同轮一并修掉五处同源口径错：
+  `caliber=synth_probe` 被当成阶段分解、规则 4 的分母重复计入 `parse_stream` 差分臂、
+  `share_for` 取首个命中档（N1）而 exponent 用顶格档（N3）、表 5 键缺 `workers`、
+  表 6 的解释行插在表头与数据行之间把 markdown 表拆断。
+- 结论：**任何「过滤 / 剔除」类判据都必须输出一条自证**（被剔除几行、剔除后 Σ
+  变化多少）；否则一条过宽的正则等价于一次未申报的数据删除。本件已把这条回填为机读
+  输出：「## 哨兵自证」段逐条打 S1/S2/S3 命中数与 PASS/RED（本轮三条均 0），表 1 头部各打
+  一行剔除自证（本轮：三态行 3 行 / 合计 median 169.4 ms，`synth_probe` 4 行）。同族：**PD-132**、
+  **D-350**（抄来的判据要在新树上重证一次它测的东西存在）。
+
+**PD-135 · 同一行 note 里两个字段互相矛盾 ⇒ 结论取决于读者先看哪一个。**
+
+- 现象：探针行无条件写 `equivalence=PASS`，同一行又有 `cross-shard-dropped=395303`。
+  节点侧确实 PASS，但字段没带口径限定 ⇒ 报告若只引 `equivalence` 就会宣称
+  「分片结果与整体等价」，而那正是 **D-406** 说**不成立**的事。
+- 同族形态（同一次修复里一并处理）：`bandwidth-bound-suspect` 判据用 naive `gain@K`（含
+  「少干活」的上偏）；探针行 `live_delta_bytes` 硬写 0（与同文件 `skipped_row` 注释
+  「留空而不是填 0」冲突，**PD-132** 已记其一）。
+- 处置：`equivalence` 改三值 `PASS / NODES-ONLY / FAIL`（由 `(nodes_eq, cross_shard_edges)`
+  组合决定）并追加 `blocker=D-406-cross-shard-edges`；note 同时落 `gain@K` 与 `gain-adj@K`、
+  `edge-work-ratio`；bandwidth 判据改用归一值。
+- **历史行按 D-357 不回改**：入仓的**两轮共 8 行探针（C 4 + D 4）都写着 `equivalence=PASS`**；
+  而 C 行还多一处：它的键名是 `cross-shard-edges` 且值恒为 **989**（恰好是 root 数，
+  **PD-132** 记录的错公式产物），与 D 行的 `cross-shard-dropped` **不同名、也不同义**。
+  所以读 CSV 时必须自己按 `node-sum` + `cross-shard-dropped` 拆分两侧，**不能拿
+  `equivalence` 字段直接当结论**（`NODES-ONLY` 只存在于修复后的代码里，修复前的两轮 8 行都没
+  有它；收尾补采轮的 4 行探针是首批带上 `NODES-ONLY` + `blocker=D-406-cross-shard-edges` 的
+  行，见 §24.6 末段——但上面那句重算纪律对历史 8 行**仍然生效**）。
+  这正是它值得单列一条纪律的理由——**修好的是代码，
+  不是已经落盘那张表**；不写下这句话，下一轮读 CSV 的人会拿到与本节相反的结论。
+- 结论：note 里每个**断言型字段**都必须带口径限定词（`NODES-ONLY` 而非 `PASS`），
+  否则它会在下一轮被当成无条件结论引用。
+
+**PD-136 · 计数类读数必须由 python 出，`Get-Content` 默认解码会把行数读少。**
+
+- 现象：同一份 `docs/reports/baseline/memory-scale.csv`，`(Get-Content path).Count` 给 **68**，而
+  `Get-Content -Encoding utf8` 与 python `splitlines()` 都给 **75**（表头 + 74 数据行）；
+  `resource_budget.rs` 报 1 459 行，真值 **1 624**。
+- 成因：PS 5.1 不带 `-Encoding` 时按 ANSI（本机 CP936）解码，中文 UTF-8 序列的尾字节被当作
+  双字节前导、吃掉紧随的 `\n` ⇒ **行数静默变少**；`Measure-Object -Line` 同样给 68，所以不是
+  显示层问题。
+- 代价：它不报错，只给出一个**看起来合理的错数**。本轮两处实际受害：P10 一处行号引用被按错
+  行数判成「已核实」（写的 `resource_budget.rs:1564-1566`，真值 1593-1594）；收尾自查时又差点
+  把「68 行」读成「冒烟轮动了 CSV」（实为解码差异，冒烟轮不写测量行）。
+- 结论：**行数 / 命中数 / 字节数一律以 python 为准**，PowerShell 只负责跑命令与取
+  `$LASTEXITCODE`。同族：**PD-127**（日志按 BOM 选解码并打印所用编码）、**PD-131**（会话态不是
+  环境事实）；共同口径是「取证件的读数必须连取法一起写明」。
+
+**PD-137 · 判据件的退码可以被宿主输出编码翻转：复跑前不固定 UTF-8，读到的红是假红。**
+
+- 现象（本轮实测，同一份树、同一个件、只换编码）：
+
+  | `PYTHONIOENCODING` | 退码 | stdout 行数 | stderr |
+  |---|---:|---:|---|
+  | `utf-8` | **0** | 98（末行「共 97 条源码行号引用，其中带锚点且已漂 0 条」） | 空 |
+  | `gbk` | **1** | 62（**打印中途死**） | `UnicodeEncodeError: 'gbk' codec can't encode character '\u21d2'` |
+  | 未设（继承控制台 cp936） | **1** | 62 | 同上 |
+
+  即 **判定本身是绿的，退码是红的**——`scripts/dev/p8-line-ref-audit.py` 在一条含 `⇒` 的
+  输出行上抛 `UnicodeEncodeError` 而中途终止，根本没跑到汇总行。本轮首次把这条读成
+  「§23.13 修过的锚点又漂了」，多花一轮才反证到真因。
+- **不是一个件的问题，是 16 件**：`scripts/dev/*.py` 全量 16 件**无一自设输出流编码**
+  （grep `reconfigure` 命中 0）。本轮只新增 **1** 件自设（`mem-scale-report.py`，因为它
+  是本轮交付物），其余 15 件**本轮不改**——一次性改 15 个常驻判据件会把「基线轮」的 diff
+  归因搞浑，且它们各自的红/绿历史是在同一宿主条件下取得的。
+- 本轮新增件的自证：`mem-scale-report.py` 入口即 `sys.stdout/stderr.reconfigure(encoding="utf-8", errors="replace")`（包
+  `contextlib.suppress` 防流被替换），实测 `gbk` 与 `utf-8` 两种宿主下输出**同为 289 行、
+  退码同为 1（发现清单非空）、stderr 均为空**；反证它原本会崩：回读自身输出得
+  无法用 cp936 编码的字符共两种——`U+21D2 ⇒` **14 次**、`U+00B2 ²` **11 次**。
+- 结论：**读判据件退码前先读 stderr 有无 `Traceback`**；有 = 取证失败（`Unavailable` 形态，
+  与 **D-288** 同源）而不是判定为红。所有常驻判据件的复跑必须在固定 `PYTHONIOENCODING=utf-8`
+  下进行并**把该前提与退码一起写进登记表**，否则两轮退码不可比。同族：**PD-136**、**PD-127**。
+- 本轮遗留动作（列入 §24.5）：给其余 15 件补同一入口自设，或给 `p9-exit-gate.sh` 的
+  `PYBIN` 调用统一注入 env；**二者取一即可，不得两边都做**（双修会把「谁供编码」变模糊）。
+
+**PD-138 · 采证件必须自报落点：一个会话遗留的 env 把 16 行补采写进了旧轮的仓外文件。**
+
+- 事实：收尾补采（`JPA_RUN_ID=20261213T064308Z-1a5243e-suppl`，14:43:08 起共 29 分 28 秒）由
+  `.qoder-tmp\suppl.py` 驱动，脚本显式覆盖了 `JPA_PERF_MEASURE` / `JPA_SCALE_TIERS` / `JPA_RUN_ID`
+  三个旋钮，**但漏了 `JPA_MEM_SCALE_CSV`**——复用的会话终端里还留着 D 轮那个值，于是 16 行补采
+  以全对的读数追加进了 `.qoder-tmp/memory-scale-roundD.csv`，而仓内权威表的 `git status` 毫无动静。
+- 为何当时看不出来：两侧测试件（`resource_budget.rs` / `memory_scale_baseline.rs`）**从不自报落点**，
+  stdout/stderr/CSV 三处无一个字提及目标文件。判「满载不是在等」用的是进程 CPU 累计与墙钟相等
+  （1 613 s vs 1 614 s）——这类旋钮只有去查子进程 env 才能发现，而没人会去查自己刚发的脚本。
+  **PD-131** 是同一件事的另一面，但那次会话态污染的是**结论的读法**（可现场复核），这次污染的是
+  **证据的落点**（只在事后才暴露）⇒ 更难发现，必须让件自己说。
+- 处置：两侧测试件各新增 `announce_knobs(tag)`，在 `lock_measurement()` 之后、任何负载构造之前
+  打印 `csv_name` / `csv_env_overridden` / `run_id` / `measure` / `tiers` / `big_tier`（application 侧
+  另打 `hprof_set` / `ram_bytes_set` 两个**布尔**）。只打文件名、**绝不打完整路径**：整路径含盘符，
+  落进 `raw/*/memory-scale.log` 会被敏感串哨兵 S1 判红（`baseline/README.md` §9.3 口径）⇒ 把取证
+  防线变成误报源。补采数据本身无损：表头逐字相同、20 列齐全，按 `run_id` 后缀筛出 16 行已并入
+  权威表（改前备份 `.qoder-tmp/memory-scale.csv.bak-before-suppl`）。
+- 结论：测量件的每一个环境旋钮都要么在命令行上显式给、要么由件自己回显；靠「我记得这个终端设过」
+  的采证不可复现，也不可在事后甄别。同族：**PD-131**、**PD-136**、**D-288**。
+
+### 24.4 实测读数（D-90 三件的落地情况）
+
+**第 1 件 · 峰值随对象数/边数增长曲线**：权威轮 `20261213T044948Z-1a5243e` 共 **67 行**入
+`docs/reports/baseline/memory-scale.csv`（合成阶梯 N1/N2/N3 × 12 个 stage + `build` 双口径对照
++ 三态 + 探针 + `gd-p10-h0` 六段）。逐 stage 指数、占比、单位内存对账见
+**`docs/reports/baseline/P10-内存链规模画像.md` §3 / §4 / §8**，本节只留三条判读要点：
+
+- 拟合区间 `50 000 … 1 000 000` 节点上的指数全部落在 **1.05 ~ 1.40**，其中产品链路两大头
+  `graph_build` **1.30** / `dominator_build` **1.28** 稳定超线性；而 `live_delta/nodes`
+  在三档上恒为 67~74 B（内存项指数 ≈ 1.00）⇒ **时间超线性来自布局/访问模式，不是分配量**。
+- **计划的两条独立结构档本轮未采**：`N3-wide`、`N3-tall` 落 `Skipped`（见 D-401 末段），
+  `N4`/`N5` 需 `JPA_SCALE_TIER=big`（16 GiB 机器上 N5 按实测 73.6 B/节点重算 ≈ 3.06 GB
+  图驻留，而进程级高水位已 1.26 GB），`ext` 需 `JPA_SCALE_HPROF` ⇒ 曲线**上界 100 万节点、
+  结构维度只有一个点**，超出即外推禁止（`README.md` §9 第 ⑤ 条）。
+- **占比换轴是本轮的实质产出**：分母含 `paths_*` 时产品 stage 全被压到 0.7% 以下（N3 档
+  `paths` 占 99.2%），剔掉后才是 **`dominator_build` 52.0% > `graph_build` 28.1% >
+  `leak_*` 13.4% > `hotspot_*` 6.4%**；而真件侧是 `parse_total` 占产品 Σ 的 **71.9%**
+  ⇒ **两侧指向不同的优化对象**，不得合并成一条「瓶颈」结论（口径不同源）。
+
+**第 2 件 · 超预算三态**：`budget_verdict_three_states_measured` 三行均 Measured（同负载 N2，
+`caliber=build`；括号列为对照轮 `20261213T034524Z` 的同臂读数）。
+
+| 臂 | verdict | nodes | median_ms（权威轮） | median_ms（对照轮） | live_delta_bytes | note |
+|---|---|---:|---:|---:|---:|---|
+| limit=`ANALYSIS_BUDGET_BYTES`（8 GiB） | Accepted | 250 000 | **74.5** | 105.2 | 18 427 769 | 放行档 |
+| limit 反推到负载中段 | Rejected | 125 000 | **9.8** | 12.6 | 7 602 290 | capacity_conservative=125000；capacity_parse_only=697992 |
+| 造悬空边/未解析类 | Degraded | 250 000 | **85.1** | 116.3 | 18 432 789 | dangling=1000，confidence_limit 非空 |
+
+三臂的 `live_delta_bytes` **两轮逐字节相同**（18 427 769 / 7 602 290 / 18 432 789），而时间侧
+轮间 1.29×~1.41× ⇒ **内存项可绝对对账、时间项只可比值**（本节的判读全部据此）。
+
+**计划草案的一条断言被实测证伪**：草案要求断言「拒绝发生在**入口预检**、live_delta_bytes
+未上抬」。实测拒绝臂的该列是 **7 602 290 B**——因为 `graph::build` 的预算分支
+在**节点登记循环内逐条判定**（`graph.rs:314-320`），不是调用前的整体预检。可观测事实是
+「拒绝早于全量建图」（`node_count ≈ capacity` 且明显小于负载），断言按此改写。**若照草案写，
+本轮会收获一条恒不成立的红灯**，而那会被误读成预算守卫失效。
+
+**第 3 件 · 并行分片 1/2/4/8 不变性**：`parallel_shard_gain_probe` 四行（权威轮，N3 负载
+100 万节点 / 1 760 989 边，`std::thread::scope` 按 objId 区间切片各自 `build_compact`）。
+
+| workers | median_ms | 边数占比 | naive gain@K | **gain-adj@K** | cross-shard-dropped | equivalence（节点侧 / 边侧） |
+|---:|---:|---:|---:|---:|---:|---|
+| 1 | 384.0 | 1.000 | 1.00 | 1.00 | 0 | PASS / PASS |
+| 2 | 253.8 | 0.851 | 1.51 | 1.29 | 263 244 | PASS / **FAIL** |
+| 4 | 198.0 | 0.776 | 1.94 | **1.50** | 395 303 | PASS / **FAIL** |
+| 8 | 129.3 | 0.738 | 2.97 | 2.19 | 461 032 | PASS / **FAIL** |
+
+- **不变性判定：节点侧 PASS，边侧 FAIL（不是缺陷，是分片的固有语义）**——即 **D-406**。
+  每片只登记本片 objId 区间内的对象，跨片目标在片内查不到 `obj_to_idx` ⇒ 整条边被丢；
+  K=8 时丢掉 **26.2%**（461 032 / 1 760 989）。图不可按节点区间朴素切分，要么两阶段
+  （先全局建 `obj_to_idx` 再分片挂边），要么改成 CSR 区间切分。**这一条就是接 D-57/D-58
+  之前必须先解的阻塞项**；探针把它变成了可 grep 的 `cross-shard-dropped` 读数，而不是留在注释里。
+  **注意入仓的两轮 8 行探针（含本表这四行）note 里写的都是旧文案 `equivalence=PASS`**
+  （**PD-135**，历史行按 **D-357** 不回改），测试侧已改为 `NODES-ONLY` 但未重新采证
+  ——**本表的「节点侧 / 边侧」拆分是按 D-406 的判据从 `node-sum` 与 `cross-shard-dropped`
+  重算的结论，不是 CSV 原文**；读 CSV 时必须同列对读。
+- **收益判定**：naive `gain@4 = 1.94` 含「少干了 22.4% 的活」，**按边数归一后
+  `gain-adj@4 = 1.50`**。判定表第 1 条要 ≥ 2.5、第 2 条界限是 < 1.5 ⇒ 落在两条中间且贴着
+  1.5 下沿 ⇒ **本轮既不宣称「切得动」，也不宣称「带宽主导」**（旧版用 naive 值会在
+  对照轮那次跑出 3.15 的读数上误判成「值得接并行」）。
+- **轮间噪声大于阈值间隔**：对照轮同负载 `gain@4 = 3.15` vs 权威轮 1.94 ⇒ **1.62×**，而
+  两条阈值之比只有 2.5/1.5 = 1.67× ⇒ **单轮采证不足以支撑并行决策**。探针 `repeats=1`
+  的原因写在 `resource_budget.rs` 的注释里（并发分片再跑一轮会把上一轮的页留在 arena 里），
+  所以下一步是**同轮多复读**或 criterion 级计时，而不是再加一档 K。
+- 本机是 16 GiB 单机的共享态测量 ⇒ **只报比值不报吞吐**（`README.md` §9 第 ⑤ 条）。
+
+### 24.5 本轮明确没做的事
+
+1. **`ext` 档未喂**。本机在盘有四份生产 dump（483 MB ~ 1.14 GiB，含客户机构名），
+   `ext_hprof_six_stage_attribution` 按纪律落了 `verdict=Skipped,note=env-not-set`。
+   本轮不喂的理由不是「不能」而是**不值**：16 GiB 机器 + 峰值单源 + 483 MB 档预估
+   要跑在 20 M 节点区间，一旦 OOM 这轮采证整批作废。留作下一轮的独立动作。
+2. **`bytes.clone()` 未摘，且本轮把它从「低垂果实」降级为内存项**。草案把它写成判定表
+   第 4 条命中后的首选动作。实测 `analyze_e2e / Σ 产品 stage = **1.03**`（全量口径 0.70），
+   远低于 1.4 ⇒ 端到端里**量不出显著的非流水线开销**，**时间收益未获支持**。摘它省的是
+   内存（输入侧少一份整档拷贝，在 483 MB~1.14 GiB 的 ext 档上是决定性的），而 Windows
+   峰值单源无法把那份内存归因到 `memory_service.rs:136`（**D-400**）⇒ 动作保留，
+   **动机改记为内存**，验收需 Linux/macOS 双源 RSS。另：本轮零行为变更是硬约束——
+   同轮既改代码又出基线，下轮 diff 无法归因。
+3. **N4/N5 未放开，而未放开的直接原因是 `paths_*` 挤掉了采证窗口**（见 24.4 第 1 件）：
+   N3 一档占整轮墙钟 82%（702.3 s / 856.48 s），其中 `paths_to_root_group` 单 stage 中位
+   162 034.8 ms、占该档被计时 stage 之和的 92.2% ⇒ 每加一档，无产品调用方的 `paths`
+   （**D-402**）按 Q × 上限乘性上涨，**把其余 9 段的产品读数挤出同一时间预算**。
+   故 `P10` §10 的下一轮**单一动作**是先拆 `paths_*` 出主档（或 Q 100→10）再谈加档。
+   「千万节点」这一档在本轮基线里**没有实测点**，任何引用本轮曲线外推到千万节点的写法无效。
+   **收尾补采又把同一结论坐实了一次**：只列 `synth-n3-wide,synth-n3-tall` 的白名单仍跑不完——
+   wide 的 `paths` 段连续约 27 分钟未产出（分支度 1.76→8 使 DFS 探索量乘性上涨），进程在
+   29 分 28 秒处按 **PD-133** 终止，tall 整档未及执行 ⇒ 「先拆 `paths_*` 出主档」从推论升为
+   **两次实测**。
+4. **判定表六条里五条未命中，本轮不据此改窗口**：实测指数全落在 1.05~1.38，而「近线性」窗是
+   [0.85,1.15]、LT 内禀串行窗是 [1.0,1.2] ⇒ 未命中的原因是**门槛没定在实测处**，不是数据不足。
+   按 D-90 的原始分工（先建曲线、门槛另议）与 `README.md` §9 第 ⑥ 条（本表故意无
+   `budget_ms` 列），本轮**不为凑命中而放宽判据**；重定档留下一轮决策。
+5. **`graph.rs:447-448` 的文档矛盾未修**（见 D-403），只登记不就地改注释。
+6. **其余 15 件常驻判据件的输出流编码自设未做**（**PD-137**）：本轮只给新交付件
+   `mem-scale-report.py` 补了入口自设，存量件一律未改——一次性改 15 个判据件会把基线轮的
+   diff 归因搞浑。下一轮二选一（存量件补自设 / `p9-exit-gate.sh` 统一注入 env），不得双修。
+7. **未 push**。
+
+**编号池**：本节占用 **D-399 ~ D-410**、**PD-131 ~ PD-138**。
+**D-398 未被本节占用**——它仍留给 §23.16「本轮明确没做的事」第 1 条（H1~H4 阈值既不在
+CLI 上也不在报告里），号池在此处**故意留一个已分配未使用的槽**，下轮起号仍从 **D-398** 走，
+不得跳过（跳了就成了静默空洞，正是 **D-303** 查出的那类「读假上界」）。下一轮起点：
+**D-411 / PD-139**。
+
+### 24.6 守护验证（本轮全部重跑，不沿用上一轮结论）
+
+| 守护 | 命令 | 本轮实测 | 判定 |
+|---|---|---|---|
+| 格式 | `cargo fmt --all -- --check` | 退出码 **0**，零 diff（**D-405** 把 `common/mod.rs` 首次纳入格式化集合后仍绿） | PASS |
+| Lint | `cargo clippy --all-targets --release -- -D warnings` | 退出码 **0**、`error` 行 0。剩余告警只有 root `Cargo.toml` 的 4 条 `unused workspace dependency`（`:46/:96/:97/:99`）与 `jpa-agent-jvmti` 构建脚本的 `WINDOWS_NOT_PORTED` 披露 | PASS（告警均与本轮无关） |
+| 零新增依赖 | `git diff --name-only` + `git status --porcelain` | 改动集 **不含任何 `Cargo.toml`** / `Cargo.lock` ⇒ 计划的硬验收项成立 | PASS |
+| 分层 | `cargo test -p jpa-application --test architecture_guard` | `ok. 19 passed; 0 failed; 0 ignored; 0.34 s` ⇒ **零新依赖边**，事实 5 的拦截面（dev 依赖也算）未被绕过 | PASS |
+| T1 验收的命令部分 | `cargo test --release --offline -p jpa-application` | 退出码 **0**；8 个测试二进制合计 **179 passed / 0 failed / 2 ignored**（含 architecture_guard 的 19 与 `memory_scale_baseline` 的 2+2） | PASS（数字项另见 **D-409**） |
+| 常规轮不受影响 | `cargo test --workspace --all-features --no-fail-fast --offline` | 206 个测试二进制合计 **4 143 passed / 10 failed / 14 ignored**（debug 档） | 10 红全部落在 **D-408** 集合内，与本轮 diff 零交集 |
+| 新目标只付编译成本 | 同一轮日志内两个新二进制 | `resource_budget`（jpa-analysis-memory）`ok. 1 passed; 0 failed; 3 ignored; 231.82 s`；`memory_scale_baseline`（jpa-application）`ok. 2 passed; 0 failed; 2 ignored; 0.02 s` | 冒烟用例**不写测量行**：跑完后 CSV 仍为 75 行 / 74 数据行、两个 run_id 不变 |
+| `ignored` 计数 | 上面两条相加 | 本轮新开 **5** 条：合成 3（`synthetic_scale_ladder_measured` / `budget_verdict_three_states_measured` / `parallel_shard_gain_probe`）+ 真件 2（`gd_p10_h0_six_stage_attribution` / `ext_hprof_six_stage_attribution`）⇒ 全仓 9 → **14** | 按实测新值写；**P5 那行的 5 按 D-357 不回改** |
+| 判读件三件 | `md-table-check.py` / `p9-case-name-audit.py` / `mem-scale-report.py` | 19 份文档 187 张表 **0 缺陷行**（收尾复跑值；本表首次登记时是 182，之后 §24.3 **PD-137** 的编码对照表、§24.6 的 worktree 对照表、§24.3 **PD-138** 与 P10 §3-bis 各补一张 ⇒ 187）；用例名审计 **PASS**（含 §24 新增标识符）；三哨兵 S1/S2/S3 各 **0 命中**（「## 哨兵自证」段可机读） | PASS |
+| 常驻判据件全量复跑 | 逐件 `python scripts/dev/<件>.py`，宿主**固定** `PYTHONIOENCODING=utf-8`（**PD-137**，不固定会把 `p8-line-ref-audit` 读成红） | 10 件退码：**0** × 7（`p9-case-name-audit` 257 候选全解释 / `md-table-check` 19・187・0 / `p8-line-ref-audit` 97 条引用漂移 0 / `p8-trace-line-audit-strict` 39 格不符 0 / `p8-claim-count-audit` 16 格不符 0 / `p9-fixture-face-audit` 逐臂对齐 / `module-tracked-audit` 480 处模块声明）；`mem-scale-report` **1** = 发现清单非空而不是哨兵红；`p8-decomposition-audit` **2**；`p9-claim-count-audit` **1** | 后三件逐条见下面三段，**无一条由本轮引入** |
+| 敏感串 | 全仓 grep 盘符 / 机构名 / 用户名 | CSV、P10、两个测试件、`baseline.sh` 均 0 命中；一度命中的 `README.md` §8 绝对路径已改 `%CD%` 相对写法 | PASS |
+| 语义回归 | 计划的「既有 golden 用例兜」 | **无该兜底件**（`-default` 臂未入库 ⇒ 那批用例本就红；`72037` 在既有断言里零命中） | 降级为「diff 构造性 + 同轮双臂逐数相等」，见 **D-409** |
+
+**退非 0 的三件逐件定性（都是「读出它真正报了什么」而不是看退码）**：
+
+1. **`p8-decomposition-audit.py` 退 2 = 明定的 `DECOMP-UNAVAILABLE`，不判红**。它的 BASE
+   锚点在本仓不可解，件自己的输出逐字写着「继续跑只会把『缺基线』读成『基线为 0』」
+   （**D-374**），退 2 就是那一格的期望值。本轮未传 `<BASE> <NOW|WORKTREE>` 参数，故不产出分解行。
+2. **`p9-claim-count-audit.py` 退 1 = HEAD 即红，本轮用 pristine worktree 对照钉死**：
+
+   ```
+   git worktree add --detach .qoder-tmp/wt-head HEAD   # HEAD=1a5243e，检出 3 753 文件
+   python .qoder-tmp/wtcmp.py                          # 两树各跑同一件，比 [不符] 集合
+   ```
+
+   | 树 | 退码 | `[不符]` 集合 | 结论行 |
+   |---|---:|---|---|
+   | 当前工作树（14 tracked 改动 + 5 未跟踪） | **1** | 3 条 | `CLAIM-COUNT-AUDIT FAIL（4 处不符/歧义）` |
+   | `.qoder-tmp/wt-head`（干净 HEAD） | **1** | **同 3 条，逐字符相等** | 同上 |
+
+   三条分别是 `TREE report src 声称 23 / 实测 26`、`TREE app-desktop 声称 33 / 实测 34`、
+   `求和 report/src → jpa_report lib 23 应为 23 实得 26`；而本轮改动集（`git diff --name-only`
+   + 未跟踪共 19 个路径）在 `crates/report/**` 与 `crates/app-desktop/**` 上**命中 0**
+   ⇒ 不符全在本轮从未触碰的两件 crate。按 **PD-124** 既不改 `TREE_CLAIMS` 常量也不改文档声称
+   值（那是上一轮的树真值，改了就抹掉漂移检测器的记忆）；本行为与 **D-367** 同族。
+   **对照的一个限制必须一并记**：`[陈旧]` 计数不可跨树比（两树分别给出 212 / 158 个
+   `.rs` mtime 晚于归档），因为它是 mtime 派生量、`git worktree add` 本身就把所有文件
+   mtime 刷成检出时刻——脚本自己印的那句「HEAD 不同轮不等于内容变了，定性看
+   `git diff --quiet <轮内 commit>`」就是 **D-367** 登记的「无参考系」形态。**能跨树比的只有
+   `[不符]` 集合**，本轮也只拿它作凭。对照完已 `git worktree remove`，不留下第二个 `ROOT`。
+3. **`mem-scale-report.py` 退 1 = 发现清单非空，不是哨兵红**（件内「## 哨兵自证」标题
+   逐字写了「退出码不等于本段结论」）。收尾补采 + **D-410** 的表 2-bis 落地后，清单在 90 行
+   CSV 上实测为 **14 条**（此前 5 条）：2 条 nodes 轴「只有 2 档 ⇒ 不拟合」
+   （`synth/build/graph_build`、`synth/build_compact/retained_seed`）+ 8 条边数轴
+   （4 条「时延对 E 不敏感」：三个 hotspot 段与 `retained_seed`；4 条「`live_delta_bytes`
+   两档逐字节相同」：`dominator_build` 28 000 104 与三个 hotspot 段）+ 1 条结构轴小结
+   （边数轴首次有实测点、root 密度轴仍无行）+ 3 条 K=2/4/8 分片只得回 85.1/77.6/73.8% 的边
+   ⇒ naive `gain@K` 上偏且分片与整体不等价（**D-406**）。后 12 条**就是要报的结论**。
+   三哨兵 S1/S2/S3 命中数均为 **0**，且该结论与宿主编码无关（已自设 UTF-8，**PD-137**）。
+
+**debug / release 差 13.6×**：同一冒烟用例 debug 档 231.82 s、release 档 17.10 s（同机同码）
+⇒ 「常规轮只付编译成本」这句话的**前提是没人拿 debug 去跑 `--ignored`**。`baseline.sh` 的 `mem`
+步与 `README.md` §8 的等价命令都写死 `--release`，就是为了不让这条差异被误当成「测量档」。
+
+**三个旋钮的缺省行为（本轮逐个读过代码，不是推）**：缺 `JPA_PERF_MEASURE=1` ⇒ 测量用例当场
+`assert!` 拒跑（逐字文案「未设 JPA_PERF_MEASURE=1 ⇒ 本用例拒绝跑」）；缺 `JPA_MEM_SCALE_CSV`
+⇒ 落仓内权威表（`csv_path()` 的缺省就是 `docs/reports/baseline/memory-scale.csv`，**只追加**
+语义）；缺 `JPA_RUN_ID` ⇒ 落 `<UTC 戳>-manual` 而不是留空，所以补跑行**自带可识别标记**。
+本仓入表 90 行的 `run_id` 含三个值：两个权威轮 id 加一个 `-suppl` 后缀的补采轮 ⇒ 补跑路径
+**本轮被踩过一次**（不是缺省的 `-manual` 形态，因为脚本显式传了 id），已按 `baseline/README.md`
+§9.4 尾注逐条记时刻、原因、独占性与行数。**踩坑本身登在 PD-138**：补采行一度落到仓外旧轮文件，
+当时的日志一个字都没提落点——从下一轮起 `announce_knobs` 会在开口就把 `csv_name` 打出来。
+
+补采轮（`-suppl`，16 行 = 三态 3 + 探针 4 + `Skipped` 3 + `synth-n3-wide` 六段）带来的三个**新事实**：
+
+1. **修复后的代码首次落盘**：探针行现在带 `gain-adj@K`/`edge-work-ratio`/三值 `equivalence`
+   （K=2/4/8 = `NODES-ONLY`，K=1 = `PASS`）与 `blocker=D-406-cross-shard-edges`，三态行带
+   `tri-state=1` ⇒ **PD-134** 的回退判据与 **PD-135** 的全表重算口径从此只服务于历史行；
+2. **E 轴有了独立点**（`synth-n3-wide`，nodes 同 100 万、edges 1.76 M→8.0 M）：建图 ×3.63（E 指数
+   0.85）、支配树 ×3.13（0.75），而三个 hotspot 段比值 0.72~1.15 ⇒ **对引用密度不敏感**；
+   `live_delta_bytes` 更干净：建图只 ×1.42（边数比 4.55），支配树逐字节相同（28 000 104）
+   ⇒ **支配树内存是 N 的函数、与 E 无关**。详见 `P10` §3-bis（该表跨进程，只给量级）；
+3. **探针第三复现**：`peak_bytes` 在同一负载下第三次跑出同一个 1 263 929 885（C/D 两轮探针段 +
+   补采段），而三臂 `live_delta_bytes` 逐字节相同——**字节面可复现、计时面不可**（补采探针 K=1
+   456.1 vs 权威轮 384.0 = 1.19×；三态三臂 1.90×/2.43×/1.37×）⇒ 归一后 `gain-adj@4` 两轮
+   分别是 1.50 与 2.15，跨过 1.5 下沿 ⇒ 判定表第 2 条仍不可判（**这不是新结论，是把旧结论的
+   「单轮不足」从推论换成实测**）。
 
 
 

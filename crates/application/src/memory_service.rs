@@ -404,8 +404,11 @@ impl ClassIndexTable {
 const LOADER_CLASS_NAME: &str = "java/lang/ClassLoader";
 
 /// ClassLoader 判定的可披露统计（进 caveat，不进产品契约字段）。
+///
+/// `pub` 只为了 [`collect_records`] 的公开签名能成立（私有类型不得出现在公开接口上）；
+/// 字段仍全部私有，对外只能整份 `Debug`/`PartialEq` 对账，不可被外部改写。
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-struct LoaderStats {
+pub struct LoaderStats {
     /// 判定为 ClassLoader 子类（含自身）的类数
     loader_classes: u64,
     /// 被标成 `NodeKindCode::ClassLoaderObject` 的实例数
@@ -544,12 +547,18 @@ fn normalize_class_name(name: &str) -> String {
 
 /// 从 [`MemorySink`] 的 `ParsedRecord` 列表提取 build_compact 需要的三张元组表 + 类对照表。
 ///
+/// 暴露给 `tests/memory_scale_baseline.rs` 做分段计时与节点/边对账（D-90 补账）。
+/// **语义与调用点不变**——本函数的行为回归由本文件既有单测与 **D-394**/**D-395**
+/// 的断言面钉住，可见性变更不引入任何行为差异。
+/// **禁止在测试侧另写一份 ClassLoader 判定**：那正是「同一概念两处真值来源」的违例先例
+/// （D-85 一族），要测就测这一份的产出。
+///
 /// 类索引需要**先看清全部 CLASS_DUMP 才能给实例定号**（`HEAP_DUMP_SEGMENT` 里
 /// CLASS_DUMP 与 INSTANCE_DUMP 的先后顺序规范不保证），因此这里分两趟遍历同一批
 /// 已落地的记录。这与 `dropped_objects` 的双遍记账（**D-385**）无关：第二趟不写
 /// 索引、不扣预算、不新建对象，只读类表。
 #[allow(clippy::type_complexity)]
-fn collect_records(
+pub fn collect_records(
     records: &[&ParsedRecord],
 ) -> (
     Vec<(u64, u32, NodeKindCode, u32)>,

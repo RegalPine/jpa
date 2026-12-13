@@ -42,6 +42,11 @@ DEFAULT = [
     "docs/release/QUICKSTART.md",
     "docs/release/TROUBLESHOOTING.md",
     "docs/reports/JPA-P0-正式排期基线.md",
+    # 2026-12-13 P10 内存链规模画像轮新增的两件。同一个理由：`baseline/README.md` 本轮
+    # 加了 §2/§8 两处行与 §9 三张表，`P10-内存链规模画像.md` 整件都是表——不列入默认
+    # 清单就等于这几张表从未被校过（列错位、分隔行不齐这类缺陷只有本件会抬）。
+    "docs/reports/baseline/README.md",
+    "docs/reports/baseline/P10-内存链规模画像.md",
 ]
 SEP = re.compile(r"^\|[\s:|-]+\|$")
 BARE = re.compile(r"(?<!\\)\|")

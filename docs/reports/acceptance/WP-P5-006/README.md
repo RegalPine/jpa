@@ -41,3 +41,27 @@ Darwin 25.6.0 arm64；rustc 1.99.1；`cargo test --offline --workspace --all-fea
 ## 8. 验收结论
 
 **ACCEPTED（带 §7 限制）**。判定关键在 §16.3 第 5/6/7 条：零参数、空图、默认值、策略一致四类边界各有显式断言；环不悬挂由 dominator 侧环负例 + DFS 访问集双保险；CLI 旋钮穿透有黑盒用例。零新增外部依赖。
+
+## 9. 后续轮补记（2026-12-13 · P10 内存链规模画像）
+
+本包的三形态已进入规模曲线采面，但**结论只能写到「库能力」一层**：全仓 `crates/*/src` 内
+`nearest_path` / `all_paths` / `to_root_group_paths` **零产品调用方**（产品入口
+`MemoryService::analyze` 七步不含路径查询）⇒ 该曲线量的是库能力而非产品路径（⇒ **D-402**，
+同 **D-64** 的「零产品消费者」先例）。
+
+- 测量行住 `crates/analysis-memory/tests/resource_budget.rs` 的 `synthetic_scale_ladder_measured`
+  用例（stage 值 `paths_nearest` / `paths_to_root_group` / `paths_all`，前缀 `paths_`），
+  落 `docs/reports/baseline/memory-scale.csv`。判读件把这部分摘出瓶颈决策面：
+  **表 1 的「参与下一步决策」列逐行标「否（D-402 无产品调用方）」、表 6 第 5 条命中**
+  （首版误写成「表 5」——表 5 是跨轮噪声表，不背这个职责）。
+- **换轴是本轮新增的一条读法约束**：若占比分母仍含 `paths_*`，它就通过分母参与决策——
+  N3 档 `paths` 占该组 Σ 的 **99.2%**，于是产品链路每个 stage 被压到 0.7% 以下，判定表
+  第 1/2 条永远不会命中。现口径另出一份「产品链路 Σ」（剔 `paths_*` 与 `parse_stream`
+  差分臂）⇒ 详见 `docs/reports/baseline/P10-内存链规模画像.md` §4 与 **PD-134**。
+- 本轮实测（不参与决策，仅作库能力记录）：`paths_to_root_group` 162 034.8 ms（N3，指数 1.33）、
+  `paths_nearest` 12 222.6 ms（N3，指数 1.36）；真件侧两行 79.1 / 29.5 ms，比同档产品四段
+  之和（27.5 ms）还多 **3.9×** ⇒ 一旦这三形态进入产品入口，路径查询会立即成为第一成本项。
+- `all_paths` **不进大档**：`AllPathsOptions::DEFAULT` 是 max_hops=32 / max_paths=100，大档
+  的 DFS 成本由这两个上限而非图规模支配，数字不可解释；只在最小档跑（实测 5 272.8 ms，
+  Q=10）并把上限写进 note。
+- 本轮未改变 §7 任何一条限制，也未新增产品调用方；路径查询何时进产品入口属 P6/P7 的判范。

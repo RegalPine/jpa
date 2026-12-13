@@ -16,6 +16,7 @@
 | 构建耗时 | `scripts/baseline.sh [--cold]` | `build-time.csv` | 不做判定（见 §5） |
 | CLI 端到端延迟 | `crates/app-cli/tests/perf_baseline.rs` | `cli-latency.csv` | 中位数 ≤ 门槛，`cargo test` 内断言 |
 | kernel 类型微基准 | `crates/kernel/tests/bench_types.rs` | `kernel-types.csv` | 仅量级哨兵（见 §4） |
+| 内存链规模曲线 | `crates/analysis-memory/tests/resource_budget.rs` ＋ `crates/application/tests/memory_scale_baseline.rs` | `memory-scale.csv` | **比值哨兵，不做门禁判定**（口径与六条不可比声明见 §9） |
 
 原始日志（含 cargo 自报耗时、脱敏前的真实路径）落 `raw/<UTC 时间戳>/`，每轮一个目录，只追加不覆盖。
 RSS 双源校准行同样归档在 `raw/*/rss-calibration.log`，它是「资源探测不是假的」这条断言的证据。
@@ -117,10 +118,159 @@ POC 侧而不是 `quality-gate.sh` 里，且按 JPA-09-004 §17.6 不得从它�
 ## 8. 复现
 
 ```bash
-scripts/baseline.sh                 # 热构建 + CLI + kernel + RSS（默认 --offline，输出绝对路径）
+scripts/baseline.sh                 # 热构建 + CLI + kernel + RSS + 内存链规模曲线（默认 --offline，输出绝对路径）
 scripts/baseline.sh --cold          # 追加空 target 全量构建（本机 ~2 分钟）
 scripts/baseline.sh --only kernel   # 只重跑微基准
+scripts/baseline.sh --only mem      # 只重跑内存链规模曲线（D-90 补账，本轮新增）
 ```
+
+**非 bash 环境（Windows 本机无 `bash`，登记 D-399）直接跑下面两条等价命令**——
+它们与 `baseline.sh` 的 `mem` 步逐字一致，只是 `OUT_DIR` 要自己给绝对路径
+（cargo 把集成测试二进制的 cwd 设成**包目录**，相对路径会让 CSV 落到 `crates/.../docs/` 里去）。
+**在仓根执行**，让 `%CD%` 展开成仓根的绝对路径——本文故意不写死任何一台机器的盘符，
+否则这份复现说明本身就成了一次路径入档（§9.3 的敏感件纪律）：
+
+```bat
+set JPA_PERF_MEASURE=1
+set JPA_MEM_SCALE_CSV=%CD%\docs\reports\baseline\memory-scale.csv
+set JPA_RUN_ID=<UTC 戳>-<git 短哈希>
+cargo test --offline --release -p jpa-analysis-memory --test resource_budget -- --ignored --nocapture --test-threads=1
+cargo test --offline --release -p jpa-application --test memory_scale_baseline -- --ignored --nocapture --test-threads=1
+```
+
+两个可选旋钮控制采证窗口（都不设 = 跑全档，与 `baseline.sh` 的 `mem` 步一致）：
+
+| 旋钮 | 作用 | 未设时的行为 |
+|---|---|---|
+| `JPA_SCALE_TIERS` | 逗号清单，如 `synth-n1,synth-n2,synth-n3`；只跑被列出的合成档 | 全档（含 `synth-n3-wide` / `synth-n3-tall`） |
+| `JPA_SCALE_TIER` | `=big` 才放开 `synth-n4` / `synth-n5` | 两档各落一行 `Skipped` |
+
+它们的必要性是首轮实测测出来的：16 GiB 单机上 `synth-n3-wide`（8 边/节点）与
+`synth-n3-tall`（root 扇出 98 900）的单档成本高于 `synth-n3` 本身，而阶梯最初把整批行
+攒到循环结束才写 ⇒ 跑 48 分钟不交文件等于一无所获。现口径是**逐档落盘 + 逐档 `println!`
+进度**，未选中的档落 `Skipped` 行而不是静默缺失——下一轮仍能区分「没跑」与「跑失败」。
+
+判读一律走 `python scripts/dev/mem-scale-report.py`（只读 CSV，不写仓内文件；
+`--out` 必须指仓外路径）。**禁止用 powershell 写判读件**——仓库既有判据件全是 `.py`/`.sh`。
+
+退出码 1 同时覆盖「哨兵命中」与「判定表命中需人工确认」两类，**不能拿它当哨兵结论**；
+要机读三哨兵是否 0 命中，看报告首段的「## 哨兵自证」表（S1/S2/S3 各一行 PASS/RED）。
+本轮采证的 S1 命中 0 即从那里读，而不是从「脚本没报错」推。
 
 两个测试都是 `#[ignore]`：**基线不能混进常规 `cargo test`**，否则 CI 每轮都要付 114 s 构建和秒级计时噪声，
 而且抖动机器会让门禁变红。重定基线时给 `JPA_PERF_MEASURE=1`（只测不判）后人工确认数字再改门槛常量。
+（那句话写于只有两个采集点时；到 §9 为止带 `#[ignore]` 的基线件已有四个测试目标，
+门控口径相同：不设 `JPA_PERF_MEASURE=1` 就只跑冒烟。）
+
+## 9. 内存链规模曲线：口径与六条不可比声明
+
+采证件两份：`crates/analysis-memory/tests/resource_budget.rs`（合成阶梯，文件名照抄
+`WP-P5-005` 的点名，销账可 grep）与 `crates/application/tests/memory_scale_baseline.rs`
+（真实 HPROF 六段归因）。产物 `memory-scale.csv` 是一行一个
+`(dataset, caliber, stage, tier)` 的 20 列宽表，**表头即 schema，一经首轮采证冻结**：
+改列名 = 换基线，历史行随之不可比。
+
+真实侧住 `application` 不是图省事，而是分层逼迫：`analysis-memory` 禁依赖 `parser-*`，
+且 `architecture_guard.rs` 的 `deps_of(…, &["normal","dev","build"])` **连 dev-dependency 一起拦**。
+
+用例名（与两份件里的 `fn` 逐字一致）：合成侧 `synthetic_smoke_n1_wiring`（不 ignore，只跑 N1 冒烟）、
+`synthetic_scale_ladder_measured`、`budget_verdict_three_states_measured`、`parallel_shard_gain_probe`；
+真实侧 `real_hprof_chain_is_wired`（不 ignore）、`gd_p10_h0_six_stage_attribution`、
+`ext_hprof_six_stage_attribution`、`sensitive_sentinel_rejects_a_drive_letter`。
+
+值域（越界即写入方与表头漂移，判读件直接报错退出）：
+
+* `caliber` ∈ `build` / `build_compact` / `parse_memory` / `parse_stream` / `analyze_e2e` / `synth_probe`
+* `verdict` ∈ `Measured` / `Skipped` / `Suspicious` / `Unavailable`（超预算三态不进 `verdict`，
+  而进 `note` 的 `verdict=Accepted|Rejected|Degraded`，否则值域被污染）
+* `os_rss_bytes` 在 Windows **留空**、`peak_source=counting_global_allocator`（事实：`procres.rs`
+  在 Windows 直接返回 `unsupported_probe`）；`Skipped` 行的数值列一律**留空而不填 0**（D-288）
+
+### 9.1 六条不可比声明
+
+1. **本表不是门禁**。它只回答「现在多少」，不回答「过不过」；门禁 43 步 tally 与本步零耦合
+   （`quality-gate.sh` 的 `13-baseline` 只在显式 `--baseline` 时调）。
+2. **`Skipped` / `Unavailable` 行不计入任何求和**。判读件把它们单列一节输出，就是为了
+   「这一档没数据」与「这一档没跑」在表里可区分。
+3. **合成与真件禁止同 series 对比**（`caliber` 不同形），且**同一张求和表内禁止混 `caliber`**：
+   `build` 行含 UUIDv7 构造成本、`build_compact` 行不含，两行相加的占比表没有物理含义。
+   同理 `parse_pass2` 是派生量（`parse_total − parse_pass1`），**不参与求和**。
+4. **Windows 峰值单源**（`CountingGlobalAllocator`），RSS 第二源不可得 ⇒ 双源校准顺延
+   Linux/macOS 参考机（登记 D-400）。本节所有 `peak_bytes` 都是分配器口径，不是 OS 口径。
+5. **拟合区间必须明示上下界，区间外禁止引用**。真实 20 M 节点档是否覆盖
+   **取决于本机是否喂 `JPA_SCALE_HPROF`**；未覆盖则曲线主体全来自合成档，不得拿去支撑
+   「真实千万对象堆的处理时间」这类结论（D-68 一族写法）。
+6. **本表故意没有 `budget_ms` 列**——这是与 `cli-latency.csv` 的唯一结构差异，必须解释清楚：
+   基线不产门槛，门槛要等曲线定档后另议。把 `budget_ms` 写进一张只有两轮采样的表，
+   等于把噪声当承诺。
+
+另有三条实现时才发现的口径差异，不写下来下一轮一定会被误读：
+
+* **本层边数 ≠ census 边数（口径差，不是回归）**。`collect_records` 只落 `instance_field` 与
+  `object_array` 两档边；GD-P10 h0 实测 133 736 vs `facts.tsv` 的 136 277，差额是
+  `static_field`（1 494）+ `class_link`（1 047）。因此 facts 对账里**只有 `objects` 是逐数硬
+  断言**；`edges` 只断「本层 ≤ census」，`unreachable` 只断「本层 ≥ census」（本层边集是其
+  子集 ⇒ 不可达只能更多），两个差额均写进 `note` 由判读件披露。首跑时 `unreachable` 写的
+  是 `assert_eq!`，当场判红——把一个口径差当成一次回归（登记 **D-407**）。
+* **千万档不走 `graph::build`，且 `build` 零产品调用方**。`graph.rs:447-448` 的文档写着
+  「产品路径必须走 `build`」，而内存链唯一产品入口 `memory_service.rs:148` 调的是
+  `build_compact`（登记 D-403，含这处文档与现状的矛盾）。
+* **空跑底线随节点数缩放**。计划草案写的是统一 `MIN_COMPARABLE_BYTES`（4 MiB），而紧凑
+  布局的真实成本只有 ≈67 B/节点 ⇒ 5 万节点的 N1 实测活量 3.35 MB，固定底线会把最小档
+  误判为空跑。现口径是 `vacuous_floor(nodes) = max(nodes × 8 B, 64 KiB)`，
+  **1 M 以上档仍然要过 `MIN_COMPARABLE_BYTES`**——底线没被放松，只是不再对最小档失真。
+
+### 9.2 瓶颈判定表（与 `scripts/dev/mem-scale-report.py` 的 `RULES` 常量逐字一致）
+
+两处必须同步改：脚本里的常量是执行体，本表是给人读的那一份。
+
+| 条件 | 结论 | 下一步杠杆 |
+|---|---|---|
+| `exponent` ∈ [0.85,1.15] ∧ `share` ≥ 0.20 ∧ `gain@4` ≥ 2.5 | 近线性且切得动 | **接 D-57/D-58**：该 stage 挂 `SchedulerClass::Cpu` |
+| `exponent` ∈ [0.85,1.15] ∧ `gain@4` < 1.5 ∧ `bytes_per_node` > 100 | 访存带宽/延迟主导 | 先改布局（D-394 那类 CSR 化），并行会加剧核间争抢 |
+| `parse_pass2 / parse_pass1` ≥ 0.6 | 第二遍复用是主要成本 | 优先「单次展开+布局缓存」或 `descriptor.parallel` 分片解析，而不是给下游提速 |
+| `analyze_e2e / Σ stage` ≥ 1.4 | 有非流水线开销 | 先摘 `bytes.clone()`（`memory_service.rs:136`），比任何并行都便宜 |
+| `stage` 以 `paths_` 开头 | **不参与决策** | 13 号事实：无产品调用方，只登记 **D-402** |
+| `dominator` exponent ∈ [1.0,1.2] ∧ `gain@4` < 1.5 | LT 内禀串行（pointer-chasing） | 转磁盘驻留（JPA-07-008 §5.7）或 Semi-NCA 换算法评估，**不接并行** |
+
+**表里 `gain@4` 的取值口径（不进表格，否则与脚本 `RULES` 逐字对账失败）**：第 1/2/6 条的
+`gain@4` 取的是**按边数归一后的 `gain-adj@4`**——分片按 objId 区间切时会整片丢弃跨片边
+（K=4 只得到 77.6% 的边），naive `gain` 把「少干活」当成「跑得快」而**偏高**（**D-406**）。
+判读件表 3 同时输出 naive 与归一两列，**判定只用后者**；脚本里 `RULES` 常量旁的注释与本段
+同口径，两处也得同步改。
+
+### 9.3 外部件与敏感件纪律
+
+`JPA_SCALE_HPROF` 指向的本机大 dump（生产件，含客户机构名）只在显式设置时才跑，
+输出**只有** `dataset_id=ext-<sha256 前 16 位>` 与尺寸；路径不进 CSV、不进日志、不进本报告
+（`raw/` 是 git 跟踪目录）。判读件的 S1 哨兵只扫 `memory-scale.csv` 与
+`raw/*/memory-scale.log`，机构名/用户名 needle 走 `JPA_SENSITIVE_NEEDLES` 从 env 传入
+（**不把客户名硬编码进判据件**——那本身就是一次泄露）。
+
+### 9.4 补采的披露义务
+
+权威轮之后若单独补跑 `--only mem`（或 §8 的那两条等价命令），产出的行会**追加进同一张
+`memory-scale.csv`**（`csv_path()` 的缺省就是该文件，写入是只追加语义）。三条纪律：
+
+1. 补跑行必须带自己的 `run_id`。缺 `JPA_RUN_ID` 时测试侧落 `<UTC 戳>-manual`——**这个后缀就是
+   补跑标记**，不得手填成权威轮的 id 冒充同轮；
+2. 补跑的墙钟时刻与原因要写进本节或对应报告（形如「本轮补采时间戳 `2026…Z`，原因…」）。
+   归档后补跑会让本 CSV 的 mtime 晚于 `index.md`，没有这行说明，读者只能拿 mtime 猜（D-288
+   同族的「静默差异」）；本件自己的实测就是一次反面教材：补采行一度被会话遗留的
+   `JPA_MEM_SCALE_CSV` 写进了仓外旧轮文件（**PD-138**），当时的日志一个字都没提落点；
+3. 非独占机器上补跑的行**不得与权威轮同表求和**（§9 第 ⑤ 条的独占前提）：要么单列一节，
+   要么整批作废。
+
+**本轮发生了一次补采**（下面四条即第 1/2 条纪律的履行）：
+
+- 时刻与身份：UTC `20261213T064308Z`（本地 14:43:08），`JPA_RUN_ID=20261213T064308Z-1a5243e-suppl`。
+  它是**显式传入**的而不是缺省的 `-manual` ⇒ `-suppl` 后缀就是本轮补采标记，与权威轮可机读区分；
+- 原因：权威轮把 `synth-n3-wide` / `synth-n3-tall` 落成了 `Skipped`，结构维度（边密度 / root 密度）
+  没有实测点；且入表的探针/三态行全为 PD-132/134/135 修复前产物（无 `NODES-ONLY` / `gain-adj@K` /
+  `tri-state=1` 令牌）；
+- 独占性：补采机同一台、同样独占（期间未跑其他重负载），三个 `#[ignore]` 用例单进程
+  `--test-threads=1` 跑完三态 + 探针，阶梯跑到 `synth-n3-wide` 的 `paths` 段：该段连续约 27 分钟
+  未产出（整进程 29 分 28 秒时终止）⇒ 按 **PD-133** 主动终止（进程 CPU 累计与墙钟相等，是满载不是在等）；
+- 行数与口径：权威表由 **74 行 → 90 行**（+16：三态 3 / 探针 4 / `Skipped` 3 / wide 六段），
+  `run_id` 三个值。补采行**只用于 §3-bis 的跨进程量级对照**（P10）：与权威轮同轴求和的只有
+  `live_delta_bytes` 类字节量，绝对 ms 不入任何求和面（第 ⑤ 条）。

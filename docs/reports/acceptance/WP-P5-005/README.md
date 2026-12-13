@@ -42,3 +42,22 @@ Darwin 25.6.0 arm64；rustc 1.99.1；`cargo test --offline --workspace --all-fea
 ## 8. 验收结论
 
 **ACCEPTED（带 §7 限制）**。判定关键在 §16.3 第 5/6/7 条：空图、策略裁剪、强度记账、Root 分类表四类路径各有显式断言；「不可达不静默丢弃」由策略裁剪用例与 dominator 侧 unreachable 计数（45 = 44 + 虚拟根，⇒ WP-P5-007）双侧钉住。零新增外部依赖，禁边三条（parser 层 / 兄弟 analysis / 空转自检）由内联测试钉住。
+
+## 9. 后续轮补记（2026-12-13 · P10 内存链规模画像）
+
+§6 与 §7 第 1 条记的「`resource_budget.rs` 不存在、`baseline.sh` 未接线 ⇒ **D-90**」本轮**已销**（只销内存链那一份，§7 其余限制不变、历史读数不回改）。三个测量用例均住 `crates/analysis-memory/tests/resource_budget.rs`（同一个 `--test resource_budget` 目标），逐字用例名：
+
+| 欠账 | 用例名 | 读数落点 |
+| --- | --- | --- |
+| 峰值随对象数/边数增长曲线 | `synthetic_scale_ladder_measured` | `docs/reports/baseline/memory-scale.csv` 中 dataset_id 以 synth- 开头的行 |
+| 超预算三态实测 | `budget_verdict_three_states_measured` | 同上；三行均 `verdict=Measured`，note 带 `verdict=Accepted` / `Rejected` / `Degraded`（**新一轮行还带 `tri-state=1` 令牌**，判读件靠它把三态行与阶梯行分开） |
+| 并行分片 1/2/4/8 不变性 | `parallel_shard_gain_probe` | 同上，`caliber=synth_probe` 四行带 `workers` 列；`note` 里落 `gain@K`。令牌只存在于修复后的行，读权威轮的 8 行时不得凭本行去对号：`gain-adj@K` / `edge-work-ratio` 与三值 `equivalence=PASS/NODES-ONLY/FAIL` 是修复后代码才写的（**PD-135**），权威轮入仓的 8 行探针里**没有**（**收尾补采轮的 4 行已有**：K=2/4/8 落 `equivalence=NODES-ONLY;blocker=D-406-cross-shard-edges`、K=1 落 `PASS`，且四行均带 `gain-adj@K`/`edge-work-ratio`）——归一值由判读件按 `edges` 列重算，`equivalence=PASS` 在那 8 行里只指「节点集可分区」而边侧 FAIL（**D-406**） |
+
+接线：`scripts/baseline.sh --only mem`（无 bash 环境的等价两条 `cargo test` 命令见 `docs/reports/baseline/README.md` §8）；判读件 `scripts/dev/mem-scale-report.py`；口径与六条不可比声明见同件 §9；判读结论全文（逐 stage 近线性/超线性、CPU/带宽/IO 归因、下一轮单一动作）见 `docs/reports/baseline/P10-内存链规模画像.md`。
+
+两条**与 §1 描述不符的实现期事实**（逐字登在 `JPA-P9-入口门禁判定与合规偏差.md` §24）：
+
+1. **产品入口走的是 `build_compact`，`build` 全仓零产品调用方**——`graph.rs:447-448` 那句「产品路径必须走 build」与现状相反（⇒ **D-403**）。本包 §3 的图构建断言面不受影响，但「哪条入口是产品口径」从此以 `memory_service.rs:148` 为准。
+2. **§4 声称的 `tests/common/mod.rs` 构造器此前从未被编译**（无测试目标声明它），本轮接上时修了三处 API 漂移（⇒ **D-405**）。
+
+三态实测还证伪了本包当时的一条预期写法：预算拒绝发生在**节点登记循环内**而非入口预检（`graph.rs:314-320`），所以下一轮写断言时不得用「拒绝后 live 增量完全未上抬」做判据。

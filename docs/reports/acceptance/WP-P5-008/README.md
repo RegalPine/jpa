@@ -42,3 +42,23 @@ Top-N 固定堆的等价性有证明（`top_classes_matches_full_sort_when_n_ge_
 ## 8. 验收结论
 
 **ACCEPTED（带 §7 限制）**。判定关键在 §16.3 第 5/6/7 条：分组、等价排序、闭区间阈值、数组限定、七变体标签五类断言各有独立用例；`--top` 的生效区间有黑盒断言；活体对照以固定采集件参与三臂判定表（`24-poc-09`）。零新增外部依赖。
+
+## 9. 后续轮补记（2026-12-13 · P10 内存链规模画像）
+
+本包的三个热点入口已进入规模曲线采面，每个口径一行（class_histogram / top_classes n=50 /
+classloader_retained），住 `crates/analysis-memory/tests/resource_budget.rs` 的
+`synthetic_scale_ladder_measured` 用例；真件侧同名三行在
+`crates/application/tests/memory_scale_baseline.rs` 的 `gd_p10_h0_six_stage_attribution`。
+
+- 直方图类 stage 不参与「该不该并行」的决策，只参与**单位内存对账**：判读件把
+  graph_build 行的 live_delta / nodes 与 `lib.rs` 的两个预算常数同表输出，
+  **> 153.0 B/节点 则触发 R-46 复核**（本包 §7 未覆盖这条：预算常数的低估只有在曲线上才看得见）。
+- 实测（拟合区间 50 000 → 1 000 000 节点，`caliber=build_compact` / `policy=StrongOnly` / `repeats=3`）：
+  `hotspot_class_histogram` exponent **1.24**（R² 0.991）、`hotspot_top_classes` **1.17**（R² 1.000）、
+  `hotspot_classloader_retained` **1.38**（R² 0.997，三者中最陡——类桶数随节点数同步增长）。
+  三行在剔 `paths_*` 后的产品链路 Σ 里**合计**只占 6.4~6.8%（N1/N2/N3 三档）⇒ **本轮不给 hotspot 排优化优先级**。
+  读数行：`docs/reports/baseline/memory-scale.csv` 中 `stage ∈ {hotspot_class_histogram,
+  hotspot_top_classes, hotspot_classloader_retained}` 的行；逐档表见
+  `docs/reports/baseline/P10-内存链规模画像.md` §3 / §4。
+- 本轮未改变 §7 第 2 条（活体对照只靠固定采集件）与第 3 条（大集合阈值无旋钮）；
+  classloader_retained 在 2026-12-12 那轮已从空表变 20 条（**D-394**），本轮量它的成本而不重它的语义。
