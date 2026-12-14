@@ -90,3 +90,60 @@ fn json_envelope_uses_lock_report_kind() {
     assert_eq!(value["conclusion"]["label"], "PARTIAL_SUCCESS");
     assert_eq!(value["conclusion"]["code"], 17);
 }
+
+/// 热点榜的「就地标注」：每一行都得说自己数的是哪种等待。
+///
+/// 榜的排序键是观测到的竞争条数，而条数不区分获取阻塞与条件等待；GD-S07 是单次
+/// 快照，榜上全是 `waiting to lock`，不给形态列就是把「线程都挂在一把锁上」
+/// 印成「这把锁竞争激烈」。
+#[test]
+fn the_hotspot_board_labels_which_kind_of_wait_it_counted() {
+    let report = analyze(fixture(DEADLOCK), None);
+    assert!(
+        !report.contention.hotspots.is_empty(),
+        "GD-S07 的死锁段必须进热点榜，否则本用例什么钩子都没钉住"
+    );
+    for row in &report.contention.hotspots {
+        let forms: usize = row.wait_forms.iter().map(|(_, count)| count).sum();
+        assert_eq!(
+            forms, row.contention_count,
+            "形态列与竞争条数必须同源（锁 {}）",
+            row.lock
+        );
+        for (tag, _) in &row.wait_forms {
+            assert!(
+                jpa_domain::lock::ContentionType::SPEC_TAGS.contains(&tag.as_str()),
+                "形态标签必须是 §13.5 词表里的那个词，收到的是 {tag}"
+            );
+        }
+    }
+    // 本榜真正要拆开的东西：GD-S07 的 8 行热点里只有死锁段那 2 行是 `waiting to lock`，
+    // 其余 6 行是 `waiting on condition` / `- parking`——线程在等被唤醒，不是被锁挡住。
+    // 旧榜把八行印成同一个形状，就是 41 号现场误读的源头。
+    let blocking = report
+        .contention
+        .hotspots
+        .iter()
+        .filter(|row| row.acquisition_blocking_is_observed)
+        .count();
+    assert_eq!(
+        (report.contention.hotspots.len(), blocking),
+        (8, 2),
+        "8 行热点里应当恰好 2 行含获取阻塞（形态列必须拆得出这两档）"
+    );
+
+    let text = LockReport::new(&report).markdown();
+    assert!(
+        text.contains("| 锁 | 竞争条数 | 等待形态 | 含获取阻塞 |"),
+        "形态列必须紧挨竞争条数，隔两列就失去就地作用"
+    );
+    assert!(
+        text.contains("「含获取阻塞」为否的行"),
+        "表尾要就地解释那一列"
+    );
+
+    let value: serde_json::Value = serde_json::from_str(&LockReport::new(&report).json()).unwrap();
+    assert_eq!(value["schema_version"], 2, "字段集合扩了两列，信封号必须升");
+    assert!(value["contention"]["hotspots"][0]["wait_forms"].is_array());
+    assert!(value["contention"]["hotspots"][0]["acquisition_blocking_is_observed"].is_boolean());
+}

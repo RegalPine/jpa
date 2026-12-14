@@ -108,6 +108,15 @@ impl LockService {
                     .map(|caliber| format!("{caliber:?}"))
                     .collect(),
                 lower_bound_ns: item.lower_bound_ns,
+                // 形态标签取 `ContentionType::label()` 而不是 `{:?}`：Debug 形
+                // (`ConditionWait`) 与 §13.5 的规范词 (`CONDITION_WAIT`) 不同形，
+                // 拼调试格式会把报告里的词表与库里的词表分成两套。
+                wait_forms: item
+                    .contention_types
+                    .iter()
+                    .map(|(kind, count)| (kind.label().to_string(), *count))
+                    .collect(),
+                acquisition_blocking_is_observed: item.acquisition_blocking_is_observed(),
             })
             .collect();
         let sustained = !report.snapshot_only

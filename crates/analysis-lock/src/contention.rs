@@ -134,6 +134,14 @@ pub struct LockHotspot {
     pub calibers: Vec<WaitTimeCaliber>,
     /// 可发布的下界（纳秒）；跨口径时为 `None`
     pub lower_bound_ns: Option<u64>,
+    /// 等待形态分布（`contention_type` 计数，按条数降序、同数按枚举定序）。
+    ///
+    /// 本榜的排序键是「观测到的竞争条数」，而条数不区分两种完全不同的事：
+    /// **监视器获取阻塞**（`waiting to lock`，这是争用）与**条件等待**
+    /// （`Object.wait()` / `Condition.await()`，线程在等被唤醒，不是被锁挡住）。
+    /// 单次快照下热点榜几乎只会命中后者，不给这一列就是把「一堆线程在等」
+    /// 读成「锁竞争激烈」（JPA-04-007 §12.6 / §13.5）。
+    pub contention_types: Vec<(ContentionType, usize)>,
 }
 
 impl LockHotspot {
@@ -141,6 +149,18 @@ impl LockHotspot {
     #[must_use]
     pub fn has_a_single_caliber(&self) -> bool {
         self.calibers.len() == 1 && self.calibers[0] != WaitTimeCaliber::Unknown
+    }
+
+    /// 本锁上是否**至少观测到一条**获取阻塞形态（`blocks_on_acquire()` 为真的那两档）。
+    ///
+    /// 为假时，`contention_count` 全部来自「等被唤醒 / 等许可 / 队列性质不明」的等待，
+    /// 它只说明有多少线程挂在这把锁相关的条件上，不说明锁把谁挡住了。
+    /// 不做反断（为真也不等于争用严重），因为同锁上的条件等待与获取阻塞可以共存。
+    #[must_use]
+    pub fn acquisition_blocking_is_observed(&self) -> bool {
+        self.contention_types
+            .iter()
+            .any(|(kind, count)| *count > 0 && kind.blocks_on_acquire())
     }
 }
 
@@ -368,6 +388,15 @@ impl ContentionReport {
                         .filter_map(|item| item.wait_duration_ns)
                         .fold(0u64, u64::saturating_add)
                 });
+                // 形态分布：`BTreeMap` 先把同型折成一档，再按「条数降序 + 枚举升序」
+                // 定序，因此同一份输入永远得到同一个串（排行可复现）。
+                let mut forms: BTreeMap<ContentionType, usize> = BTreeMap::new();
+                for item in &items {
+                    *forms.entry(item.contention_type).or_default() += 1;
+                }
+                let mut contention_types: Vec<(ContentionType, usize)> =
+                    forms.into_iter().collect();
+                contention_types.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
                 Some(LockHotspot {
                     lock_id: first.lock_id,
                     contention_count: items.len(),
@@ -375,6 +404,7 @@ impl ContentionReport {
                     owner_is_known: items.iter().any(|item| item.owner_thread_id.is_some()),
                     calibers,
                     lower_bound_ns,
+                    contention_types,
                 })
             })
             .collect();
@@ -883,6 +913,90 @@ mod tests {
         assert!(spots[0].has_a_single_caliber());
         assert_eq!(spots[0].lower_bound_ns, Some(3_000_000));
         assert_eq!(spots[1].lower_bound_ns, Some(9_000_000_000));
+    }
+
+    /// 41 号现场的坑：单次快照的热点榜几乎全是 `waiting on condition` / `parking to
+    /// wait for`，榜上只有「竞争条数」就是把「一堆线程在等」印成「锁竞争激烈」。
+    #[test]
+    fn a_hotspot_row_separates_condition_waits_from_acquire_blocking() {
+        let mixed = lock_id(22);
+        let mut events = Vec::new();
+        for seed in 60..64 {
+            let mut waiter = event(
+                seed,
+                LockEventKind::MonitorWait,
+                LockEventSource::ThreadDumpText,
+                "threaddump:waiting on condition:line:7",
+            );
+            waiter.lock_id = mixed;
+            events.push(waiter);
+        }
+        let mut blocker = event(
+            70,
+            LockEventKind::MonitorAwait,
+            LockEventSource::ThreadDumpText,
+            "threaddump:waiting to lock:line:8",
+        );
+        blocker.lock_id = mixed;
+        events.push(blocker);
+        let report = correlate(&ContentionInput {
+            events: &events,
+            observed_at: &millis(1_000),
+            repeats: &[],
+            sampling_interval: None,
+        });
+        let spots = report.hotspots(1);
+        let spot = &spots[0];
+        assert_eq!(spot.contention_count, 5);
+        assert_eq!(
+            spot.contention_types,
+            vec![
+                (ContentionType::ConditionWait, 4),
+                (ContentionType::MonitorEnterContention, 1),
+            ],
+            "条数降序，且 `waiting to lock` 与 `waiting on condition` 不得折进同一档"
+        );
+        assert_eq!(
+            spot.contention_types
+                .iter()
+                .map(|(_, count)| count)
+                .sum::<usize>(),
+            spot.contention_count,
+            "形态分布是同一批记录的另一种切法，账面必须闭合"
+        );
+        assert!(spot.acquisition_blocking_is_observed());
+
+        // 纯条件等待：条数再高也支撑不了「锁把谁挡住了」
+        let only = lock_id(23);
+        let waits: Vec<LockEvent> = (80..83)
+            .map(|seed| {
+                let mut item = event(
+                    seed,
+                    LockEventKind::AqsConditionWait,
+                    LockEventSource::ThreadDumpText,
+                    "threaddump:parking to wait for:line:9",
+                );
+                item.lock_id = only;
+                item
+            })
+            .collect();
+        let report = correlate(&ContentionInput {
+            events: &waits,
+            observed_at: &millis(1_000),
+            repeats: &[],
+            sampling_interval: None,
+        });
+        let spots = report.hotspots(10);
+        assert_eq!(spots.len(), 1);
+        assert_eq!(spots[0].contention_count, 3);
+        assert_eq!(
+            spots[0].contention_types,
+            vec![(ContentionType::ConditionWait, 3)]
+        );
+        assert!(
+            !spots[0].acquisition_blocking_is_observed(),
+            "§13.5：`AqsConditionWait` 落在 CONDITION_WAIT，它不是获取阻塞"
+        );
     }
 
     #[test]

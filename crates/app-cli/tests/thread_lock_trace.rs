@@ -1123,9 +1123,10 @@ fn report_commands_write_the_document_and_name_the_format() {
     let otlp = fixture(OTLP);
     let targets = [
         // thread 信封升到 v2：`stacks`（M1）与 `cross_dump`（M3）两个可选段；
-        // lock / trace 本轮没动字段集合，仍是 v1。
+        // lock 也升到 v2：热点榜行的 `wait_forms` / `acquisition_blocking_is_observed`；
+        // trace 本轮没动字段集合，仍是 v1。
         ("thread", dump.clone(), "jpa-thread-report", 2),
-        ("lock", dump, "jpa-lock-report", 1),
+        ("lock", dump, "jpa-lock-report", 2),
         ("trace", otlp, "jpa-trace-report", 1),
     ];
     for (name, path, kind, schema_version) in targets {

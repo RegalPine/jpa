@@ -486,6 +486,39 @@ impl ContentionType {
         "SEMAPHORE_WAIT",
         "UNKNOWN_CONTENTION",
     ];
+
+    /// §13.5 的规范标签（与 serde 线上契约同词表，`ALL` 下标一致）。
+    ///
+    /// 标签只有一个出处、且不由上层用 `{:?}` 现拼：本枚举的 Debug 形是
+    /// `ConditionWait`，规范词是 `CONDITION_WAIT`，借调试格式当对外标签一定漂
+    /// （`JVM_REPORTED` 那一档就是靠显式 rename 才没写进库一个规范里没有的词）。
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            ContentionType::MonitorEnterContention => "MONITOR_ENTER_CONTENTION",
+            ContentionType::ExplicitLockContention => "EXPLICIT_LOCK_CONTENTION",
+            ContentionType::ConditionWait => "CONDITION_WAIT",
+            ContentionType::AqsQueueWait => "AQS_QUEUE_WAIT",
+            ContentionType::SemaphoreWait => "SEMAPHORE_WAIT",
+            ContentionType::UnknownContention => "UNKNOWN_CONTENTION",
+        }
+    }
+
+    /// 本形态是否是**获取阻塞**——线程被挡在「拿到这把锁」这一步。
+    ///
+    /// §13.5 六类里只有前两档是。其余三档等的是别的东西：`CONDITION_WAIT` 等被
+    /// 唤醒（`Object.wait()` / `Condition.await()`），`SEMAPHORE_WAIT` 等许可，
+    /// `AQS_QUEUE_WAIT` 两样都有——dump 里同一句 `- parking to wait for` 既见于
+    /// `ReentrantLock` 的获取队列，也见于 `ConditionObject` 的等待队列，本层不猜。
+    /// 因此「竞争条数高」与「锁被挡住」不是同一件事（JPA-04-007 §12.6 的两源问题），
+    /// 只有本方法为真的档位才支撑前者。
+    #[must_use]
+    pub const fn blocks_on_acquire(self) -> bool {
+        matches!(
+            self,
+            ContentionType::MonitorEnterContention | ContentionType::ExplicitLockContention
+        )
+    }
 }
 
 /// 等待时间的口径（JPA-04-007 §9.1 四口径表逐行）。
@@ -1243,6 +1276,33 @@ mod tests {
         // §9.4：只有快照型口径被禁止外推
         assert!(WaitTimeCaliber::SnapshotIntervalInferred.comes_from_snapshot());
         assert!(!WaitTimeCaliber::Actual.comes_from_snapshot());
+    }
+
+    #[test]
+    fn the_six_contention_forms_carry_spec_tags_and_a_blocking_split() {
+        // §13.5：`label()` 必须与 serde 落盘标签、与 `SPEC_TAGS` 同序逐字相等，
+        // 否则「报告里的词」与「库里的词」分成两套。
+        assert_eq!(ContentionType::ALL.len(), ContentionType::SPEC_TAGS.len());
+        for (index, kind) in ContentionType::ALL.iter().copied().enumerate() {
+            let persisted = serde_json::to_value(kind)
+                .expect("ContentionType 必须能序列化成字符串标签")
+                .as_str()
+                .expect("标签必须是字符串")
+                .to_owned();
+            assert_eq!(persisted, ContentionType::SPEC_TAGS[index]);
+            assert_eq!(kind.label(), persisted);
+            // Debug 形不是标签（`ConditionWait` ≠ `CONDITION_WAIT`）：
+            // 任何拿 `{:?}` 当对外标签的写法在本测试里就会红。
+            assert_ne!(format!("{kind:?}"), kind.label());
+        }
+        // 「竞争条数高」不等于「锁被挡住」：只有获取阻塞两档支撑后者（§12.6 两源）
+        assert!(ContentionType::MonitorEnterContention.blocks_on_acquire());
+        assert!(ContentionType::ExplicitLockContention.blocks_on_acquire());
+        assert!(!ContentionType::ConditionWait.blocks_on_acquire());
+        // AQS 既可能是获取队列也可能是条件队列，本层不替它选边
+        assert!(!ContentionType::AqsQueueWait.blocks_on_acquire());
+        assert!(!ContentionType::SemaphoreWait.blocks_on_acquire());
+        assert!(!ContentionType::UnknownContention.blocks_on_acquire());
     }
 
     #[test]

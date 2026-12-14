@@ -5421,13 +5421,17 @@ fn lock_brief(focus: &str, report: &LockAnalysisReport) -> String {
             out.push('\n');
         }
         if !c.hotspots.is_empty() {
-            out.push_str("| 锁 | 竞争条数 | 不同等待者 | 持有者已知 | 参与口径 | 下界 ns |\n");
-            out.push_str("| :--- | ---: | ---: | :--- | :--- | ---: |\n");
+            // 与 `jpa_report::lock` 的 Markdown 表同一列序（双入口对齐纪律）：
+            // 形态列必须在竞争条数旁边，否则单快照下会把条件等待读成锁争用。
+            out.push_str("| 锁 | 竞争条数 | 等待形态 | 含获取阻塞 | 不同等待者 | 持有者已知 | 参与口径 | 下界 ns |\n");
+            out.push_str("| :--- | ---: | :--- | :--- | ---: | :--- | :--- | ---: |\n");
             for row in &c.hotspots {
                 out.push_str(&format!(
-                    "| {} | {} | {} | {} | {} | {} |\n",
+                    "| {} | {} | {} | {} | {} | {} | {} | {} |\n",
                     row.lock,
                     row.contention_count,
+                    brief_count_list(&row.wait_forms),
+                    yes_no(row.acquisition_blocking_is_observed),
                     row.distinct_waiters,
                     yes_no(row.owner_is_known),
                     if row.calibers.is_empty() {
@@ -5439,6 +5443,10 @@ fn lock_brief(focus: &str, report: &LockAnalysisReport) -> String {
                         .map_or_else(|| "N/A".to_string(), |v| v.to_string()),
                 ));
             }
+            out.push_str(
+                "\n_「含获取阻塞」为否：本锁的条数全来自等被唤醒 / 等许可 /\
+                 队列性质不明（`AQS_QUEUE_WAIT`），只说明线程挂在哪，不说明锁把谁挡住。_\n",
+            );
         }
     } else {
         let g = &report.graph;

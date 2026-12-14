@@ -16,6 +16,16 @@ pub struct HotspotRow {
     pub owner_is_known: bool,
     pub calibers: Vec<String>,
     pub lower_bound_ns: Option<u64>,
+    /// 等待形态分布（§13.5 规范标签 + 条数，按条数降序、同数按 `ContentionType::ALL` 定序）。
+    ///
+    /// 本行的排序键是「观测到的竞争条数」，而条数不区分监视器获取阻塞与条件等待。
+    /// 空向量只意味着没有形态记录，不等价于「全是强争用」。
+    pub wait_forms: Vec<(String, usize)>,
+    /// 本锁是否至少观测到一条**获取阻塞**形态。
+    ///
+    /// `false` 时的「竞争条数」只能读成「这么多线程挂在这把锁相关的条件上」，
+    /// 不能读成「锁竞争激烈」。判定在分析层（`LockHotspot`），本层只存结论。
+    pub acquisition_blocking_is_observed: bool,
 }
 
 /// 一把锁在图上的投影行。

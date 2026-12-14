@@ -716,12 +716,28 @@ pub struct PoolTypeLabel<'a> {
 /// 模式一律**锚定线程名开头**（这是前缀表而不是搜索表）。计划原文写的
 /// `pool-N-thread-` 在这里落成 `pool-#-thread-`：`N` 是 JDK 源码里的序号占位
 /// 而不是字面量，本表不引入第三种记号去猜字母含义。
+///
+/// **后七条来自 41 号现场**（两个服务各两份 dump，共 1 123 条线程，旧三级口径
+/// 只能给其中 344 条分出组，其余 779 条全落 `(ungrouped)`）：TongWeb 同时跑 NIO 与
+/// NIO2 两套 connector，旧表只写了 `http-nio2-*-exec-`，于是一整排
+/// `http-nio-…-exec-#` 全部落 `(ungrouped)`；Nacos 客户端的线程名是
+/// `com.alibaba.nacos.…` 与 `Nacos-…` 两种写法；Netty 3 的 worker 叫
+/// `New I/O worker N`（空格分隔序号，不在原来的分隔符集里）。本表只拆
+/// **名字形状**，不判断它是不是一个线程池：`Thread-#`、`Gang worker#`（GC 内部线程）
+/// 故意不收，宁可留在 `(ungrouped)` 也不能把 JVM 内部线程说成一个池。
 pub const KNOWN_POOL_PREFIXES: &[&str] = &[
     "http-nio2-*-exec-",
     "lettuce-*",
     "HikariPool-*",
     "ForkJoinPool.commonPool-worker-",
     "pool-#-thread-",
+    "http-nio-*-exec-",
+    "http-nio-*-ClientPoller-",
+    "com.alibaba.nacos.*",
+    "Nacos-*",
+    "New I/O *",
+    "grpc-default-executor-",
+    "SimplePauseDetectorThread_",
 ];
 
 /// 一条线程名按表命中的结果。
@@ -836,9 +852,16 @@ fn pattern_consumed_len(pattern: &str, name: &str) -> Option<usize> {
 ///
 /// 只剥一段：`lettuce-nioEventLoop-4-1` → `lettuce-nioEventLoop-4`，继续剥会得到
 /// `lettuce-nioEventLoop`，那把不同 event loop 组并成了一个池。
+///
+/// 分隔符集含空格与点（**D-现场 41**）：`New I/O worker 33`（Netty 3）与
+/// `com.alibaba.nacos.client.identify.watcher.0` 都把序号接在空格/点后面，只认
+/// `-` `_` 时整个名字会当成一个池键，33 条 worker 就散成 33 行。
+/// 加入这两符不影响已有条目：`HikariPool-1 connection adder` 的尾段 `adder`
+/// 不是数字，仍原样保留（本文件末的 `pool_keys_drop_the_worker_index_but_keep_the_pool_identity`
+/// 钉着这一条）。
 fn trim_index_tail(mut key: &str) -> &str {
     key = key.trim_end_matches(['-', '_', ' ', '.']);
-    if let Some((head, tail)) = key.rsplit_once(['-', '_']) {
+    if let Some((head, tail)) = key.rsplit_once(['-', '_', ' ', '.']) {
         if !head.is_empty() && !tail.is_empty() && tail.chars().all(|c| c.is_ascii_digit()) {
             return head;
         }
@@ -1481,6 +1504,19 @@ mod tests {
                 "ForkJoinPool.commonPool-worker-9",
             ),
             ("pool-#-thread-", "pool-3-thread-7"),
+            ("http-nio-*-exec-", "http-nio-0.0.0.0-8089-exec-10"),
+            (
+                "http-nio-*-ClientPoller-",
+                "http-nio-0.0.0.0-8089-ClientPoller-0",
+            ),
+            (
+                "com.alibaba.nacos.*",
+                "com.alibaba.nacos.client.naming.updater",
+            ),
+            ("Nacos-*", "Nacos-Watch-Task-Scheduler-1"),
+            ("New I/O *", "New I/O worker 33"),
+            ("grpc-default-executor-", "grpc-default-executor-0"),
+            ("SimplePauseDetectorThread_", "SimplePauseDetectorThread_1"),
         ];
         assert_eq!(
             probe.len(),
@@ -1530,6 +1566,65 @@ mod tests {
             classify_pool("HikariPool-1 connection adder", &[]).map(|m| m.key),
             Some("HikariPool-1 connection adder")
         );
+    }
+
+    /// 41 号现场的四族（旧表一条都不认）。这里放的全是**现场真实名字**而不是编的
+    /// 形状：四个快照共 1 123 条线程，旧三级口径只分得出 344 条，新表后降到 690 条。
+    #[test]
+    fn the_field_pool_families_from_case_41_group_as_pools() {
+        let cases = [
+            // TongWeb 同时跑两套 connector，旧表只有 nio2 那一行
+            (
+                "http-nio-0.0.0.0-8089-exec-10",
+                "http-nio-0.0.0.0-8089-exec",
+            ),
+            ("http-nio-0.0.0.0-8089-exec-7", "http-nio-0.0.0.0-8089-exec"),
+            (
+                "http-nio-0.0.0.0-8089-ClientPoller-0",
+                "http-nio-0.0.0.0-8089-ClientPoller",
+            ),
+            // nio2 仍走原来那条模式，不被新条目抢走
+            (
+                "http-nio2-0.0.0.0-8089-exec-12",
+                "http-nio2-0.0.0.0-8089-exec",
+            ),
+            // Nacos 客户端的两种写法（现场最大的一族，51 条）
+            (
+                "com.alibaba.nacos.client.naming.updater",
+                "com.alibaba.nacos.client.naming.updater",
+            ),
+            (
+                "com.alibaba.nacos.client.identify.watcher.0",
+                "com.alibaba.nacos.client.identify.watcher",
+            ),
+            ("Nacos-Watch-Task-Scheduler-1", "Nacos-Watch-Task-Scheduler"),
+            // Netty 3：序号接在空格后面，旧分隔符集剔不掉
+            ("New I/O worker 33", "New I/O worker"),
+            ("New I/O worker 4", "New I/O worker"),
+            ("New I/O boss 3", "New I/O boss"),
+            ("grpc-default-executor-0", "grpc-default-executor"),
+            ("SimplePauseDetectorThread_1", "SimplePauseDetectorThread"),
+        ];
+        for (name, key) in cases {
+            assert_eq!(
+                classify_pool(name, &[]).map(|m| m.key),
+                Some(key),
+                "{name} 的池键不是 {key}"
+            );
+        }
+        // 反向：表外的名字不得被收。GC 内部线程与匿名线程不是线程池，
+        // 把它们折成一个「池」就是把 JVM 自己的线程报成应用配错的池。
+        for name in [
+            "Gang worker0 (Parallel GC Threads)",
+            "G1 Concurrent Refinement Thread#0",
+            "C2 CompilerThread0",
+            "Thread-7",
+        ] {
+            assert!(
+                classify_pool(name, &[]).is_none(),
+                "{name} 不是线程池，不该被表认成池"
+            );
+        }
     }
 
     #[test]

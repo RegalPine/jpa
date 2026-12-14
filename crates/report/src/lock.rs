@@ -10,6 +10,12 @@
 //!
 //! 免责段同样必须在数字之前：单次快照的「竞争条数」极易被读成「竞争很严重」，
 //! 而 §9.4 的结论是**单次快照不能证明持续锁竞争**。
+//!
+//! 同一件事在**热点榜**上还有一个更隐蔽的版本：榜的排序键是「观测到的竞争条数」，
+//! 而条数不区分「被锁挡住」（`MONITOR_ENTER_CONTENTION`）与「在等被唤醒」
+//! （`CONDITION_WAIT`）。所以每行必须带形态分布与「含获取阻塞」两列（v2），
+//! 且判定住在分析层的 `LockHotspot::acquisition_blocking_is_observed`——
+//! 本层只渲染结论，不在表格里重新分类。
 
 use serde::Serialize;
 
@@ -75,7 +81,11 @@ impl<'a> LockReport<'a> {
     pub fn json(&self) -> String {
         let envelope = Envelope {
             kind: "jpa-lock-report",
-            schema_version: 1,
+            // v2：`contention.hotspots[]` 加了 `wait_forms` 与
+            // `acquisition_blocking_is_observed` 两字段。两者都不是可选段（老读者
+            // 拿不到它们就会把条件等待读成锁争用），而字段集合扩了，号必须升
+            // （JPA-06-002 §23 要求输出格式对用户稳定）。
+            schema_version: 2,
             analysis_version: env!("CARGO_PKG_VERSION"),
             generated_at_unix_ms: self.generated_at_unix_ms,
             conclusion: self.conclusion(),
@@ -186,13 +196,17 @@ impl<'a> LockReport<'a> {
         if contention.hotspots.is_empty() {
             out.push_str("_（无等待侧事件）_\n");
         } else {
-            out.push_str("| 锁 | 竞争条数 | 不同等待者 | 持有者已知 | 参与口径 | 下界 ns |\n");
-            out.push_str("| :--- | ---: | ---: | :--- | :--- | ---: |\n");
+            out.push_str(
+                "| 锁 | 竞争条数 | 等待形态 | 含获取阻塞 | 不同等待者 | 持有者已知 | 参与口径 | 下界 ns |\n",
+            );
+            out.push_str("| :--- | ---: | :--- | :--- | ---: | :--- | :--- | ---: |\n");
             for row in &contention.hotspots {
                 out.push_str(&format!(
-                    "| {} | {} | {} | {} | {} | {} |\n",
+                    "| {} | {} | {} | {} | {} | {} | {} | {} |\n",
                     row.lock,
                     row.contention_count,
+                    join_forms(&row.wait_forms),
+                    yes_no(row.acquisition_blocking_is_observed),
                     row.distinct_waiters,
                     yes_no(row.owner_is_known),
                     if row.calibers.is_empty() {
@@ -204,6 +218,13 @@ impl<'a> LockReport<'a> {
                         .map_or_else(|| "N/A".to_string(), |v| v.to_string()),
                 ));
             }
+            out.push_str(
+                "\n_等待形态取 JPA-02-006 §13.5 六类。「含获取阻塞」为否的行，本锁上没有任何一条\
+                 `MONITOR_ENTER_CONTENTION` / `EXPLICIT_LOCK_CONTENTION`：竞争条数全部来自等被唤醒\
+                 （`CONDITION_WAIT`）、等许可（`SEMAPHORE_WAIT`）或队列性质不明（`AQS_QUEUE_WAIT` \
+                 同见于 `ReentrantLock` 的获取队列与 `ConditionObject` 的等待队列，不替它选边）。\
+                 那些行只能读成「这么多线程挂在这把锁相关的条件上」，不能读成锁竞争激烈。_\n",
+            );
         }
 
         out.push_str("\n## 锁图投影\n\n");
@@ -294,4 +315,17 @@ fn join_or_dash(items: &[String]) -> String {
     } else {
         items.join(", ")
     }
+}
+
+/// 等待形态单元格：`CONDITION_WAIT×7` 的形式。空列表给破折号而不是空单元格——
+/// 「没形态记录」与「全是获取阻塞」在表里必须不同形。
+fn join_forms(items: &[(String, usize)]) -> String {
+    if items.is_empty() {
+        return "—".to_string();
+    }
+    items
+        .iter()
+        .map(|(tag, count)| format!("{tag}×{count}"))
+        .collect::<Vec<_>>()
+        .join(" ")
 }
