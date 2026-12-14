@@ -55,9 +55,12 @@ pub struct MemoryObservations {
     pub unreachable_nodes: u64,
     /// 超级根 retained 字节 ≈ 可达部分总量。`0` = 未算支配树。
     pub reachable_retained_bytes: u64,
-    /// retained 最大的类名（`top_classes[0]` 的类名，不做任何改写）。
+    /// 按直接支配者归因的 retained 最大那一档的类名（在报告给出的 Top-N 窗口内选档，
+    /// 类名原样带出、不做改写）。**不是** `top_classes[0]`：那一列的排序键是含嵌套
+    /// 重复计数的 `retained_sum`，与本面的分母不同口径。
     pub top_class: Option<String>,
-    /// 该类的 retained 字节。
+    /// 该档按直接支配者归因的 retained 字节（与 [`MemoryObservations::reachable_retained_bytes`]
+    /// 同为「每节点只计一次」，因此占比可对账）。
     pub top_class_retained_bytes: u64,
     /// 泄漏候选条数（H1~H4 合计）。
     pub candidate_count: usize,
@@ -279,7 +282,7 @@ impl Metric {
                 "可达节点 / 图节点总数（HPROF 单份快照的支配树可达性，非实时堆占用）"
             }
             Metric::TopClassShare => {
-                "retained 最大类的 retained / 超级根 retained（同一个类跨 ClassLoader 已合并）"
+                "按直接支配者归因的 retained 最大档的 by-idom / 超级根 retained（两侧同为「每节点只计一次」的可对账口径；同一个类跨 ClassLoader 已合并；只在报告给出的 Top-N 窗口内选档，窗口截断只会低估、不会虚高）"
             }
             Metric::IncreasingCandidateShare => {
                 "跨 dump 走势为 MONOTONIC_INCREASING 的候选 / 泄漏候选总数（需 ≥2 份 dump）"

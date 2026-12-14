@@ -300,6 +300,11 @@ struct MemoryDominator {
 struct MemoryClassRow {
     #[serde(default)]
     class_name: Option<String>,
+    /// 按直接支配者归因的 retained（每个节点的 shallow 只计一次，**可对账**）。
+    ///
+    /// 它才是与分母 `dominator.super_root_retained` 同口径的那一列（D-384）。
+    /// 直方图另有 `retained_sum`（含嵌套重复计数）——它只是 `top_classes` 的排序键，
+    /// 本层刻意不解它：解了就会有人拿它当分子。
     #[serde(default)]
     retained_by_idom: u64,
 }
@@ -311,12 +316,19 @@ struct MemoryCandidateRow {
 }
 
 /// 线程报告里嗅探要用的读数。
+///
+/// 段名字面必须是 `stacks`（`jpa-report` 的 `ThreadAnalysisReport::stacks`）：
+/// 本层是 `#[serde(default)] Option`，键名写错不会报错，只会静默解成 `None`，
+/// 于是 SN-06 / SN-07 / SN-08 三条规则的分子恒为 0——一份堆满等待桶的现场报告
+/// 也会被读成「没有任何线程在等」。键名由 `sniff_product_contract` 的
+/// 「真产物序列化后必须喂得出等待桶」用例钉住，不靠这里的手工夹具（夹具是与
+/// 本文件同一只手写的，一起写错就一起绿）。
 #[derive(Debug, Deserialize)]
 struct ThreadDoc {
     source: ThreadSource,
     lifecycle: ThreadLifecycle,
     #[serde(default)]
-    stack_observation: Option<ThreadStack>,
+    stacks: Option<ThreadStack>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -389,7 +401,16 @@ fn fold_memory(
     slot: &mut Option<MemoryObservations>,
 ) -> Result<String, String> {
     let doc: MemoryDoc = body(text)?;
-    let top = doc.top_classes.first();
+    // 选档看 `retained_by_idom` 而不是拿首行：`top_classes` 按 `retained_sum desc`
+    // 排（hotspot::class_histogram 的契约键），而 `retained_sum` 是逐节点支配子树
+    // 相加、含嵌套重复计数的上界，与分母 `super_root_retained` 不同源。
+    // 两列混用会把份额低估两个数量级（现场实测 0.0011 vs 0.2128，阈值 0.20）。
+    // `min_by_key(Reverse)` 对等值取首个元素，因此平局仍按直方图既有次序。
+    // 窗口外的档拿不到 ⇒ 只会低估、不会虚高；窗口大小已在 `detail` 里报出。
+    let top = doc
+        .top_classes
+        .iter()
+        .min_by_key(|row| std::cmp::Reverse(row.retained_by_idom));
     let candidates_increasing = doc
         .leak_candidates
         .iter()
@@ -400,7 +421,7 @@ fn fold_memory(
         })
         .count();
     let detail = format!(
-        "已纳入：来源 {}；直方图 {} 档 / 候选 {} 条（其中走势上升 {} 条）",
+        "已纳入：来源 {}；直方图 {} 档（按 by-idom 取最大档）/ 候选 {} 条（其中走势上升 {} 条）",
         doc.file,
         doc.top_classes.len(),
         doc.leak_candidates.len(),
@@ -445,7 +466,7 @@ fn fold_thread(
     // `threads_are_top_n = Some(true)` ⇒ 逐线程表被 50 行上限截过，
     // 拿它的和当分母就是「用部分集合算全量占比」，两个 cpu 指标整体不给值。
     let complete = doc.lifecycle.threads_are_top_n != Some(true);
-    let stack = doc.stack_observation.unwrap_or_default();
+    let stack = doc.stacks.unwrap_or_default();
     let detail = format!(
         "已纳入：来源 {}；状态分布 {} 档 / 共 {thread_count} 条线程；\
          等待桶 {} 项 / 组件 {} 项；cpu 行 {} 条（{}）",
@@ -496,7 +517,7 @@ fn fold_lock(
     Ok(detail)
 }
 
-/// 解嗅探需要的字段（旧版 JSON 缺 `stack_observation` / `cross_dump_trend` 仍可嗅探）。
+/// 解嗅探需要的字段（旧版 JSON 缺 `stacks` / `cross_dump_trend` 仍可嗅探）。
 fn body<T>(text: &str) -> Result<T, String>
 where
     T: serde::de::DeserializeOwned,
@@ -531,6 +552,22 @@ mod tests {
                           {"heuristic": "H3", "retained_bytes": 1, "cross_dump_trend": "SINGLE_DUMP"}]
     }"#;
 
+    /// 排序键与可对账列打架的那一类产物：首档 `retained_sum` 最大但 by-idom 只有 0.1%，
+    /// 次档才是真占用者。它是现场 control-api 那份的缩小形（`byte[]` 排首、
+    /// 日志缓冲的 `BufferedOutputStream` 占了两成堆）。
+    const MEMORY_JSON_IDOM_ORDER: &str = r#"{
+      "kind": "jpa-memory-report", "schema_version": 4, "file": "b.hprof",
+      "graph": {"node_count": 1000000},
+      "dominator": {"unreachable_nodes": 200000, "super_root_retained": 1000000000},
+      "top_classes": [
+        {"class_name": "byte[]", "instance_count": 35366,
+         "retained_sum": 900000000, "retained_by_idom": 1000000},
+        {"class_name": "com.synth.BufferedLogStream", "instance_count": 1,
+         "retained_sum": 67108880, "retained_by_idom": 400000000}
+      ],
+      "leak_candidates": []
+    }"#;
+
     const THREAD_JSON: &str = r#"{
       "kind": "jpa-thread-report", "schema_version": 2,
       "source": {"file": "d.txt", "thread_blocks": 500, "distinct_threads": 500, "snapshot_count": 1},
@@ -542,10 +579,10 @@ mod tests {
                      "elapsed_ms": 900, "source": "OBSERVED"}],
         "threads_are_top_n": false, "threads_with_counters": 500
       },
-      "stack_observation": {
+      "stacks": {
         "scanned_threads": 500, "scanned_frames": 12000,
         "wait_buckets": [["SOCKET_READ", 120], ["BLOCKING_QUEUE_TAKE", 80], ["PARK", 150]],
-        "components": [["Lettuce", 50], ["OkHttp", 40], ["Jackson", 90]],
+        "components": [["Lettuce", 60], ["OkHttp", 50], ["Jackson", 90]],
         "co_occurrence_threads": 40, "observations": [], "truncated": false,
         "pool_pattern_hits": 300, "extra_pool_prefixes": [], "note": "n"
       }
@@ -568,6 +605,95 @@ mod tests {
         );
         assert!(outcome.inputs.iter().all(|row| row.ok && row.used));
         assert!(outcome.limitations()[0].contains("非用户申报"));
+    }
+
+    /// 命中的规则号清单（按候选聚合，不区分症状类）。
+    fn rule_ids(outcome: &SniffOutcome) -> Vec<&'static str> {
+        outcome
+            .candidates
+            .iter()
+            .flat_map(|hit| hit.rules.iter().copied())
+            .collect()
+    }
+
+    /// M1 的栈观测段在产物里就叫 `stacks`。SN-06 / SN-07 / SN-08 三条规则的分子全住在
+    /// 那一段，键名一漂移就静默变 0。真产物侧的同款钉子见 `tests/sniff_product_contract.rs`：
+    /// 本用例只保证「段名 → 三条规则」这条接线在，键名写对与否靠下面那条反向对照。
+    #[test]
+    fn the_stacks_section_feeds_all_three_wait_shape_rules() {
+        let dir = temp_dir("stacks");
+        let path = write(&dir, "thr.json", THREAD_JSON);
+        let outcome = SymptomService::new()
+            .sniff_from_products(&[path])
+            .expect("线程报告可读");
+        assert_eq!(
+            outcome
+                .thread
+                .as_ref()
+                .expect("面在")
+                .wait_bucket_counts
+                .len(),
+            3,
+            "`stacks` 没解出来：等待桶 0 项 ⇒ 三条规则的分子恒为 0"
+        );
+        let rules = rule_ids(&outcome);
+        for id in ["SN-06", "SN-07", "SN-08"] {
+            assert!(rules.contains(&id), "{id} 必须命中，实得 {rules:?}");
+        }
+    }
+
+    /// 反向对照：段名换回误用的 `stack_observation`，三条规则必须一起消失。
+    /// 缺这一条，上面那个断言就只是在验一份恒真的夹具；而住在 `lifecycle` 里的
+    /// SN-04 必须照常命中，用以证明差异只来自那一段。
+    #[test]
+    fn a_renamed_stacks_section_starves_the_three_rules_silently() {
+        let dir = temp_dir("stacks-drift");
+        let drifted = THREAD_JSON.replace("\"stacks\":", "\"stack_observation\":");
+        let path = write(&dir, "thr.json", &drifted);
+        let outcome = SymptomService::new()
+            .sniff_from_products(&[path])
+            .expect("段名漂移不是读不出，而是静默解成 None");
+        assert!(
+            outcome
+                .thread
+                .as_ref()
+                .expect("面在")
+                .wait_bucket_counts
+                .is_empty(),
+            "未被识别的键不得被解成面：这正是本次现场漏判的形态"
+        );
+        let rules = rule_ids(&outcome);
+        assert!(
+            !rules
+                .iter()
+                .any(|id| ["SN-06", "SN-07", "SN-08"].contains(id)),
+            "键名错了却仍命中，说明断言没在验取数：{rules:?}"
+        );
+        assert!(
+            rules.contains(&"SN-04"),
+            "BLOCKED_SHARE 应照常命中：{rules:?}"
+        );
+    }
+
+    /// SN-01 的分子取「按直接支配者归因的最大档」，不取直方图首行。
+    #[test]
+    fn the_top_class_is_the_largest_by_idom_row_not_the_first_row() {
+        let dir = temp_dir("idom-order");
+        let path = write(&dir, "mem.json", MEMORY_JSON_IDOM_ORDER);
+        let outcome = SymptomService::new()
+            .sniff_from_products(&[path])
+            .expect("多档直方图可读");
+        let face = outcome.memory.as_ref().expect("面在");
+        assert_eq!(
+            face.top_class.as_deref(),
+            Some("com.synth.BufferedLogStream"),
+            "首档的 by-idom 只有 0.1%，拿它当分子会把份额低估两个数量级"
+        );
+        assert_eq!(face.top_class_retained_bytes, 400_000_000);
+        assert!(
+            rule_ids(&outcome).contains(&"SN-01"),
+            "40% 的单类份额必须过 SN-01 的 0.20 阈值"
+        );
     }
 
     #[test]
