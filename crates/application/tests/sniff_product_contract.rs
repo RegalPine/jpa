@@ -82,17 +82,30 @@ fn the_thread_product_carries_the_stacks_section_under_its_contract_key() {
         "面上的等待桶必须等于产物印出的那一份"
     );
 
-    // 分桶的人群是「有栈的每一条线程」，`thread_count` 的人群是「状态分布之和」
-    // （只有解出 `last_observation` 的线程才进状态分布，本样本里 31 : 21），
-    // 因此前者可以大于后者。这里只钉住真正成立的那条界：桶总数不得超过
-    // 产物自己报出的扫描线程块数。
-    let scanned = stacks["scanned_threads"]
-        .as_u64()
-        .expect("scanned_threads 是整数");
+    // 等待桶的人群是「最后一份快照的每一条线程」，因此分母也必须是那一人群：
+    // `lifecycle.after_threads`。取数层一旦退回「状态分布之和」（只有解出
+    // `Thread.State:` 行的线程才在里面，本样本 31 : 21），下面两条会同时变红。
+    let snapshot_threads = usize::try_from(
+        value["lifecycle"]["after_threads"]
+            .as_u64()
+            .expect("真产物必须印出 `lifecycle.after_threads`"),
+    )
+    .expect("线程数落在 usize 内");
+    assert_eq!(
+        face.thread_count, snapshot_threads,
+        "分母不是快照线程条数：面里 {}，产物里 {snapshot_threads}",
+        face.thread_count
+    );
     let total: usize = face.wait_bucket_counts.iter().map(|(_, count)| count).sum();
     assert!(
-        total <= usize::try_from(scanned).expect("计数落在 usize 内"),
-        "等待桶总数 {total} 超过了扫描线程块数 {scanned}：有线程被重复分桶"
+        total <= face.thread_count,
+        "等待桶总数 {total} 超过了快照线程数 {}：有线程被重复分桶",
+        face.thread_count
+    );
+    let state_threads: usize = face.state_counts.iter().map(|(_, count)| count).sum();
+    assert!(
+        state_threads < face.thread_count,
+        "该样本本就该有 JVM 内部线程（无状态行），两人群相等说明取数把分母铺平了：{state_threads}"
     );
 
     // 回执与判定同源：读者从回执看到的档数就是判定用的档数。

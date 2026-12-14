@@ -340,6 +340,12 @@ struct ThreadSource {
 struct ThreadLifecycle {
     #[serde(default)]
     state_counts: Vec<(String, usize)>,
+    /// 最后一份快照的线程条数：等待桶类指标的分母就取它（与分子同人群）。
+    ///
+    /// `Option` + `default`：这个键从报告模型 2.x 起才印出来，旧产物缺键不得报错，
+    /// 缺时在 `fold_thread` 里退回「等待桶之和」（同一人群的另一个来源）。
+    #[serde(default)]
+    after_threads: Option<usize>,
     #[serde(default)]
     threads: Option<Vec<ThreadTimingRow>>,
     #[serde(default)]
@@ -447,7 +453,10 @@ fn fold_thread(
     slot: &mut Option<ThreadObservations>,
 ) -> Result<String, String> {
     let doc: ThreadDoc = body(text)?;
-    let thread_count: usize = doc
+    // 状态分布的人群比快照窄：`thread_service` 只把解出 `Thread.State:` 行的线程
+    // 计入 `state_counts`，而 JVM 内部线程（`GC Thread#` / `VM Thread` /
+    // `CompilerThread`）没有那一行。现场 4 份差 33 条（288 : 255）。
+    let state_threads: usize = doc
         .lifecycle
         .state_counts
         .iter()
@@ -467,8 +476,33 @@ fn fold_thread(
     // 拿它的和当分母就是「用部分集合算全量占比」，两个 cpu 指标整体不给值。
     let complete = doc.lifecycle.threads_are_top_n != Some(true);
     let stack = doc.stacks.unwrap_or_default();
+    // 分母取「最后一份快照的线程条数」，不取状态分布之和：等待桶（SN-06/07/08 的
+    // 分子）是按 `summarize_stacks` 逐条线程分桶的，人群就是整个快照，用窄一成的
+    // 255 去除 288 人群里的分子会得到一个虚高的份额（现场 0.5451 vs 0.4826）。
+    // BLOCKED_SHARE 的分子住在状态分布里，它仍用同人群的 `state_threads` 当分母
+    // （见 `symptom_sniffer::ThreadObservations::state_reported_threads`）。
+    let bucketed: usize = stack.wait_buckets.iter().map(|(_, count)| count).sum();
+    let thread_count = doc
+        .lifecycle
+        .after_threads
+        .filter(|count| *count > 0)
+        // 旧产物没有 `after_threads`：退回等待桶之和（同一人群），两者都缺时才退回
+        // 状态分布之和——那已是拿得到的最大人群，且此时桶类规则本来就没有分子。
+        .or_else(|| (bucketed > 0).then_some(bucketed))
+        .unwrap_or(state_threads);
+    // 覆盖不足必须写在回执里：读者从「共 288 条」跳到「BLOCKED 86 条」时，
+    // 得知道那 86 条是在 255 条的人群里数的，否则两边相除对不上账。
+    let coverage = if state_threads == thread_count {
+        String::new()
+    } else {
+        format!(
+            "，其中状态分布只覆盖 {state_threads} 条（另 {} 条无 `Thread.State:` 行，\
+             BLOCKED_SHARE 的分母是 {state_threads}）",
+            thread_count.saturating_sub(state_threads)
+        )
+    };
     let detail = format!(
-        "已纳入：来源 {}；状态分布 {} 档 / 共 {thread_count} 条线程；\
+        "已纳入：来源 {}；快照 {thread_count} 条线程{coverage}；状态分布 {} 档；\
          等待桶 {} 项 / 组件 {} 项；cpu 行 {} 条（{}）",
         doc.source.file,
         doc.lifecycle.state_counts.len(),
@@ -568,11 +602,14 @@ mod tests {
       "leak_candidates": []
     }"#;
 
+    /// 状态分布与等待桶同人群的常规夹具（`after_threads` 500 = 桶之和 500）。
+    /// 人群不一致的那一份在 `THREAD_JSON_PARTIAL_STATE`。
     const THREAD_JSON: &str = r#"{
       "kind": "jpa-thread-report", "schema_version": 2,
       "source": {"file": "d.txt", "thread_blocks": 500, "distinct_threads": 500, "snapshot_count": 1},
       "lifecycle": {
         "state_counts": [["BLOCKED", 100], ["RUNNABLE", 200], ["WAITING", 200]],
+        "after_threads": 500,
         "threads": [{"name": "GC Thread#0", "state": "RUNNABLE", "cpu_time_ms": 600,
                      "elapsed_ms": 900, "source": "OBSERVED"},
                     {"name": "exec-1", "state": "RUNNABLE", "cpu_time_ms": 5000,
@@ -581,10 +618,29 @@ mod tests {
       },
       "stacks": {
         "scanned_threads": 500, "scanned_frames": 12000,
-        "wait_buckets": [["SOCKET_READ", 120], ["BLOCKING_QUEUE_TAKE", 80], ["PARK", 150]],
+        "wait_buckets": [["SOCKET_READ", 120], ["BLOCKING_QUEUE_TAKE", 80], ["PARK", 300]],
         "components": [["Lettuce", 60], ["OkHttp", 50], ["Jackson", 90]],
         "co_occurrence_threads": 40, "observations": [], "truncated": false,
         "pool_pattern_hits": 300, "extra_pool_prefixes": [], "note": "n"
+      }
+    }"#;
+
+    /// 现场那三份的缩小形：快照 31 条线程，但只有 21 条解出了 `Thread.State:` 行
+    /// （JVM 内部线程没有那一行），等待桶按 31 条人群分桶。
+    const THREAD_JSON_PARTIAL_STATE: &str = r#"{
+      "kind": "jpa-thread-report", "schema_version": 2,
+      "source": {"file": "d2.txt", "thread_blocks": 31, "distinct_threads": 31, "snapshot_count": 1},
+      "lifecycle": {
+        "state_counts": [["BLOCKED", 10], ["RUNNABLE", 6], ["WAITING", 5]],
+        "after_threads": 31,
+        "threads": [], "threads_are_top_n": false, "threads_with_counters": 0
+      },
+      "stacks": {
+        "scanned_threads": 31, "scanned_frames": 620,
+        "wait_buckets": [["BLOCKING_QUEUE_TAKE", 15], ["SOCKET_READ", 10], ["PARK", 6]],
+        "components": [["OkHttp", 8], ["Jackson", 4]],
+        "co_occurrence_threads": 2, "observations": [], "truncated": false,
+        "pool_pattern_hits": 12, "extra_pool_prefixes": [], "note": "n"
       }
     }"#;
 
@@ -672,6 +728,53 @@ mod tests {
         assert!(
             rules.contains(&"SN-04"),
             "BLOCKED_SHARE 应照常命中：{rules:?}"
+        );
+    }
+
+    /// 分母串人群的那次偏离：等待桶类比例必须除以快照线程数，不得除以状态分布之和。
+    /// 夹具取的是现场缩小形（31 条快照 : 21 条有状态行），串回去就是把 0.48 报成 0.71。
+    #[test]
+    fn the_wait_bucket_share_divides_by_the_snapshot_population() {
+        let dir = temp_dir("denominator");
+        let path = write(&dir, "thr.json", THREAD_JSON_PARTIAL_STATE);
+        let outcome = SymptomService::new()
+            .sniff_from_products(&[path])
+            .expect("线程报告可读");
+        let face = outcome.thread.as_ref().expect("面在");
+        assert_eq!(
+            face.thread_count, 31,
+            "分母必须是 `lifecycle.after_threads`"
+        );
+        assert_eq!(
+            face.state_reported_threads(),
+            21,
+            "状态分布人群就是 `state_counts` 之和，不补到 31"
+        );
+        let readout = |id| {
+            outcome
+                .candidates
+                .iter()
+                .find(|hit| hit.rules.contains(&id))
+                .map(|hit| hit.observed)
+        };
+        let near = |actual: Option<f64>, want: f64| {
+            actual.is_some_and(|value| (value - want).abs() < 1e-12)
+        };
+        assert!(
+            near(readout("SN-06"), 15.0 / 31.0),
+            "排队份额的分母错了（宽人群除窄人群会虚高）：{:?}",
+            readout("SN-06")
+        );
+        assert!(
+            near(readout("SN-04"), 10.0 / 21.0),
+            "BLOCKED 的分子住在状态分布里，分母也得是那一人群：{:?}",
+            readout("SN-04")
+        );
+        // 两个人群不等时必须在回执里点名，否则读者拿 31 去除 10 对不上账。
+        assert!(
+            outcome.inputs[0].detail.contains("状态分布只覆盖 21 条"),
+            "覆盖不足未披露：{}",
+            outcome.inputs[0].detail
         );
     }
 

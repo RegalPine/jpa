@@ -86,7 +86,11 @@ pub struct MemoryObservations {
 pub struct ThreadObservations {
     /// 来源产物的文件名。
     pub source: String,
-    /// 参与计数的线程条数（最后一份快照，= 状态分布之和）。`0` = 没有可用线程。
+    /// 参与计数的线程条数（最后一份快照，与 [`ThreadObservations::wait_bucket_counts`] 同人群）。`0` = 没有可用线程。
+    ///
+    /// 它不是 [`ThreadObservations::state_reported_threads`] 之和：状态分布只收录
+    /// 解出 `Thread.State:` 行的线程，JVM 内部线程不在里面（现场 288 : 255）。
+    /// 两个比例类指标用前一个人群，BLOCKED 用后一个，**不得串**。
     pub thread_count: usize,
     /// 线程状态 → 条数（原样带出，标签大小写不敏感匹配）。
     pub state_counts: Vec<(String, usize)>,
@@ -197,6 +201,17 @@ impl ThreadObservations {
         Some((internal, total, busiest))
     }
 
+    /// 状态分布覆盖的线程条数（[`Metric::BlockedShare`] 的分母）。
+    ///
+    /// 为什么不能改用 [`ThreadObservations::thread_count`]：BLOCKED 的分子是从
+    /// `state_counts` 里取的，而那一列只包解出 `Thread.State:` 行的线程；两个分母
+    /// 在现场差 13%（288 : 255），串用会把同一份读数直接抬高或稀释那么多。
+    /// 反方向同样错：等待桶覆盖每一条线程，拿状态人群当分母只会虚高。
+    #[must_use]
+    pub fn state_reported_threads(&self) -> usize {
+        self.state_counts.iter().map(|(_, count)| count).sum()
+    }
+
     /// 按标签求和（大小写不敏感）；标签表里没有该键时返回 `None` 而不是 0。
     ///
     /// 「产品没印这个桶」与「桶里 0 条线程」必须能被区分：前者该跳过规则，
@@ -287,15 +302,21 @@ impl Metric {
             Metric::IncreasingCandidateShare => {
                 "跨 dump 走势为 MONOTONIC_INCREASING 的候选 / 泄漏候选总数（需 ≥2 份 dump）"
             }
-            Metric::BlockedShare => "BLOCKED 线程 / 参与计数的线程总数（最后一份快照的状态量）",
+            Metric::BlockedShare => {
+                "BLOCKED 线程 / 状态分布覆盖的线程数（只统计解出 `Thread.State:` 行的线程，\
+                 JVM 内部线程无该行、不在本人群）"
+            }
             Metric::QueueWaitShare => {
-                "栈顶桶为 BLOCKING_QUEUE_TAKE 的线程 / 线程总数（有栈才分桶，无栈不落桶）"
+                "栈顶桶为 BLOCKING_QUEUE_TAKE 的线程 / 最后一份快照的线程条数（与分子同人群；\
+                 无栈不落桶）"
             }
             Metric::SocketReadShare => {
-                "栈顶桶为 SOCKET_READ 的线程 / 线程总数（快照时刻的瞬时状态，非累计等待时长）"
+                "栈顶桶为 SOCKET_READ 的线程 / 最后一份快照的线程条数（与分子同人群；\
+                 快照时刻的瞬时状态，非累计等待时长）"
             }
             Metric::RemoteIoShare => {
-                "命中远程 IO 组件指纹的线程 / 线程总数（指纹是包名前缀命中，不等于正在发请求）"
+                "命中远程 IO 组件指纹的线程 / 最后一份快照的线程条数（一条线程可命中多个\
+                 指纹，因此分子是上界；指纹是包名前缀命中，不等于正在发请求）"
             }
             Metric::InternalCpuShare => {
                 "JVM 内部线程（GC/VM/JIT）累计 cpu 毫秒 / 已列线程累计 cpu 毫秒（仅当逐线程表未被 Top-N 截断）"
@@ -303,7 +324,7 @@ impl Metric {
             Metric::BusiestCpuShare => {
                 "最忙单线程累计 cpu 毫秒 / 已列线程累计 cpu 毫秒（累计值之比，不是瞬时占用率）"
             }
-            Metric::ThreadCount => "参与计数的线程条数（绝对值，最后一份快照）",
+            Metric::ThreadCount => "最后一份快照的线程条数（绝对值，含无状态行的 JVM 内部线程）",
             Metric::ContendedLockShare => {
                 "等待者 ≥2 的锁把数 / 锁总数（竞争集中度，不是竞争时长）"
             }
@@ -533,10 +554,11 @@ fn observe(
                     }
                 }
                 // 计数表里没有该标签 ⇒ None（跳过规则），而不是「该桶 0 条」。
+                // BLOCKED 的分母是另一个人群：它的分子只住在状态分布里。
                 Metric::BlockedShare => int_ratio(
                     ThreadObservations::count_by_label(&thread.state_counts, BLOCKED_STATE_LABEL)?
                         as u64,
-                    count,
+                    thread.state_reported_threads() as u64,
                 ),
                 Metric::QueueWaitShare => int_ratio(
                     ThreadObservations::count_by_label(
@@ -890,6 +912,72 @@ mod tests {
             name: "GC Thread#0".to_string(),
             cpu_ms: 100,
         }]
+    }
+
+    /// 两个线程人群不得互串（本次现场偏离的直接回归用例）。
+    ///
+    /// 人群差取现场 ctl1（快照 288 : 有状态行 255），139 条排队线程因此从 0.4826
+    /// 被报成 0.5451；反向拿 288 去除状态人群里的 BLOCKED 则把读数稀释 13%。
+    /// 而在仓库夹具（`sniff_product_contract`）上，桶总数 31 除以状态人群 21 = 1.48，
+    /// 「份额」加起来超过 100%。（BLOCKED 的具体条数是合成的——现场四份都没有
+    /// BLOCKED 线程，那条规则在本案例里因「表里没这个标签」而被跳过。）
+    #[test]
+    fn the_two_thread_denominators_do_not_cross_populations() {
+        let face = ThreadObservations {
+            source: "thr.json".to_string(),
+            thread_count: 288,
+            state_counts: vec![
+                (BLOCKED_STATE_LABEL.to_string(), 86),
+                ("RUNNABLE".to_string(), 100),
+                ("WAITING".to_string(), 69),
+            ],
+            wait_bucket_counts: vec![
+                (QUEUE_WAIT_BUCKET.to_string(), 139),
+                (SOCKET_READ_BUCKET.to_string(), 96),
+            ],
+            component_counts: vec![("OkHttp".to_string(), 6)],
+            ..Default::default()
+        };
+        assert_eq!(
+            face.state_reported_threads(),
+            255,
+            "33 条 JVM 内部线程无状态行"
+        );
+        let ratio = |metric: Metric| observe(metric, None, Some(&face), None).expect("有分母");
+        for (metric, want) in [
+            (Metric::QueueWaitShare, 139.0 / 288.0),
+            (Metric::SocketReadShare, 96.0 / 288.0),
+            (Metric::RemoteIoShare, 6.0 / 288.0),
+            (Metric::BlockedShare, 86.0 / 255.0),
+        ] {
+            assert!(
+                (ratio(metric) - want).abs() < 1e-12,
+                "{} 的分母串了人群：实得 {}，应为 {want}",
+                metric.label(),
+                ratio(metric)
+            );
+        }
+        // 串回去会超 1 的是「桶总份额」：现场 ctl1 的桶之和恰等于快照条数 288，
+        // 除以窄人群 255 得 1.13。本面只保证每个比例都在自己的分母里算。
+        assert!(ratio(Metric::QueueWaitShare) <= 1.0, "份额不得超过 1");
+        assert_eq!(
+            ratio(Metric::ThreadCount),
+            288.0,
+            "THREAD_COUNT 给的是快照人群"
+        );
+        // 状态表为空 ⇒ BLOCKED 没有分母，跳过规则而不是报 0%（与「桶里 0 条」区分）。
+        let no_state = ThreadObservations {
+            state_counts: Vec::new(),
+            ..face.clone()
+        };
+        assert_eq!(
+            observe(Metric::BlockedShare, None, Some(&no_state), None),
+            None
+        );
+        assert!(
+            observe(Metric::QueueWaitShare, None, Some(&no_state), None).is_some(),
+            "快照人群仍成立，排队份额不得因为状态表缺数而被跳过"
+        );
     }
 
     #[test]
