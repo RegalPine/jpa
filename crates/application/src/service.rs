@@ -340,7 +340,9 @@ impl ApplicationService {
     pub fn import_service(&self) -> Result<&crate::import_service::ImportService, JpaError> {
         self.imports.as_deref().ok_or_else(|| {
             JpaError::invalid_input(if self.options.ephemeral {
-                "内存模式（--ephemeral）没有可写入的工作区存储，data 命令需要正式数据目录"
+                // L6（痛点 15）：只说“不行”不够，要把可执行的两条出路都说出来。
+                "内存模式（--ephemeral）没有可写入的工作区存储，data 命令需要正式数据目录；\
+                 可去掉 `--ephemeral` 使用持久数据集，或显式传 `--data-dir <目录>`"
                     .to_string()
             } else {
                 "本次构建未启用 sqlite 特性，导入能力不可用".to_string()

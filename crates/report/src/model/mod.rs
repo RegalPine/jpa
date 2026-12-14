@@ -26,4 +26,5 @@ pub mod lock;
 pub mod memory;
 pub mod monitor;
 pub mod thread;
+pub mod timeline;
 pub mod trace;

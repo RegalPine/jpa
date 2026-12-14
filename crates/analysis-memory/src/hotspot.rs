@@ -76,6 +76,9 @@ pub struct ClassLoaderRetained {
     pub idx: u32,
     /// objId 原值
     pub obj_id: u64,
+    /// 该 ClassLoader 自身的 `class_idx`（节点归因类）；`u32::MAX` = 未解析。
+    /// 类名对照表在应用层，本层只带索引不带名字。
+    pub loader_class_idx: u32,
     /// 该 ClassLoader 支配的 retained 总量
     pub retained: u64,
     /// 该 ClassLoader 支配的 ClassObject 数量（"这个 loader 加载了多少类"）
@@ -363,6 +366,7 @@ pub fn classloader_retained(
             Some(ClassLoaderRetained {
                 idx: i,
                 obj_id: n.obj_id,
+                loader_class_idx: n.class_idx,
                 retained: dom.retained(i),
                 loaded_classes: class_count.get(i as usize).copied().unwrap_or(0),
             })

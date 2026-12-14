@@ -61,6 +61,8 @@ impl LockService {
         let bundle = DumpBundle::load(&ThreadAnalyzeOptions {
             file: options.file.clone(),
             second_file: options.second_file.clone(),
+            // 锁侧不报池分组，因此不扩展命名模式表
+            extra_pool_prefix: Vec::new(),
         })?;
         let observed_at = bundle.snapshots.last().map_or_else(
             || document_anchor(0),

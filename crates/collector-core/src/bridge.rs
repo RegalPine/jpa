@@ -319,7 +319,7 @@ const CLASSPATH_SEPARATOR: &str = ":";
 ///
 /// JPA-07-010 §4.3 要求九版本对象里有一类 **External Tool Compatibility Version**，
 /// 而 `jpa version` 必须给出**代码真拦的那条界**而不是文档里另写一遍的数——写三处
-/// `select_installation(_, 8, true)` 再在发布说明里手拄一个「JDK 8+」，两边一改就
+/// `select_installation(_, 8, true)` 再在发布说明里手抄一个「JDK 8+」，两边一改就
 /// 静默分叉。故本常量是该界的**唯一**代码落点（三个生产调用点均引用它）。
 ///
 /// # 与 07-007 §2.1 的分工（不是越界）

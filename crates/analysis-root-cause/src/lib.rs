@@ -50,7 +50,9 @@ pub mod context;
 pub mod error;
 pub mod evidence;
 pub mod hypothesis;
+pub mod identity;
 pub mod ranking;
+pub mod symptom_sniffer;
 pub mod verification;
 
 pub use error::{DiagnosticError, DiagnosticResult};

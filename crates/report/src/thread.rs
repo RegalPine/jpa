@@ -81,7 +81,10 @@ impl<'a> ThreadReport<'a> {
     pub fn json(&self) -> String {
         let envelope = Envelope {
             kind: "jpa-thread-report",
-            schema_version: 1,
+            // v2：新增 `stacks`（M1）与 `cross_dump`（M3）两段。两者都是
+            // `skip_serializing_if = Option::is_none`，不产出时信封与 v1 逐字节同形；
+            // 但字段集合确实扩了两轮，号必须升（JPA-06-002 §23 要求输出格式对用户稳定）。
+            schema_version: 2,
             analysis_version: env!("CARGO_PKG_VERSION"),
             generated_at_unix_ms: self.generated_at_unix_ms,
             conclusion: self.conclusion(),
@@ -209,6 +212,37 @@ impl<'a> ThreadReport<'a> {
             }
         }
 
+        if let Some(rows) = lifecycle.threads.as_deref() {
+            // L3：头行的 `cpu=` / `elapsed=` 以前只存在于 thread dump 原文，拿它当证据
+            // 得人工逐行抠。这里只把原值排出来，不给「哪条线程忙」的结论。
+            out.push_str("\n### 线程计时（观测）\n\n");
+            out.push_str(&format!(
+                "- 至少有一项计数的线程：{}；本表行数：{}（{}）\n",
+                lifecycle.threads_with_counters.unwrap_or(0),
+                rows.len(),
+                if lifecycle.threads_are_top_n == Some(true) {
+                    "按 cpu 降序取前 N，余下未列"
+                } else {
+                    "全量"
+                }
+            ));
+            out.push_str(
+                "- 两个值都是累计状态量（JPA-02-011 §5.4）：只用于排序定位，不参与时序对齐\n",
+            );
+            out.push_str("\n| 线程 | 状态 | cpu_ms | elapsed_ms | 依据 |\n");
+            out.push_str("| :--- | :--- | ---: | ---: | :--- |\n");
+            for row in rows {
+                out.push_str(&format!(
+                    "| {} | {} | {} | {} | {} |\n",
+                    row.name,
+                    row.state,
+                    opt_u64(row.cpu_time_ms),
+                    opt_u64(row.elapsed_ms),
+                    row.source,
+                ));
+            }
+        }
+
         let virtual_threads = &report.virtual_threads;
         out.push_str("\n## 虚拟线程\n\n");
         out.push_str(&format!(
@@ -268,14 +302,174 @@ impl<'a> ThreadReport<'a> {
             report.pools.counter_evidence
         ));
         if !report.pools.pools.is_empty() {
-            out.push_str(
-                "\n### 按池名分组\n\n| 池键 | 归一类型 | 线程条数 |\n| :--- | :--- | ---: |\n",
-            );
+            out.push_str("\n### 按池名分组\n\n| 池键 | 归一类型 | 线程条数 | 命名模式 |\n| :--- | :--- | ---: | :--- |\n");
             for row in &report.pools.pools {
                 out.push_str(&format!(
-                    "| {} | {} | {} |\n",
-                    row.key, row.type_label, row.thread_count
+                    "| {} | {} | {} | {} |\n",
+                    row.key,
+                    row.type_label,
+                    row.thread_count,
+                    row.pattern_cell(),
                 ));
+            }
+        }
+
+        // M1：栈观测在 markdown 里同样只出一份——它与 CLI 摘要读的是同一份注解。
+        if let Some(stacks) = report.stacks.as_ref() {
+            out.push_str("\n## 栈观测\n\n");
+            out.push_str(&format!(
+                "- 读取范围：线程块 {}（栈帧 {}）；分桶与组件按最后一份快照统计\n",
+                stacks.scanned_threads, stacks.scanned_frames
+            ));
+            out.push_str(&format!(
+                "- 栈顶形态：{}\n",
+                count_pairs(&stacks.wait_buckets)
+            ));
+            out.push_str(&format!(
+                "- 组件命中：{}\n",
+                count_pairs(&stacks.components)
+            ));
+            out.push_str(&format!(
+                "- 事务边界帧与远程读写帧同栈的线程 {} 条；命中池命名模式的线程 {} 条\n",
+                stacks.co_occurrence_threads, stacks.pool_pattern_hits
+            ));
+            if !stacks.extra_pool_prefixes.is_empty() {
+                out.push_str(&format!(
+                    "- 补充模式：{}\n",
+                    stacks.extra_pool_prefixes.join(", ")
+                ));
+            }
+            out.push_str(&format!("- {}\n", stacks.note));
+            if !stacks.observations.is_empty() {
+                out.push_str(&format!(
+                    "\n### 模式命中的线程（{} 行，{}）\n\n| 线程 | 栈顶 | 组件 | 事务帧 | 读写帧 | 共现 | 依据 |\n\
+                     | :--- | :--- | :--- | ---: | ---: | :--- | :--- |\n",
+                    stacks.observations.len(),
+                    if stacks.truncated {
+                        "按累计 cpu 降序取前 50，余下见 --json"
+                    } else {
+                        "全量"
+                    }
+                ));
+                for row in &stacks.observations {
+                    out.push_str(&format!(
+                        "| {} | {} | {} | {} | {} | {} | {} |\n",
+                        row.thread,
+                        row.wait_bucket,
+                        if row.components.is_empty() {
+                            "N/A".to_string()
+                        } else {
+                            row.components.join(",")
+                        },
+                        row.transactional_frame_idx
+                            .map_or_else(|| "N/A".to_string(), |value| value.to_string()),
+                        row.remote_io_frame_idx
+                            .map_or_else(|| "N/A".to_string(), |value| value.to_string()),
+                        if row.co_occurrence {
+                            "同栈"
+                        } else {
+                            "未同栈"
+                        },
+                        row.basis,
+                    ));
+                }
+            }
+        }
+
+        if let Some(cross) = &report.cross_dump {
+            out.push_str("\n## 跨快照线程对比\n\n");
+            out.push_str(&format!(
+                "- 基线侧：`{}`；对比侧：`{}`\n",
+                cross.baseline_label, cross.current_label
+            ));
+            out.push_str(&format!(
+                "- 线程条数：基线 {} / 对比 {}（Δ = {}）\n",
+                cross.baseline_thread_count,
+                cross.current_thread_count,
+                cross.thread_count_delta_signed
+            ));
+            out.push_str(&format!(
+                "- 形态计数：{}\n",
+                count_pairs(
+                    &cross
+                        .verdict_counts
+                        .iter()
+                        .map(|(label, count)| ((*label).to_string(), *count))
+                        .collect::<Vec<(String, usize)>>()
+                )
+            ));
+            out.push_str(&format!(
+                "- 等待桶读数差：{}\n",
+                cross
+                    .wait_bucket_deltas
+                    .iter()
+                    .map(|row| format!(
+                        "{} {}→{}（Δ{}）",
+                        row.bucket,
+                        row.baseline_threads,
+                        row.current_threads,
+                        row.threads_delta_signed
+                    ))
+                    .collect::<Vec<_>>()
+                    .join("、")
+            ));
+            out.push_str(&format!("- 可比性档：`{}`\n", cross.comparability));
+            if cross.swapped {
+                out.push_str(
+                    "- ❗ 基线侧的时间行反而不早于对比侧：两侧标签按入参顺序给，未换序。\n",
+                );
+            }
+            out.push_str(&format!("- {}\n", cross.note));
+            if cross.rows.is_empty() {
+                out.push_str("\n_（两侧没配对上一个（名字, 栈顶帧）键）_\n");
+            } else {
+                out.push_str(&format!(
+                    "\n### 逐线程差分（{} 行，{}）\n\n| 线程 | 栈顶帧 | 基线条数 | 对比条数 | Δ条数 | 基线形态 | 对比形态 | 基线 cpu | 对比 cpu | Δcpu | 判定 |\n\
+                     | :--- | :--- | ---: | ---: | ---: | :--- | :--- | ---: | ---: | ---: | :--- |\n",
+                    cross.rows.len(),
+                    if cross.truncated_rows > 0 {
+                        "按变化优先度取前 N，余下见 --json"
+                    } else {
+                        "全量"
+                    }
+                ));
+                // 缺侧写「—」而不是 N/A：N/A 在本报告其他段是「该字段没采到」，
+                // 而这里的空代子是「这一侧根本没有这个键」，两件事不能共用一个占位符。
+                let side =
+                    |value: Option<u64>| value.map_or_else(|| "—".to_string(), |v| v.to_string());
+                for row in &cross.rows {
+                    out.push_str(&format!(
+                        "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |\n",
+                        row.name,
+                        row.stack_top_frame.as_deref().unwrap_or("（无栈）"),
+                        side(row.baseline_occurrences),
+                        side(row.current_occurrences),
+                        row.occurrences_delta_signed,
+                        if row.baseline_wait_buckets.is_empty() {
+                            "—".to_string()
+                        } else {
+                            row.baseline_wait_buckets.join(",")
+                        },
+                        if row.current_wait_buckets.is_empty() {
+                            "—".to_string()
+                        } else {
+                            row.current_wait_buckets.join(",")
+                        },
+                        side(row.baseline_cpu_time_ms),
+                        side(row.current_cpu_time_ms),
+                        row.cpu_time_delta_signed
+                            .map_or("—".to_string(), |v| v.to_string()),
+                        row.verdict,
+                    ));
+                }
+                if cross.truncated_rows > 0 {
+                    out.push_str(&format!(
+                        "\n_差分共 {} 行，上表列出 {} 行，未列出 {} 行（都是同键同形态的那一批）。_\n",
+                        cross.total_rows,
+                        cross.rows.len(),
+                        cross.truncated_rows
+                    ));
+                }
             }
         }
 
@@ -359,6 +553,18 @@ fn opt_u32(value: Option<u32>) -> String {
 
 fn opt_u64(value: Option<u64>) -> String {
     value.map_or_else(|| "N/A".to_string(), |item| item.to_string())
+}
+
+/// `(标签, 条数)` 清单折成一行；空清单给 `N/A`。
+fn count_pairs(items: &[(String, usize)]) -> String {
+    if items.is_empty() {
+        return "N/A".to_string();
+    }
+    items
+        .iter()
+        .map(|(label, count)| format!("{label} {count}"))
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 /// 虚拟线程段的空视图（供只跑 thread dump 主段时占位，不在渲染层造数）。

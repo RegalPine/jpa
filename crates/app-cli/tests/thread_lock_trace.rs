@@ -22,6 +22,8 @@
 //! | --- | --- |
 //! | `the_eight_commands_reach_the_service_and_exit_from_the_report` | §Stage 6.1 八条命令全部可用；退出码取 `report.exit_code` 而非入口硬编码 |
 //! | `thread_profiles_share_one_json_document` | 四个剖面是同一次分析，`--json` 逐字节相同 |
+//! | `thread_runtime_counters_are_one_table_shared_by_all_four_profiles` | L3：头行 cpu/elapsed 进产品输出，毫秒口径 + 同一张表在四个剖面逐字节相同 |
+//! | `stack_observation_is_one_section_shared_by_all_four_profiles` | M1：栈顶分桶/组件指纹/同栈共现/池命名模式四组事实进产品输出，且只有一份 |
 //! | `gd_s07_thread_deadlock_reconciles_the_golden` | GD-S07 golden 31/2/4/2 逐数 + 单次快照天花板 |
 //! | `gd_s07_lock_projection_keeps_the_edge_caliber` | `edge_count` 含悬挂边、`resolved_edge_count` 对 golden 4 |
 //! | `a_single_snapshot_asserts_no_sustained_contention` | JPA-04-007 §9.4：单次快照不进统计、可发布总时长为 N/A |
@@ -249,6 +251,385 @@ fn thread_profiles_share_one_json_document() {
     let contention = json(&["lock", "contention", "--file", &dump]).stdout;
     let graph = json(&["lock", "graph", "--file", &dump]).stdout;
     assert_eq!(contention, graph, "lock 的两个剖面必须同源");
+}
+
+/// L3：本次现场的决定性证据（`cpu=… elapsed=…`）此前只能从原文手工抠。两个
+/// 契约必须同时钉住：一是值单（毫秒而不是微秒），二是这张表只有一份——拆到各
+/// 剖面各自渲染就会破上一用例的逐字节相同。
+#[test]
+fn thread_runtime_counters_are_one_table_shared_by_all_four_profiles() {
+    let dump = fixture(DUMP);
+    let mut documents: Vec<String> = Vec::new();
+    for profile in ["lifecycle", "virtual", "pool", "deadlock"] {
+        let run = json(&["thread", profile, "--file", &dump]);
+        assert_eq!(run.code, 17, "`thread {profile}` 退出码不得因新字段漂移");
+        documents.push(run.stdout.clone());
+        let data = run.data();
+        let threads = data["lifecycle"]["threads"]
+            .as_array()
+            .unwrap_or_else(|| panic!("`thread {profile}` 没出计时表"));
+        assert!(!threads.is_empty(), "`thread {profile}` 计时表为空");
+        // GD-S07 的 `main` 头行写的是 `cpu=207.53ms elapsed=18.20s`。
+        let main = threads
+            .iter()
+            .find(|row| row["name"] == "main")
+            .unwrap_or_else(|| panic!("计时表里没有 main: {threads:?}"));
+        assert_eq!(main["cpu_time_ms"], 207, "毫秒口径被写成了微秒");
+        assert_eq!(main["elapsed_ms"], 18_200, "elapsed 同样不得差三个量级");
+        assert_eq!(main["state"], "TIMED_WAITING");
+        assert_eq!(main["source"], "OBSERVED", "dump 头行原文就是观测档");
+        for pair in threads.windows(2) {
+            assert!(
+                pair[0]["cpu_time_ms"].as_u64().unwrap_or_default()
+                    >= pair[1]["cpu_time_ms"].as_u64().unwrap_or_default(),
+                "计时表应按 cpu 降序，否则 Top-N 截的就是错的：{:?}",
+                threads.len()
+            );
+        }
+        let total = data["lifecycle"]["threads_with_counters"].as_u64();
+        assert_eq!(
+            total.map(|value| value as usize),
+            Some(threads.len()),
+            "披露的总数必须对得上行款"
+        );
+        assert_eq!(
+            data["lifecycle"]["threads_are_top_n"], false,
+            "未越上限却报了截断"
+        );
+        // 人读出口同样要带这张表，否则只有 `--json` 用得上。
+        let text = jpa(&["thread", profile, "--file", &dump]).stdout;
+        assert!(
+            text.contains("## 线程计时"),
+            "`thread {profile}` 摘要没有计时段"
+        );
+    }
+    for other in &documents[1..] {
+        assert_eq!(&documents[0], other, "计时表让四个剖面不再同源");
+    }
+}
+
+// ---------------------------------------------------------------------------
+// M1 栈观测（内联合成 dump）
+// ---------------------------------------------------------------------------
+
+/// 一段可控的 jstack 文本，每个线程只为了钉住一类事实而存在：
+///
+/// | 线程名 | 钉住什么 |
+/// |---|---|
+/// | `http-nio2-0.0.0.0-8388-exec-1` | 表命中 `http-nio2-*-exec-`；socket 读帧与事务边界帧同栈 ⇒ `co_occurrence` |
+/// | `http-nio2-0.0.0.0-8388-exec-2` | 同池归一组；只命中远程读写帧 |
+/// | `lettuce-nioEventLoop-4-1` | 表命中 `lettuce-*`，只剥一段尾序号 |
+/// | `HikariPool-1 connection adder` | 表命中 `HikariPool-*`，尾段不是序号时名字原样保留 |
+/// | `pool-9-thread-1` | `pool-#-thread-` 的 `#` 只吃一段数字 |
+/// | `biz-pool-3-thread-7` | 表外名字 ⇒ 退回通用切分（`pattern` 为 `null`）；只命中事务边界帧 |
+/// | `okhttp-dispatch-1` | 默认不命中表 ⇒ 进 `--extra-pool-prefix` 的验证位 |
+const SYNTHETIC_DUMP: &str = r#"2026-12-04 11:32:03
+Full thread dump OpenJDK 64-Bit Server VM (21.0.13.1+2-LTS mixed mode, sharing)
+
+"http-nio2-0.0.0.0-8388-exec-1" #21 [9001] prio=5 os_prio=31 cpu=900.00ms elapsed=100.00s tid=0x000000091a2cad40 nid=9001 runnable [0x000000016fab6000]
+   java.lang.Thread.State: RUNNABLE
+	at java.net.SocketInputStream.socketRead0(java.base@21.0.13.1/Native Method)
+	at cn.com.highgo.jdbc.core.QueryProtocol.receive(QueryProtocol.java:120)
+	at org.apache.ibatis.executor.statement.PreparedStatementHandler.query(PreparedStatementHandler.java:64)
+	at com.zaxxer.hikari.pool.ProxyPreparedStatement.execute(ProxyPreparedStatement.java:44)
+	at org.springframework.transaction.interceptor.TransactionInterceptor.invoke(TransactionInterceptor.java:103)
+	at com.tongweb.web.util.net.ApplicationHandle.process(ApplicationHandle.java:63)
+
+   Locked ownable synchronizers:
+	- None
+
+"http-nio2-0.0.0.0-8388-exec-2" #22 [9002] prio=5 os_prio=31 cpu=800.00ms elapsed=100.00s tid=0x000000091a2cad41 nid=9002 runnable [0x000000016fab6001]
+   java.lang.Thread.State: RUNNABLE
+	at java.net.SocketInputStream.socketRead0(java.base@21.0.13.1/Native Method)
+	at com.zaxxer.hikari.pool.ProxyConnection.execute(ProxyConnection.java:88)
+
+   Locked ownable synchronizers:
+	- None
+
+"lettuce-nioEventLoop-4-1" #23 [9003] prio=5 os_prio=31 cpu=700.00ms elapsed=100.00s tid=0x000000091a2cad42 nid=9003 runnable [0x000000016fab6002]
+   java.lang.Thread.State: RUNNABLE
+	at sun.nio.ch.EPoll.poll(java.base@21.0.13.1/Native Method)
+	at io.lettuce.core.resource.DefaultClientResources.lambda$0(DefaultClientResources.java:201)
+
+   Locked ownable synchronizers:
+	- None
+
+"HikariPool-1 connection adder" #24 [9004] prio=5 os_prio=31 cpu=600.00ms elapsed=100.00s tid=0x000000091a2cad43 nid=9004 waiting on condition [0x000000016fab6003]
+   java.lang.Thread.State: TIMED_WAITING (sleeping)
+	at java.lang.Thread.sleep(java.base@21.0.13.1/Native Method)
+	at com.zaxxer.hikari.util.ConcurrentBag.awaitAvailableSpace(ConcurrentBag.java:195)
+
+   Locked ownable synchronizers:
+	- None
+
+"pool-9-thread-1" #25 [9005] prio=5 os_prio=31 cpu=500.00ms elapsed=100.00s tid=0x000000091a2cad44 nid=9005 waiting on condition [0x000000016fab6004]
+   java.lang.Thread.State: WAITING (parking)
+	at jdk.internal.misc.Unsafe.park(java.base@21.0.13.1/Native Method)
+	at java.util.concurrent.LinkedBlockingQueue.take(java.base@21.0.13.1/LinkedBlockingQueue.java:435)
+
+   Locked ownable synchronizers:
+	- None
+
+"biz-pool-3-thread-7" #26 [9006] prio=5 os_prio=31 cpu=400.00ms elapsed=100.00s tid=0x000000091a2cad45 nid=9006 runnable [0x000000016fab6005]
+   java.lang.Thread.State: RUNNABLE
+	at org.springframework.transaction.interceptor.TransactionAspectSupport.invokeWithinTransaction(TransactionAspectSupport.java:388)
+	at com.example.orderservice.OrderService.create(OrderService.java:52)
+
+   Locked ownable synchronizers:
+	- None
+
+"okhttp-dispatch-1" #27 [9007] prio=5 os_prio=31 cpu=300.00ms elapsed=100.00s tid=0x000000091a2cad46 nid=9007 runnable [0x000000016fab6006]
+   java.lang.Thread.State: RUNNABLE
+	at sun.nio.ch.SocketDispatcher.read(java.base@21.0.13.1/Native Method)
+	at okhttp3.internal.http1.Http1ExchangeCodec.readResponseHeaders(Http1ExchangeCodec.kt:166)
+
+   Locked ownable synchronizers:
+	- None
+"#;
+
+/// 把合成 dump 落到一个临时文件，返回路径。`NamedTempFile` 必须由调用方持有
+/// 到用例结束，否则文件在子进程读它之前就被删了。
+fn synthetic_dump() -> tempfile::NamedTempFile {
+    use std::io::Write;
+    let mut file = tempfile::NamedTempFile::new().expect("合成 dump 可落盘");
+    file.write_all(SYNTHETIC_DUMP.as_bytes())
+        .expect("合成 dump 可写入");
+    file.flush().expect("合成 dump 可落定");
+    file
+}
+
+/// M1：栈观测段必须像 L3 计时表一样「只有一份」。这里同时钉住值单——分桶、
+/// 组件计数、共现条数、池模式命中全部对得上人工核对结果，一旦某个出口自己
+/// 重算就会红。
+#[test]
+fn stack_observation_is_one_section_shared_by_all_four_profiles() {
+    let file = synthetic_dump();
+    let dump = file.path().to_string_lossy().into_owned();
+    let mut documents: Vec<String> = Vec::new();
+    for profile in ["lifecycle", "virtual", "pool", "deadlock"] {
+        let run = json(&["thread", profile, "--file", &dump]);
+        assert_eq!(run.code, 17, "`thread {profile}` 退出码不得因新字段漂移");
+        documents.push(run.stdout.clone());
+        let data = run.data();
+        let stacks = data["stacks"]
+            .as_object()
+            .unwrap_or_else(|| panic!("`thread {profile}` 没有栈观测段"));
+        assert_eq!(stacks["scanned_threads"], 7, "线程块计数对不上");
+        assert_eq!(stacks["scanned_frames"], 18, "栈帧计数对不上");
+        // 栈顶是 park 时必须向下再找一层原因帧，否则队列等待全挤进 PARK。
+        assert_eq!(
+            stacks["wait_buckets"],
+            serde_json::json!([
+                ["BLOCKING_QUEUE_TAKE", 1],
+                ["OTHER", 1],
+                ["SELECTOR", 1],
+                ["SOCKET_READ", 3],
+                ["THREAD_SLEEP", 1]
+            ]),
+            "栈顶分桶不对：{:?}",
+            stacks["wait_buckets"]
+        );
+        assert_eq!(
+            stacks["components"],
+            serde_json::json!([
+                ["HighGo", 1],
+                ["HikariCP", 3],
+                ["Lettuce", 1],
+                ["MyBatis", 1],
+                ["OkHttp", 1],
+                ["TongWeb", 1]
+            ]),
+            "组件指纹计数不对：{:?}",
+            stacks["components"]
+        );
+        // 四行观测：1 条同栈 + 2 条只命中远程读写 + 1 条只命中事务边界。
+        assert_eq!(stacks["co_occurrence_threads"], 1, "共现条数被当成了判定");
+        assert_eq!(stacks["observations"].as_array().map(Vec::len), Some(4));
+        assert_eq!(stacks["truncated"], false, "未越上限却报了截断");
+        let co = stacks["observations"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|row| row["co_occurrence"] == true)
+            .expect("没有同栈共现行");
+        assert_eq!(co["thread"], "http-nio2-0.0.0.0-8388-exec-1");
+        assert_eq!(co["wait_bucket"], "SOCKET_READ");
+        assert_eq!(co["transactional_frame_idx"], 4, "事务边界帧位置算错");
+        assert_eq!(co["remote_io_frame_idx"], 0, "远程读写帧位置算错");
+        // 行序按头行累计 cpu 降序，与 L3 同一个口径。
+        let order: Vec<&str> = stacks["observations"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| row["thread"].as_str().unwrap_or_default())
+            .collect();
+        assert_eq!(
+            order,
+            [
+                "http-nio2-0.0.0.0-8388-exec-1",
+                "http-nio2-0.0.0.0-8388-exec-2",
+                "biz-pool-3-thread-7",
+                "okhttp-dispatch-1"
+            ],
+            "明细行没有按 cpu 降序"
+        );
+        // 人读出口同样得带上这一段，否则只有 `--json` 用得上。
+        let text = jpa(&["thread", profile, "--file", &dump]).stdout;
+        assert!(
+            text.contains("## 栈观测"),
+            "`thread {profile}` 摘要没有栈观测段"
+        );
+        for word in FORBIDDEN {
+            assert!(
+                !text.contains(word) && !run.stdout.contains(word),
+                "栈观测里出现了禁词 {word:?}（`thread {profile}`）"
+            );
+        }
+    }
+    for other in &documents[1..] {
+        assert_eq!(&documents[0], other, "栈观测段让四个剖面不再同源");
+    }
+}
+
+/// M1 痛点 8：池分组得看得懂。表命中必须回显用的是哪条模式，没命中得区分
+/// 「退回通用切分」与「真的认不出」，而 `type_label` 不得把含点号的池名折成碎片。
+#[test]
+fn pool_naming_patterns_are_disclosed_and_the_knob_extends_them() {
+    let file = synthetic_dump();
+    let dump = file.path().to_string_lossy().into_owned();
+    let run = json(&["thread", "pool", "--file", &dump]);
+    let data = run.data();
+    let rows = data["pools"]["pools"].as_array().expect("池分组表必须存在");
+    let by_key: Vec<(&str, &str, u64)> = rows
+        .iter()
+        .map(|row| {
+            (
+                row["key"].as_str().unwrap_or_default(),
+                row["pattern"].as_str().unwrap_or("<通用切分>"),
+                row["thread_count"].as_u64().unwrap_or_default(),
+            )
+        })
+        .collect();
+    for (key, pattern, count) in [
+        ("http-nio2-0.0.0.0-8388-exec", "http-nio2-*-exec-", 2u64),
+        ("lettuce-nioEventLoop-4", "lettuce-*", 1),
+        ("HikariPool-1 connection adder", "HikariPool-*", 1),
+        ("pool-9-thread", "pool-#-thread-", 1),
+        // 表外名字：`biz-pool-3-thread-7` 退回通用切分，`okhttp-dispatch-1`
+        // 连通用切分也拆不动（`dispatch` 既不是关键词也不是数字），只能进
+        // 按组件二次分桶的 `(ungrouped:OkHttp)`。
+        ("biz-pool-3", "<通用切分>", 1),
+        ("(ungrouped:OkHttp)", "<通用切分>", 1),
+    ] {
+        assert!(
+            by_key.contains(&(key, pattern, count)),
+            "池分组缺行 {key} / {pattern} / {count}：{by_key:?}"
+        );
+    }
+    // 表命中的键就是池标识，不能再套类名归一——现场那个
+    // `http-nio2-0.0.0.0-8388-exec` 被折成 `0-8388-exec` 就是这么来的。
+    let hit = rows
+        .iter()
+        .find(|row| row["key"] == "http-nio2-0.0.0.0-8388-exec")
+        .expect("没有 http-nio2 组");
+    assert_eq!(
+        hit["type_label"], hit["key"],
+        "表命中的键被归一化切碎了：{hit:?}"
+    );
+    assert_eq!(
+        data["stacks"]["pool_pattern_hits"], 5,
+        "四条模式共 5 个线程"
+    );
+    assert_eq!(
+        data["stacks"]["extra_pool_prefixes"]
+            .as_array()
+            .map(Vec::len),
+        Some(0),
+        "没开旋钮却回显了补充模式"
+    );
+
+    // `*` 通配不是正则：给一条正则形式的模式，它必须按字面量匹配不上而不是报错。
+    let regex_like = json(&[
+        "thread",
+        "pool",
+        "--file",
+        &dump,
+        "--extra-pool-prefix",
+        "okhttp-(dispatch|writer).*",
+    ]);
+    assert_eq!(regex_like.code, 17, "非法风格的模式不得变成错误");
+    assert_eq!(
+        regex_like.data()["stacks"]["pool_pattern_hits"],
+        5,
+        "正则写法被当成了通配命中"
+    );
+
+    // 真正的旋钮：`okhttp-*` 把那条线程拆成具名组，且原文回显。
+    let with_knob = json(&[
+        "thread",
+        "pool",
+        "--file",
+        &dump,
+        "--extra-pool-prefix",
+        "okhttp-*",
+    ]);
+    assert_eq!(with_knob.code, 17);
+    let knobbed = with_knob.data();
+    assert_eq!(
+        knobbed["stacks"]["pool_pattern_hits"], 6,
+        "补充模式命中后计数没跟着走"
+    );
+    assert_eq!(
+        knobbed["stacks"]["extra_pool_prefixes"],
+        serde_json::json!(["okhttp-*"])
+    );
+    let hit = knobbed["pools"]["pools"]
+        .as_array()
+        .expect("池分组表必须存在")
+        .iter()
+        .find(|row| row["key"] == "okhttp-dispatch")
+        .expect("补充模式没有产出 okhttp-dispatch 组");
+    assert_eq!(hit["pattern"], "okhttp-*", "回显的不是用户写的原文");
+}
+
+/// `report thread` 的 markdown 出口同样得带着命名模式列与栈观测段。
+#[test]
+fn the_markdown_report_carries_the_pattern_column_and_stack_section() {
+    let file = synthetic_dump();
+    let dump = file.path().to_string_lossy().into_owned();
+    let dir = tempfile::tempdir().expect("临时输出目录");
+    let md = dir.path().join("m1-thread-report.md");
+    let run = jpa(&[
+        "report",
+        "thread",
+        "--file",
+        &dump,
+        "--format",
+        "markdown",
+        "--out",
+        &md.display().to_string(),
+    ]);
+    assert_eq!(
+        run.code, 17,
+        "报告落盘仍取 report.exit_code: {}",
+        run.stdout
+    );
+    let body = std::fs::read_to_string(&md).expect("markdown 报告应落盘");
+    assert!(body.contains("| 命名模式 |"), "池表少了命名模式列");
+    assert!(body.contains("通用切分"), "退回通用切分的行没披露切分方式");
+    // 两种切分都没命中的行必须写「未分组」，不能伪装成切分结果。
+    assert!(
+        body.contains("(ungrouped:OkHttp) | (ungrouped:OkHttp) | 1 | 未分组 |"),
+        "认不出组的行被写成了通用切分"
+    );
+    assert!(body.contains("## 栈观测"), "markdown 少了栈观测段");
+    assert!(
+        body.contains("### 模式命中的线程"),
+        "markdown 少了模式命中明细表"
+    );
+    for word in FORBIDDEN {
+        assert!(!body.contains(word), "markdown 里出现禁词 {word:?}");
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -741,11 +1122,13 @@ fn report_commands_write_the_document_and_name_the_format() {
     let dump = fixture(DUMP);
     let otlp = fixture(OTLP);
     let targets = [
-        ("thread", dump.clone(), "jpa-thread-report"),
-        ("lock", dump, "jpa-lock-report"),
-        ("trace", otlp, "jpa-trace-report"),
+        // thread 信封升到 v2：`stacks`（M1）与 `cross_dump`（M3）两个可选段；
+        // lock / trace 本轮没动字段集合，仍是 v1。
+        ("thread", dump.clone(), "jpa-thread-report", 2),
+        ("lock", dump, "jpa-lock-report", 1),
+        ("trace", otlp, "jpa-trace-report", 1),
     ];
-    for (name, path, kind) in targets {
+    for (name, path, kind, schema_version) in targets {
         let md = dir.path().join(format!("{name}.md"));
         let run = jpa(&[
             "report",
@@ -788,7 +1171,7 @@ fn report_commands_write_the_document_and_name_the_format() {
             serde_json::from_str(&std::fs::read_to_string(&js).expect("JSON 落盘可读"))
                 .expect("`--format json` 出的是单一 JSON 文档");
         assert_eq!(value["kind"], kind);
-        assert_eq!(value["schema_version"], 1);
+        assert_eq!(value["schema_version"], schema_version);
         assert_eq!(value["conclusion"]["code"], 17);
         assert_eq!(value["conclusion"]["label"], "PARTIAL_SUCCESS");
         assert!(

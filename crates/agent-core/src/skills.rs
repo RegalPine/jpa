@@ -1204,6 +1204,10 @@ fn analysis_memory_capability(
         let memory = jpa_application::MemoryService::from_service(&service).map_err(fail)?;
         let mut options = jpa_application::MemoryAnalyzeOptions {
             file: file.clone(),
+            // Skill 层不开放单例规则旋钮（与 `extra_pool_prefix: Vec::new()` 同一纪律）：
+            // 补充规则只走 CLI `--extra-singleton-rule` 与配置文件
+            // `analysis.singleton_rules`，本层靠 `..Default::default()` 保持空，
+            // 不替调用方发明口径。
             ..Default::default()
         };
         if let Some(top) = parsed_argument::<usize>(input, context, "top")? {
@@ -1309,6 +1313,8 @@ fn diagnostic_thread_capability(
         let options = jpa_application::ThreadAnalyzeOptions {
             file,
             second_file: None,
+            // Skill 层不接受池命名模式参数（数据集已登记，分组表用内置口径）
+            extra_pool_prefix: Vec::new(),
         };
         let report = thread.analyze(&options).map_err(fail)?;
         let mut emission = Emission::completed(
@@ -1503,6 +1509,7 @@ fn render_document(
             let options = jpa_application::ThreadAnalyzeOptions {
                 file: path,
                 second_file: None,
+                extra_pool_prefix: Vec::new(),
             };
             let report = thread.analyze(&options).map_err(fail)?;
             Some((
@@ -1517,6 +1524,7 @@ fn render_document(
             let memory = jpa_application::MemoryService::from_service(service).map_err(fail)?;
             let options = jpa_application::MemoryAnalyzeOptions {
                 file: path,
+                // 同上：Skill 层不开放单例规则旋钮，靠 `..Default::default()` 为空。
                 ..Default::default()
             };
             let report = memory.analyze(&options).map_err(fail)?;
@@ -1912,6 +1920,10 @@ fn investigation_create_capability(
                 scope,
                 problem_statement,
                 symptom,
+                // Skill 不开放症状嗅探：Agent 递进来的「已分析产物路径」本身就是
+                // 一个需要权限判定的文件读取面，而本 Skill 的输入只有实体与文本。
+                sniff_symptom: false,
+                sniff_inputs: Vec::new(),
                 window,
                 baseline: None,
                 anomaly_refs,

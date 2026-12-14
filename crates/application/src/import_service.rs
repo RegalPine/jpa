@@ -151,6 +151,13 @@ pub struct InspectReport {
     pub capabilities: ParserCapabilities,
     /// 识别置信度标签（`Detection::confidence`，进报告不被吞掉）
     pub confidence: &'static str,
+    /// 文件自身声明的数据产生时刻（epoch 毫秒）。
+    ///
+    /// HPROF 取文件头时间戳（`JPA-07-004` §8 Header），JFR 取通过可信区间
+    /// 门的 chunk 起始时刻；其余格式在 detect 层没有可靠来源时为 `None`。
+    /// **绝不用文件系统 mtime 顶替**——那是拷贝时刻不是采集时刻。
+    /// 多份 dump 的时序还原（跨快照对比的第一手信号）依赖本字段。
+    pub header_timestamp_ms: Option<u64>,
     /// 校验是否通过
     pub validation_ok: bool,
     /// 预估记录数（进度与资源预估用）
@@ -461,8 +468,13 @@ fn budget_disclosure_issues(probe: &IntegrityProbe, options: &ParseOptions) -> V
             format!(
                 "输入 {} B 超出本体检预算 {} B：按这一档执行 `data import` 会被门禁以 \
                  RESOURCE_EXHAUSTED 拒绝（JPA-07-004 §16.1）；`inspect` 的 ready 只表示识别通过，\
-                 不表示预算够——要导入请显式传 `--memory-limit`",
-                probe.size_bytes, options.memory_limit_bytes
+                 不表示预算够——要导入请显式传 `--memory-limit`；\
+                 只想看结论可直接走离线入口：`jpa memory analyze --file <该文件> --memory-limit {}`\
+                 （上一档等于 analyze 缺省的 8 GiB 预算；两者不同档是设计口径，\
+                 见 docs/reports/离线分析口径 FAQ.md）",
+                probe.size_bytes,
+                options.memory_limit_bytes,
+                jpa_analysis_memory::budget::ANALYSIS_BUDGET_BYTES,
             ),
         ));
     }
@@ -677,6 +689,7 @@ impl ImportService {
                     .unwrap_or(VersionSupport::Unsupported),
                 capabilities: ParserCapabilities::NONE,
                 confidence,
+                header_timestamp_ms: None,
                 validation_ok: false,
                 estimated_records: None,
                 issues: detection.issues(),
@@ -715,6 +728,7 @@ impl ImportService {
                 .map_or(VersionSupport::Unsupported, |candidate| candidate.support),
             capabilities: inspection.capabilities,
             confidence,
+            header_timestamp_ms: candidate.and_then(|candidate| candidate.source_timestamp_ms),
             validation_ok: inspection.validation.ok,
             estimated_records: inspection.validation.estimated_records,
             issues,
@@ -847,8 +861,13 @@ impl ImportService {
         // 代价是整轮 IO 白做，而且此时资产已登记（见模块头）。
         if inspect.probe.size_bytes > options.memory_limit_bytes {
             return Err(JpaError::resource_exhausted(format!(
-                "输入 {} B 超出解析内存预算 {} B（JPA-07-004 §16.1）",
-                inspect.probe.size_bytes, options.memory_limit_bytes
+                "输入 {} B 超出解析内存预算 {} B（JPA-07-004 §16.1）；\
+                 预算不够可以显式传更大的 `--memory-limit`，\
+                 或者不走导入直接分析：`jpa memory analyze --file {} --memory-limit {}`",
+                inspect.probe.size_bytes,
+                options.memory_limit_bytes,
+                path.display(),
+                jpa_analysis_memory::budget::ANALYSIS_BUDGET_BYTES,
             ))
             .with_operation("application.import.gate")
             .with_module("jpa-application")

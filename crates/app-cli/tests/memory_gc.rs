@@ -24,6 +24,14 @@
 //! | `gc_metrics_splits_arms_by_family_and_discloses_unknown` | §6.1 分臂出数 + Unknown 臂显式披露 + DISCLAIMER 进 caveats |
 //! | `gc_metrics_empty_window_is_data_incomplete_not_zero` | 空集是合法答复，DataIncomplete 而非伪装 0 |
 //! | `gc_report_markdown_never_merges_families` | 报告层同样分臂呈现 |
+//! | `a_wrong_extension_is_flagged_on_stderr_without_touching_the_result` | L5 后缀提醒只走 stderr |
+//! | `the_singleton_section_is_absent_from_json_when_no_rule_breaches` | M4 空观察集不入契约；候选数组仍在 |
+//! | `the_markdown_pins_the_singleton_section_apart_from_the_leak_candidates` | M4 两段分离 + 「未列出≠正常」披露进人读出口 |
+//! | `extra_singleton_rules_reach_the_json_and_the_caveats` | M4 旋钮：--extra-singleton-rule → 观察行 source + 回显 + caveat |
+//! | `an_invalid_rule_fails_before_any_report_is_emitted` | 非法规则退 2，不出报告（不静默丢弃） |
+//! | `an_ignored_conflict_and_a_dead_rule_are_both_disclosed` | 同名未加 `!` 被丢、永不命中的规则都点名 |
+//! | `the_section_shape_is_unchanged_when_no_rule_is_supplied` | 未开旋钮的 JSON 形状不变；开了死规则除 caveat 外一字不动 |
+//! | `a_config_file_rule_reaches_the_analysis_without_a_flag` | 配置层 `analysis.singleton_rules` 真的被读（L3） |
 
 use std::path::{Path, PathBuf};
 
@@ -186,6 +194,18 @@ fn memory_analyze_parses_the_synthetic_dump_and_carries_the_summary() {
         .map(Vec::len)
         .expect("top_classes 数组存在");
     assert!((1..=5).contains(&top), "--top 5 必须生效（实际 {top}）");
+    // L2（痛点 10）：ClassLoader 行的类名必须由应用层对照表注入，
+    // 不再整列问号；解析不出的行才允许缺省字段。
+    let loaders = data["classloader_retained"]
+        .as_array()
+        .expect("classloader_retained 数组存在");
+    assert!(!loaders.is_empty(), "合成件自带 java/lang/ClassLoader 实例");
+    assert!(
+        loaders
+            .iter()
+            .all(|row| row["loader_class"].as_str() == Some("java/lang/ClassLoader")),
+        "每一行都要解出 loader 类名: {loaders:?}"
+    );
     // dataset_id 在文件入口（D-87）下必须是 null，而不是编一个假 ID。
     assert!(data["dataset_id"].is_null());
 }
@@ -291,6 +311,298 @@ fn memory_report_markdown_has_disclaimer_before_numbers() {
     assert!(text.contains("LeakCandidate"));
     // Markdown 也必须守住红线。
     assert!(!text.contains("已确认内存泄漏"));
+}
+
+/// **M4**：合成件里没有任何规则表内的类，所以观察集为空——空集不得进契约。
+///
+/// 本用例同时钉住两件事：`leak_candidates` 仍必须存在（新字段不得顶掉旧字段），
+/// 以及信封版本因字段集合扩了一轮升到 v6（与 `report/src/memory.rs` 的声明同源）。
+/// 两个断言分别走两个出口，因为这两条命令的 JSON 形状**本来就不同**（实测，非设计偏好）：
+/// `memory analyze --json` 的 `data` 是裸 `MemoryAnalysisReport`，没有 `kind`/`schema_version`；
+/// `report memory --json` 直接输出 Envelope，版本标签在**顶层**、没有 `data` 包裹。
+/// 把版本断言挂在 analyze 上只会得到 `Null`——那不是缺陷，是断言放错了出口。
+#[test]
+fn the_singleton_section_is_absent_from_json_when_no_rule_breaches() {
+    let run = run_memory_json(&[]);
+    let data = run.data();
+    assert!(
+        data["leak_candidates"].is_array(),
+        "候选数组必须照旧在: {:?}",
+        data.get("leak_candidates")
+    );
+    assert!(
+        data.get("singleton_observations").is_none(),
+        "空观察集不得被序列化成 `[]` 占位: {:?}",
+        data.get("singleton_observations")
+    );
+
+    // 信封版本号只能在 report 出口验（Envelope 是那一层的顶层字段）。
+    let dir = isolated_dir();
+    let out = jpa()
+        .arg("--json")
+        .arg("--data-dir")
+        .arg(dir.path())
+        .arg("report")
+        .arg("memory")
+        .arg("--file")
+        .arg(fixture(HPROF_ID8))
+        .current_dir(repo_root())
+        .output()
+        .expect("进程可启动");
+    let envelope: Value = serde_json::from_slice(&out.stdout).expect("报告信封是 JSON");
+    assert_eq!(envelope["kind"], "jpa-memory-report");
+    assert_eq!(
+        envelope["schema_version"], 6,
+        "M4 跨项目化又扩了一轮字段，信封号必须升，实得 {}",
+        envelope["schema_version"]
+    );
+    // report 出口同样遵守「空集不入契约」：未开旋钮时两个新字段都不出现。
+    assert!(
+        envelope.get("singleton_observations").is_none(),
+        "report 出口也不得给空观察集占位: {:?}",
+        envelope.get("singleton_observations")
+    );
+    assert!(
+        envelope.get("singleton_rules_extra").is_none(),
+        "没给规则却回显了一个空数组: {:?}",
+        envelope.get("singleton_rules_extra")
+    );
+}
+
+/// **M4** 的出口隔离：单例观察段与泄漏候选段各说各话，而且人读侧必须把
+/// 「本项只对照那张表」说出来——否则「未列出」会被读成「实例数正常」。
+#[test]
+fn the_markdown_pins_the_singleton_section_apart_from_the_leak_candidates() {
+    let dir = isolated_dir();
+    let out = jpa()
+        .arg("--data-dir")
+        .arg(dir.path())
+        .arg("report")
+        .arg("memory")
+        .arg("--file")
+        .arg(fixture(HPROF_ID8))
+        .current_dir(repo_root())
+        .output()
+        .expect("进程可启动");
+    let text = String::from_utf8_lossy(&out.stdout);
+    let section = text
+        .find("## 单例类实例数观察")
+        .expect("咨询段必须在人读出口里");
+    let leak = text.find("## 泄漏候选").expect("候选段存在");
+    assert!(section < leak, "咨询段排在候选段之前");
+    let body = &text[section..leak];
+    // 合成件里有 `java.lang.String`（万级实例），它属 NOT_SINGLETON_CLASSES：
+    // 不得被当作「单例超线」列出，也不得拿它编一个上限。
+    assert!(
+        !body.contains("java.lang.String"),
+        "表外类不得出现在咨询段: {body}"
+    );
+    assert!(
+        body.contains("未列出不等于实例数正常"),
+        "空集必须自披露口径: {body}"
+    );
+    for forbidden in ["内存泄漏", "确认泄漏", "缺陷", "错误", "必然是"] {
+        assert!(
+            !body.contains(forbidden),
+            "咨询段出现判定词 {forbidden}: {body}"
+        );
+    }
+}
+
+// ---------------------------------------------------------------------------
+// M4 跨项目旋钮：--extra-singleton-rule / analysis.singleton_rules
+// ---------------------------------------------------------------------------
+
+/// 旋钮必须一路通到四个出口：JSON 观察行、观察行的 `source`、报告回显、caveats。
+///
+/// 为何用 `java.lang.Class`：合成件里没有任何内置表内的类（那是上一轮用例的前提），
+/// 而能稳定超线的靶子要取实数——该件 `java.lang.Class` 刚好 29 个实例（见
+/// `top_classes`），上限写 4 必超。内置表把 `java.lang.String` 列入
+/// `NOT_SINGLETON_CLASSES` 约束的是**我们的表**，不是调用方的选择——他指名要盯
+/// 哪个类、给多少上限，本旋钮不管。
+#[test]
+fn extra_singleton_rules_reach_the_json_and_the_caveats() {
+    let run = run_memory_json(&["--extra-singleton-rule", "java.lang.Class=4"]);
+    let data = run.data();
+    let rows = data["singleton_observations"]
+        .as_array()
+        .unwrap_or_else(|| {
+            panic!(
+                "补充规则必须产出观察行: {:?}",
+                data.get("singleton_observations")
+            )
+        });
+    assert_eq!(rows.len(), 1, "只给一条规则就多一行: {rows:?}");
+    assert_eq!(rows[0]["class_name"], "java.lang.Class");
+    assert_eq!(rows[0]["expected_max"], 4);
+    assert_eq!(
+        rows[0]["source"], "USER",
+        "来源列必须把调用方规则与内置区分开: {}",
+        rows[0]
+    );
+    assert!(
+        rows[0].get("overridden_builtin_max").is_none(),
+        "未覆盖内置却给了基线占位: {}",
+        rows[0]
+    );
+    assert_eq!(
+        data["singleton_rules_extra"],
+        serde_json::json!(["java.lang.Class=4"])
+    );
+    // 用户项的依据文本由模块固定，不接受调用方注入（措辞纪律的编译期那一半）。
+    assert!(rows[0]["rationale"]
+        .as_str()
+        .is_some_and(|text| text.contains("调用方补充")));
+    let caveats = data["caveats"].as_array().expect("caveats 数组存在");
+    let joined = caveats
+        .iter()
+        .filter_map(Value::as_str)
+        .collect::<Vec<_>>()
+        .join(" | ");
+    assert!(
+        joined.contains("+ 调用方补充 1 条"),
+        "覆盖面披露没跟着旋钮走: {joined}"
+    );
+    assert!(
+        joined.contains("内置 5 条"),
+        "内置表条数必须写出来，否则读者不知道对照了多少: {joined}"
+    );
+}
+
+/// 非法规则退 2 且不出报告：静默丢弃比报错更糟（用户会以为规则已生效）。
+#[test]
+fn an_invalid_rule_fails_before_any_report_is_emitted() {
+    for bad in [
+        "java.lang.String",       // 缺 `=`
+        "java.lang.String=0",     // 0 是「不设上限」哨兵
+        "[Ljava.lang.String;=8",  // 数组档
+        "!com.acme.NotBuiltin=4", // `!` 指向内置表外
+    ] {
+        let run = run_memory_json(&["--extra-singleton-rule", bad]);
+        assert_eq!(
+            run.code, 2,
+            "非法规则 `{bad}` 必须按用法错误退 2，实得 {}: {}",
+            run.code, run.stdout
+        );
+        let envelope = run.envelope();
+        assert!(
+            envelope["data"].is_null(),
+            "报错时不得同时交出一份报告: {envelope}"
+        );
+        let message = envelope["error"]["message"].as_str().unwrap_or_default();
+        assert!(
+            message.contains("--extra-singleton-rule"),
+            "错误必须点名是哪个入口写错了: {message}"
+        );
+    }
+}
+
+/// 两条容易被当成同一件事的失败：同名未加 `!`（被内置盖住）与根本不存在（死规则）。
+/// 不点名的话，它们与「本轮没命中」同形——而换项目时用户只看得到“没生效”。
+#[test]
+fn an_ignored_conflict_and_a_dead_rule_are_both_disclosed() {
+    let run = run_memory_json(&[
+        "--extra-singleton-rule",
+        "com.zaxxer.hikari.HikariDataSource=2",
+        "--extra-singleton-rule",
+        "com.acme.NotLoaded=2",
+    ]);
+    let data = run.data();
+    assert!(
+        data.get("singleton_observations").is_none(),
+        "两条规则都不该产出观察: {:?}",
+        data.get("singleton_observations")
+    );
+    let caveats = data["caveats"].as_array().expect("caveats 数组存在");
+    let joined = caveats
+        .iter()
+        .filter_map(Value::as_str)
+        .collect::<Vec<_>>()
+        .join(" | ");
+    assert!(
+        joined.contains("被忽略的补充规则")
+            && joined.contains("com.zaxxer.hikari.HikariDataSource=2"),
+        "同名冲突未点名: {joined}"
+    );
+    assert!(
+        joined.contains("本轮未命中的补充规则") && joined.contains("com.acme.NotLoaded=2"),
+        "死规则未点名: {joined}"
+    );
+    // 回显的是“送进扫描的那组规则”（含被丢弃的一条），具体谁生效由上面两条 caveat 说。
+    assert_eq!(
+        data["singleton_rules_extra"].as_array().map(Vec::len),
+        Some(2)
+    );
+}
+
+/// 旋钮不得反过来影响判定：两段平行。除口径披露外，报告一字不动。
+#[test]
+fn the_section_shape_is_unchanged_when_no_rule_is_supplied() {
+    let plain = run_memory_json(&[]);
+    let plain_data = plain.data();
+    assert!(
+        plain_data.get("singleton_rules_extra").is_none(),
+        "未开旋钮时回显字段不得入契约"
+    );
+    // 一条永不命中的规则：除了口径披露（caveats 与规则回显），其余字段逐项相等。
+    let dead = run_memory_json(&["--extra-singleton-rule", "com.acme.NotLoaded=2"]);
+    let mut a = plain_data.as_object().expect("data 是对象").clone();
+    let mut b = dead.data().as_object().expect("data 是对象").clone();
+    // 这两个键本来就是旋钮的回显，不一样才对；剩下的才是“结论”。
+    for key in ["caveats", "singleton_rules_extra"] {
+        a.remove(key);
+        b.remove(key);
+    }
+    assert_eq!(a, b, "除口径披露外，报告字段必须逐项相等");
+    assert_eq!(
+        plain_data["leak_candidates"],
+        dead.data()["leak_candidates"],
+        "咨询段与候选段不得互相注入"
+    );
+}
+
+/// L3：换项目 = 换配置文件，不重编译。`jpa config set` 落盘的那条规则必须被
+/// 下一个进程的内存分析读到（五层配置里“项目/用户文件层 → 分析旋钮”这一环）。
+#[test]
+fn a_config_file_rule_reaches_the_analysis_without_a_flag() {
+    let dir = isolated_dir();
+    let set = jpa()
+        .arg("--json")
+        .arg("--data-dir")
+        .arg(dir.path())
+        .arg("config")
+        .arg("set")
+        .arg("analysis.singleton_rules")
+        .arg("java.lang.Class=4")
+        .current_dir(repo_root())
+        .output()
+        .expect("进程可启动");
+    assert_eq!(
+        set.status.code(),
+        Some(0),
+        "写入合法规则应成功: {}",
+        String::from_utf8_lossy(&set.stderr)
+    );
+    let out = jpa()
+        .arg("--json")
+        .arg("--data-dir")
+        .arg(dir.path())
+        .arg("memory")
+        .arg("analyze")
+        .arg("--file")
+        .arg(fixture(HPROF_ID8))
+        .current_dir(repo_root())
+        .output()
+        .expect("进程可启动");
+    let envelope: Value = serde_json::from_slice(&out.stdout).expect("信封是 JSON");
+    let data = &envelope["data"];
+    assert_eq!(
+        data["singleton_rules_extra"],
+        serde_json::json!(["java.lang.Class=4"]),
+        "配置层的规则没被读到: {:?}",
+        data.get("singleton_rules_extra")
+    );
+    assert_eq!(data["singleton_observations"][0]["source"], "USER");
 }
 
 #[test]
@@ -402,4 +714,85 @@ fn gc_report_markdown_never_merges_families() {
     assert!(text.contains("## 免责声明"));
     assert!(text.contains("## 统计窗口"));
     assert!(text.contains("window_start_ms = N/A"));
+}
+
+// ---------------------------------------------------------------------------
+// L5（痛点 17）：后缀与内容不符时的提醒
+// ---------------------------------------------------------------------------
+
+/// 把合成 HPROF 复制到指定文件名下（现场那个 `xxx.hpro` 少一个 f）。
+fn misnamed_dump(dir: &Path, file_name: &str) -> PathBuf {
+    let target = dir.join(file_name);
+    std::fs::copy(fixture(HPROF_ID8), &target).expect("夹具可复制");
+    target
+}
+
+/// 跑一次 `memory analyze --json`，原样交回两个流与退出码。
+fn run_analyze(file: &Path) -> (i32, String, String) {
+    let workspace = isolated_dir();
+    let out = jpa()
+        .arg("--json")
+        .arg("--data-dir")
+        .arg(workspace.path())
+        .arg("memory")
+        .arg("analyze")
+        .arg("--file")
+        .arg(file)
+        .current_dir(repo_root())
+        .output()
+        .expect("进程可启动");
+    (
+        out.status.code().unwrap_or(-1),
+        String::from_utf8_lossy(&out.stdout).to_string(),
+        String::from_utf8_lossy(&out.stderr).to_string(),
+    )
+}
+
+/// 提醒只能出现在 stderr，且不得改变任何结果口径。
+///
+/// 三条红线分别对应计划列的三个回归面：stdout 仍是单一 JSON 文档
+/// （`parity.rs` 口径）、退出码仍是 `EXIT_PARTIAL_SUCCESS`（提醒不是失败）、
+/// `data` 段照常产出（提醒不是拦截）。同时补上反向提醒：扩展名是 `.hprof`
+/// 而内容不是（垃圾命名也会诚实地说「以内容为准」）。
+#[test]
+fn a_wrong_extension_is_flagged_on_stderr_without_touching_the_result() {
+    let dir = isolated_dir();
+    let misnamed = misnamed_dump(dir.path(), "app_2026-12-04113140.hpro");
+    let (code, stdout, stderr) = run_analyze(&misnamed);
+
+    let envelope: Value = serde_json::from_str(&stdout)
+        .unwrap_or_else(|error| panic!("带提醒的调用仍须交回单一 JSON 文档: {error}\n{stdout}"));
+    assert!(
+        envelope["data"].is_object(),
+        "提醒不得吃掉结果体:\n{stdout}"
+    );
+    assert_eq!(
+        code, EXIT_PARTIAL_SUCCESS,
+        "后缀提醒不得改变退出码（实际退 {code}）"
+    );
+    assert!(
+        stderr.contains("扩展名不是 `.hprof`"),
+        "stderr 缺后缀提醒:\n{stderr}"
+    );
+    assert!(
+        stderr.contains("app_2026-12-04113140.hprof"),
+        "提醒要给出可直接执行的重命名目标:\n{stderr}"
+    );
+    assert!(!stdout.contains("扩展名"), "提醒泄露进了 stdout:\n{stdout}");
+
+    // 命名正确时不应唠叨：提醒是「不符」的函数，不是启动横幅。
+    let named = misnamed_dump(dir.path(), "app_2026-12-04113140.hprof");
+    let (named_code, named_stdout, named_stderr) = run_analyze(&named);
+    assert_eq!(named_code, code, "改名前后退出码必须相同");
+    assert!(
+        !named_stderr.contains("扩展名"),
+        "命名正确时不应出现提醒:\n{named_stderr}"
+    );
+    let named_envelope: Value =
+        serde_json::from_str(&named_stdout).expect("命名正确时 stdout 仍是单一 JSON");
+    assert_eq!(
+        named_envelope["data"].as_object().map(|v| v.len()),
+        envelope["data"].as_object().map(|v| v.len()),
+        "改名不应让结果体多出一个或少一个字段"
+    );
 }

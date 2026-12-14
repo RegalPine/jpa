@@ -17,6 +17,7 @@ use serde::Serialize;
 
 use crate::cpu::ReportFormat;
 use crate::model::memory::{MemoryAnalysisReport, ReferencePathSummary};
+use jpa_analysis_memory::singleton::{RuleSource, KNOWN_SINGLETON_CLASSES};
 use jpa_kernel::ExitCode;
 
 /// JSON 报告的外层信封（结构仿 [`crate::report::cpu::CpuReport`]）。
@@ -87,7 +88,16 @@ impl<'a> MemoryReport<'a> {
     pub fn json(&self) -> String {
         let envelope = Envelope {
             kind: "jpa-memory-report",
-            schema_version: 2,
+            // v4：新增 `header_timestamp_ms` 与 `cross_dump` 段（**M3**）；两者都是
+            // `skip_serializing_if = Option::is_none`，单次快照的输出体不变，
+            // 但字段集合确实扩了一轮，号必须升。
+            // v5：新增 `singleton_observations`（**M4**），同样 `skip_serializing_if`；
+            // 升号只因为字段集合又扩了一轮，不因为单次快照的 JSON 变了。
+            // v6：新增 `singleton_rules_extra`（同样 `skip`）与观察行的 `source` /
+            // `overridden_builtin_max` 两列（**M4 跨项目化**）。前两个受 skip 控制，
+            // 未开旋钮的报告输出体不变；但 `source` 是无条件新增的键——只要咨询段
+            // 有观察，JSON 就多一行。这是有意的字段集合扩，不拿「逐字节不变」兜底。
+            schema_version: 6,
             analysis_version: env!("CARGO_PKG_VERSION"),
             generated_at_unix_ms: self.generated_at_unix_ms,
             conclusion: self.conclusion(),
@@ -117,6 +127,11 @@ impl<'a> MemoryReport<'a> {
             },
         ));
         out.push_str(&format!("- 输入文件：`{}`\n", report.file));
+        if let Some(ms) = report.header_timestamp_ms {
+            // 本层不依赖 application，拿不到 ISO 渲染器；这里只给文件头原值，
+            // 人读侧要 ISO 就走 `jpa data inspect` 的 `header_timestamp_iso`。
+            out.push_str(&format!("- 采集时刻：{ms}（HPROF 文件头 epoch ms）\n"));
+        }
         if let Some(id) = report.dataset_id {
             out.push_str(&format!("- 数据集：`{id}`\n"));
         }
@@ -267,17 +282,68 @@ impl<'a> MemoryReport<'a> {
             );
         } else {
             out.push_str(
-                "| # | obj_id | loaded_classes | retained |\n| ---: | ---: | ---: | ---: |\n",
+                "| # | loader_class | obj_id | loaded_classes | retained |\n| ---: | --- | ---: | ---: | ---: |\n",
             );
             for (i, c) in report.classloader_retained.iter().enumerate() {
                 out.push_str(&format!(
-                    "| {} | {} | {} | {} |\n",
+                    "| {} | {} | {} | {} | {} |\n",
                     i + 1,
+                    c.loader_class.as_deref().unwrap_or("(未解析)"),
                     c.obj_id,
                     c.loaded_classes,
                     c.retained,
                 ));
             }
+        }
+        out.push_str("\n## 单例类实例数观察\n\n");
+        if !report.singleton_rules_extra.is_empty() {
+            // 行后必须空一行：下一行不是表格就是斜体段落，紧挨着列表项就会被
+            // 吞成该列表项的续行（CommonMark 懒惰续行），表格直接不成立。
+            out.push_str(&format!(
+                "- 补充规则：{}\n\n",
+                report.singleton_rules_extra.join(", ")
+            ));
+        }
+        if report.singleton_observations.is_empty() {
+            out.push_str(&format!(
+                "_（本轮对照内置 {builtin} 条单例规则{scope}，表内的类均未超过期望上限；\
+                 本项只对照这张表，表外的类一律沉默——未列出不等于实例数正常。）_\n",
+                builtin = KNOWN_SINGLETON_CLASSES.len(),
+                scope = if report.singleton_rules_extra.is_empty() {
+                    String::new()
+                } else {
+                    format!(" + 调用方补充 {} 条", report.singleton_rules_extra.len())
+                },
+            ));
+        } else {
+            out.push_str(
+                "| # | class_name | instance_count | expected_max | 来源 | 依据 |\n| ---: | --- | ---: | ---: | --- | --- |\n",
+            );
+            for (i, o) in report.singleton_observations.iter().enumerate() {
+                out.push_str(&format!(
+                    "| {} | `{}` | {} | {} | {} | {} |\n",
+                    i + 1,
+                    o.class_name,
+                    o.instance_count,
+                    o.expected_max,
+                    // 来源只回答“上限是谁定的”，不带任何判定语气。
+                    match (o.source, o.overridden_builtin_max) {
+                        (RuleSource::Builtin, _) => "内置".to_string(),
+                        (RuleSource::User, _) => "补充".to_string(),
+                        (RuleSource::UserOverride, Some(builtin)) => {
+                            format!("补充（覆盖内置 {builtin}）")
+                        }
+                        (RuleSource::UserOverride, None) => "补充（覆盖内置）".to_string(),
+                    },
+                    o.rationale,
+                ));
+            }
+            // 措辞纪律（M4）：只陈述「与常见单例约定不符」，不写成因、更不写结论。
+            out.push_str(
+                "\n_本节是咨询性对照：它不进下面的泄漏候选，也不参与任何启发式判定；\"\
+                 超过上限只说明与该类的常见单例约定不符，可能是重复初始化，也可能是\"\
+                 多个 ClassLoader 各加载一份，需结合加载次数与配置自行判断。_\n",
+            );
         }
         out.push_str("\n## 泄漏候选\n\n");
         if report.leak_candidates.is_empty() {
@@ -297,6 +363,106 @@ impl<'a> MemoryReport<'a> {
                 if let Some(path) = &c.path {
                     out.push_str(&format!("   - 引用路径：{}\n", Self::path_line(path)));
                 }
+                if let Some(trend) = c.cross_dump_trend {
+                    out.push_str(&format!("   - 跨 dump 走势：{trend}\n"));
+                }
+            }
+        }
+        if let Some(cross) = &report.cross_dump {
+            out.push_str("\n## 跨 dump 对比\n\n");
+            out.push_str(&format!(
+                "- 基线侧：`{}`；对比侧：`{}`\n",
+                cross.baseline_label, cross.current_label
+            ));
+            out.push_str(&format!("- 可比性档：`{}`\n", cross.comparability));
+            if cross.swapped {
+                out.push_str(
+                    "- ❗ 基线侧的文件头时刻反而不早于对比侧：两侧标签按入参顺序给，未换序。\n",
+                );
+            }
+            out.push_str(&format!("- {}\n", cross.note));
+            out.push_str("\n### 类直方图差分\n\n");
+            out.push_str(&format!(
+                "- 档数：基线 {} / 对比 {}；两侧都有 {}，只在基线 {}，只在对比 {}\n",
+                cross.histogram.baseline_class_count,
+                cross.histogram.current_class_count,
+                cross.histogram.both_count,
+                cross.histogram.baseline_only_count,
+                cross.histogram.current_only_count
+            ));
+            if cross.histogram.rows.is_empty() {
+                out.push_str("\n_（两侧类名一个都没对上）_\n");
+            } else {
+                out.push_str("\n| # | class | 基线实例 | 对比实例 | Δ实例 | 基线 retained | 对比 retained | Δretained | 存在性 |\n| ---: | :--- | ---: | ---: | ---: | ---: | ---: | ---: | :--- |\n");
+                for (i, row) in cross.histogram.rows.iter().enumerate() {
+                    out.push_str(&format!(
+                        "| {} | {} | {} | {} | {} | {} | {} | {} | {} |\n",
+                        i + 1,
+                        row.class_name,
+                        row.baseline_instance_count
+                            .map_or("—".into(), |v| v.to_string()),
+                        row.current_instance_count
+                            .map_or("—".into(), |v| v.to_string()),
+                        row.instance_count_delta_signed,
+                        row.baseline_retained_bytes
+                            .map_or("—".into(), |v| v.to_string()),
+                        row.current_retained_bytes
+                            .map_or("—".into(), |v| v.to_string()),
+                        row.retained_delta_signed,
+                        row.presence,
+                    ));
+                }
+                if cross.histogram.truncated_rows > 0 {
+                    out.push_str(&format!(
+                        "\n_上表按 |Δretained| 降序截取，另有 {} 档未列出。_\n",
+                        cross.histogram.truncated_rows
+                    ));
+                }
+            }
+            out.push_str("\n### 候选配对\n\n");
+            if cross.candidates.is_empty() {
+                out.push_str("_（两侧候选没配对上一个匹配键）_\n");
+            } else {
+                out.push_str("| # | heuristic | class | 路径签名 | 基线 retained | 对比 retained | Δretained | 存在性 |\n| ---: | :--- | :--- | :--- | ---: | ---: | ---: | :--- |\n");
+                for (i, row) in cross.candidates.iter().enumerate() {
+                    out.push_str(&format!(
+                        "| {} | {} | {} | `{}` | {} | {} | {} | {} |\n",
+                        i + 1,
+                        row.heuristic,
+                        row.class_name.as_deref().unwrap_or("(类名未解析)"),
+                        row.root_path_signature,
+                        row.baseline_retained_bytes
+                            .map_or("—".into(), |v| v.to_string()),
+                        row.current_retained_bytes
+                            .map_or("—".into(), |v| v.to_string()),
+                        row.retained_delta_signed,
+                        row.presence,
+                    ));
+                }
+            }
+            if let Some(trend) = &cross.reachability {
+                out.push_str("\n### 不可达占比走势\n\n");
+                out.push_str("| # | 快照 | 节点总数 | 不可达 | 占比‰ | 可达堆字节 | Δ可达堆 |\n| ---: | :--- | ---: | ---: | ---: | ---: | ---: |\n");
+                for (i, point) in trend.points.iter().enumerate() {
+                    out.push_str(&format!(
+                        "| {} | {} | {} | {} | {} | {} | {} |\n",
+                        i + 1,
+                        point.label,
+                        point.total_nodes,
+                        point.unreachable_nodes,
+                        point
+                            .unreachable_permille
+                            .map_or("—".into(), |v| v.to_string()),
+                        point.reachable_bytes,
+                        point
+                            .reachable_delta_signed
+                            .map_or("—".into(), |v| v.to_string()),
+                    ));
+                }
+                out.push_str(&format!(
+                    "\n_不可达节点数：{}；可达堆字节：{}。本表只报读数序列，不判断这一变化意味着什么。_\n",
+                    trend.unreachable_trend, trend.reachable_trend
+                ));
             }
         }
         out.push_str("\n## 引用强度分布\n\n");
@@ -352,16 +518,19 @@ mod tests {
     // `crate::model::<域>`），用例继承它才等于「测的是同一个出口」。
     use super::*;
     use crate::model::memory::{
-        BigCollectionSummary, ClassHistogramSummary, DominatorSummary, GraphSummary,
-        LeakCandidateSummary, ParseIssueSummary, ParseSummary, PathHopSummary,
+        BigCollectionSummary, ClassHistogramSummary, CrossDumpSection, DominatorSummary,
+        GraphSummary, LeakCandidateSummary, ParseIssueSummary, ParseSummary, PathHopSummary,
         ReferencePathSummary,
     };
+    use jpa_analysis_memory::singleton::{RuleSource, SingletonObservation};
+    use jpa_analysis_memory::timeline::{self, CandidateSample, HistogramSample, MemorySnapshot};
     use std::collections::BTreeMap;
 
     fn sample() -> MemoryAnalysisReport {
         MemoryAnalysisReport {
             file: "/tmp/x.hprof".into(),
             dataset_id: None,
+            header_timestamp_ms: None,
             parse: ParseSummary {
                 records: 10,
                 partial_records: 0,
@@ -419,7 +588,11 @@ mod tests {
                 reason: "单节点 retained 占比 ≥ 30%".into(),
                 disproof: "也可能是合法缓存".into(),
                 path: None,
+                cross_dump_trend: None,
             }],
+            singleton_observations: Vec::new(),
+            singleton_rules_extra: Vec::new(),
+            cross_dump: None,
             strength_counts: BTreeMap::from([("STRONG".to_string(), 3u64)]),
             caveats: vec!["测试 caveat".into()],
             exit_code: ExitCode::Success,
@@ -432,7 +605,7 @@ mod tests {
         let text = MemoryReport::new(&r).json();
         let value: serde_json::Value = serde_json::from_str(&text).expect("合法 JSON");
         assert_eq!(value["kind"], "jpa-memory-report");
-        assert_eq!(value["schema_version"], 2);
+        assert_eq!(value["schema_version"], 6);
         assert_eq!(value["conclusion"]["code"], 0);
         assert_eq!(value["conclusion"]["label"], "SUCCESS");
         // 泄漏候选必须完整进 JSON——不能只在 Markdown 里出。
@@ -566,5 +739,300 @@ mod tests {
         assert_eq!(value["conclusion"]["code"], 1);
         assert_eq!(value["conclusion"]["label"], "GENERAL_FAILURE");
         assert_eq!(value["conclusion"]["partial"], false);
+    }
+
+    /// 单次快照必须 **看不到** 跨 dump 的东西（M3 的红线）。
+    ///
+    /// 新字段都带 `skip_serializing_if = Option::is_none`，所以「没跑基线」时的
+    /// JSON 与 Markdown 必须与 M3 之前逐字节同形；一旦缺省成「两份没差异」的空段，
+    /// 读者就会把「没比」读成「比过且干净」。
+    #[test]
+    fn a_single_snapshot_carries_no_cross_dump_section_at_all() {
+        let r = sample();
+        let json = MemoryReport::new(&r).json();
+        assert!(!json.contains("cross_dump"), "单次快照不该出现该键：{json}");
+        assert!(!json.contains("header_timestamp_ms"), "{json}");
+        let text = MemoryReport::new(&r).markdown();
+        assert!(!text.contains("## 跨 dump 对比"), "{text}");
+    }
+
+    fn histo<'a>(name: &'a str, count: u64, retained: u64) -> HistogramSample<'a> {
+        HistogramSample {
+            class_name: name,
+            instance_count: count,
+            shallow_bytes: count * 16,
+            retained_bytes: retained,
+        }
+    }
+
+    fn cand<'a>(
+        heuristic: &'a str,
+        name: &'a str,
+        path: Vec<&'a str>,
+        retained: u64,
+    ) -> CandidateSample<'a> {
+        CandidateSample {
+            heuristic,
+            class_name: Some(name),
+            root_path_classes: path,
+            retained_bytes: retained,
+            instance_count: 1,
+        }
+    }
+
+    #[test]
+    fn cross_dump_section_renders_direction_without_concluding() {
+        let baseline = MemorySnapshot {
+            label: "before.hprof".into(),
+            captured_at_ms: Some(1_700_000_000_000),
+            histogram: vec![
+                histo("com/x/Session", 10, 1_000),
+                histo("com/x/Gone", 3, 30),
+            ],
+            candidates: vec![cand(
+                "DominatedRetained",
+                "com/x/Session",
+                vec!["SUPER_ROOT", "com/x/Holder"],
+                900,
+            )],
+            reachability: Some(timeline::ReachabilitySample {
+                label: "before.hprof",
+                total_nodes: 100,
+                unreachable_nodes: 86,
+                reachable_bytes: 4_000,
+            }),
+            comparability: jpa_domain::profile::ComparabilityVerdict::ComparableWithWarning,
+        };
+        let current = MemorySnapshot {
+            label: "after.hprof".into(),
+            captured_at_ms: Some(1_700_000_060_000),
+            histogram: vec![histo("com/x/Session", 9_616, 961_600)],
+            candidates: vec![cand(
+                "DominatedRetained",
+                "com/x/Session",
+                vec!["SUPER_ROOT", "com/x/Holder"],
+                12_000,
+            )],
+            reachability: Some(timeline::ReachabilitySample {
+                label: "after.hprof",
+                total_nodes: 120,
+                unreachable_nodes: 40,
+                reachable_bytes: 5_000,
+            }),
+            comparability: jpa_domain::profile::ComparabilityVerdict::ComparableWithWarning,
+        };
+        let diff = timeline::diff_snapshots(&baseline, &current);
+        let trend = timeline::reachability_trend(
+            baseline
+                .reachability
+                .iter()
+                .chain(current.reachability.iter())
+                .copied()
+                .collect::<Vec<_>>()
+                .as_slice(),
+        );
+        let mut r = sample();
+        r.header_timestamp_ms = current.captured_at_ms;
+        r.cross_dump = Some(CrossDumpSection::new(&diff, Some(&trend)));
+        r.leak_candidates[0].cross_dump_trend = Some("MONOTONIC_INCREASING");
+
+        let text = MemoryReport::new(&r).markdown();
+        assert!(text.contains("## 跨 dump 对比"), "{text}");
+        assert!(text.contains("before.hprof"), "{text}");
+        assert!(
+            text.contains("NORMALIZATION_REQUIRED") || text.contains("COMPARABLE_WITH_WARNING"),
+            "{text}"
+        );
+        // 方向必须写进表头而不是靠列序暗示
+        assert!(text.contains("Δretained"), "{text}");
+        assert!(
+            text.contains("跨 dump 走势：MONOTONIC_INCREASING"),
+            "{text}"
+        );
+        // 只有两侧都在的档才给差值，缺侧读作「没再出现」而不是 0
+        assert!(text.contains("BASELINE_ONLY"), "{text}");
+
+        let json: serde_json::Value = serde_json::from_str(&MemoryReport::new(&r).json()).unwrap();
+        assert_eq!(json["header_timestamp_ms"], 1_700_000_060_000u64);
+        assert_eq!(json["cross_dump"]["swapped"], false);
+        assert_eq!(json["cross_dump"]["histogram"]["baseline_class_count"], 2);
+
+        // 红线：渲染层不得替读者下结论。
+        for forbidden in ["确认死锁", "导致了", "必然是", "可以断定", "根因是"] {
+            assert!(!text.contains(forbidden), "出现结论词 {forbidden}：{text}");
+        }
+    }
+
+    /// 基线侧时刻反而更晚时必须当场说出来，而不是悄悄换序。
+    #[test]
+    fn a_swapped_pair_is_disclosed_in_the_markdown() {
+        let late = MemorySnapshot {
+            label: "late.hprof".into(),
+            captured_at_ms: Some(200),
+            histogram: vec![histo("com/x/A", 5, 50)],
+            candidates: Vec::new(),
+            reachability: None,
+            comparability: jpa_domain::profile::ComparabilityVerdict::Comparable,
+        };
+        let early = MemorySnapshot {
+            label: "early.hprof".into(),
+            captured_at_ms: Some(100),
+            histogram: vec![histo("com/x/A", 7, 70)],
+            candidates: Vec::new(),
+            reachability: None,
+            comparability: jpa_domain::profile::ComparabilityVerdict::Comparable,
+        };
+        let diff = timeline::diff_snapshots(&late, &early);
+        assert!(diff.swapped);
+        let mut r = sample();
+        r.cross_dump = Some(CrossDumpSection::new(&diff, None));
+        let text = MemoryReport::new(&r).markdown();
+        assert!(text.contains("未换序"), "{text}");
+        // 拿不到图计数时走势段不进 JSON，而不是给一张空表。
+        let json: serde_json::Value = serde_json::from_str(&MemoryReport::new(&r).json()).unwrap();
+        assert!(
+            json["cross_dump"].get("reachability").is_none(),
+            "None 不得被序列化成空段：{json}"
+        );
+    }
+
+    /// **M4**：空观察集不进 JSON（单次快照的输出体逐字节不变），
+    /// 但人读侧必须把「沉默 ≠ 正常」说出来——否则「本节没报」会被读成「没有异常」。
+    #[test]
+    fn an_empty_singleton_section_is_absent_from_json_yet_explained_in_markdown() {
+        let r = sample();
+        let json: serde_json::Value = serde_json::from_str(&MemoryReport::new(&r).json()).unwrap();
+        assert!(
+            json.get("singleton_observations").is_none(),
+            "空集不得被序列化成 `[]` 占位：{json}"
+        );
+        let text = MemoryReport::new(&r).markdown();
+        assert!(text.contains("## 单例类实例数观察"), "{text}");
+        assert!(text.contains("未列出不等于实例数正常"), "{text}");
+    }
+
+    /// **M4** 的分离纪律：咨询段与候选段各说各话，字段集不相交。
+    #[test]
+    fn singleton_observations_never_join_the_leak_candidates() {
+        let mut r = sample();
+        r.singleton_observations.push(SingletonObservation {
+            class_name: "com.fasterxml.jackson.databind.ObjectMapper".into(),
+            instance_count: 32,
+            expected_max: 4,
+            rationale: "JSON 序列化器通常单例（线程安全，按应用一份）",
+            source: RuleSource::Builtin,
+            overridden_builtin_max: None,
+        });
+        let leak_before = r.leak_candidates.len();
+        let json: serde_json::Value = serde_json::from_str(&MemoryReport::new(&r).json()).unwrap();
+        let rows = json["singleton_observations"]
+            .as_array()
+            .expect("观察集进 JSON");
+        assert_eq!(rows.len(), 1);
+        assert_eq!(
+            json["leak_candidates"].as_array().unwrap().len(),
+            leak_before,
+            "两段不得互相注入"
+        );
+        // 观察行只带事实字段：候选的判定字段一个都不许出现。
+        for key in [
+            "heuristic",
+            "confidence",
+            "obj_id",
+            "reason",
+            "disproof",
+            "retained_bytes",
+        ] {
+            assert!(
+                rows[0].get(key).is_none(),
+                "观察行混进候选字段 {key}：{}",
+                rows[0]
+            );
+        }
+        assert_eq!(rows[0]["instance_count"], 32);
+        assert_eq!(rows[0]["expected_max"], 4);
+        // v6 新增的两列：`source` 无条件在，`overridden_builtin_max` 受 skip 控制。
+        assert_eq!(rows[0]["source"], "BUILTIN");
+        assert!(
+            rows[0].get("overridden_builtin_max").is_none(),
+            "未覆盖时不得给出 null 占位：{}",
+            rows[0]
+        );
+
+        let text = MemoryReport::new(&r).markdown();
+        let section = text.find("## 单例类实例数观察").expect("咨询段存在");
+        let leak = text.find("## 泄漏候选").expect("候选段存在");
+        assert!(section < leak, "咨询段在候选段之前");
+        let body = &text[section..leak];
+        assert!(
+            body.contains("com.fasterxml.jackson.databind.ObjectMapper"),
+            "{body}"
+        );
+        assert!(body.contains("咨询性对照"), "{body}");
+        // 措辞纪律：本段不得自带判定语气（候选段的反证文字里含「合法缓存」，故只约束本段）。
+        for forbidden in ["内存泄漏", "确认泄漏", "缺陷", "错误", "必然是"] {
+            assert!(
+                !body.contains(forbidden),
+                "咨询段出现判定词 {forbidden}：{body}"
+            );
+        }
+    }
+
+    /// **M4 跨项目化**：来源列与补充规则回显必须同时出现在两个出口——
+    /// 读者光看「上限 16」无法知道这个 16 是我们定的还是他自己定的。
+    #[test]
+    fn the_source_column_and_the_echoed_rules_reach_both_outputs() {
+        let mut r = sample();
+        r.singleton_rules_extra = vec![
+            "org.redisson.Redisson=4".into(),
+            "!com.zaxxer.hikari.HikariDataSource=16".into(),
+        ];
+        r.singleton_observations.push(SingletonObservation {
+            class_name: "org.redisson.Redisson".into(),
+            instance_count: 12,
+            expected_max: 4,
+            rationale: "调用方补充的单例类规则（内置表外）",
+            source: RuleSource::User,
+            overridden_builtin_max: None,
+        });
+        r.singleton_observations.push(SingletonObservation {
+            class_name: "com.zaxxer.hikari.HikariDataSource".into(),
+            instance_count: 20,
+            expected_max: 16,
+            rationale: "数据源按库一份；`javax.sql.DataSource` 是接口，直方图里只有实现类那一档",
+            source: RuleSource::UserOverride,
+            overridden_builtin_max: Some(8),
+        });
+
+        let json: serde_json::Value = serde_json::from_str(&MemoryReport::new(&r).json()).unwrap();
+        assert_eq!(json["singleton_rules_extra"].as_array().unwrap().len(), 2);
+        let rows = json["singleton_observations"].as_array().expect("观察段在");
+        assert_eq!(rows[0]["source"], "USER");
+        assert_eq!(rows[1]["source"], "USER_OVERRIDE");
+        assert_eq!(rows[1]["overridden_builtin_max"], 8, "内置基线不得丢");
+
+        let text = MemoryReport::new(&r).markdown();
+        let leak = text.find("## 泄漏候选").expect("候选段存在");
+        let body = &text[text.find("## 单例类实例数观察").expect("咨询段")..leak];
+        assert!(
+            body.contains(
+                "补充规则：org.redisson.Redisson=4, !com.zaxxer.hikari.HikariDataSource=16"
+            ),
+            "{body}"
+        );
+        assert!(body.contains("| 来源 |"), "表头没有来源列：{body}");
+        assert!(body.contains("补充（覆盖内置 8）"), "{body}");
+        // 回显行与表格之间必须空一行，否则表格被当成列表项的懒惰续行。
+        assert!(
+            body.contains("\n\n| # | class_name |"),
+            "补充规则行与表格之间缺空行：{body}"
+        );
+        // 措辞纪律不因为多了一列而破。
+        for forbidden in ["内存泄漏", "确认泄漏", "缺陷", "错误", "必然是"] {
+            assert!(
+                !body.contains(forbidden),
+                "咨询段出现判定词 {forbidden}：{body}"
+            );
+        }
     }
 }

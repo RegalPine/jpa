@@ -60,6 +60,7 @@ pub mod fingerprint;
 pub mod gc;
 pub mod ids;
 pub mod jvm;
+pub mod jvm_identity;
 pub mod lock;
 pub mod memory;
 pub mod method;

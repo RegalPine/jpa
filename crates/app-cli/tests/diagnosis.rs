@@ -31,6 +31,11 @@
 //! | `the_terminal_and_the_report_agree_on_every_baseline_count` | DoD1 双入口逐数字一致 |
 //! | `a_refused_plan_never_leaves_the_command_exiting_zero` | **O5**：闸门判红 ⇒ 退出码非零 |
 //! | `an_ungated_plan_is_rendered_as_a_third_state` | §21.4：「没判」不等于「判红」 |
+//! | `unactionable_conclusion_renders_the_next_collection_checklist` | L4：不可行动时附下次采集清单，且清单不进 JSON |
+//! | `an_unmet_identity_gate_discloses_which_facts_are_on_the_table` | R2 折中：多源身份只披露，不改 §4.4 闸门结果 |
+//! | `a_sniffed_symptom_never_lifts_the_conclusion_above_possible` | **M2**：嗅探命中的结论态 ≤ POSSIBLE，且披露段到达终端与 markdown |
+//! | `an_empty_sniff_is_a_usage_error_not_a_silent_guess` | **M2**：嗅探为空退 2 并给出 `--symptom` 出路，不放宽阈值 |
+//! | `sniff_and_declared_symptom_are_mutually_exclusive` | **M2**：两者同时给是用法错，stdout 不被错误文本污染 |
 
 use std::path::{Path, PathBuf};
 
@@ -636,6 +641,79 @@ fn analyze_persists_while_rank_never_does() {
 }
 
 #[test]
+fn unactionable_conclusion_renders_the_next_collection_checklist() {
+    // L4（痛点 14）：POSSIBLE/不可行动时，人读报告必须直接告诉用户
+    // 「下次采什么才能升档」；清单是 markdown 投影，`--json` 契约不变。
+    let dir = tempfile::tempdir().expect("临时数据目录可建");
+    let args = analyze_args("S-CHECKLIST");
+    let refs: Vec<&str> = args.iter().map(String::as_str).collect();
+    let plain = jpa(dir.path(), &refs);
+    assert!(
+        plain.stdout.contains("下次采集清单"),
+        "不可行动的结论必须附带下次采集清单：\n{}",
+        plain.stdout
+    );
+    assert!(
+        plain.stdout.contains("时间关系兼容") && plain.stdout.contains("目标身份一致"),
+        "未过闸的判据要逐条给出采集动作：\n{}",
+        plain.stdout
+    );
+    // 同一轮分析的 JSON 形态不得出现 markdown 专属段（纯排版投影）。
+    let structured_args = analyze_args("S-CHECKLIST-JSON");
+    let structured_refs: Vec<&str> = structured_args.iter().map(String::as_str).collect();
+    let structured = json(dir.path(), &structured_refs);
+    assert!(
+        !structured.stdout.contains("下次采集清单"),
+        "清单只进 markdown，不进 JSON 契约：\n{}",
+        structured.stdout
+    );
+    assert_eq!(structured.data()["actionable"].as_bool(), Some(false));
+}
+
+#[test]
+fn an_unmet_identity_gate_discloses_which_facts_are_on_the_table() {
+    // R2 折中：闸门语义**不变**（带 --pid 仍过不了 §4.4），但 `identity_note`
+    // 必须能把「有哪些身份输入、各缺哪一项事实」说清，而不是只重述一遍不满足。
+    let dir = tempfile::tempdir().expect("临时数据目录可建");
+    let mut args = analyze_args("S-IDENTITY");
+    args.push("--pid".into());
+    args.push("4321".into());
+    let refs: Vec<&str> = args.iter().map(String::as_str).collect();
+    let report = json(dir.path(), &refs);
+
+    // 红线：折中方案不得把 unmet 洗成 met。
+    assert_eq!(
+        report.data()["gate"]["target_identity_matches"].as_bool(),
+        Some(false),
+        "披露身份输入≠放行身份闸门：\n{}",
+        report.stdout
+    );
+    let note = report.data()["evidence"]["identity_note"]
+        .as_str()
+        .unwrap_or_default()
+        .to_string();
+    assert!(
+        note.contains("身份输入："),
+        "未过闸的 identity_note 要列出输入来源，实测：{note}"
+    );
+    assert!(
+        note.contains("USER_SUPPLIED"),
+        "`--pid` 要标为调用方申报而非数据集自报：{note}"
+    );
+    assert!(
+        note.contains("4321") || note.contains("pid"),
+        "披露得说清到底有哪条事实在场：{note}"
+    );
+    // 闸门未动但文本变长了：确认它仍在 markdown 报告里（「身份判定依据」行）。
+    let plain = jpa(dir.path(), &refs);
+    assert!(
+        plain.stdout.contains("身份输入："),
+        "人读报告要能读到同一段披露：\n{}",
+        plain.stdout
+    );
+}
+
+#[test]
 fn a_persisted_hypothesis_survives_into_the_next_process() {
     // 跨进程链：analyze 落库 → 下一个进程里 relate / verify-plan 读得到同一行。
     // 这条断言是 D-257 六表接线在黑盒侧的唯一证据（库内单测同进程，测不到 SQLite）。
@@ -890,6 +968,182 @@ fn an_ungated_plan_is_rendered_as_a_third_state() {
         brief.stdout.contains("未运行（未给 --pid"),
         "人读摘要同样必须交出第三态：\n{}",
         brief.stdout
+    );
+}
+
+/// **M2** 嗅探输入：一份「有保留形态」的内存报告 JSON（可达 80% / 首类 40% / 走势上升）。
+const SNIFFABLE_MEMORY_JSON: &str = r#"{
+  "kind": "jpa-memory-report", "schema_version": 4, "file": "heap-1.hprof",
+  "graph": {"node_count": 1000000},
+  "dominator": {"unreachable_nodes": 200000, "super_root_retained": 1000000000},
+  "top_classes": [{"class_name": "com.synth.Session", "instance_count": 9616,
+                   "retained_by_idom": 400000000}],
+  "leak_candidates": [{"heuristic": "H1", "retained_bytes": 1, "cross_dump_trend": "MONOTONIC_INCREASING"},
+                      {"heuristic": "H3", "retained_bytes": 1, "cross_dump_trend": "SINGLE_DUMP"}]
+}"#;
+
+/// **M2** 嗅探输入：同一命令但一条都没过线（不可达 86% / 首类 10% / 无上升趋势）。
+const QUIET_MEMORY_JSON: &str = r#"{
+  "kind": "jpa-memory-report", "schema_version": 4, "file": "heap-2.hprof",
+  "graph": {"node_count": 1000000},
+  "dominator": {"unreachable_nodes": 860000, "super_root_retained": 1000000000},
+  "top_classes": [{"class_name": "com.synth.Small", "instance_count": 3,
+                   "retained_by_idom": 100000000}],
+  "leak_candidates": [{"heuristic": "H3", "retained_bytes": 1, "cross_dump_trend": "SINGLE_DUMP"}]
+}"#;
+
+/// 一次嗅探模式 `analyze` 的必填旋钮：不给 `--symptom`（那是申报路径）。
+fn sniff_args(session: &str, input: &Path) -> Vec<String> {
+    let mut args = analyze_args(session);
+    // 去掉 `--symptom contention` 两项：`--sniff-symptom` 与之互斥。
+    let at = args
+        .iter()
+        .position(|arg| arg == "--symptom")
+        .expect("基础参数含 --symptom");
+    args.remove(at);
+    args.remove(at);
+    args.push("--sniff-symptom".into());
+    args.push("--sniff-input".into());
+    args.push(input.display().to_string());
+    args
+}
+
+#[test]
+fn a_sniffed_symptom_never_lifts_the_conclusion_above_possible() {
+    // 计划 **M2** 的回归点之二：「嗅探命中 → 结论态不得高于 POSSIBLE」。
+    // 断的是**公开链路**而不是库内单测——判定、DTO、markdown 段、终端摘要四者
+    // 任一环丢掉压档披露，本用例都要变红（库测试看不见 `--sniff-symptom` 是否接到）。
+    let dir = tempfile::tempdir().expect("临时数据目录可建");
+    let product = dir.path().join("mem.json");
+    std::fs::write(&product, SNIFFABLE_MEMORY_JSON).expect("临时目录可写");
+    let args = sniff_args("S-SNIFF", &product);
+    let refs: Vec<&str> = args.iter().map(String::as_str).collect();
+    let run = json(dir.path(), &refs);
+    assert_ne!(run.code, 2, "嗅探命中不该是用法错：\n{}", run.stdout);
+
+    let data = run.data();
+    // `ConclusionStatus` 的强度序里 CONFIRMED/STRONGLY_SUPPORTED/PROBABLE 在 POSSIBLE
+    // 之上，故嗅探路径出现任何一档都是抬档；INCONCLUSIVE/UNDETERMINED 更弱，允许。
+    let status = data["status"].as_str().unwrap_or_default();
+    assert!(
+        !matches!(status, "CONFIRMED" | "STRONGLY_SUPPORTED" | "PROBABLE"),
+        "嗅探结果把结论抬到了 POSSIBLE 以上：{status}\n{}",
+        run.stdout
+    );
+    assert_eq!(
+        data["actionable"],
+        Value::Bool(false),
+        "压档后可行动性同步为否"
+    );
+    assert_eq!(data["symptom_sniffing"]["source"], "SNIFFED");
+    assert_eq!(data["symptom_sniffing"]["selected"], "MEMORY_RETENTION");
+    let rules: Vec<&str> = data["symptom_sniffing"]["candidates"][0]["rules"]
+        .as_array()
+        .expect("候选必带规则号")
+        .iter()
+        .map(|rule| rule.as_str().unwrap_or_default())
+        .collect();
+    assert!(
+        rules.contains(&"SN-01") && rules.contains(&"SN-02"),
+        "首类占比与可达占比两条都得命中：{rules:?}"
+    );
+    // 质量档：计划原文要求每条嗅探结果带「非已观测」档，`Derived` 在 §6 七档里
+    // 不存在，落地为 `INFERRED`（理由与映射见 docs/JPA-04-012 §5.5）。
+    assert_eq!(
+        data["symptom_sniffing"]["candidates"][0]["confidence"],
+        "INFERRED"
+    );
+    let limitations: String = data["limitations"]
+        .as_array()
+        .expect("limitations 必为数组")
+        .iter()
+        .map(|line| line.as_str().unwrap_or_default())
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(
+        limitations.contains("非用户申报"),
+        "Limitations 必须说明症状由工具推断：\n{limitations}"
+    );
+    assert!(
+        limitations.contains("SYMPTOM_INFERRED"),
+        "降档理由要交出上限来源标签（与 §16.5 闸门同档并列时两者都得在）：\n{limitations}"
+    );
+
+    // 人读摘要必须把「这个 POSSIBLE 是被压的」写在结论态旁边，而不是只留在限制行。
+    let brief = jpa(dir.path(), &refs);
+    assert!(
+        brief.stdout.contains("- 症状来源：SNIFFED"),
+        "终端摘要需披露症状来源：\n{}",
+        brief.stdout
+    );
+
+    // 同一条链路的 markdown 侧：`report diagnosis` 复用同一份旋钮定义。
+    let mut argv: Vec<&str> = vec!["report", "diagnosis", "--format", "md"];
+    argv.extend(refs[2..].iter().copied());
+    let markdown = jpa(dir.path(), &argv);
+    assert!(
+        markdown
+            .stdout
+            .contains("## 症状来源（工具嗅探，非用户申报）"),
+        "markdown 报告必须带嗅探段：\n{}",
+        markdown.stdout
+    );
+    assert!(
+        markdown.stdout.contains("SN-01"),
+        "命中规则号要逐条可见，便于回查 §5.5：\n{}",
+        markdown.stdout
+    );
+}
+
+#[test]
+fn an_empty_sniff_is_a_usage_error_not_a_silent_guess() {
+    // 计划 **M2** 的回归点之一：「嗅探为空 → rc=2」并提示改用 `--symptom`
+    // 或先跑分析。这里刻意用**读得出来但一条没过线**的产物，区分于
+    // 「文件读不出」那条独立话术（后者在 `symptom_service` 的单测里钉）。
+    let dir = tempfile::tempdir().expect("临时数据目录可建");
+    let product = dir.path().join("quiet.json");
+    std::fs::write(&product, QUIET_MEMORY_JSON).expect("临时目录可写");
+    let args = sniff_args("S-SNIFF-EMPTY", &product);
+    let refs: Vec<&str> = args.iter().map(String::as_str).collect();
+    let run = json(dir.path(), &refs);
+    assert_eq!(run.code, 2, "空嗅探必须是用法错：\n{}", run.stdout);
+    let envelope = run.envelope();
+    assert_eq!(envelope["error"]["code"], 2, "信封码与进程码同源");
+    let message = envelope["error"]["message"]
+        .as_str()
+        .unwrap_or_default()
+        .to_string();
+    assert!(
+        message.contains("--symptom"),
+        "话术要给出申报这条出路，实测：{message}"
+    );
+    assert!(
+        message.contains("memory") || message.contains("thread"),
+        "话术要给出「先跑分析」这条出路，实测：{message}"
+    );
+    assert!(
+        message.contains("不为凑一条候选放宽阈值"),
+        "话术必须声明没有为了凑成功而放宽阈值，实测：{message}"
+    );
+}
+
+#[test]
+fn sniff_and_declared_symptom_are_mutually_exclusive() {
+    // 两条路给出两个不同的结论态上限（SNIFFED 压 POSSIBLE，DECLARED 不压），
+    // 同时给出就必须拒；且拒绝走 stderr，不能污染 `--json` 的 stdout。
+    let dir = tempfile::tempdir().expect("临时数据目录可建");
+    let product = dir.path().join("mem.json");
+    std::fs::write(&product, SNIFFABLE_MEMORY_JSON).expect("临时目录可写");
+    let mut args = sniff_args("S-SNIFF-CLASH", &product);
+    args.push("--symptom".into());
+    args.push("contention".into());
+    let refs: Vec<&str> = args.iter().map(String::as_str).collect();
+    let run = json(dir.path(), &refs);
+    assert_eq!(run.code, 2, "互斥项同时给必须退 2：\n{}", run.stdout);
+    assert!(
+        run.stdout.trim().is_empty(),
+        "clap 的用法错不得写进 stdout：\n{}",
+        run.stdout
     );
 }
 

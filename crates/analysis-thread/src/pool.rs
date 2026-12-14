@@ -703,6 +703,149 @@ pub struct PoolTypeLabel<'a> {
     pub normalized: String,
 }
 
+/// 已知池命名模式表（**M1 痛点 8**，JPA-04-007 §7.1 的「按名分组」线索）。
+///
+/// 通配语法只认两个记号，**刻意不做正则**（可审计：每条都能被用例逐条打，见
+/// [`tests`](mod@self) 里的表自反用例）：
+///
+/// | 记号 | 含义 |
+/// |---|---|
+/// | `*` | 任意一段字符（可为空），**非贪婪取最左** |
+/// | `#` | 一段非空 ASCII 数字 |
+///
+/// 模式一律**锚定线程名开头**（这是前缀表而不是搜索表）。计划原文写的
+/// `pool-N-thread-` 在这里落成 `pool-#-thread-`：`N` 是 JDK 源码里的序号占位
+/// 而不是字面量，本表不引入第三种记号去猜字母含义。
+pub const KNOWN_POOL_PREFIXES: &[&str] = &[
+    "http-nio2-*-exec-",
+    "lettuce-*",
+    "HikariPool-*",
+    "ForkJoinPool.commonPool-worker-",
+    "pool-#-thread-",
+];
+
+/// 一条线程名按表命中的结果。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PoolKeyMatch<'a> {
+    /// 命中的模式原文（披露口径用：说明这个键是按哪条模式切的）
+    pub pattern: &'a str,
+    /// 池键 = 模式消费掉的那段名字去掉尾巴序号
+    pub key: &'a str,
+}
+
+/// 池键提取（M1）：先按 [`KNOWN_POOL_PREFIXES`] 匹配，未命中再试 `extra`。
+///
+/// 返回 `None` 表示表里一条都没命中——**由调用方决定**退回通用切分还是报未分组
+/// （`jpa-application` 的 `pool_key` 走前者）。本层不做「猜一个池名」这种事：
+/// 池成员关系的正牌来源是 JMX `ThreadPoolMXBean`，从名字切只能当观测线索。
+#[must_use]
+pub fn classify_pool<'a>(name: &'a str, extra: &[&'a str]) -> Option<PoolKeyMatch<'a>> {
+    KNOWN_POOL_PREFIXES
+        .iter()
+        .copied()
+        .chain(extra.iter().copied())
+        .find_map(|pattern| {
+            let consumed = pattern_consumed_len(pattern, name)?;
+            let key = trim_index_tail(name.get(..consumed)?);
+            (!key.is_empty()).then_some(PoolKeyMatch { pattern, key })
+        })
+}
+
+/// 模式的一个片段。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Token<'a> {
+    /// 字面量（必须**紧贴**当前位置命中）
+    Text(&'a str),
+    /// `*`
+    Any,
+    /// `#`
+    Digits,
+}
+
+/// 拆模式：空的字面量段丢弃（`a**b` 与 `a*b` 等价）。
+fn tokenize(pattern: &str) -> Vec<Token<'_>> {
+    let mut out = Vec::new();
+    let mut last = 0usize;
+    for (index, mark) in pattern.char_indices() {
+        if mark != '*' && mark != '#' {
+            continue;
+        }
+        if index > last {
+            out.push(Token::Text(&pattern[last..index]));
+        }
+        out.push(if mark == '*' {
+            Token::Any
+        } else {
+            Token::Digits
+        });
+        last = index + mark.len_utf8();
+    }
+    if last < pattern.len() {
+        out.push(Token::Text(&pattern[last..]));
+    }
+    out
+}
+
+/// 模式在线程名里消费到的字节位置；`None` = 不匹配。
+///
+/// `*` 吞到**下一个字面量出现处**（最左），因此表里不写「`*` 后还跟通配」这类
+/// 需要回溯的形态；写出来也只是变慢，不会误命中别的名。
+fn pattern_consumed_len(pattern: &str, name: &str) -> Option<usize> {
+    let tokens = tokenize(pattern);
+    let bytes = name.as_bytes();
+    let mut cursor = 0usize;
+    let mut index = 0usize;
+    while index < tokens.len() {
+        match tokens[index] {
+            Token::Text(literal) => {
+                if !name.get(cursor..)?.starts_with(literal) {
+                    return None;
+                }
+                cursor += literal.len();
+            }
+            Token::Digits => {
+                let start = cursor;
+                while cursor < bytes.len() && bytes[cursor].is_ascii_digit() {
+                    cursor += 1;
+                }
+                if cursor == start {
+                    return None;
+                }
+            }
+            Token::Any => {
+                let tail = name.get(cursor..)?;
+                // 吞到下一个字面量开始处；后面没字面量了就吞到名字结尾
+                let mut advance = tail.len();
+                for token in &tokens[index + 1..] {
+                    if let Token::Text(literal) = token {
+                        if !literal.is_empty() {
+                            advance = tail.find(literal)?;
+                        }
+                        break;
+                    }
+                }
+                cursor += advance;
+            }
+        }
+        index += 1;
+    }
+    Some(cursor)
+}
+
+/// 去掉尾巴上的分隔符与**最多一段**序号。
+///
+/// 只剥一段：`lettuce-nioEventLoop-4-1` → `lettuce-nioEventLoop-4`，继续剥会得到
+/// `lettuce-nioEventLoop`，那把不同 event loop 组并成了一个池。
+fn trim_index_tail(mut key: &str) -> &str {
+    key = key.trim_end_matches(['-', '_', ' ', '.']);
+    if let Some((head, tail)) = key.rsplit_once(['-', '_']) {
+        if !head.is_empty() && !tail.is_empty() && tail.chars().all(|c| c.is_ascii_digit()) {
+            return head;
+        }
+    }
+    key
+}
+
 /// 相邻时刻的可比性结论。`None` 表示算不出（跨时钟域或未归一化）。
 fn timestamp_order(left: &Timestamp, right: &Timestamp) -> Option<core::cmp::Ordering> {
     let (Some(a), Some(b)) = (left.normalized_nanos(), right.normalized_nanos()) else {
@@ -1323,5 +1466,90 @@ mod tests {
         assert_eq!(series.observation_window(), None);
         assert_eq!(series.queue_direction(), Direction::Indeterminate);
         assert_eq!(series.rejected_delta(), CounterDelta::Indeterminate);
+    }
+
+    /// 表自反：每一条模式都得能命中一个用同一张模式拼出来的真实线程名。
+    /// 模式写错（比如 `pool-N-thread-` 那种字面量 `N`）时这条直接指出是哪一条。
+    #[test]
+    fn every_known_pool_pattern_still_matches_a_realistic_thread_name() {
+        let probe = [
+            ("http-nio2-*-exec-", "http-nio2-8080-exec-12"),
+            ("lettuce-*", "lettuce-nioEventLoop-4-1"),
+            ("HikariPool-*", "HikariPool-1 housekeeper"),
+            (
+                "ForkJoinPool.commonPool-worker-",
+                "ForkJoinPool.commonPool-worker-9",
+            ),
+            ("pool-#-thread-", "pool-3-thread-7"),
+        ];
+        assert_eq!(
+            probe.len(),
+            KNOWN_POOL_PREFIXES.len(),
+            "表里多/少一条模式时这里必须同步"
+        );
+        for (pattern, name) in probe {
+            assert!(KNOWN_POOL_PREFIXES.contains(&pattern), "{pattern} 不在表里");
+            let hit = classify_pool(name, &[pattern])
+                .unwrap_or_else(|| panic!("{name} 未命中 {pattern}"));
+            assert!(!hit.key.is_empty(), "{name} 的池键为空");
+            assert!(name.starts_with(hit.key), "{name} 的池键不是名字前缀");
+        }
+    }
+
+    #[test]
+    fn pool_keys_drop_the_worker_index_but_keep_the_pool_identity() {
+        assert_eq!(
+            classify_pool("http-nio2-8080-exec-12", &[]).map(|m| m.key),
+            Some("http-nio2-8080-exec")
+        );
+        // 同池的不同 worker 必须并成一个键
+        assert_eq!(
+            classify_pool("http-nio2-8080-exec-7", &[]).map(|m| m.key),
+            Some("http-nio2-8080-exec")
+        );
+        // 不同端口不并：那是两个 connector 池
+        assert_ne!(
+            classify_pool("http-nio2-9090-exec-1", &[]).map(|m| m.key),
+            classify_pool("http-nio2-8080-exec-1", &[]).map(|m| m.key)
+        );
+        // 只剥一段序号，否则不同 event loop 组会被当成一个池
+        assert_eq!(
+            classify_pool("lettuce-nioEventLoop-4-1", &[]).map(|m| m.key),
+            Some("lettuce-nioEventLoop-4")
+        );
+        assert_eq!(
+            classify_pool("pool-3-thread-7", &[]).map(|m| m.key),
+            Some("pool-3-thread")
+        );
+        assert_eq!(
+            classify_pool("ForkJoinPool.commonPool-worker-9", &[]).map(|m| m.key),
+            Some("ForkJoinPool.commonPool-worker")
+        );
+        // 尾字母不是序号就不剥
+        assert_eq!(
+            classify_pool("HikariPool-1 connection adder", &[]).map(|m| m.key),
+            Some("HikariPool-1 connection adder")
+        );
+    }
+
+    #[test]
+    fn a_name_outside_the_table_is_not_forced_into_a_pool_key() {
+        for name in ["main", "DestroyJavaVM", "Signal Dispatcher"] {
+            assert!(
+                classify_pool(name, &[]).is_none(),
+                "{name} 不该被猜成池成员"
+            );
+        }
+        // 调用方补的模式走同一套语义，且只在内置表未命中时才轮到它
+        let extra = ["tongweb-*-pool-"];
+        assert_eq!(
+            classify_pool("tongweb-thread-pool-3", &extra).map(|m| (m.pattern, m.key)),
+            Some(("tongweb-*-pool-", "tongweb-thread-pool"))
+        );
+        assert_eq!(
+            classify_pool("pool-3-thread-7", &["pool-*"]).map(|m| m.pattern),
+            Some("pool-#-thread-"),
+            "内置表优先，补充项不得悄悄改写既有键口径"
+        );
     }
 }

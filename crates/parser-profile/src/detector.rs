@@ -236,6 +236,8 @@ pub fn decide(probe: Probe, hint: Option<&str>) -> DetectionResult {
         version: Some(FormatVersion::opaque("async-profiler/collapsed")),
         support,
         issues,
+        // collapsed 文本不携带采样时刻；事件时间只能来自外部声明（§8.4）
+        source_timestamp_ms: None,
     }
 }
 

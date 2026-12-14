@@ -31,6 +31,7 @@
 pub mod model;
 
 pub mod anomaly;
+pub mod composite;
 pub mod cpu;
 pub mod diagnosis;
 pub mod diagnostics;
@@ -40,9 +41,14 @@ pub mod lock;
 pub mod memory;
 pub mod monitoring;
 pub mod thread;
+pub mod timeline;
 pub mod trace;
 
 pub use anomaly::AnomalyReport;
+pub use composite::ABSENT_SECTION_LINE;
+pub use composite::{
+    CompositeReport, Recommendation, RecommendationSection, RenderedSection, TimelineSection,
+};
 pub use cpu::{CpuReport, ReportFormat};
 pub use diagnosis::RootCauseReport;
 pub use diagnostics::DiagnosticReport;
@@ -51,4 +57,5 @@ pub use lock::LockReport;
 pub use memory::MemoryReport;
 pub use monitoring::MonitorReport;
 pub use thread::ThreadReport;
+pub use timeline::TimelineReportRenderer;
 pub use trace::TraceReport;

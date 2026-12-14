@@ -396,6 +396,7 @@ mod tests {
                     version: Some(FormatVersion::numeric(1, 0)),
                     support: self.support,
                     issues: Vec::new(),
+                    source_timestamp_ms: None,
                 })
             } else {
                 Err(ParserError::InvalidFormat("不匹配".to_string()))

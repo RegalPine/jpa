@@ -147,6 +147,8 @@ impl TraceService {
             Some(path) => Some(DumpBundle::load(&ThreadAnalyzeOptions {
                 file: path.clone(),
                 second_file: None,
+                // 链路侧不报池分组，因此不扩展命名模式表
+                extra_pool_prefix: Vec::new(),
             })?),
             None => None,
         };

@@ -9,7 +9,9 @@
 //! - 进程退出码一律来自 `JpaError::exit_code()` 的映射表，本文件不自造码值。
 
 use std::collections::BTreeMap;
-use std::io::Write;
+// `is_terminal()` 是 trait 方法（R6 的控制台码页闸门要看 stdout 到底是不是 tty）：
+// `std::io::Stdout` 上没有同名 inherent 方法，少了这行就是 E0599。
+use std::io::{IsTerminal, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode as ProcessExitCode;
 use std::sync::Arc;
@@ -21,18 +23,19 @@ use jpa_agent_skill::invocation::{
 };
 use jpa_application::{
     admitted_policy_labels, build_manifest, checksum_index, load_config_for_data_dir,
-    parse_policy_label, parse_profile_type, parse_weight_unit, plan_missing_steps, AnalysisReport,
-    AnalyzeOptions, AnomalyExplanation, AppConfig, AppVersion, ApplicationService, BaselineBoard,
-    ComparableState, CpuAnalyzeOptions, CpuService, DatasetReport, DetectOptions, DetectReport,
-    DiagnoseOptions, DiagnoseReport, DiagnosisService, DiagnosticOperation, DiagnosticService,
-    DiffMode, DoctorReport, EntityRef, EntityType, GcAnalyzeOptions, GcService, HypothesisLine,
-    ImportRequest, InspectReport, LockAnalysisReport, LockAnalyzeOptions, LockService,
-    MemoryAnalyzeOptions, MemoryService, MonitorSampleReport, MonitorSeriesReport, MonitorService,
-    MonitorSource, MonitorWatchReport, PackageError, PackageReadiness, PackageRole, ParityCounters,
-    PlanLine, ScenarioSummary, ServiceOptions, SignalBinding, SignalSlot, SnapshotDto, TaskDto,
-    ThreadAnalysisReport, ThreadAnalyzeOptions, ThreadService, TraceAnalysisReport,
-    TraceAnalyzeOptions, TraceService, UpgradePackage, CHECKSUM_INDEX_NAME, EIGHT_PACKAGE_ITEMS,
-    MANIFEST_FILE_NAME,
+    parse_policy_label, parse_profile_type, parse_symptom_class, parse_weight_unit,
+    plan_missing_steps, AnalysisReport, AnalyzeOptions, AnomalyExplanation, AppConfig, AppVersion,
+    ApplicationService, BaselineBoard, ComparableState, CompositeService, CpuAnalyzeOptions,
+    CpuService, DatasetReport, DetectOptions, DetectReport, DiagnoseOptions, DiagnoseReport,
+    DiagnosisService, DiagnosticOperation, DiagnosticService, DiffMode, DoctorReport, EntityRef,
+    EntityType, GcAnalyzeOptions, GcService, GenerateOptions, HypothesisLine, ImportRequest,
+    InspectReport, LockAnalysisReport, LockAnalyzeOptions, LockService, MemoryAnalyzeOptions,
+    MemoryService, MonitorSampleReport, MonitorSeriesReport, MonitorService, MonitorSource,
+    MonitorWatchReport, PackageError, PackageReadiness, PackageRole, ParityCounters, PlanLine,
+    ScenarioSummary, ServiceOptions, SignalBinding, SignalSlot, SnapshotDto, TaskDto,
+    ThreadAnalysisReport, ThreadAnalyzeOptions, ThreadService, TimelineOptions, TimelineService,
+    TraceAnalysisReport, TraceAnalyzeOptions, TraceService, UpgradePackage, CHECKSUM_INDEX_NAME,
+    EIGHT_PACKAGE_ITEMS, MANIFEST_FILE_NAME,
 };
 // P9 Stage 8 / C10（入口文档 **D-338**）：11 份渲染器已从 application 拆到 jpa-report，
 // 本入口直接从渲染层取文本出口——「CLI 与 Desktop 共用同一份渲染函数」这条保证
@@ -41,9 +44,10 @@ use jpa_contracts::tool::ResultStatus;
 use jpa_contracts::version::ProductVersionInfo;
 use jpa_contracts::{ProgressSink, TaskOutcome, TaskProgress};
 use jpa_kernel::{AuditCorrelationId, DatasetId, ExitCode, JpaError, Severity, TaskId, Timestamp};
+use jpa_report::diagnosis::{next_collection_checklist, CHECKLIST_PROVENANCE};
 use jpa_report::{
     AnomalyReport, CpuReport, DiagnosticReport, GcReport, LockReport, MemoryReport, MonitorReport,
-    ReportFormat, RootCauseReport, ThreadReport, TraceReport,
+    ReportFormat, RootCauseReport, ThreadReport, TimelineReportRenderer, TraceReport,
 };
 
 /// 安装带字节计数的全局分配器（WP-P1-007）。
@@ -91,7 +95,11 @@ enum Command {
     /// 输出版本、schema 与模块清单
     Version,
     /// 运行环境自检（配置、目录、存储、线程池、策略）
-    Doctor,
+    Doctor {
+        /// 全量输出 19 档退出码速查表（缺省只给本次用到的与最常见三档）
+        #[arg(long)]
+        verbose: bool,
+    },
     /// 配置查看与修改
     #[command(subcommand)]
     Config(ConfigCommand),
@@ -589,6 +597,43 @@ enum ReportCommand {
         #[arg(long, value_name = "PATH")]
         out: Option<PathBuf>,
     },
+    /// 跨快照时间轴聚合（**M3**）：读多份**已分析 JSON**，不重跑分析
+    Timeline {
+        /// 内存分析报告 JSON（`jpa report memory --format json --out x.json` 的产物），可重复给
+        #[arg(long, value_name = "PATH", num_args = 1..)]
+        memory: Vec<PathBuf>,
+        /// 线程分析报告 JSON，可重复给
+        #[arg(long, value_name = "PATH", num_args = 1..)]
+        thread: Vec<PathBuf>,
+        /// 报告格式 json|md|markdown；缺省时 `--json` 取 json、否则取 markdown
+        #[arg(long, value_name = "FMT")]
+        format: Option<String>,
+        /// 写入文件；缺省写 stdout
+        #[arg(long, value_name = "PATH")]
+        out: Option<PathBuf>,
+    },
+    /// 一键装订综合诊断报告（**M5**，痛点 20）：只读**已落盘产物**，不重跑分析
+    Generate {
+        /// 内存域产物（`jpa report memory` 的 `.json` 与/或 `.md`），可重复给
+        #[arg(long, value_name = "PATH", num_args = 1..)]
+        hprof: Vec<PathBuf>,
+        /// 线程域产物（`jpa report thread` 的 `.json` 与/或 `.md`），可重复给
+        #[arg(long, value_name = "PATH", num_args = 1..)]
+        thread_dump: Vec<PathBuf>,
+        /// 根因域产物（`jpa report root-cause --format markdown` 的正文），可重复给。
+        /// 不给时「根因」段照旧渲染但只有一行缺席说明——**不静默少一段**
+        #[arg(long, value_name = "PATH", num_args = 1..)]
+        root_cause: Vec<PathBuf>,
+        /// 症状申报（取值同 `diagnose --symptom` 十档）；省略则走 M2 嗅探
+        #[arg(long, value_name = "CLASS")]
+        symptom: Option<String>,
+        /// 报告格式 json|md|markdown；缺省时 `--json` 取 json、否则取 markdown
+        #[arg(long, value_name = "FMT")]
+        format: Option<String>,
+        /// 写入文件；缺省写 stdout
+        #[arg(long, value_name = "PATH")]
+        out: Option<PathBuf>,
+    },
     /// 导出 11 项业务计数（DoD1 双入口对齐用）
     Counters,
 }
@@ -765,12 +810,20 @@ struct RootCauseAnalyzeArgs {
     /// 目标半径（§5.3 六档）：必填，退化档（如把整个应用当 JVM 实例）带告警
     #[arg(long, value_name = "SCOPE")]
     scope: String,
-    /// 问题陈述（§4.1 必填，也是症状反查的唯一入口）
+    /// 问题陈述（§4.1 必填）。不给 `--symptom`/`--sniff-symptom` 时它是症状反查的唯一入口
     #[arg(long, value_name = "TEXT")]
     problem: String,
-    /// 症状分类；缺省由问题陈述反查，认不出即报错（本层不猜症状）
+    /// 症状分类；缺省由问题陈述反查，认不出即报错（本层不猜症状）。与 `--sniff-symptom` 互斥
     #[arg(long, value_name = "CLASS")]
     symptom: Option<String>,
+    /// 从已分析产物嗅探症状（**M2**，痛点 12）：只读 `jpa report <域> --format json` 的产物，
+    /// 不重跑分析。命中的症状是工具推断而非用户申报，结论态上限因此压到 POSSIBLE
+    #[arg(long, conflicts_with = "symptom")]
+    sniff_symptom: bool,
+    /// 嗅探输入（可重复）：`jpa report memory|thread|lock --format json` 落盘的 JSON。
+    /// 同域给多份时按**最后一份**判定（观测面与报告是 1:1，跨份聚合走 `jpa report timeline`）
+    #[arg(long, value_name = "PATH", requires = "sniff_symptom")]
+    sniff_input: Vec<std::path::PathBuf>,
     /// 问题窗口起点（epoch 毫秒）
     #[arg(long, value_name = "MS")]
     from: i64,
@@ -873,6 +926,8 @@ impl RootCauseAnalyzeArgs {
                 .as_deref()
                 .map(|text| jpa_application::parse_symptom_class(operation, text))
                 .transpose()?,
+            sniff_symptom: self.sniff_symptom,
+            sniff_inputs: self.sniff_input.clone(),
             window: (self.from, self.to),
             baseline,
             anomaly_refs: self.anomaly.clone(),
@@ -1007,7 +1062,7 @@ struct RootCauseRelateArgs {
     /// 关系类型（§7.7 七类：SUPPORTS|CONTRADICTS|QUALIFIES|INDEPENDENT_OF|CORRELATED_WITH|DUPLICATES|DERIVED_FROM）
     #[arg(long, value_name = "KIND")]
     kind: String,
-    /// 这条关系的质量档：不得高于证据自身的档（质 量注水会当场判红，**R-75**）
+    /// 这条关系的质量档：不得高于证据自身的档（质量注水会当场判红，**R-75**）
     #[arg(long, value_name = "STATE")]
     quality: String,
     /// 为什么这条证据支持/反驳这个假设（进 `evidence_relation.explanation`）
@@ -1184,15 +1239,42 @@ struct MemoryAnalyzeArgs {
     /// 过去这个旋钮根本不存在，报告打印的预算与实际生效的预算是两个数）
     #[arg(long, value_name = "BYTES")]
     memory_limit: Option<u64>,
+    /// 基线快照（**M3**）：给出后报告多出 `cross_dump` 段与候选走势。
+    ///
+    /// 它不是免费旋钮：成本 = **两次完整分析**（两份都要重解析 + 重建图 +
+    /// 重建支配树），本轮没有持久化边表。`--policy` / `--top` / `--memory-limit`
+    /// 同时作用于两侧，不接受分开调；与 `--file` 指同一份文件时退 2。
+    #[arg(long, value_name = "PATH")]
+    baseline: Option<PathBuf>,
+    /// 补充的单例类观察规则（可重复）：`CLASS=MAX`；`!CLASS=MAX` 才允许覆盖内置上限。
+    ///
+    /// 内置表先匹配，未命中才轮到本项；与内置同名且未加 `!` 的条目会被丢弃并在
+    /// 报告 caveats 里点名（静默采纳等于静默改写内置口径）。配置文件层的
+    /// `analysis.singleton_rules` 同样生效，同名时本 flag 优先。
+    #[arg(long = "extra-singleton-rule", value_name = "CLASS=MAX")]
+    extra_singleton_rule: Vec<String>,
 }
 
 impl MemoryAnalyzeArgs {
     /// 参数文本 → 服务层选项。`operation` 只用于错误归属。
-    fn to_options(&self, operation: &str) -> Result<MemoryAnalyzeOptions, JpaError> {
+    ///
+    /// `config_rules` 必须是配置层里的那份（两个调用点共用，否则
+    /// `jpa memory analyze` 与 `jpa report memory` 的规则口径会分叉）。
+    fn to_options(
+        &self,
+        operation: &str,
+        config_rules: &[String],
+    ) -> Result<MemoryAnalyzeOptions, JpaError> {
         let mut options = MemoryAnalyzeOptions {
             file: self.file.clone(),
             top: self.top,
             big_threshold_bytes: self.big_threshold,
+            baseline_file: self.baseline.clone(),
+            extra_singleton_rules: jpa_application::parse_singleton_rules(
+                config_rules,
+                &self.extra_singleton_rule,
+                operation,
+            )?,
             ..MemoryAnalyzeOptions::default()
         };
         if let Some(text) = &self.policy {
@@ -1302,6 +1384,11 @@ struct ThreadAnalyzeArgs {
     /// 第二份快照路径；缺省时生命周期段不产出迁移
     #[arg(long, value_name = "PATH")]
     second_file: Option<PathBuf>,
+    /// 补充的池命名模式（可重复）：`*` 任意一段、`#` 一段数字，**不是正则**。
+    ///
+    /// 内置表先匹配，未命中才轮到本项；两条都没命中才退回通用切分。
+    #[arg(long = "extra-pool-prefix", value_name = "PATTERN")]
+    extra_pool_prefix: Vec<String>,
 }
 
 impl ThreadAnalyzeArgs {
@@ -1309,6 +1396,7 @@ impl ThreadAnalyzeArgs {
         ThreadAnalyzeOptions {
             file: self.file.clone(),
             second_file: self.second_file.clone(),
+            extra_pool_prefix: self.extra_pool_prefix.clone(),
         }
     }
 }
@@ -1433,6 +1521,11 @@ impl ErrorBody {
 }
 
 fn main() -> ProcessExitCode {
+    // **R6**：在解析参数之前先把控制台输出码页条件性地切成 UTF-8（痛点 18）。
+    // 闸门三条都在 `jpa_kernel::console` 里：非 Windows / 已是 65001 / stdout 不是
+    // tty 且未显式强制 ⇒ 一个字节都不动，所以 `parity.rs` 的字节断言与
+    // 「stderr 为空」不会被本行影响。切不动也只是静默降级，不阻断命令。
+    let _ = console_switch();
     // clap 的解析错误按 JPA-06-002 §23.1 归入 2（用法错误），
     // 且必须写 stderr，不能污染 `--json` 的 stdout。
     let cli = match Cli::try_parse() {
@@ -1718,7 +1811,7 @@ fn run(cli: &Cli) -> Result<Outcome, JpaError> {
                 })
             }
         }
-        Command::Doctor => {
+        Command::Doctor { verbose } => {
             let report = service.doctor();
             let code = report.exit_code();
             if cli.json {
@@ -1726,7 +1819,7 @@ fn run(cli: &Cli) -> Result<Outcome, JpaError> {
             } else {
                 Ok(Outcome {
                     exit_code: code,
-                    text: render_doctor(&report),
+                    text: render_doctor(&report, *verbose),
                 })
             }
         }
@@ -3114,6 +3207,77 @@ fn run_report(
             let counters = service.snapshot_counters(None);
             Ok(Outcome::json_only(cli, ExitCode::Success, &counters))
         }
+        ReportCommand::Timeline {
+            memory,
+            thread,
+            format,
+            out,
+        } => {
+            let format = resolve_report_format(format.as_deref(), cli.json, "report.timeline")?;
+            // 本命令不调任何 `*Service::analyze`：它只读已落盘的分析产物（M3 的
+            // 成本纪律）。取数与排轴全在 `TimelineService`，本层只做输入输出适配。
+            let report = TimelineService::new().aggregate(&TimelineOptions {
+                memory: memory.clone(),
+                thread: thread.clone(),
+            })?;
+            let code = report.exit_code;
+            let document = TimelineReportRenderer::new(&report)
+                .generated_at(Timestamp::now().unix_millis())
+                .render(format);
+            let text = write_or_return(
+                "report.timeline",
+                &document,
+                out.as_deref(),
+                format,
+                code.as_i32(),
+            )?;
+            Ok(Outcome {
+                exit_code: code,
+                text,
+            })
+        }
+        ReportCommand::Generate {
+            hprof,
+            thread_dump,
+            root_cause,
+            symptom,
+            format,
+            out,
+        } => {
+            let format = resolve_report_format(format.as_deref(), cli.json, "report.generate")?;
+            // 申报的症状类必须是十档之一：拼错的标签一旦被装订成「已申报」，
+            // 读者就会把它当成一条真症状结论。本层不猜症状（同 `diagnose --symptom`），
+            // 省略时由 `CompositeService` 走 M2 嗅探并标 `SNIFFED`。
+            let symptom = symptom
+                .as_deref()
+                .map(|text| parse_symptom_class("report.generate --symptom", text))
+                .transpose()?
+                .map(|class| class.label().to_string());
+            // 本命令不调任何 `*Service::analyze` 也不解 .hprof / .txt：计划 M5 的
+            // C 方案——它只把已落盘产物装订成一份文档，成本是一次文件读取。
+            let outcome = CompositeService::new().generate(&GenerateOptions {
+                hprof: hprof.clone(),
+                thread_dump: thread_dump.clone(),
+                root_cause: root_cause.clone(),
+                symptom,
+            })?;
+            let code = outcome.exit_code;
+            let document = outcome
+                .report
+                .render(format, Timestamp::now().unix_millis());
+            // `--out` 路径走 `fs::write`：UTF-8 无 BOM 直落磁盘，不经过控制台码页
+            let text = write_or_return(
+                "report.generate",
+                &document,
+                out.as_deref(),
+                format,
+                code.as_i32(),
+            )?;
+            Ok(Outcome {
+                exit_code: code,
+                text,
+            })
+        }
         ReportCommand::Cpu { args, format, out } => {
             // 格式缺省值由 `--json` 派生：脚本要 JSON、人要 Markdown。
             // 但 `--json` 下不接受非 JSON 格式——JPA-06-002 §23 要求那时 stdout 必须是
@@ -3142,7 +3306,10 @@ fn run_report(
         }
         ReportCommand::Memory { args, format, out } => {
             let format = resolve_report_format(format.as_deref(), cli.json, "report.memory")?;
-            let options = args.to_options("report.memory")?;
+            // 配置层的补充规则必须一起送：否则 `jpa report memory` 与
+            // `jpa memory analyze` 对同一份快照会给出不同的咨询段。
+            let config_rules = service.config().analysis.singleton_rules;
+            let options = args.to_options("report.memory", &config_rules)?;
             let report = MemoryService::from_service(service)?.analyze(&options)?;
             let code = report.exit_code;
             let document = MemoryReport::new(&report)
@@ -3464,6 +3631,16 @@ fn resolve_report_format(
     }
 }
 
+/// **R6**：控制台码页切换的结局（进 `main` 起始处算一次，后续只读）。
+///
+/// 做成 `OnceLock` 而不是局部变量：入口有十几条返回路径，而话术需要知道
+/// 「本进程到底动没动终端码页」；重算会重复调 FFI，也会给「两次结果不同」留口子。
+fn console_switch() -> jpa_kernel::ConsoleSwitch {
+    static SWITCH: std::sync::OnceLock<jpa_kernel::ConsoleSwitch> = std::sync::OnceLock::new();
+    *SWITCH
+        .get_or_init(|| jpa_kernel::switch_console_output_to_utf8(std::io::stdout().is_terminal()))
+}
+
 /// 报告落盘或回 stdout：落盘时 stdout 只带回执（整份报告再打一遍会让管道行数翻倍）。
 fn write_or_return(
     operation: &str,
@@ -3489,7 +3666,30 @@ fn write_or_return(
                 code
             ))
         }
-        None => Ok(document.to_string()),
+        None => {
+            // **R6** 的另一半：给人读的报告补一句编码去向。这一行只写 stderr，
+            // 且只在 stdout 真是终端时写——测试里 stdout 是管道，写 stderr 会破
+            // `parity.rs` 的「stderr 为空」与「stdout 单一文档」两条断言。
+            if matches!(format, ReportFormat::Markdown) && std::io::stdout().is_terminal() {
+                let note = match console_switch() {
+                    jpa_kernel::ConsoleSwitch::Switched { previous } => {
+                        format!("已将控制台输出码页从 {previous} 切到 65001（UTF-8）")
+                    }
+                    jpa_kernel::ConsoleSwitch::AlreadyUtf8 => {
+                        "控制台已是 UTF-8（65001）".to_string()
+                    }
+                    jpa_kernel::ConsoleSwitch::Failed => {
+                        "控制台拒绝切换码页（已静默降级，不影响报告内容）".to_string()
+                    }
+                    other => format!("本进程未改动控制台码页（{}）", other.label()),
+                };
+                eprintln!(
+                    "提示：{note}。要把报告固定存成 UTF-8（无 BOM）而不受终端码页影响，\
+                     请加 `--out FILE`。"
+                );
+            }
+            Ok(document.to_string())
+        }
     }
 }
 
@@ -3634,11 +3834,12 @@ fn run_memory(
     let memory = MemoryService::from_service(service)?;
     match sub {
         MemoryCommand::Analyze { args } => {
-            // 魔数不匹配时在入口层提前给出可读错误（parser 的错误更底层）。
-            if jpa_application::looks_like_hprof(&args.file) {
-                // 继续走服务；这里不拦截，魔数检查只用于错误话术增强。
-            }
-            let options = args.to_options("memory.analyze")?;
+            // L5（痛点 17）：现场见过 `xxx.hpro`（少一个 f）。识别以内容为准是对的，
+            // 但「识别 OK 且无提醒」会让用户以为工具默认了命名。提醒只走 **stderr**：
+            // 不改 exit_code、不改 JSON data（JPA-06-002 §23 stdout 纯净纪律）。
+            warn_on_hprof_extension(&args.file);
+            let config_rules = service.config().analysis.singleton_rules;
+            let options = args.to_options("memory.analyze", &config_rules)?;
             let report = memory.analyze(&options)?;
             let code = report.exit_code;
             Ok(if cli.json {
@@ -3650,6 +3851,42 @@ fn run_memory(
                 }
             })
         }
+    }
+}
+
+/// L5（痛点 17）：扩展名与内容不符时的 stderr 提醒。
+///
+/// 两个方向都说：内容确是 HPROF 但后缀不是 `.hprof`（现场常见的手滑截断），
+/// 和后缀是 `.hprof` 但文件头没有魔数。两者都**只提醒不拦**：判定仍由内容给出，
+/// 改名不会改变任何结论（JPA-07-004 §6.1 第 6 级线索）。
+fn warn_on_hprof_extension(path: &Path) {
+    if !path.is_file() {
+        // 路径根本不在：服务侧会说「文件不存在」，这里不叠加提醒。
+        return;
+    }
+    let name = path.file_name().map_or_else(
+        || path.display().to_string(),
+        |value| value.to_string_lossy().to_string(),
+    );
+    let extension_is_hprof = path
+        .extension()
+        .and_then(|value| value.to_str())
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("hprof"));
+    let content_is_hprof = jpa_application::looks_like_hprof(path);
+    if content_is_hprof && !extension_is_hprof {
+        eprintln!(
+            "jpa: 提醒：`{name}` 的扩展名不是 `.hprof`，但文件头确是 HPROF——分析照常进行\n\
+             jpa: （判定以内容为准，改名不会改变结果）；若还要交给按扩展名路由的外部工具，\n\
+             jpa:   建议归档时重命名为 `{stem}.hprof`。",
+            stem = path
+                .file_stem()
+                .map_or_else(|| name.clone(), |value| value.to_string_lossy().to_string()),
+        );
+    } else if !content_is_hprof && extension_is_hprof {
+        eprintln!(
+            "jpa: 提醒：`{name}` 的扩展名是 `.hprof`，但文件头没有 `JAVA PROFILE 1.0.` 魔数——\n\
+             jpa:   下面的结果/失败口径均以内容为准，重命名不会让它变成 heap dump。",
+        );
     }
 }
 
@@ -4366,6 +4603,20 @@ fn analyze_brief(report: &AnalysisReport) -> String {
         report.conclusion_confidence,
         yes_no(report.actionable)
     ));
+    // **M2**：「结论态 POSSIBLE」有两种读法——证据只到这，或被嗅探压到这。压档理由
+    // 只留在下面的「限制」行里容易被跳过，故在结论态同处点名来源。判据与
+    // `report/src/diagnosis.rs` 的 `## 症状来源` 段读同一份 `symptom_sniffing`，
+    // 两面不可能给出两种说法。
+    if let Some(sniffing) = &report.symptom_sniffing {
+        let used = sniffing.inputs.iter().filter(|row| row.used).count();
+        out.push_str(&format!(
+            "- 症状来源：{}（{} 份输入中 {used} 份参与判定，选中 {}）\n  {}\n",
+            sniffing.source,
+            sniffing.inputs.len(),
+            sniffing.selected,
+            sniffing.cap_note
+        ));
+    }
     out.push_str(&format!(
         "- 主因：{}\n",
         report
@@ -4395,6 +4646,15 @@ fn analyze_brief(report: &AnalysisReport) -> String {
     out.push_str(&format!("\n## 证据缺口（{} 条）\n\n", report.gaps.len()));
     for gap in &report.gaps {
         out.push_str(&format!("- {gap}\n"));
+    }
+    // L4（痛点 14）：终端摘要与报告 markdown 共用同一派生函数，两面措辞不漂移。
+    let checklist = next_collection_checklist(report);
+    if !checklist.is_empty() {
+        out.push_str("\n## 下次采集清单\n\n");
+        for item in &checklist {
+            out.push_str(&format!("- {item}\n"));
+        }
+        out.push_str(&format!("\n{}\n", CHECKLIST_PROVENANCE));
     }
     out
 }
@@ -4985,8 +5245,117 @@ fn thread_brief(focus: &str, report: &ThreadAnalysisReport) -> String {
             }
         }
     }
+    // L3：计时表故意放在 `match focus` 之外——四个剖面共用同一次折叠结果。拆到各
+    // 分支里渲染的话，任一遗漏就直接破「四命令同源」这条硬约束。
+    if let Some(rows) = report.lifecycle.threads.as_deref() {
+        out.push_str("\n## 线程计时（cpu / elapsed，四剖面同源）\n\n");
+        out.push_str(&format!(
+            "- 至少有一项计数的线程 {}；本表 {} 行（{}）\n",
+            report.lifecycle.threads_with_counters.unwrap_or(0),
+            rows.len(),
+            if report.lifecycle.threads_are_top_n == Some(true) {
+                "按 cpu 降序取前 N，余下未列"
+            } else {
+                "全量"
+            }
+        ));
+        out.push_str("- 两个值读自 dump 头行，是累计状态量：只用于排序定位，不参与时序对齐\n\n");
+        out.push_str(
+            "| 线程 | 状态 | cpu_ms | elapsed_ms | 依据 |\n| :--- | :--- | ---: | ---: | :--- |\n",
+        );
+        for row in rows {
+            out.push_str(&format!(
+                "| {} | {} | {} | {} | {} |\n",
+                row.name,
+                row.state,
+                row.cpu_time_ms
+                    .map_or_else(|| "N/A".to_string(), |value| value.to_string()),
+                row.elapsed_ms
+                    .map_or_else(|| "N/A".to_string(), |value| value.to_string()),
+                row.source,
+            ));
+        }
+    }
+    // M1：栈观测同样放在 `match focus` 之外——四个剖面必须给出同一张表（理由同上）。
+    if let Some(stacks) = report.stacks.as_ref() {
+        out.push_str("\n## 栈观测（栈顶分桶 / 组件指纹 / 同栈共现，四剖面同源）\n\n");
+        out.push_str(&format!(
+            "- 读取范围：线程块 {}（栈帧 {}）；分桶与组件按最后一份快照统计\n",
+            stacks.scanned_threads, stacks.scanned_frames
+        ));
+        out.push_str(&format!(
+            "- 栈顶形态：{}\n",
+            brief_count_list(&stacks.wait_buckets)
+        ));
+        out.push_str(&format!(
+            "- 组件命中：{}\n",
+            brief_count_list(&stacks.components)
+        ));
+        out.push_str(&format!(
+            "- 事务边界帧与远程读写帧同栈的线程 {} 条；命中池命名模式的线程 {} 条\n",
+            stacks.co_occurrence_threads, stacks.pool_pattern_hits
+        ));
+        if !stacks.extra_pool_prefixes.is_empty() {
+            out.push_str(&format!(
+                "- 补充模式：{}\n",
+                stacks.extra_pool_prefixes.join("、")
+            ));
+        }
+        out.push_str(&format!("- {}\n", stacks.note));
+        if stacks.observations.is_empty() {
+            out.push_str("- 本批栈里没有命中已知模式（未命中不等于不存在）\n");
+        } else {
+            out.push_str(&format!(
+                "- 明细 {} 行（{}）\n\n",
+                stacks.observations.len(),
+                if stacks.truncated {
+                    "按累计 cpu 降序取前 50，余下未列；计数不受截断影响"
+                } else {
+                    "全量"
+                }
+            ));
+            out.push_str(
+                "| 线程 | 栈顶 | 组件 | 事务帧 | 读写帧 | 共现 | 依据 |\n\
+                 | :--- | :--- | :--- | ---: | ---: | :--- | :--- |\n",
+            );
+            for row in &stacks.observations {
+                out.push_str(&format!(
+                    "| {} | {} | {} | {} | {} | {} | {} |\n",
+                    row.thread,
+                    row.wait_bucket,
+                    if row.components.is_empty() {
+                        "N/A".to_string()
+                    } else {
+                        row.components.join("/")
+                    },
+                    row.transactional_frame_idx
+                        .map_or_else(|| "N/A".to_string(), |value| value.to_string()),
+                    row.remote_io_frame_idx
+                        .map_or_else(|| "N/A".to_string(), |value| value.to_string()),
+                    if row.co_occurrence {
+                        "同栈"
+                    } else {
+                        "未同栈"
+                    },
+                    row.basis,
+                ));
+            }
+        }
+    }
     push_notes(&mut out, &report.notes);
     out
+}
+
+/// 把 `(标签, 条数)` 清单折成一行文本；空清单给 `N/A` 而不是空字符串。
+fn brief_count_list(items: &[(String, usize)]) -> String {
+    if items.is_empty() {
+        return "N/A".to_string();
+    }
+    items
+        .iter()
+        .map(|(label, count)| format!("{label} {count}"))
+        .collect::<Vec<_>>()
+        .join("；")
 }
 
 /// 锁报告的人读摘要。
@@ -5326,6 +5695,19 @@ fn memory_brief(report: &jpa_application::MemoryAnalysisReport) -> String {
         "大集合候选：{} 条（shallow 近似，不等于集合元素数）\n",
         report.big_collections.len()
     ));
+    // 咨询段排在候选段之前，与 `jpa-report` 的 Markdown 同一顺序。
+    // 条数拆成「内置 / 补充」两个口径：只给一个总数，读者分不清本轮到底有没有补表。
+    let from_user = report
+        .singleton_observations
+        .iter()
+        .filter(|o| o.source != jpa_application::RuleSource::Builtin)
+        .count();
+    out.push_str(&format!(
+        "单例观察：{} 条（其中调用方规则命中 {} 条；补充规则 {} 条已参与对照，覆盖面与内置表清单见 caveats）\n",
+        report.singleton_observations.len(),
+        from_user,
+        report.singleton_rules_extra.len(),
+    ));
     if report.leak_candidates.is_empty() {
         out.push_str("泄漏候选：未触发任何启发式（只出候选，不下结论）\n");
     } else {
@@ -5470,6 +5852,16 @@ struct InspectDto {
     /// Full / Compatible / Experimental / Unsupported
     version_support: String,
     confidence: String,
+    /// 文件头声明的采集时刻（epoch 毫秒）；格式内无可靠来源时缺省
+    #[serde(skip_serializing_if = "Option::is_none")]
+    header_timestamp_ms: Option<u64>,
+    /// 同一时刻的 ISO-8601 UTC 渲染（与 ms 双列，方便人读也方便脚本）
+    #[serde(skip_serializing_if = "Option::is_none")]
+    header_timestamp_iso: Option<String>,
+    /// 同一时刻的本机时区渲染（痛点 1 要的是「UTC 与本地双列」）；本机无时区数据时
+    /// 整个缺省，绝不拿写死的 +08:00 充数
+    #[serde(skip_serializing_if = "Option::is_none")]
+    header_timestamp_local_iso: Option<String>,
     capabilities: BTreeMap<String, bool>,
     validation_ok: bool,
     estimated_records: Option<u64>,
@@ -5577,6 +5969,15 @@ fn inspect_dto(report: &InspectReport) -> InspectDto {
         format_version: report.format_version.clone(),
         version_support: report.version_support.label().to_string(),
         confidence: report.confidence.to_string(),
+        header_timestamp_ms: report.header_timestamp_ms,
+        header_timestamp_iso: report.header_timestamp_ms.map(|ms| {
+            jpa_application::telemetry::iso8601_utc(Some(i64::try_from(ms).unwrap_or(i64::MAX)))
+        }),
+        header_timestamp_local_iso: report.header_timestamp_ms.and_then(|ms| {
+            i64::try_from(ms)
+                .ok()
+                .and_then(jpa_application::telemetry::iso8601_local)
+        }),
         capabilities: BTreeMap::from([
             ("streaming".to_string(), report.capabilities.streaming),
             ("incremental".to_string(), report.capabilities.incremental),
@@ -5708,6 +6109,15 @@ fn render_inspect(report: &InspectReport) -> String {
             "版本档位：{}，数据集类型：{}",
             dto.version_support, dto.suggested_dataset_type
         ),
+        match (&dto.header_timestamp_iso, dto.header_timestamp_ms) {
+            (Some(iso), Some(ms)) => match &dto.header_timestamp_local_iso {
+                Some(local) => format!("采集时刻：{iso}｜本地 {local}（文件头 epoch ms {ms}）"),
+                None => format!(
+                    "采集时刻：{iso}（本机无时区数据，不出本地列；文件头 epoch ms {ms}）"
+                ),
+            },
+            _ => "采集时刻：未在文件内声明（不以 mtime 顶替）".to_string(),
+        },
         format!(
             "能力：{}",
             dto.capabilities
@@ -5724,15 +6134,27 @@ fn render_inspect(report: &InspectReport) -> String {
             yn(dto.traceability.line_number),
             yn(dto.traceability.immutable_source)
         ),
-        format!(
-            "扩展名：{}（与内容{}）",
-            dto.extension_formats.join("/"),
-            match dto.extension_agrees {
-                Some(true) => "一致",
-                Some(false) => "不一致，以内容为准",
-                None => "未参与判定",
-            }
-        ),
+        // L5（痛点 17）：不一致那一行要把「以什么为准 + 要不要改名」说完，
+        // 只写「不一致」半句等于让用户自己猜下一步。
+        match dto.extension_agrees {
+            Some(true) => format!(
+                "扩展名：{}（与内容一致）",
+                if dto.extension_formats.is_empty() {
+                    "无".to_string()
+                } else {
+                    dto.extension_formats.join("/")
+                }
+            ),
+            Some(false) => format!(
+                "扩展名：{}（与内容不一致：识别以内容为准，本次判定与导入不受影响；若下游工具按扩展名路由（如归档为 `*.hprof`），建议改名后重新体检）",
+                if dto.extension_formats.is_empty() {
+                    "未登记（无解析器认领该后缀）".to_string()
+                } else {
+                    dto.extension_formats.join("/")
+                }
+            ),
+            None => "扩展名：未参与判定（§6.1 第 6 级线索只在内容证据不足时补足）".to_string(),
+        },
         format!(
             "校验：{}，预估记录数 {}",
             yn(dto.validation_ok),
@@ -5740,21 +6162,23 @@ fn render_inspect(report: &InspectReport) -> String {
                 .map(|count| count.to_string())
                 .unwrap_or_else(|| "未知".to_string())
         ),
-        format!(
-            "结论：{}",
-            if dto.ready {
-                "可直接导入".to_string()
-            } else {
-                "不可导入".to_string()
-            }
-        ),
     ];
+    // L5（痛点 17）：识别/校验侧的结论性问题（含 EXTENSION_MISMATCH）逐条列出，
+    // 排在「结论」之前：`| tail -1` 仍拿到可用性那一行（本函数的既有纪律）。
     for issue in &dto.issues {
         lines.push(format!("  [{}] {}", issue.severity, issue.message));
     }
     for note in &dto.notes {
         lines.push(format!("  备注：{note}"));
     }
+    lines.push(format!(
+        "结论：{}",
+        if dto.ready {
+            "可直接导入"
+        } else {
+            "不可导入"
+        }
+    ));
     lines.join("\n")
 }
 
@@ -5841,7 +6265,7 @@ fn yn(value: bool) -> &'static str {
     }
 }
 
-fn render_doctor(report: &DoctorReport) -> String {
+fn render_doctor(report: &DoctorReport, verbose: bool) -> String {
     let mut lines = Vec::new();
     lines.push(format!(
         "JPA {} (schema v{}, rustc {})",
@@ -5863,5 +6287,45 @@ fn render_doctor(report: &DoctorReport) -> String {
         report.failed,
         report.exit_code().as_i32()
     ));
+    // L6（痛点 19）：把退出码含义搬到用户看得见的地方。rc=17 不是失败这件事
+    // 写在规范里没人翻，写在本轮输出末尾才会被读到。
+    lines.push(exit_code_table(report, verbose));
+    lines.join("\n")
+}
+
+/// 退出码速查表（零新数据源：遍历 [`ExitCode::ALL`] 的既有码值 / 标签 / guidance）。
+///
+/// 缺省只列本次调用实际用到的码值 + 最常见三档（0 / 2 / 17），`--verbose` 全量 19 档：
+/// 自检输出本身已经很长，把 19 行压到 4 行才能让人读到重点。
+fn exit_code_table(report: &DoctorReport, verbose: bool) -> String {
+    let mut rows: Vec<ExitCode> = if verbose {
+        ExitCode::ALL.to_vec()
+    } else {
+        [
+            ExitCode::Success,
+            ExitCode::UsageError,
+            ExitCode::PartialSuccess,
+            report.exit_code(),
+        ]
+        .to_vec()
+    };
+    rows.sort_by_key(|code| code.as_i32());
+    rows.dedup();
+    let mut lines = vec!["退出码速查表（JPA-06-002 §23.1）：".to_string()];
+    for code in rows {
+        lines.push(format!(
+            "  {:>2} {:<22} {}",
+            code.as_i32(),
+            code.label(),
+            code.guidance()
+        ));
+    }
+    if !verbose {
+        lines.push(
+            "  （其余码值见 `jpa doctor --verbose` 或 docs/JPA-06-002 §23.1；口径问答见 \
+             docs/reports/离线分析口径 FAQ.md）"
+                .to_string(),
+        );
+    }
     lines.join("\n")
 }

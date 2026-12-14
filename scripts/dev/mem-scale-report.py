@@ -90,7 +90,17 @@ BYTES_PER_NODE_CONSERVATIVE = 153.0
 BYTES_PER_NODE_PARSE_ONLY = 27.4
 
 # 已知值域（超出即表头与写入方漂移，比任何数值发现都严重）。
-CALIBERS = {"build", "build_compact", "parse_memory", "parse_stream", "analyze_e2e", "synth_probe"}
+# `streaming-graph` 是 P1 后的产品端到端行（无整份 `bytes.clone()` + 按批投影即弃）；
+# `analyze_e2e` 保留是为了读得懂历史行——两值不得归为同一 series 对比。
+CALIBERS = {
+    "build",
+    "build_compact",
+    "parse_memory",
+    "parse_stream",
+    "analyze_e2e",
+    "streaming-graph",
+    "synth_probe",
+}
 VERDICTS = {"Measured", "Skipped", "Suspicious", "Unavailable"}
 KNOWN_VERDICTS = {"Measured", "Suspicious"}
 # `Skipped` / `Unavailable` 行必须留空的数值列（写入方的 `number()` 覆盖这几列）。
@@ -147,7 +157,7 @@ RULES = [
     (
         "`analyze_e2e / Σ stage` ≥ 1.4",
         "有非流水线开销",
-        "先摘 `bytes.clone()`（`memory_service.rs:136`），比任何并行都便宜",
+        "`bytes.clone()` 已由 P1 摘掉（`GraphSink` 按批投影）；仍 ≥ 1.4 那么先查解析两遍与驻留，再考虑并行",
     ),
     (
         "`stage` 以 `paths_` 开头",
@@ -234,7 +244,8 @@ def fmt(value, digits=1):
 SINGLE_STAGE_CALIBERS = {
     ("build", "StrongOnly"): "双口径对账行，只为分离 UUIDv7 构造成本（D-403）",
     ("parse_stream", "StrongOnly"): "单遍差分臂，只产 parse_pass1（D-404）",
-    ("analyze_e2e", "StrongOnly"): "产品端到端对照行，本就一行",
+    ("analyze_e2e", "StrongOnly"): "历史 caliber（P1 前的流水线），本就一行",
+    ("streaming-graph", "StrongOnly"): "产品端到端对照行（P1 流式流水线），本就一行",
     ("build_compact", "AllReferences"): "policy 旁证只追加一行，避免 policy × tier 笛卡尔积",
 }
 
@@ -676,7 +687,7 @@ def table_rules(shares, exponents, gains, per_node, rows, findings):
                 f"（`{dataset_id}`：`analyze_e2e` = {fmt(e2e)} ms；Σ stage 全量 = "
                 f"{fmt(total_all)} ms ⇒ 比值 {ratio_all:.2f}；Σ stage 产品链路（剔 `paths_*` "
                 f"与 `parse_stream` 差分臂）= {fmt(total)} ms ⇒ 比值 **{ratio:.2f}**。"
-                "e2e 自带重读重解析且含 `bytes.clone()`，**不是**同一次运行 ⇒ 比值只作线索。"
+                "e2e 自带重读重解析，且与分段臂不是同一次运行 ⇒ 比值只作线索。"
                 "判定取产品链路版。）"
             )
             if ratio >= 1.4:

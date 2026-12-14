@@ -1003,6 +1003,10 @@ impl DesktopApp {
         let options = MemoryAnalyzeOptions {
             file,
             top: self.page.top_n(),
+            // 桌面端不开放单例规则旋钮（与下方 Threads 页的池命名模式旋钮同一纪律）：
+            // 用户补充规则只走 CLI `--extra-singleton-rule` 与配置文件
+            // `analysis.singleton_rules` 两个入口，本层靠 `..default()` 保持空，
+            // 内置表的对照与覆盖面披露照旧产出。
             ..MemoryAnalyzeOptions::default()
         };
         match memory.analyze(&options) {
@@ -1033,6 +1037,8 @@ impl DesktopApp {
         let options = ThreadAnalyzeOptions {
             file,
             second_file: self.page.second_path(),
+            // 桌面端暂不开放池命名模式旋钮（CLI `--extra-pool-prefix` 专属）
+            extra_pool_prefix: Vec::new(),
         };
         match thread.analyze(&options) {
             Ok(report) => {
@@ -1246,6 +1252,10 @@ impl DesktopApp {
             scope,
             problem_statement: self.page.problem.trim().to_string(),
             symptom: self.page.symptom(),
+            // 桌面侧本轮不给嗅探旋钮：它需要一个「选 K 份已分析 JSON」的文件
+            // 选择器与一份逐份回执的面板，那是 UI 设计而不是命令透传。
+            sniff_symptom: false,
+            sniff_inputs: Vec::new(),
             window,
             baseline: None,
             anomaly_refs,

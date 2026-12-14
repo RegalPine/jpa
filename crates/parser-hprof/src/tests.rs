@@ -715,6 +715,21 @@ mod tests {
     }
 
     #[test]
+    fn detection_carries_the_header_timestamp_for_cross_dump_timeline() {
+        // L1（痛点 1）：多份 dump 的采集时序还原只能靠文件头时间戳，
+        // 它必须随识别结论一起透出，而不是留在解析器内部。
+        let bytes = minimal_dump(IdentifierSize::Bits64);
+        let detection = Probe::run(&bytes).detection();
+        assert_eq!(
+            detection.source_timestamp_ms,
+            Some(1_700_000_000_000),
+            "魔数成立时采集时刻必须随识别结论穿透"
+        );
+        // 魔数不成立 → 无可靠来源 → None（不得拿垃圾字节充数）
+        assert_eq!(Probe::run(b"not an hprof at all").detection().source_timestamp_ms, None);
+    }
+
+    #[test]
     fn identifier_size_other_than_4_or_8_is_not_defaulted() {
         // 回退到 8 会让一份损坏的 dump 产出「看起来完整」的对象表，比报错危险得多。
         for bad in [0u32, 1, 2, 3, 5, 6, 7, 16, u32::MAX] {

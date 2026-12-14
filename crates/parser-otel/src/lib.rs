@@ -291,6 +291,7 @@ impl Parser for OtelParser {
             version: Some(otlp_format_version()),
             support: VersionSupport::Compatible,
             issues,
+            source_timestamp_ms: None,
         })
     }
 

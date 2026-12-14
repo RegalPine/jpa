@@ -7,6 +7,10 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+/// 综合报告装订用例（**M5**，`jpa report generate` 的组合根）：只读**已落盘产物**
+/// （JSON 走 M3 时间轴与 M2 嗅探取数，Markdown 走正文装订），不重跑分析。
+/// 取数必须落本层——`jpa-report` 是纯渲染层，开不了文件。
+pub mod composite_service;
 pub mod config;
 /// CPU 分析用例（WP-P4-004~008 出口，计划 §Stage 6.1）：取数 → 分析 → 火焰图 → 定性。
 ///
@@ -46,11 +50,19 @@ pub mod monitor_service;
 // 入口 crate 改为直接依 `jpa-report`（计划 §Stage 8「app-cli/desktop/agent-core
 // 改 import」），渲染层的真出口只有一个。
 pub mod service;
+/// 症状嗅探的取数层（**M2**，痛点 12）：把 `jpa report memory|thread|lock` 的已分析
+/// JSON 折成中性观测面喂给 `jpa_analysis_root_cause::symptom_sniffer`。
+/// 规则表与阈值不在本层——向上引 `jpa-report` 的 DTO 会被架构守护判红。
+pub mod symptom_service;
 pub mod telemetry;
 /// 线程分析用例（WP-P6-001~003 + 补交 WP-P3-010/011，P6 计划 §Stage 6.2）：
 /// Thread Dump 文本 → 领域线程/锁实体 → 归一事件 → 等待图 → 死锁候选，
 /// 一次读取同时出「生命周期 / 虚拟线程 / 线程池 / 死锁」四段产品视图。
 pub mod thread_service;
+/// 跨快照时间轴聚合用例（**M3**，`jpa report timeline` 的组合根）：只读
+/// 已分析 JSON（不重跑分析）、折逐份读数与走势、定退出码。JSON 读取必须落在
+/// 本层——`jpa-report` 只依 kernel/domain/analysis-memory，开不了文件。
+pub mod timeline_service;
 /// 调用链分析用例（WP-P6-007~012，P6 计划 §Stage 6.2）：OTLP 文件经
 /// `jpa_data_format::otel` 解到归一层，再映射成领域 Span 跑「树 / 异步上下文 /
 /// 逻辑调用 / 关键路径 / 跨域关联」五件。时间重叠不建边、不伪造父链两条护栏
@@ -71,6 +83,10 @@ pub use jpa_kernel as kernel;
 // 再导出，与 [`diagnosis_service::DetectOptions`] / [`diagnosis_service::AnalyzeOptions`]
 // 的字段类型逐一对应（少递一个，入口层就只能自己 import，那一环就断了）。
 pub use jpa_analysis_anomaly::{domains::Domain, model::MetricUnit, normalizer::Aggregation};
+// **M4 跨项目化**：单例规则的入口类型同样只递名字（同上纪律）——`app-cli` 不依
+// 靠 `jpa-analysis-memory`，它需要 `UserSingletonRule` 装 options、需要 `RuleSource`
+// 区分来源，两者都从本层递出去。
+pub use jpa_analysis_memory::singleton::{RuleSource, UserSingletonRule};
 pub use jpa_analysis_root_cause::{
     context::{AnalysisConstraints, SymptomClass, TargetScope},
     verification::{VerificationMethod, VerificationPlan},
@@ -82,6 +98,7 @@ pub use jpa_domain::{
 };
 pub use jpa_kernel::{IndeterminateReason, QualityState};
 
+pub use composite_service::{CompositeOutcome, CompositeService, GenerateOptions};
 pub use config::{
     layer_candidates_from_env as config_sources, AgentConfig, AnalysisConfig, CollectionConfig,
     DegradationPolicy, DiagnosticsBudget, DiskBudget, JvmConnectionConfig, LogConfig, MemoryBudget,
@@ -124,15 +141,16 @@ pub use import_service::{
 };
 pub use jpa_report::{
     AnomalyReport, CpuReport, DiagnosticReport, GcReport, LockReport, MemoryReport, MonitorReport,
-    ReportFormat, RootCauseReport, ThreadReport, TraceReport,
+    ReportFormat, RootCauseReport, ThreadReport, TimelineReportRenderer, TraceReport,
 };
 pub use lock_service::{
     HotspotRow, LockAnalysisReport, LockAnalyzeOptions, LockContentionSummary, LockGraphSummary,
     LockService, LockViewRow,
 };
 pub use memory_service::{
-    admitted_policy_labels, looks_like_hprof, parse_policy_label, GraphSummary,
-    MemoryAnalysisReport, MemoryAnalyzeOptions, MemoryService, ParseSummary, ReferencePathSummary,
+    admitted_policy_labels, looks_like_hprof, parse_policy_label, parse_singleton_rules,
+    GraphSummary, MemoryAnalysisReport, MemoryAnalyzeOptions, MemoryService, ParseSummary,
+    ReferencePathSummary,
 };
 pub use monitor_service::{
     JvmCapabilityReport, JvmDescribeReport, JvmDivergenceRow, JvmInventoryReport, JvmTargetRow,
@@ -150,6 +168,7 @@ pub use thread_service::{
     LifecycleSummary, PoolRow, PoolSummary, ThreadAnalysisReport, ThreadAnalyzeOptions,
     ThreadService, TransitionSummary,
 };
+pub use timeline_service::{TimelineOptions, TimelineService};
 pub use trace_service::{
     TraceAnalysisReport, TraceAnalyzeOptions, TraceAsyncSummary, TraceLinkSummary,
     TraceLogicalSummary, TracePathSummary, TraceService, TraceSourceSummary, TraceTreeSummary,

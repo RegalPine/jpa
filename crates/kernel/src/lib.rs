@@ -12,16 +12,19 @@
 //! 例：[`Duration`] → `{"value":1500000000,"unit":"NANOSECOND"}`，
 //! [`Severity`] → `"CRITICAL"`。
 //!
-//! unsafe 边界（WP-P1-007）：`procres` 必须调用 `getrusage` / `statvfs` / `getrlimit`
-//! 才能给出**真实** RSS 与磁盘水位（估算值会让资源保护形同虚设，R-15 的根因正是估算）。
-//! 因此 crate 级从 `forbid(unsafe_code)` 降为 `deny(unsafe_code)`，仅 `procres` 模块
-//! 局部 `allow`，且 `tests/unsafe_boundary.rs` 守护「除 `procres.rs` 之外不得出现 unsafe」。
+//! unsafe 边界（WP-P1-007 + R6）：`procres` 必须调用 `getrusage` / `statvfs` / `getrlimit`
+//! 才能给出**真实** RSS 与磁盘水位（估算值会让资源保护形同虚设，R-15 的根因正是估算）；
+//! `console` 必须调用 `GetConsoleOutputCP` / `SetConsoleOutputCP` 才能把 Windows 控制台
+//! 输出码页切成 UTF-8（痛点 18，且不为两个函数拉一个 `windows-sys` 依赖）。
+//! 因此 crate 级从 `forbid(unsafe_code)` 降为 `deny(unsafe_code)`，仅这两个模块局部
+//! `allow`，且 `tests/unsafe_boundary.rs` 守护「除登记过的模块之外不得出现 unsafe」。
 //! 依赖约束相应放宽为：`serde` / `uuid` / `thiserror` / `libc`（仅 unix）。
 
 #![deny(unsafe_code)]
 #![warn(missing_docs)]
 
 mod confidence;
+mod console;
 mod datasize;
 mod duration;
 mod error;
@@ -36,6 +39,10 @@ mod timestamp;
 mod version;
 
 pub use confidence::{Confidence, ConfidenceError, ConfidenceLevel};
+pub use console::{
+    console_output_codepage, force_requested, should_switch, switch_console_output_to_utf8,
+    ConsoleSwitch, CP_UTF8, FORCE_ENV_VAR,
+};
 pub use datasize::{DataSize, DataSizeError, DataUnit};
 pub use duration::{Duration, DurationError, DurationUnit};
 pub use error::{

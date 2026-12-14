@@ -421,6 +421,167 @@ pub const fn is_strong_root(kind: GcRootKind) -> bool {
     )
 }
 
+/// P1（计划 L313–314）：[`build_compact`] 的**增量构造器**。
+///
+/// 存在的理由只有一条：旧入口要求调用方先把 `objects` 行表**整表**交出来，于是千万档
+/// 上「行表（16 B/行）」与「`nodes` 表（[`crate::budget`] 保守口径 153 B/节点）」
+/// 同时驻留；分批喂图后每批行表用完即弃。
+///
+/// **它不是第二套算法**，分批边界不得改变产物，三条纪律：
+///
+/// 1. 超级根在 [`Builder::new`] 就落 idx=0（模块头硬约束 1），与旧入口同位；
+/// 2. [`Builder::push_chunk`] 只做「注册节点 + 暂存边与 root」，`dst` 仍以 objId 存在，
+///    CSR 化全部推迟到 [`Builder::finish`]——因为**后一批的节点可能正是前一批边的目标**，
+///    提前解析会把正常分批读成悬空边；
+/// 3. [`build_compact`] 现在是「一批喂完立刻收尾」的特例（见其函数体），两者共用同一
+///    份代码，结构上不可能分叉；等价性由
+///    `the_incremental_builder_matches_the_one_shot_entry_point_row_for_row` 钉住。
+#[derive(Debug)]
+pub struct Builder {
+    graph: ObjectGraph,
+    policy: ReachabilityPolicy,
+    /// 输入形态的边：`(src_obj_id, dst_obj_id, strength)`，src/dst 都在 `finish` 才定号。
+    staged_edges: Vec<(u64, u64, ReferenceStrength)>,
+    /// 输入形态的 root：`(obj_id, kind)`，同上。
+    staged_roots: Vec<(u64, GcRootKind)>,
+}
+
+impl Builder {
+    /// 开一个增量构造器：立即落虚拟超级根（idx=0），此时图里已有 1 个节点。
+    #[must_use]
+    pub fn new(policy: ReachabilityPolicy) -> Self {
+        let mut graph = ObjectGraph::default();
+        graph.nodes.push(NodeRecord {
+            obj_id: u64::MAX,
+            class_idx: u32::MAX,
+            shallow: 0,
+            kind: NodeKindCode::Unknown,
+            is_root: false,
+            ref_strength: ReferenceStrength::Strong,
+        });
+        Self {
+            graph,
+            policy,
+            staged_edges: Vec::new(),
+            staged_roots: Vec::new(),
+        }
+    }
+
+    /// 追加一批 `(objects_chunk, edges_chunk, roots_chunk)`。
+    ///
+    /// 三张表可以只给其中一张（解析层某批可能只产出边），全空即无操作——**不报错**：
+    /// `BatchWriter` 的分批粒度不由本层决定，拒绝空批会把解析层的批形泄漏成建图契约。
+    /// objId 重复沿用旧入口的 last-wins（后写入者拿到索引），不在这里改成硬拒：
+    /// 那是数据源合规问题，由解析层与 [`build`] 的 `DuplicateObjectId` 负责。
+    pub fn push_chunk(
+        &mut self,
+        objects: &[(u64, u32, NodeKindCode, u32)],
+        edges: &[(u64, u64, ReferenceStrength)],
+        roots: &[(u64, GcRootKind)],
+    ) {
+        for &(obj_id, shallow, kind, class_idx) in objects {
+            let idx = self.graph.nodes.len() as u32;
+            self.graph.obj_to_idx.insert(obj_id, idx);
+            self.graph.nodes.push(NodeRecord {
+                obj_id,
+                class_idx,
+                shallow,
+                kind,
+                is_root: false,
+                ref_strength: ReferenceStrength::Strong,
+            });
+        }
+        self.staged_edges.extend_from_slice(edges);
+        self.staged_roots.extend_from_slice(roots);
+    }
+
+    /// 收尾成图：root 标记 → 悬空对账 → CSR → verdict，顺序与 [`build_compact`] 逐字一致。
+    #[must_use]
+    pub fn finish(self) -> ObjectGraph {
+        let Self {
+            mut graph,
+            policy,
+            staged_edges,
+            staged_roots,
+        } = self;
+        let mut root_keys: Vec<u64> = Vec::new();
+        for &(obj_id, kind) in &staged_roots {
+            root_keys.push(obj_id);
+            if policy_accepts(policy, ReferenceStrength::Strong) && is_strong_root(kind) {
+                if let Some(&idx) = graph.obj_to_idx.get(&obj_id) {
+                    graph.nodes[idx as usize].is_root = true;
+                    graph.root_kind_of.entry(idx).or_insert(kind);
+                }
+            }
+        }
+        root_keys.sort_unstable();
+        root_keys.dedup();
+        let mut pending: Vec<(u32, u64, ReferenceStrength)> =
+            Vec::with_capacity(staged_edges.len() + root_keys.len());
+        for &rk in &root_keys {
+            if graph.obj_to_idx.contains_key(&rk) {
+                pending.push((0, rk, ReferenceStrength::Strong));
+            } else {
+                graph.dangling_edges += 1;
+            }
+        }
+        for &(src_id, dst_id, strength) in &staged_edges {
+            let src_idx = match graph.obj_to_idx.get(&src_id) {
+                Some(&i) => i,
+                None => {
+                    graph.dangling_edges += 1;
+                    continue;
+                }
+            };
+            pending.push((src_idx, dst_id, strength));
+        }
+        pending.sort_by(|a, b| {
+            a.0.cmp(&b.0)
+                .then_with(|| a.1.cmp(&b.1))
+                .then_with(|| strength_rank(a.2).cmp(&strength_rank(b.2)))
+        });
+        graph.csr_offsets = vec![0u32; graph.nodes.len() + 1];
+        graph.csr_edges = Vec::with_capacity(pending.len());
+        graph.edge_strength = Vec::with_capacity(pending.len());
+        let mut cursor = 0usize;
+        for &(src, dst_id, strength) in &pending {
+            while cursor < src as usize {
+                graph.csr_offsets[cursor + 1] = graph.csr_edges.len() as u32;
+                cursor += 1;
+            }
+            if let Some(&dst) = graph.obj_to_idx.get(&dst_id) {
+                graph.csr_edges.push(dst);
+                graph.edge_strength.push(strength);
+                *match strength {
+                    ReferenceStrength::Strong => &mut graph.strength_counts.strong,
+                    ReferenceStrength::Soft => &mut graph.strength_counts.soft,
+                    ReferenceStrength::Weak => &mut graph.strength_counts.weak,
+                    ReferenceStrength::Phantom => &mut graph.strength_counts.phantom,
+                    ReferenceStrength::Internal => &mut graph.strength_counts.internal,
+                    ReferenceStrength::Conditional => &mut graph.strength_counts.conditional,
+                    ReferenceStrength::Unknown => &mut graph.strength_counts.unknown,
+                } += 1;
+            } else {
+                graph.dangling_edges += 1;
+            }
+        }
+        while cursor < graph.nodes.len() {
+            graph.csr_offsets[cursor + 1] = graph.csr_edges.len() as u32;
+            cursor += 1;
+        }
+        let mut notes: Vec<String> = Vec::new();
+        if graph.dangling_edges > 0 {
+            notes.push(format!("{} 条引用悬空", graph.dangling_edges));
+        }
+        graph.verdict = if notes.is_empty() {
+            GraphBuildVerdict::Accepted
+        } else {
+            GraphBuildVerdict::Degraded(notes.join("；"))
+        };
+        graph
+    }
+}
+
 /// 紧凑构造入口（测试 & 上层分析模块自造小图专用）。
 ///
 /// **不**走 `HeapObject` / `ObjectReference` / `GcRoot`——这三者的 identity +
@@ -432,7 +593,9 @@ pub const fn is_strong_root(kind: GcRootKind) -> bool {
 /// - `roots`:   `(obj_id, GcRootKind)`
 ///
 /// 语义与 [`build`] 完全一致：同样落 CSR、同样算悬空、同样发 verdict。仅用于
-/// 单元/集成层的构造图；产品路径**必须**走 [`build`]。
+/// 单元/集成层的构造图；产品路径**必须**走 [`build`]。（这句与现状相反——产品入口
+/// 调的本函数，登记为 **D-403**，本轮不改判，只在此标注；P1 之后本函数是
+/// [`Builder`] 的单批特例。）
 #[must_use]
 pub fn build_compact(
     objects: &[(u64, u32, NodeKindCode, u32)],
@@ -440,101 +603,9 @@ pub fn build_compact(
     roots: &[(u64, GcRootKind)],
     policy: ReachabilityPolicy,
 ) -> ObjectGraph {
-    let mut graph = ObjectGraph::default();
-    graph.nodes.push(NodeRecord {
-        obj_id: u64::MAX,
-        class_idx: u32::MAX,
-        shallow: 0,
-        kind: NodeKindCode::Unknown,
-        is_root: false,
-        ref_strength: ReferenceStrength::Strong,
-    });
-    for &(obj_id, shallow, kind, class_idx) in objects {
-        let idx = graph.nodes.len() as u32;
-        graph.obj_to_idx.insert(obj_id, idx);
-        graph.nodes.push(NodeRecord {
-            obj_id,
-            class_idx,
-            shallow,
-            kind,
-            is_root: false,
-            ref_strength: ReferenceStrength::Strong,
-        });
-    }
-    let mut root_keys: Vec<u64> = Vec::new();
-    for &(obj_id, kind) in roots {
-        root_keys.push(obj_id);
-        if policy_accepts(policy, ReferenceStrength::Strong) && is_strong_root(kind) {
-            if let Some(&idx) = graph.obj_to_idx.get(&obj_id) {
-                graph.nodes[idx as usize].is_root = true;
-                graph.root_kind_of.entry(idx).or_insert(kind);
-            }
-        }
-    }
-    root_keys.sort_unstable();
-    root_keys.dedup();
-    let mut pending: Vec<(u32, u64, ReferenceStrength)> = Vec::new();
-    for &rk in &root_keys {
-        if graph.obj_to_idx.contains_key(&rk) {
-            pending.push((0, rk, ReferenceStrength::Strong));
-        } else {
-            graph.dangling_edges += 1;
-        }
-    }
-    for &(src_id, dst_id, strength) in edges {
-        let src_idx = match graph.obj_to_idx.get(&src_id) {
-            Some(&i) => i,
-            None => {
-                graph.dangling_edges += 1;
-                continue;
-            }
-        };
-        pending.push((src_idx, dst_id, strength));
-    }
-    pending.sort_by(|a, b| {
-        a.0.cmp(&b.0)
-            .then_with(|| a.1.cmp(&b.1))
-            .then_with(|| strength_rank(a.2).cmp(&strength_rank(b.2)))
-    });
-    graph.csr_offsets = vec![0u32; graph.nodes.len() + 1];
-    graph.csr_edges = Vec::with_capacity(pending.len());
-    graph.edge_strength = Vec::with_capacity(pending.len());
-    let mut cursor = 0usize;
-    for &(src, dst_id, strength) in &pending {
-        while cursor < src as usize {
-            graph.csr_offsets[cursor + 1] = graph.csr_edges.len() as u32;
-            cursor += 1;
-        }
-        if let Some(&dst) = graph.obj_to_idx.get(&dst_id) {
-            graph.csr_edges.push(dst);
-            graph.edge_strength.push(strength);
-            *match strength {
-                ReferenceStrength::Strong => &mut graph.strength_counts.strong,
-                ReferenceStrength::Soft => &mut graph.strength_counts.soft,
-                ReferenceStrength::Weak => &mut graph.strength_counts.weak,
-                ReferenceStrength::Phantom => &mut graph.strength_counts.phantom,
-                ReferenceStrength::Internal => &mut graph.strength_counts.internal,
-                ReferenceStrength::Conditional => &mut graph.strength_counts.conditional,
-                ReferenceStrength::Unknown => &mut graph.strength_counts.unknown,
-            } += 1;
-        } else {
-            graph.dangling_edges += 1;
-        }
-    }
-    while cursor < graph.nodes.len() {
-        graph.csr_offsets[cursor + 1] = graph.csr_edges.len() as u32;
-        cursor += 1;
-    }
-    let mut notes: Vec<String> = Vec::new();
-    if graph.dangling_edges > 0 {
-        notes.push(format!("{} 条引用悬空", graph.dangling_edges));
-    }
-    graph.verdict = if notes.is_empty() {
-        GraphBuildVerdict::Accepted
-    } else {
-        GraphBuildVerdict::Degraded(notes.join("；"))
-    };
-    graph
+    let mut builder = Builder::new(policy);
+    builder.push_chunk(objects, edges, roots);
+    builder.finish()
 }
 
 fn strength_rank(s: ReferenceStrength) -> u8 {
@@ -566,6 +637,199 @@ mod tests {
         assert_eq!(graph.node_count(), 1);
         assert_eq!(graph.edge_count(), 0);
         assert_eq!(graph.verdict(), &GraphBuildVerdict::Accepted);
+    }
+
+    /// P1 回归钉：**分批喂图必须与一次成图逐字相同**。
+    ///
+    /// 旧入口（`build_compact`）与新入口（`Builder`）共用同一份代码，本用例守的不是
+    /// 「两者碰巧相等」而是**调用方传参形状**：批内行序、跨批行序、重复 objId、
+    /// 悬空目标、七档强度全部要落进同一张 CSR。对账走 [`signature`]（确定序指纹），
+    /// 既不走「只比 `node_count`/`edge_count`」（会放过同一节点集、边序不同的漂移），
+    /// 也不走 `Debug` 全文（含两张 `HashMap`，见 [`signature`] 注释）。
+    #[test]
+    fn the_incremental_builder_matches_the_one_shot_entry_point_row_for_row() {
+        let (objects, edges, roots) = mixed_rows();
+        let one_shot = build_compact(&objects, &edges, &roots, ReachabilityPolicy::AllReferences);
+        assert!(
+            one_shot.edge_count() > 0 && one_shot.dangling_edges > 0,
+            "样本必须真能同时产出边与悬空，否则下面的对账是空断言（D-390 同形）"
+        );
+
+        // 批形由外部决定（解析层 `BatchWriter`），本层不许依赖：多种切法逐一与一次成图对账。
+        for chunk_rows in [1usize, 2, 3, 7, objects.len()] {
+            let mut builder = Builder::new(ReachabilityPolicy::AllReferences);
+            for obj_chunk in objects.chunks(chunk_rows) {
+                builder.push_chunk(obj_chunk, &[], &[]);
+            }
+            for edge_chunk in edges.chunks(chunk_rows) {
+                builder.push_chunk(&[], edge_chunk, &[]);
+            }
+            for root_chunk in roots.chunks(chunk_rows) {
+                builder.push_chunk(&[], &[], root_chunk);
+            }
+            let incremental = builder.finish();
+            assert_eq!(
+                signature(&incremental),
+                signature(&one_shot),
+                "chunk_rows={chunk_rows}：增量产物与一次成图必须逐字节相同"
+            );
+        }
+    }
+
+    /// P1：空批不得改变产物。`BatchWriter` 的粒度不由建图层决定，
+    /// 若空批被当成错误，产品路径就得在上层加一条「非空才推」的特例——那才是两个真相。
+    #[test]
+    fn an_empty_chunk_changes_nothing() {
+        let (objects, edges, roots) = mixed_rows();
+        let mut builder = Builder::new(ReachabilityPolicy::StrongOnly);
+        builder.push_chunk(&[], &[], &[]);
+        builder.push_chunk(&objects, &edges, &roots);
+        builder.push_chunk(&[], &[], &[]);
+        let graph = builder.finish();
+        assert_eq!(
+            signature(&graph),
+            signature(&build_compact(
+                &objects,
+                &edges,
+                &roots,
+                ReachabilityPolicy::StrongOnly
+            )),
+            "前后各一个空批不得影响任何一张表"
+        );
+    }
+
+    /// P1：root 与边**可以先于它们的对象行到达**，不得被读成悬空。
+    ///
+    /// 这是增量入口唯一真正危险的地方：若 `push_chunk` 当场解析 dst，
+    /// 「边在第一批、目标对象在第十批」就会被计成 `dangling_edges` 并进 verdict 文案，
+    /// 于是分批本身成了结论。本用例把该形状固定下来。
+    #[test]
+    fn rows_may_arrive_before_the_objects_they_reference() {
+        let (objects, edges, roots) = mixed_rows();
+        let mut builder = Builder::new(ReachabilityPolicy::AllReferences);
+        builder.push_chunk(&[], &edges, &roots);
+        builder.push_chunk(&objects, &[], &[]);
+        assert_eq!(
+            signature(&builder.finish()),
+            signature(&build_compact(
+                &objects,
+                &edges,
+                &roots,
+                ReachabilityPolicy::AllReferences
+            )),
+            "先到边、后到对象：悬空计数与 CSR 必须与一次成图相同"
+        );
+    }
+
+    /// 超级根在 `Builder::new` 就位（模块头硬约束 1：idx=0 恒为虚拟超级根）。
+    ///
+    /// 注意它**只占节点位、不进 `obj_to_idx`**——旧入口 `build_compact` 同样如此
+    /// （超级根是合成节点，没有可反查的 objId），故 `index_of(u64::MAX)` 恒为
+    /// `None`。反查能力属于真对象，不属于哨兵；本用例把这个既有语义钉死，
+    /// 免得后来者把「哨兵不可反查」当 bug 去「修」，那才是改语义。
+    #[test]
+    fn the_super_root_is_registered_before_any_chunk() {
+        let graph = Builder::new(ReachabilityPolicy::StrongOnly).finish();
+        assert_eq!(graph.node_count(), 1, "只有超级根时也必须占一个节点");
+        assert_eq!(graph.edge_count(), 0);
+        assert_eq!(graph.verdict(), &GraphBuildVerdict::Accepted);
+        assert_eq!(
+            graph.node(0).map(|n| n.obj_id),
+            Some(u64::MAX),
+            "超级根必须落在 idx=0，否则 dominator/paths 的起点全错"
+        );
+        assert_eq!(
+            graph.index_of(u64::MAX),
+            None,
+            "哨兵节点不参与 objId 反查（与 `build_compact` 同形）"
+        );
+        // 喂了真对象后 idx=0 仍是超级根，真对象从 1 起编号。
+        let (objects, _edges, _roots) = mixed_rows();
+        let mut with_rows = Builder::new(ReachabilityPolicy::StrongOnly);
+        with_rows.push_chunk(&objects, &[], &[]);
+        let graph = with_rows.finish();
+        assert_eq!(graph.node(0).map(|n| n.obj_id), Some(u64::MAX));
+        assert_eq!(graph.node(1).map(|n| n.obj_id), Some(10));
+    }
+
+    /// 确定性指纹：把三张私有紧凑表 + 两张 `HashMap` + 计数字段按**固定序**展开。
+    ///
+    /// 为什么不用 `format!("{graph:?}")` 对账：`ObjectGraph` 的 `obj_to_idx`、
+    /// `root_kind_of` 是 `HashMap`，`RandomState` 每实例种子不同 ⇒ 同一张图两次打印
+    /// 顺序可以不一样，等价对账会假红（本轮实测踩过）。本函数把两张表的键排序后
+    /// 逐项打印，其余三张 `Vec` 按原序打印，于是**边序、每档强度、root 归属**全进指纹。
+    /// 私有字段可读，因为 `mod tests` 是本模块的子模块。
+    fn signature(graph: &ObjectGraph) -> String {
+        use std::fmt::Write as _;
+        let mut out = String::new();
+        for (idx, n) in graph.nodes.iter().enumerate() {
+            let _ = writeln!(
+                out,
+                "N{idx}: obj={} class={} shallow={} kind={:?} root={} strength={:?}",
+                n.obj_id, n.class_idx, n.shallow, n.kind, n.is_root, n.ref_strength
+            );
+        }
+        let mut ids: Vec<u64> = graph.obj_to_idx.keys().copied().collect();
+        ids.sort_unstable();
+        for obj_id in ids {
+            let _ = writeln!(out, "I:{obj_id}=>{}", graph.obj_to_idx[&obj_id]);
+        }
+        let _ = writeln!(
+            out,
+            "offsets={:?}\nedges={:?}\nstrengths={:?}",
+            graph.csr_offsets, graph.csr_edges, graph.edge_strength
+        );
+        let mut root_idxs: Vec<u32> = graph.root_kind_of.keys().copied().collect();
+        root_idxs.sort_unstable();
+        for idx in root_idxs {
+            let _ = writeln!(out, "R:{idx}=>{:?}", graph.root_kind_of[&idx]);
+        }
+        let _ = writeln!(
+            out,
+            "dangling={} unresolved={} counts={:?} verdict={:?}",
+            graph.dangling_edges, graph.unresolved_classes, graph.strength_counts, graph.verdict
+        );
+        out
+    }
+
+    /// 三类输入的公共样本：重复 objId、悬空目标、七档强度、非 root 对象。
+    ///
+    /// 行表形状直接沿用产品入口 [`build_compact`] 的入参元组（不另起名），
+    /// 以免测试层的别名漂移掩盖真实签名；因此 `type_complexity` 只能就地 allow。
+    ///
+    /// 重复 objId 是**故意**放进去的——旧入口对此是 last-wins（不报错），增量入口
+    /// 必须沿用同一判定，否则「改分批」会被读成「改了数据源合规」。
+    #[allow(clippy::type_complexity)]
+    fn mixed_rows() -> (
+        Vec<(u64, u32, NodeKindCode, u32)>,
+        Vec<(u64, u64, ReferenceStrength)>,
+        Vec<(u64, GcRootKind)>,
+    ) {
+        let objects = vec![
+            (10, 16, NodeKindCode::Instance, 0),
+            (11, 24, NodeKindCode::Array, 1),
+            (12, 32, NodeKindCode::String, 1),
+            (13, 8, NodeKindCode::ClassObject, 2),
+            (11, 40, NodeKindCode::ClassLoaderObject, 2),
+            (u64::MAX - 1, 4, NodeKindCode::Unknown, u32::MAX),
+        ];
+        let edges = vec![
+            (10, 11, ReferenceStrength::Strong),
+            (10, 12, ReferenceStrength::Soft),
+            (11, 12, ReferenceStrength::Weak),
+            (12, 13, ReferenceStrength::Phantom),
+            (13, 10, ReferenceStrength::Internal),
+            (10, 999, ReferenceStrength::Strong),
+            (999, 11, ReferenceStrength::Conditional),
+            (11, 11, ReferenceStrength::Unknown),
+        ];
+        let roots = vec![
+            (10, GcRootKind::JavaFrame),
+            (13, GcRootKind::SystemClass),
+            (12, GcRootKind::Finalizing),
+            (998, GcRootKind::JniGlobal),
+        ];
+        (objects, edges, roots)
     }
 
     #[test]

@@ -252,6 +252,64 @@ impl<'a> RootCauseReport<'a> {
             }
         }
 
+        // **M2**：症状是工具推断时，这一段必须排在假设排序之前——读者对整份报告的
+        // 全部判定都建立在一个「谁给出的症状」之上，把它放到文末等于没放。
+        if let Some(sniffing) = &report.symptom_sniffing {
+            out.push_str("\n## 症状来源（工具嗅探，非用户申报）\n\n");
+            out.push_str(&format!(
+                "- 采用症状：`{}`（来源 = {}）\n",
+                sniffing.selected, sniffing.source
+            ));
+            out.push_str(&format!("- {}\n", sniffing.cap_note));
+            out.push_str("\n| 输入 | 域 | 读出 | 参与判定 | 说明 |\n");
+            out.push_str("| --- | --- | --- | --- | --- |\n");
+            for row in &sniffing.inputs {
+                out.push_str(&format!(
+                    "| {} | {} | {} | {} | {} |\n",
+                    row.path,
+                    row.domain,
+                    yes_no(row.ok),
+                    yes_no(row.used),
+                    cell(&row.detail)
+                ));
+            }
+            out.push_str(
+                "\n| # | 症状 | 命中规则 | 主要指标 | 观测 | 阈值 | 质量档 | 依据产物 |\n",
+            );
+            out.push_str("| --- | --- | --- | --- | --- | --- | --- | --- |\n");
+            for (ordinal, candidate) in sniffing.candidates.iter().enumerate() {
+                out.push_str(&format!(
+                    "| {} | {} | {} | {} | {:.4} | {:.4} | {} | {} |\n",
+                    ordinal + 1,
+                    candidate.symptom,
+                    candidate.rules.join(" + "),
+                    candidate.metric,
+                    candidate.observed,
+                    candidate.threshold,
+                    candidate.confidence,
+                    if candidate.sources.is_empty() {
+                        "-".to_string()
+                    } else {
+                        candidate.sources.join("、")
+                    },
+                ));
+            }
+            out.push_str(
+                "\n逐条命中依据（口径即「这个数是怎么算出来的」，没有它数字不可复核）：\n\n",
+            );
+            for candidate in &sniffing.candidates {
+                for line in &candidate.basis {
+                    out.push_str(&format!("- {}\n", line));
+                }
+            }
+            out.push_str(
+                "\n不嗅探的症状类（没报 ≠ 没有，它们需要的分母在快照产物里根本不存在）：\n\n",
+            );
+            for (label, why) in &sniffing.not_sniffable {
+                out.push_str(&format!("- `{label}`：{why}\n"));
+            }
+        }
+
         out.push_str("\n## 假设排序\n\n");
         if report.ranking.is_empty() {
             out.push_str(
@@ -344,6 +402,18 @@ impl<'a> RootCauseReport<'a> {
             out.push_str(&format!("- 局限：{limitation}\n"));
         }
 
+        // L4（痛点 14）：不可行动时把「缺什么才能升档」从既有字段派生成清单。
+        // 纯排版投影：不新增数据、不改判定，`--json` 输出不受影响。
+        // 派生逻辑与 CLI 终端摘要共用同一函数，两面措辞不可能漂移。
+        let items = next_collection_checklist(report);
+        if !items.is_empty() {
+            out.push_str("\n## 下次采集清单\n\n");
+            for item in &items {
+                out.push_str(&format!("- {item}\n"));
+            }
+            out.push_str(&format!("\n{}\n", CHECKLIST_PROVENANCE));
+        }
+
         out.push_str("\n## 落库\n\n");
         out.push_str(&format!("- 写入行数：{}\n", report.rows_written));
 
@@ -362,11 +432,80 @@ impl<'a> RootCauseReport<'a> {
     }
 }
 
+/// L4（痛点 14）：不可行动时的「下次采集清单」派生。
+///
+/// 只从既有字段（`gate` 三判据 / `evidence.relations` / `plans[].gate_note` /
+/// `actionable`）派生，**不新增数据、不改判定**。可行动时返回空 Vec——
+/// 调用方两面（报告 markdown / CLI 终端摘要）共用本函数，措辞不可能漂移。
+#[must_use]
+pub fn next_collection_checklist(report: &AnalysisReport) -> Vec<String> {
+    if report.actionable {
+        return Vec::new();
+    }
+    let mut items: Vec<String> = Vec::new();
+    if !report.gate.temporal_is_compatible {
+        items.push(
+            "**时间关系兼容未过闸**：需带时刻的连续观测——GC 日志 / JFR，或间隔 \
+             ≥ 5 分钟的多份 heap dump / thread dump（单次快照只给瞬时值，无法排序因果）。"
+                .to_string(),
+        );
+    }
+    if !report.gate.target_identity_matches {
+        items.push(
+            "**目标身份一致未过闸**：在线侧带 `--pid <pid>` 重跑；离线侧需数据集携带 \
+             JVM 身份事实（VM_METADATA 的 jvm_instance / pid / vm_version），否则结论 \
+             无法钉到具体 JVM 实例"
+                .to_string(),
+        );
+    }
+    if !report.gate.competitors_are_assessed {
+        items.push(
+            "**关键竞争假设未评估完**：补齐「假设排序」中 `缺失` 列逐项对应的观测。".to_string(),
+        );
+    }
+    if report.evidence.relations == 0 {
+        items.push(
+            "**证据关系为空**：先用 `jpa root-cause relate` 把已登记的异常/发现关联进 \
+             会话；没有极性边（SUPPORTS / CONTRADICTS）就永远到不了 CONFIRMED。"
+                .to_string(),
+        );
+    }
+    if report.plans.iter().any(|plan| plan.gate_note.is_some()) {
+        items.push(
+            "**验证计划闸门未运行**：本轮没有目标句柄（`--pid`）；确认句柄后重跑 \
+             `root-cause analyze`，闸门才会对 PASSIVE_OBSERVATION 之外的方法给出准入。"
+                .to_string(),
+        );
+    }
+    if items.is_empty() {
+        items.push(
+            "闸门判据均已过而结论仍不可行动：缺口在证据极性本身，需补充 \
+             SUPPORTS / CONTRADICTS 关系的原始观测。"
+                .to_string(),
+        );
+    }
+    items
+}
+
+/// 清单出处免责句：与清单实体同页交付，防止被读成「工具已代为采集」。
+pub const CHECKLIST_PROVENANCE: &str =
+    "_清单由本轮报告的 `gate` 判据 / `evidence` 计数 / `plans.gate_note` 既有字段派生，\
+     不代表工具已执行任何采集。升档判据见 JPA-04-012 §16.5。_";
+
 /// 只有 §7.7 的极性边能抬档——这行必须与计数表同页出现，否则「contextual = 7」
 /// 会被读成「有七条支持」。
 const POLAR_EDGES_ONLY: &str = "上表的 `attached` 只来自 `evidence_relation` 的 **SUPPORTS / CONTRADICTS** 边（§7.7 `is_polar()`）；\
 `QUALIFIES` / `CORRELATED_WITH` / `INDEPENDENT_OF` / `DUPLICATES` 计入 `contextual` 而**不计入支持**——\
 把症状（异常带的证据）读成因果支持就是 §18.3 禁止的事，也是风险 **R-75** 的成因。";
+
+/// Markdown 表格里的布尔列：「否」加粗，与本文件其余闸门表同一读法。
+fn yes_no(flag: bool) -> &'static str {
+    if flag {
+        "是"
+    } else {
+        "**否**"
+    }
+}
 
 /// Markdown 表格单元转义：竖线与换行会破坏表格结构。
 fn cell(text: &str) -> String {

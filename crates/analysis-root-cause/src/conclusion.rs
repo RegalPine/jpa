@@ -302,6 +302,8 @@ pub enum CapReason {
     ConfirmationCriteriaUnmet,
     /// §12 存在未解决的互斥假设。
     UnresolvedCompetition,
+    /// **M2 §5.5**：症状由嗅探得出而非用户申报。
+    SymptomInferred,
     /// 没有上限，可以到 CONFIRMED。
     None,
 }
@@ -314,6 +316,7 @@ impl CapReason {
             CapReason::ContextIncomplete => "CONTEXT_INCOMPLETE",
             CapReason::ConfirmationCriteriaUnmet => "CONFIRMATION_CRITERIA_UNMET",
             CapReason::UnresolvedCompetition => "UNRESOLVED_COMPETITION",
+            CapReason::SymptomInferred => "SYMPTOM_INFERRED",
             CapReason::None => "NONE",
         }
     }
@@ -338,6 +341,8 @@ pub struct ConclusionBuilder {
     pub results: Vec<VerificationResult>,
     /// 跨模块判据。
     pub gate: ConfirmationGate,
+    /// **M2** 症状来源。`Sniffed`  ⇒ 上限压到 `POSSIBLE`（护栏不得绕过）。
+    pub symptom_source: crate::symptom_sniffer::SymptomSource,
 }
 
 impl ConclusionBuilder {
@@ -352,6 +357,7 @@ impl ConclusionBuilder {
         gaps: Vec<GapRecord>,
         results: Vec<VerificationResult>,
         gate: ConfirmationGate,
+        symptom_source: crate::symptom_sniffer::SymptomSource,
     ) -> Self {
         ConclusionBuilder {
             session,
@@ -362,12 +368,13 @@ impl ConclusionBuilder {
             gaps,
             results,
             gate,
+            symptom_source,
         }
     }
 
-    /// 当前证据与上下文允许的**最高**结论态及其来源（三源取最严）。
+    /// 当前证据与上下文允许的**最高**结论态及其来源（逐源取最严）。
     ///
-    /// 排序键用 `ConclusionStatus` 的 `Ord`（§16.4 强度表自上而下即序），
+    /// 排序键用 [`ConclusionStatus`] 的 `Ord`（§16.4 强度表自上而下即序），
     /// 因此「取最严」= 取枚举值最大者。
     pub fn ceiling(&self) -> (ConclusionStatus, CapReason) {
         let mut cap = ConclusionStatus::Confirmed;
@@ -378,28 +385,66 @@ impl ConclusionBuilder {
                 reason = candidate_reason;
             }
         };
+        for (candidate, candidate_reason) in self.caps() {
+            tighten(candidate, candidate_reason);
+        }
+        (cap, reason)
+    }
 
+    /// 生效的降档来源清单（未排序、未取最严）。
+    ///
+    /// 单一出处：[`Self::ceiling`] 与 [`Self::cap_reasons`] 都从这里派生，否则
+    /// 「哪些来源压了档」会有两份判定，加一条上限时极易只改一处。
+    fn caps(&self) -> Vec<(ConclusionStatus, CapReason)> {
+        let mut out = Vec::new();
         if gap_blocks(&self.gaps) {
-            tighten(ConclusionStatus::Probable, CapReason::EvidenceGap);
+            out.push((ConclusionStatus::Probable, CapReason::EvidenceGap));
         }
         if let Some(context_cap) = self.context.completeness().conclusion_cap() {
-            tighten(context_cap, CapReason::ContextIncomplete);
+            out.push((context_cap, CapReason::ContextIncomplete));
         }
         if !self.gate.cross_module_criteria_hold() {
-            tighten(
+            out.push((
                 ConclusionStatus::Possible,
                 CapReason::ConfirmationCriteriaUnmet,
-            );
+            ));
         }
         // §12 未解决的互斥假设：两侧都只能停在 INCONCLUSIVE（§16.4 表义）。
         let unresolved = crate::ranking::conflicts(&self.ranked, &self.hypotheses);
         if !unresolved.is_empty() {
-            tighten(
+            out.push((
                 ConclusionStatus::Inconclusive,
                 CapReason::UnresolvedCompetition,
-            );
+            ));
         }
-        (cap, reason)
+        // **M2 护栏**：猜出来的症状只能生成猜出来的假设链，它不能替证据说话。
+        // 与 gate 的三条跨模块判据并列而不合并：那三条回答「证据够不够 CONFIRMED」，
+        // 本条回答「入口的症状是不是申报的」——两件事合成一个布尔就再也说不清
+        // 降档降在哪（§16.5 末句要求逐条可定位）。
+        if self.symptom_source.caps_the_conclusion() {
+            out.push((ConclusionStatus::Possible, CapReason::SymptomInferred));
+        }
+        out
+    }
+
+    /// 最严那一档上**同时生效**的全部来源（并列时逐个交出，不只报第一个）。
+    ///
+    /// [`Self::ceiling`] 只能回一个来源：`tighten` 用严格 `>` 取最严，两个来源压到
+    /// 同一档时后者会被丢掉。这在审计上不是小事——「结论停在 POSSIBLE」有两种读法
+    /// （证据只到这 / 症状是猜的），只报一个等于把另一条藏了。**M2** 要求嗅探的
+    /// 压档在报告里可见，而闸门与嗅探常常恰好同档，所以降档说明用本函数。
+    pub fn cap_reasons(&self) -> (ConclusionStatus, Vec<CapReason>) {
+        let (cap, _) = self.ceiling();
+        let reasons = self
+            .caps()
+            .into_iter()
+            // 等于 `Confirmed` 的候选不算降档：它没把任何东西压下来，
+            // 报出来会把「无上限」读成「有一个不生效的上限」。
+            .filter(|(candidate, _)| *candidate > ConclusionStatus::Confirmed)
+            .filter(|(candidate, _)| *candidate == cap)
+            .map(|(_, reason)| reason)
+            .collect();
+        (cap, reasons)
     }
 
     /// 支持 `STRONGLY_SUPPORTED` 所需的最少高质量直接证据条数（§16.4「多项」的下界）。
@@ -503,7 +548,7 @@ impl ConclusionBuilder {
         let natural = top
             .map(|h| self.natural_status(h))
             .unwrap_or(ConclusionStatus::Undetermined);
-        let (cap, cap_reason) = self.ceiling();
+        let (cap, _) = self.ceiling();
         let mut status = natural.max(cap);
         if top.is_none() {
             status = ConclusionStatus::Undetermined;
@@ -516,8 +561,15 @@ impl ConclusionBuilder {
         for unmet in self.gate.unmet() {
             limitations.push(format!("CONFIRMED 未达条目：{unmet}"));
         }
-        if cap_reason != CapReason::None {
-            limitations.push(format!("上限来源：{}", cap_reason.label()));
+        // 同档并列的来源逐个列：只报第一个会把「嗅探也压了档」藏起来。
+        let (_, binding) = self.cap_reasons();
+        if !binding.is_empty() {
+            let listed = binding
+                .iter()
+                .map(|reason| reason.label())
+                .collect::<Vec<_>>()
+                .join(" / ");
+            limitations.push(format!("上限来源：{listed}"));
         }
 
         // §16.5 全七条逐条复核（domain 四条 + gate 三条）。
@@ -905,6 +957,7 @@ mod tests {
             gaps,
             Vec::new(),
             gate,
+            crate::symptom_sniffer::SymptomSource::Declared,
         )
     }
 
@@ -983,6 +1036,102 @@ mod tests {
             .limitations
             .iter()
             .any(|l| l.contains("EVIDENCE_GAP") || l.contains("缺口")));
+    }
+
+    #[test]
+    fn an_inferred_symptom_caps_the_conclusion_at_possible() {
+        // **M2 护栏 2**（§5.5）：嗅探命中的症状不得把结论态升到 SUPPORTED 以上。
+        // 输入与 `an_evidence_gap_caps_the_conclusion` 同形——gate 全过、两条高质量
+        // 直接证据——那里能上 `STRONGLY_SUPPORTED`；本例只改症状来源，一档都不能多。
+        let mut strong = hypothesis("H-1", HypothesisFamily::Concurrency, "Lock Contention");
+        strong.supporting = vec![fixture_evidence("e1"), fixture_evidence("e2")];
+        strong.status = HypothesisStatus::Verified;
+
+        let declared = builder_with(vec![strong.clone()], Vec::new(), full_gate());
+        let mut sniffed = builder_with(vec![strong], Vec::new(), full_gate());
+        sniffed.symptom_source = crate::symptom_sniffer::SymptomSource::Sniffed;
+
+        let (declared_cap, declared_reason) = declared.ceiling();
+        assert_eq!(declared_reason, CapReason::None);
+        assert_eq!(declared_cap, ConclusionStatus::Confirmed);
+
+        let (sniffed_cap, sniffed_reason) = sniffed.ceiling();
+        assert_eq!(sniffed_reason, CapReason::SymptomInferred);
+        assert_eq!(sniffed_cap, ConclusionStatus::Possible);
+
+        let built = sniffed.build(Timestamp::from_unix_millis(9_000)).unwrap();
+        assert_eq!(
+            built.status,
+            ConclusionStatus::Possible,
+            "同一份证据只换症状来源就必须压到 POSSIBLE，否则护栏只是一句措辞"
+        );
+        assert!(built
+            .limitations
+            .iter()
+            .any(|line| line.contains("SYMPTOM_INFERRED")));
+        assert!(built
+            .limitations
+            .iter()
+            .all(|line| !line.contains("CONFIRMED 未达条目")));
+    }
+
+    #[test]
+    fn two_caps_binding_at_the_same_level_are_both_named() {
+        // **M2 护栏的披露面**：闸门与嗅探常常恰好都压到 POSSIBLE。`ceiling()` 取最严
+        // 时只会留下先声明的一个，若降档说明用它写，用户读到「上限来源：
+        // CONFIRMATION_CRITERIA_UNMET」就会断定嗅探没起作用——那等于把护栏藏了。
+        let mut strong = hypothesis("H-1", HypothesisFamily::Concurrency, "Lock Contention");
+        strong.supporting = vec![fixture_evidence("e1"), fixture_evidence("e2")];
+        strong.status = HypothesisStatus::Verified;
+        let unmet_gate = || ConfirmationGate {
+            temporal_is_compatible: false,
+            target_identity_matches: true,
+            competitors_are_assessed: true,
+        };
+
+        let declared = builder_with(vec![strong.clone()], Vec::new(), unmet_gate());
+        let mut sniffed = builder_with(vec![strong], Vec::new(), unmet_gate());
+        sniffed.symptom_source = crate::symptom_sniffer::SymptomSource::Sniffed;
+
+        // 单源版仍只回一个：本用例钉的是「旧 API 没被改动」。
+        let (cap, single) = sniffed.ceiling();
+        assert_eq!(cap, ConclusionStatus::Possible);
+        assert_eq!(single, CapReason::ConfirmationCriteriaUnmet);
+
+        let (_, binding) = sniffed.cap_reasons();
+        assert_eq!(
+            binding,
+            vec![
+                CapReason::ConfirmationCriteriaUnmet,
+                CapReason::SymptomInferred
+            ],
+            "同档并列的两个来源必须全部交出"
+        );
+
+        let built = sniffed.build(Timestamp::from_unix_millis(9_000)).unwrap();
+        let line = built
+            .limitations
+            .iter()
+            .find(|l| l.contains("上限来源"))
+            .cloned()
+            .unwrap_or_default();
+        assert!(
+            line.contains("SYMPTOM_INFERRED") && line.contains("CONFIRMATION_CRITERIA_UNMET"),
+            "降档行要同时点名，实得：{line}"
+        );
+
+        // 只因闸门降档时不得把 SYMPTOM_INFERRED 捎上：申报路径本来就没压档。
+        let declared_built = declared.build(Timestamp::from_unix_millis(9_000)).unwrap();
+        let declared_line = declared_built
+            .limitations
+            .iter()
+            .find(|l| l.contains("上限来源"))
+            .cloned()
+            .unwrap_or_default();
+        assert!(
+            !declared_line.contains("SYMPTOM_INFERRED"),
+            "DECLARED 路径不得被记为嗅探降档：{declared_line}"
+        );
     }
 
     #[test]
@@ -1111,6 +1260,7 @@ mod tests {
             Vec::new(),
             Vec::new(),
             full_gate(),
+            crate::symptom_sniffer::SymptomSource::Declared,
         );
         let conclusion = builder.build(Timestamp::from_unix_millis(9_000)).unwrap();
         let item = recommend(&conclusion, &h, "缩短老年代停顿目标", "P99 停顿下降");

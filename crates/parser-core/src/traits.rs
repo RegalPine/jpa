@@ -99,6 +99,7 @@ mod tests {
                     version: Some(FormatVersion::numeric(1, 0)),
                     support: VersionSupport::Full,
                     issues: Vec::new(),
+                    source_timestamp_ms: None,
                 })
             } else {
                 Err(ParserError::InvalidFormat("不是 STUB 输入".to_string()))

@@ -316,6 +316,64 @@ pub struct ThreadId {
     pub native_thread_id: Option<u64>,
 }
 
+/// 线程头行的运行时计数（JPA-02-006 §3.6：状态量也必须带观测元数据）。
+///
+/// HotSpot 的 thread dump 在头行写了 `cpu=<ms>s elapsed=<s>s`（JDK9+）与
+/// `cpu=<ms>ms elapsed=<ms>ms`（部分 JDK21 形态）。两个值都是**累计量（状态量）**
+/// 而不是事件时刻：不得拿它算「两次采样间隔」，也不得当作 dump 内的事件时间参与
+/// 时序对齐（JPA-02-011 §5.4）。本结构只存原文给出的事实与它的来源档位，
+/// **不在此处做「忙/闲」判定**（领域层不做启发式，JPA-02-001 §3.2）。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ThreadRuntimeCounters {
+    /// 累计 CPU 时间（毫秒）；原文没有 `cpu=` 时为 `None`
+    pub cpu_time_ms: Option<u64>,
+    /// 已运行时长（毫秒）；原文没有 `elapsed=` 时为 `None`
+    pub elapsed_ms: Option<u64>,
+    /// 计数来源（thread dump 原文是 `Observed`；JMX/在线采样给的是 `Derived`）
+    pub source: QualityState,
+}
+
+impl ThreadRuntimeCounters {
+    /// 由纳秒状态量构造（解析层的 `cpu_ns / elapsed_ns` 确实是**纳秒**，
+    /// `duration_from_nanos` 同口径）。
+    ///
+    /// 负值钳到 0 而不是丢弃：负数只会来自 32 位溢出或畸形文本，丢掉会让
+    /// 「原文写了但写坏」与「原文没写」两种事实混成同一种（JPA-02-006 §3.4）。
+    /// 不足 1 ms 的累计量落 `Some(0)` 而非 `None`：那是「写了但小于 1 ms」。
+    #[must_use]
+    pub const fn from_nanos(
+        cpu_ns: Option<i64>,
+        elapsed_ns: Option<i64>,
+        source: QualityState,
+    ) -> Option<Self> {
+        let cpu = match cpu_ns {
+            Some(value) if value > 0 => Some(value as u64 / 1_000_000),
+            Some(_) => Some(0),
+            None => None,
+        };
+        let elapsed = match elapsed_ns {
+            Some(value) if value > 0 => Some(value as u64 / 1_000_000),
+            Some(_) => Some(0),
+            None => None,
+        };
+        if cpu.is_none() && elapsed.is_none() {
+            // 两项都没有 ⇒ 没有这组事实，落 `None` 而不是「全 0 的计数」。
+            return None;
+        }
+        Some(Self {
+            cpu_time_ms: cpu,
+            elapsed_ms: elapsed,
+            source,
+        })
+    }
+
+    /// 是否至少给出了一项计数。
+    #[must_use]
+    pub const fn has_any(&self) -> bool {
+        self.cpu_time_ms.is_some() || self.elapsed_ms.is_some()
+    }
+}
+
 /// 线程观测实体（JPA-02-006 §4.1）。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Thread {
@@ -341,6 +399,9 @@ pub struct Thread {
     pub is_internal: bool,
     /// 最后一次状态观测（§3.6：状态必须有观测元数据）
     pub last_observation: Option<ThreadStateObservation>,
+    /// 头行的 cpu / elapsed 状态量（L3 贯通：解析层已解出，此前止步于 `state_fields`）
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub runtime_counters: Option<ThreadRuntimeCounters>,
     /// 序列化契约版本
     pub schema_version: VersionInfo,
 }
@@ -360,6 +421,7 @@ impl Thread {
             lifecycle_state: ThreadLifecycleStage::Unknown,
             is_internal: false,
             last_observation: None,
+            runtime_counters: None,
             schema_version: schema_version(),
         }
     }
@@ -1607,5 +1669,43 @@ mod tests {
             source: crate::lock::LockEventSource::Jfr,
             locator: "jfr://jdk.ThreadPark#12".to_string(),
         }
+    }
+
+    /// L3 字段名叫 `*_ms`，而解析层给的是纳秒：差三个量级就是本次现场报的数
+    /// （`cpu=207.53ms` 读成 207530 会比原值大 1000 倍）。
+    #[test]
+    fn runtime_counters_report_milliseconds_not_microseconds() {
+        let counters = ThreadRuntimeCounters::from_nanos(
+            Some(207_530_000),
+            Some(18_200_000_000),
+            QualityState::Observed,
+        )
+        .expect("两项都有值");
+        assert_eq!(counters.cpu_time_ms, Some(207));
+        assert_eq!(counters.elapsed_ms, Some(18_200));
+        assert_eq!(counters.source, QualityState::Observed);
+        assert!(counters.has_any());
+    }
+
+    /// 「没写」与「写了但不足 1 ms / 写坏了」必须仍是两种事实（§3.4）。
+    #[test]
+    fn absent_counters_are_not_collapsed_into_zeroed_ones() {
+        assert_eq!(
+            ThreadRuntimeCounters::from_nanos(None, None, QualityState::Observed),
+            None,
+            "两项都没写 ⇒ 没有这组事实，不落全 0 计数"
+        );
+        let written =
+            ThreadRuntimeCounters::from_nanos(Some(250_000), Some(-1), QualityState::Observed)
+                .expect("写了就是写了，哪怕不足 1 ms 或是负数");
+        assert_eq!(written.cpu_time_ms, Some(0));
+        assert_eq!(written.elapsed_ms, Some(0));
+        assert!(written.has_any());
+        assert_eq!(
+            ThreadRuntimeCounters::from_nanos(Some(1_500_000), None, QualityState::Observed)
+                .map(|item| item.elapsed_ms),
+            Some(None::<u64>),
+            "cpu 有值不能让缺失的 elapsed 沾光成 0"
+        );
     }
 }

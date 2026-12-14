@@ -56,11 +56,15 @@
 #![warn(missing_docs)]
 #![warn(missing_debug_implementations)]
 
-// 四个模块均为已实装件（WP-P6-001/002/003 + WP-P3-010/011）。
+// 五个算法模块均为已实装件（WP-P6-001/002/003 + WP-P3-010/011）；`stack_signature`
+// 是缺口优化 M1 追加的栈观测层（无新依赖，输入是调用方给的方法名序列），
+// `timeline` 是 M3 追加的跨 dump 对比层（只吃调用方折好的事实，不吃解析层类型）。
 // 刻意留空而不是先建空模块再填——空 `pub mod` 会让架构守护的源码扫描
 // （标识符层面不出现 `jpa_parser_` / 兄弟 analysis）在什么都没有的文件上恒真。
 pub mod deadlock;
 pub mod lifecycle;
 pub mod pool;
+pub mod stack_signature;
+pub mod timeline;
 pub mod virtual_threads;
 pub mod wait_graph;

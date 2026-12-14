@@ -395,6 +395,23 @@ jpa
 - 命令语义必须明确。
 - 破坏性操作必须明确标识。
 
+### 5.4 增量旋钮登记（跨快照对比与观测类）
+
+新增旋钮必须先进本表、再进 `--help`。同一语义在多个命令组出现时只允许一份实现：解析与校验住在 `jpa-application`，CLI 层只做文本到枚举的转换。两处各写一套，两侧口径必然分叉。
+
+| 旋钮 | 宿主命令 | 取值 | 缺省行为 | 约束与退出码 |
+|---|---|---|---|---|
+| `--baseline PATH` | `jpa memory analyze` / `jpa report memory` | 第二份 HPROF | 不给即单次快照，报告不产出 `## 跨 dump 对比` 段 | 成本 = **两次完整分析**（两份都要重解析、重建图、重建支配树），本轮没有持久化边表；`--top` / `--policy` / `--memory-limit` 同时作用于两侧，不接受分开调；与 `--file` 指同一份文件 → rc=2 |
+| `--second-file PATH` | `jpa thread *` / `jpa lock *` / 对应 `report *` | 第二份 Thread Dump | 线程侧不产出生命周期迁移，锁侧一律判「只有单次快照」 | 与 `--baseline` 同语义而不同名，因为线程侧的比较对象是「另一份 dump」而不是「基线窗口」；一份文件内含多份快照时仍可再给第二份文件 |
+| `--extra-pool-prefix PATTERN`（可重复） | `jpa thread *` / `jpa lock *` / `jpa report thread` | 池命名模式：`*` 匹配任意一段、`#` 匹配一段数字，**不是正则** | 只用内置池命名表 | 内置表先匹配，未命中才轮到本项；两条都没命中才退回通用切分。生效的模式随报告回显，不接受静默改写内置口径 |
+| `--extra-singleton-rule CLASS=MAX`（可重复） | `jpa memory analyze` / `jpa report memory` | 单例类观察规则；只有前缀 `!` 才允许覆盖内置上限 | 只用内置清单 | 内置表先匹配；与内置同名且未加 `!` 的条目被丢弃并写进 caveats（静默采纳等于静默改写口径）。配置层的 `analysis.singleton_rules` 同样生效，同名时本 flag 优先 |
+| `--sniff-symptom` | `jpa root-cause analyze` / `jpa report diagnosis` | 开关 | 症状只由 `--problem` 文本反查 | 与 `--symptom` 互斥（clap `conflicts_with`）；嗅探得到的症状是**工具推断**而非用户申报，结论态上限因此压到 `POSSIBLE`，永不升级为确认 |
+| `--sniff-input PATH`（可重复） | 同上 | 已分析报告 JSON | 不开 `--sniff-symptom` 时不可给（clap `requires`） | 只读 `jpa report <域> --format json` 的产物，不重跑分析；同一域给多份时按**最后一份**判定——观测面与报告是 1:1，跨份聚合属于 `jpa report timeline` |
+| `--memory PATH` / `--thread PATH`（皆可重复） | `jpa report timeline` | 已分析报告 JSON | 至少给一个，否则 rc=2 | 见 §20.5 |
+| `--hprof PATH` / `--thread-dump PATH` / `--root-cause PATH`（皆可重复） | `jpa report generate` | 已落盘报告产物 | 三组全空 → rc=2 | 见 §20.6 |
+
+一条纪律：**旋钮只描述「取哪些输入、按哪张表匹配」，不承载判定**。凡是「要不要下结论」的开关都属于分析层（JPA-04-011 / JPA-04-012），CLI 层不接受把闸门做成参数——那等于让调用方自选安全边界。
+
 ---
 
 ## 6. JVM 管理命令
@@ -1307,6 +1324,46 @@ jpa report create \
 
 报告必须保留数据来源和分析版本。
 
+### 20.5 跨快照时间轴子命令契约
+
+```bash
+jpa report memory --file a.hprof --format json --out a.json
+jpa report memory --file b.hprof --format json --out b.json
+jpa report timeline --memory a.json --memory b.json --format markdown --out timeline.md
+```
+
+| 项 | 规定 |
+|---|---|
+| 定位 | **只读已分析 JSON 的聚合层**，不解析 HPROF、不建对象图、不算支配树。任何「顺手再分析一次」的实现都违反成本口径 |
+| 输入 | `--memory` / `--thread`，各自可重复；给的都是 `jpa report <域> --format json` 落盘的产物 |
+| 排轴依据 | `ordering_basis` 两档：`HEADER_TIMESTAMP`（HPROF 头时间可用）/ `FILE_NAME`（退化为文件名序）。缺时间戳就落 `FILE_NAME` 并**在报告里点名这是退化**，不猜时间、不合成时间 |
+| 全部输入读不通 | rc=12 |
+| 部分输入读不通 | rc=17，且每一份输入都要在 `## 输入回执` 里被点名（用没用、为什么没用） |
+| 一个输入都没给 | rc=2 |
+| Markdown 段 | `## 输入回执` / `## 逐份读数` / `## 不可达占比走势` / `## 口径注意事项` |
+| JSON 信封 | `kind` = `jpa-timeline-report`，`conclusion.partial` 与退出码同源 |
+| 规模上限 | K ≤ 8 走「每次重解析 + hash join」；K > 8 的持久化边表（CSR）属于架构裁定范围，不由本命令悄悄放宽 |
+
+### 20.6 综合报告装订子命令契约
+
+```bash
+jpa report generate --hprof memory.md --thread-dump thread.md --root-cause rc.md
+jpa --json report generate --hprof memory.json --hprof memory.md --symptom contention --out report.json
+```
+
+| 项 | 规定 |
+|---|---|
+| 定位 | **装订层，不是第二套分析**。五段（采集时间轴 / 线程与锁 / 内存 / 根因 / 建议与待采集清单）各自照搬对应报告的正文，本层不新增判定 |
+| 输入形态 | `.md` 提供正文，`.json` 提供机器事实（时间轴取数、症状回显）。原始 `.hprof` / `.txt` 一律记为「读不出来」的回执条目，**不静默丢弃** |
+| 缺席语义 | 某段没有输入 → 渲染一行固定话术 `> 本节数据未提供，无法给出结论`。绝不静默少一段：缺席必须被读成「没数据」，不能被读成「没问题」 |
+| 标题层级 | 嵌入正文的 ATX 标题整体降一级（跳过代码围栏，行内 `#tag` 一类文本不动），保证全文只有一个 H1 |
+| 输出 | `--format json` 顶层即信封（`kind` = `jpa-composite-report`、`schema_version` = 1、`presence` 五个布尔）；`markdown` 为单一文档。`--out` 落盘固定 UTF-8 无 BOM，不受终端码页影响 |
+| 症状 | `--symptom` 取 `diagnose --symptom` 的十档（大小写不敏感），非法取值 rc=2 且错误消息点名 `--symptom` 与该域可用取值；省略则走 M2 嗅探。申报值原样回显为 `DECLARED` |
+| 回执 | `presence` + `disclosures[]` 两个出口都可见（JSON 顶层、Markdown `## 装订回执`）。**回执不只留在退出码**，见 §23.1.1 |
+| 退出码 | 五段齐全且无披露项 → 0；否则 17。三组输入全空 → 2，且话术点名产生产出物的命令（`report memory` 等） |
+
+**为什么装订层吃 Markdown 正文而不是重建 DTO**：`crates/report/src/model/*.rs` 里散布着 `pub 字段: &'static str` 形态的标签（数十处），serde 无法把它们反序列化成 `'static`。硬拼 DTO 等于给每个域再写一张词量表——那就是第二个真相。故正文照搬、机器事实从 JSON 读，各守一处。
+
 ---
 
 ## 21. 输出格式规范
@@ -1482,6 +1539,23 @@ CLI 必须支持：
 | 16 | 审计错误 |
 | 17 | 部分成功 |
 | 18 | 状态未知 |
+
+### 23.1.1 rc=17 的用户披露位置
+
+`17` 表示「部分成功，结果可用但不完整」，它**不是失败**。在流水线与图形界面里退出码常常看不见，因此每一处 17 都必须在产物内部留下一句人能读的解释——只改退出码不算完成披露。
+
+| 披露位置 | 何时生效 | 内容 |
+|---|---|---|
+| stderr `jpa: …` | 任何走错误路径的非零退出 | 一句摘要 + `ExitCode::guidance()` 的下一步建议 |
+| `jpa doctor` 末尾「退出码速查表」 | 每次自检 | 遍历 kernel `ExitCode::ALL`（零新数据源），缺省只列 0 / 2 / 17 加本次实际码值，`--verbose` 出全 19 档 |
+| JSON 信封 `conclusion{code,label,partial}` | 各域报告 | `partial` 与退出码同源，机器可判完整性；CPU 报告额外带 `guidance` |
+| Markdown `## 口径注意事项` | memory / gc / thread / lock / timeline | 逐条说明少了哪一块、为什么少 |
+| Markdown `## 输入回执` | `report timeline` | 每份输入用没用、为什么没用 |
+| Markdown `## 装订回执` + JSON `disclosures[]` | `report generate` | 读不出来的产物、`kind` 不一致、缺席段的成因 |
+| Markdown `## 缺口与局限` | `root-cause analyze` / `report diagnosis` | 证据装载缺口与置信度上限 |
+| `docs/reports/离线分析口径 FAQ.md` | 常驻 | 口径问答与「为什么不是 0」的入口，`jpa doctor` 速查表末尾直接指向它 |
+
+一条纪律：**产生 17 的代码路径必须同时产出上表某一行文字**。只改退出码不写披露的实现，等于把「部分成功」降级成用户眼里的「莫名成功」或「莫名失败」。
 
 ### 23.2 退出码原则
 
@@ -1970,9 +2044,16 @@ JPA_OUTPUT_FORMAT
 JPA_LOG_LEVEL
 JPA_NO_COLOR
 JPA_NO_INTERACTIVE
+JPA_FORCE_UTF8_CONSOLE
 ```
 
 敏感凭据变量必须避免写入日志和错误输出。
+
+`JPA_FORCE_UTF8_CONSOLE` 只影响 Windows 控制台**显示**码页，取值 `1` / `true` / `yes` 视为开启，缺省关闭。三条不可让渡的边界：
+
+- 任何取值都**不改变 stdout 的字节内容**——机器输出恒为 UTF-8，开启它不会让 `--json` 多一个字节，也不会替代 `--out`。
+- stdout 被重定向时不切换；本变量只是「终端在、但探测失败」时的逃生口。
+- 切换失败静默降级，不改退出码、不额外写 stderr，避免污染以字节比对为准的输出对齐用例。
 
 ### 31.4 管道组合
 
@@ -2189,6 +2270,11 @@ CLI 必须尽可能复用桌面应用共享模块。
 - 自动化诊断工作流。
 - 性能差分命令。
 - 高级数据查询。
+- 跨快照时间轴：`jpa report timeline` 与 `--baseline` / `--second-file`。
+- 一键装订：`jpa report generate`（只读已落盘产物，含 `presence` / `disclosures` 回执）。
+- 症状自动嗅探：`--sniff-symptom` / `--sniff-input`，结论态上限 `POSSIBLE`。
+- 观测面扩展旋钮：`--extra-pool-prefix` / `--extra-singleton-rule`（模式表可扩展，判定表不可扩展）。
+- rc=17 的用户披露位置（§23.1.1）与 `jpa doctor` 退出码速查表。
 
 ### V1.2
 

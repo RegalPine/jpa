@@ -187,6 +187,12 @@ pub struct AnalysisReport {
     pub evidence: EvidenceLoad,
     /// §16.5 三条跨模块判据的逐条结果（不过就压档，必须可见）。
     pub gate: GateState,
+    /// 症状嗅探段（**M2**）。
+    ///
+    /// 整段 `Option` + `skip_serializing_if`：`--symptom`（用户申报）路径不产出该键，
+    /// 既有产物的字节逐字不变。新字段一律 `Option` 是本仓的旧产物兼容红线。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub symptom_sniffing: Option<SymptomSniffing>,
     /// 写入的行数。
     pub rows_written: usize,
     /// 结论是否可行动（`CONFIRMED` / `STRONGLY_SUPPORTED` / `PROBABLE`）。
@@ -197,6 +203,66 @@ pub struct AnalysisReport {
     pub partial: bool,
     /// 退出码。
     pub exit_code: ExitCode,
+}
+
+/// 一次症状嗅探的对外段（**M2**，`--sniff-symptom` 专用）。
+///
+/// 它存在的全部理由是：症状不是用户说的，读者第一眼就得看见这件事。因此本段把
+/// 「读了哪几份产物 / 每份怎么处置 / 命中了哪些候选 / 每条候选的依据与口径 /
+/// 哪两类症状根本不嗅」一次性抖出来，而不是只印一个症状名。
+///
+/// 字段全是**纯数据**：`jpa-report` 不依赖 `jpa-analysis-root-cause`（依赖图向下），
+/// 因此由 application 把 [`jpa_analysis_root_cause::symptom_sniffer`] 的结果折成串。
+#[derive(Debug, Clone, Serialize)]
+pub struct SymptomSniffing {
+    /// 症状来源（恒为 `SNIFFED`；申报路径不产出本段，见 [`AnalysisReport::symptom_sniffing`]）。
+    pub source: &'static str,
+    /// 本次实际用于判定的症状标签（候选首位）。
+    pub selected: String,
+    /// 逐份输入回执（按命令行顺序）。
+    pub inputs: Vec<SniffInputLine>,
+    /// 命中的候选清单（首位即 `selected`，其余一并给出）。
+    pub candidates: Vec<SniffCandidateLine>,
+    /// 不嗅探的症状类及原因（防止「没报就是没有」的误读）。
+    pub not_sniffable: Vec<(&'static str, &'static str)>,
+    /// 压档说明（结论态上限因嗅探而被压到 `POSSIBLE`）。
+    pub cap_note: String,
+}
+
+/// 一份输入的处置回执。
+#[derive(Debug, Clone, Serialize)]
+pub struct SniffInputLine {
+    /// 命令行里给的形态（原样回显）。
+    pub path: String,
+    /// 认出来的域（`MEMORY` / `THREAD` / `LOCK` / `UNKNOWN`）。
+    pub domain: &'static str,
+    /// 读得出来且字段齐备。
+    pub ok: bool,
+    /// 是否真的参与了判定（同域多份时只有最后一份参与）。
+    pub used: bool,
+    /// 人读说明。
+    pub detail: String,
+}
+
+/// 一条嗅探候选的对外视图。
+#[derive(Debug, Clone, Serialize)]
+pub struct SniffCandidateLine {
+    /// §5.4 症状标签。
+    pub symptom: String,
+    /// 命中的规则号（`SN-01` 一类，升序）。
+    pub rules: Vec<&'static str>,
+    /// 主要指标标签。
+    pub metric: &'static str,
+    /// 该指标的观测值。
+    pub observed: f64,
+    /// 该指标的阈值（含等号）。
+    pub threshold: f64,
+    /// 质量档（恒为 `INFERRED`，规范无第八档 `DERIVED`）。
+    pub confidence: &'static str,
+    /// 逐条命中依据（含口径与读数对象）。
+    pub basis: Vec<String>,
+    /// 本条推断所依据的产物文件名。
+    pub sources: Vec<String>,
 }
 
 /// 一条异常的完整解释链（`jpa anomaly explain` 的产物，WP-P8-006/007）。

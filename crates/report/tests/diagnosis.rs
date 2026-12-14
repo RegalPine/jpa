@@ -93,6 +93,8 @@ fn report() -> AnalysisReport {
         confidence_limit: "结论只在同指纹前提下成立".to_string(),
         partial: true,
         exit_code: ExitCode::PartialSuccess,
+        // 申报路径（`--symptom`）不产出该段，旧产物的字节逐字不变。
+        symptom_sniffing: None,
     }
 }
 
@@ -189,4 +191,95 @@ fn the_evidence_ledger_and_gate_are_printed_next_to_each_other() {
     );
     assert!(markdown.contains("**未过**"), "未过的判据必须显眼");
     assert!(markdown.contains("时间关系兼容需要已记录的时钟源"));
+}
+
+/// **M2**：嗅探段必须在「假设排序」之前，且申报路径不产出该键。
+///
+/// 排在前面不是排版偏好：整份报告的每条假设都建立在这个症状上，读者第一眼
+/// 就该看见「症状是工具推断的」。把它放到文末等于没放。
+#[test]
+fn a_sniffed_symptom_is_announced_before_the_hypotheses() {
+    let mut body = report();
+    body.symptom_sniffing = Some(SymptomSniffing {
+        source: "SNIFFED",
+        selected: "MEMORY_RETENTION".to_string(),
+        inputs: vec![
+            SniffInputLine {
+                path: "mem.json".to_string(),
+                domain: "MEMORY",
+                ok: true,
+                used: true,
+                detail: "已纳入：直方图 20 档 / 候选 4 条".to_string(),
+            },
+            SniffInputLine {
+                path: "gc.json".to_string(),
+                domain: "UNKNOWN",
+                ok: false,
+                used: false,
+                detail: "这不是可嗅探的报告（kind = jpa-gc-report）".to_string(),
+            },
+        ],
+        candidates: vec![SniffCandidateLine {
+            symptom: "MEMORY_RETENTION".to_string(),
+            rules: vec!["SN-01", "SN-02"],
+            metric: "TOP_CLASS_SHARE",
+            observed: 0.4,
+            threshold: 0.2,
+            confidence: "INFERRED",
+            basis: vec![
+                "SN-01 TOP_CLASS_SHARE=0.4000 ≥ 阈值 0.2000；口径：…；读数对象：com.synth.Session"
+                    .to_string(),
+            ],
+            sources: vec!["mem.json".to_string()],
+        }],
+        not_sniffable: vec![(
+            "THROUGHPUT_DEGRADATION",
+            "吞吐是速率量，需要跨窗口的请求计数",
+        )],
+        cap_note: "症状来源 = SNIFFED ⇒ 结论态上限压到 POSSIBLE（上限来源：SYMPTOM_INFERRED）"
+            .to_string(),
+    });
+    let rendered = RootCauseReport::new(&body);
+    let markdown = rendered.markdown();
+    let section = markdown.find("## 症状来源").expect("嗅探段必须进人读报告");
+    let ranking = markdown.find("## 假设排序").expect("排序节必须存在");
+    assert!(
+        section < ranking,
+        "症状来源必须排在假设排序之前，否则整份报告读起来像是用户申报的症状"
+    );
+    for key in [
+        "非用户申报",
+        "SNIFFED",
+        "SN-01",
+        "TOP_CLASS_SHARE",
+        "INFERRED",
+        "SYMPTOM_INFERRED",
+        "com.synth.Session",
+        "THROUGHPUT_DEGRADATION",
+        "jpa-gc-report",
+    ] {
+        assert!(markdown.contains(key), "嗅探段缺 {key}");
+    }
+    // 未参与的输入也要能看出它未参与（否则三份产物只算一条看起来像都算过）。
+    assert!(markdown.contains("| **否** | 这不是可嗅探的报告"));
+    // JSON 侧同一批字段在位，不只存在于人读排版。
+    let json: Value = serde_json::from_str(&rendered.json()).expect("JSON 可解析");
+    let sniffing = &json["report"]["symptom_sniffing"];
+    assert_eq!(sniffing["source"], "SNIFFED");
+    assert_eq!(
+        sniffing["candidates"][0]["rules"].as_array().map(Vec::len),
+        Some(2)
+    );
+    assert_eq!(sniffing["inputs"][1]["used"], false);
+}
+
+/// **M2** 兼容红线：申报路径的产物里不得出现 `symptom_sniffing` 键。
+#[test]
+fn a_declared_symptom_report_does_not_grow_the_sniffing_key() {
+    let json: Value =
+        serde_json::from_str(&RootCauseReport::new(&report()).json()).expect("JSON 可解析");
+    assert!(
+        json["report"].get("symptom_sniffing").is_none(),
+        "新字段一律 skip_serializing_if：旧版消耗方看不到未赋值的键"
+    );
 }

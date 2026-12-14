@@ -44,6 +44,7 @@ use jpa_analysis_root_cause::conclusion::{ConfirmationGate, RecommendationRisk};
 use jpa_analysis_root_cause::evidence::{GapRecord, GapType};
 use jpa_analysis_root_cause::hypothesis::RULES;
 use jpa_analysis_root_cause::ranking::{assess, conflicts, HypothesisAssessment};
+use jpa_analysis_root_cause::symptom_sniffer::SymptomSource;
 use jpa_analysis_root_cause::verification::{
     ExecutionStatus, HypothesisImpact, VerificationMethod, VerificationResult,
 };
@@ -542,6 +543,8 @@ fn root_cause_operations_are_measured_and_linearity_is_guarded() {
                     black_box(&gap_10),
                     black_box(&vr_10),
                     all_open_gate(),
+                    // 基准量的是申报症状那一侧的完整管道；嗅探臂在下面单独形状自检。
+                    SymptomSource::Declared,
                 )
                 .expect("判据齐备必须出结论")
                 .status
@@ -563,6 +566,7 @@ fn root_cause_operations_are_measured_and_linearity_is_guarded() {
                     black_box(&gap_100),
                     black_box(&vr_100),
                     ConfirmationGate::default(),
+                    SymptomSource::Declared,
                 )
                 .expect("闸门缺项只是压档，不是失败")
                 .status
@@ -630,6 +634,7 @@ fn root_cause_operations_are_measured_and_linearity_is_guarded() {
             &gap_10,
             &vr_10,
             all_open_gate(),
+            SymptomSource::Declared,
         )
         .expect("可结论");
     let capped = engine
@@ -640,8 +645,50 @@ fn root_cause_operations_are_measured_and_linearity_is_guarded() {
             &gap_10,
             &vr_10,
             ConfirmationGate::default(),
+            SymptomSource::Declared,
         )
         .expect("可结论");
+    // **护栏 2** 的形状自检（引擎公开面，不只是 `ConclusionBuilder` 单测）：
+    // 闸门全开时换成「症状由嗅探得出」必须仍然降档。写成公开 API 层而不是
+    // builder 层，是因为 `conclude_with` 中间还经了 rank / §12 / 自然档取大几道，
+    // 任何一道把上限覆盖掉，护栏就只剩措辞。
+    let sniffed = engine
+        .conclude_with(
+            &session,
+            &a_10_peers,
+            &h_10_peers,
+            &gap_10,
+            &vr_10,
+            all_open_gate(),
+            SymptomSource::Sniffed,
+        )
+        .expect("可结论");
+    // 前置要说出来：下面的断言只在「闸门全开时强于 POSSIBLE」时才有信息量。
+    // 不写这条，将来某个夹具改动让 open 自己就落到 POSSIBLE 以下，本臂会静默地
+    // 什么都没验（`sniffed.status > open.status` 会变成错话而非红灯）。
+    assert!(
+        open.status < jpa_domain::root_cause::ConclusionStatus::Possible,
+        "本臂前置不成立：闸门全开时就必须强于 POSSIBLE，否则压档无从观测（open={}）",
+        open.status.label()
+    );
+    assert!(
+        // `ConclusionStatus` 的 Ord 是「越大越弱」（Confirmed < Undetermined），
+        // 因此「压到 POSSIBLE 或更弱」在序号上是 `>=`，而降档是序号变大。
+        sniffed.status >= jpa_domain::root_cause::ConclusionStatus::Possible
+            && sniffed.status > open.status,
+        "闸门全开但症状来自嗅探时必须被压到 POSSIBLE 或更弱：\
+         实测 open={} sniffed={}",
+        open.status.label(),
+        sniffed.status.label()
+    );
+    assert!(
+        sniffed
+            .limitations
+            .iter()
+            .any(|line| line.contains("SYMPTOM_INFERRED")),
+        "降档必须逐条可定位（§16.5 末句），实测 limitations={:?}",
+        sniffed.limitations
+    );
     assert_ne!(
         open.status,
         capped.status,

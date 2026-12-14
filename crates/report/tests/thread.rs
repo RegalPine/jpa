@@ -27,6 +27,7 @@ fn analyze(name: &str) -> ThreadAnalysisReport {
         .analyze(&ThreadAnalyzeOptions {
             file: path,
             second_file: None,
+            extra_pool_prefix: Vec::new(),
         })
         .expect("GD-S07 是合法输入")
 }
@@ -53,7 +54,8 @@ fn json_envelope_uses_thread_report_kind_and_partial_conclusion() {
     let text = ThreadReport::new(&report).json();
     let value: serde_json::Value = serde_json::from_str(&text).unwrap();
     assert_eq!(value["kind"], "jpa-thread-report");
-    assert_eq!(value["schema_version"], 1);
+    // v2：`stacks`（M1）与 `cross_dump`（M3）两个可选段加入后的信封版本号。
+    assert_eq!(value["schema_version"], 2);
     assert_eq!(value["conclusion"]["code"], 17);
     assert_eq!(value["conclusion"]["label"], "PARTIAL_SUCCESS");
 }

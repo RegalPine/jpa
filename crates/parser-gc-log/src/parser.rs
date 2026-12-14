@@ -351,6 +351,9 @@ impl Parser for GcLogParser {
                         detect_issue::ONLY_SECONDARY_EVIDENCE,
                         "只有 GC 语句内容特征、无装饰器或 [GC 语法，判定不具决定性",
                     )],
+                    // 识别窗口内的首行时间戳属于事件时间，采集时刻统一由 R2
+                    // （JvmRuntimeIdentity）口径承载，不在 detect 层兼职
+                    source_timestamp_ms: None,
                 });
             }
             return Err(ParserError::InvalidFormat(
@@ -396,6 +399,7 @@ impl Parser for GcLogParser {
             version: Some(version),
             support,
             issues,
+            source_timestamp_ms: None,
         })
     }
 

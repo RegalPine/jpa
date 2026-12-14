@@ -71,6 +71,11 @@ pub struct DetectionResult {
     /// 该结论带来的问题（如「扩展名与魔数不符」）
     #[serde(default)]
     pub issues: Vec<ParseIssue>,
+    /// 文件自身声明的数据产生时刻（epoch 毫秒）。HPROF 取文件头时间戳
+    /// （`JPA-07-004` §8 Header）；无可靠来源时为 `None`——**不得**用文件系统
+    /// mtime 顶替，那是拷贝时刻不是采集时刻。
+    #[serde(default)]
+    pub source_timestamp_ms: Option<u64>,
 }
 
 impl DetectionResult {

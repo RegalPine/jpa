@@ -43,6 +43,8 @@
 //! 3. **落库失败不吞**：任何一个 `put` 出错都向上抛，报告里的 `rows_written` 只在
 //!    全部成功后计数。半套数据比没有数据更坏（`JPA-07-005 §13.3`）。
 
+use std::path::PathBuf;
+
 use serde::Serialize;
 
 use jpa_analysis_anomaly::domains::{Domain, DomainSignals};
@@ -58,6 +60,7 @@ use jpa_analysis_root_cause::context::{
 use jpa_analysis_root_cause::evidence::{
     attach, relations_are_coherent, support_is_time_stamped, target_matches, Attachment, GapRecord,
 };
+use jpa_analysis_root_cause::symptom_sniffer::SymptomSource;
 use jpa_analysis_root_cause::verification::{VerificationMethod, VerificationPlan};
 use jpa_domain::anomaly::{
     AnomalyEvidence, CoverageRatio, DetectionQuality, DetectionRun, PerformanceAnomaly,
@@ -81,6 +84,7 @@ use jpa_security::Capability;
 
 use crate::diagnostic_service::DiagnosticService;
 use crate::monitor_service::MonitorService;
+use crate::symptom_service::{SniffOutcome, SymptomService};
 
 /// 静态阈值策略的类型别名（避免在本文件里出现两个同名 `ThresholdPolicy`）。
 pub use jpa_domain::anomaly::ThresholdPolicy;
@@ -88,7 +92,7 @@ pub use jpa_domain::anomaly::ThresholdPolicy;
 // 这里保留既有路径以免入口与测试的 import 被动漂移。
 pub use jpa_report::model::diagnosis::{
     AnalysisReport, AnomalyExplanation, BaselineBoard, BaselineRow, DetectReport, EvidenceLoad,
-    GateState, HypothesisLine, PlanLine,
+    GateState, HypothesisLine, PlanLine, SniffCandidateLine, SniffInputLine, SymptomSniffing,
 };
 
 // 入口层需要的取值词汇表（`Domain` / `MetricUnit` / `EntityRef` / `VerificationMethod` …）
@@ -242,10 +246,21 @@ pub struct AnalyzeOptions {
     pub target: EntityRef,
     /// 目标作用域（§4.3 六档，退化档带告警）。
     pub scope: TargetScope,
-    /// 问题陈述（§4.1 必填，且是症状分类的唯一入口）。
+    /// 问题陈述（§4.1 必填）。它是症状的**申报**入口之一；`sniff_symptom = true` 时
+    /// 症状改由已分析产物嗅探得出（见 [`AnalysisReport::symptom_sniffing`]）。
     pub problem_statement: String,
     /// 症状分类；`None` 时由 `problem_statement` 反查（查不到 ⇒ `InvalidContext`，不猜）。
     pub symptom: Option<SymptomClass>,
+    /// **M2**：是否从已分析产物嗅探症状。
+    ///
+    /// 与 `symptom` 互斥（CLI 层已由 `conflicts_with` 拦住，本层再挡一次：服务方法
+    /// 是公开 API，不只 CLI 在调）。两者都给时报错而不是「其中一个赢」：那会
+    /// 让同一组参数在两个入口得出不同的症状来源（护栏 2 的压档也就不同）。
+    pub sniff_symptom: bool,
+    /// **M2** 嗅探的输入：`jpa report memory|thread|lock --format json` 的产物路径。
+    ///
+    /// 只在 [`DiagnosisService::analyze`] 里被读一次，不参与任何取数与建图。
+    pub sniff_inputs: Vec<PathBuf>,
     /// 问题窗口（epoch 毫秒）。
     pub window: (i64, i64),
     /// 基线窗口（`None` ⇒ 上下文缺一维，完整度降档）。
@@ -640,13 +655,16 @@ impl DiagnosisService {
     /// 跑一次根因分析并落库（WP-P8-008~012）。
     pub fn analyze(&self, options: &AnalyzeOptions) -> Result<AnalysisReport, JpaError> {
         let at = Timestamp::now();
+        // **M2** 的嗅探在建会话之前跑：嗅探失败（一个产物都没读出来、或一个候选
+        // 都没过线）必须退 rc=2 而不留下一条只有壳子的诊断会话。
+        let decision = Self::decide_symptom_source(options)?;
         let context = self.build_context(options, &at)?;
         let session = self
             .engine
             .create_session(&context, at.clone())
             .map_err(|error| JpaError::analysis_failure(format!("建会话失败: {error:?}")))?;
 
-        let symptom = match options.symptom {
+        let symptom = match options.symptom.or(decision.sniffed) {
             Some(class) => class,
             None => SymptomClass::ALL
                 .iter()
@@ -658,10 +676,18 @@ impl DiagnosisService {
                 })
                 .copied()
                 .ok_or_else(|| {
-                    JpaError::invalid_input(
+                    // L6（痛点 12）：“不猜”是对的，但报错必须把可用取值一次给出，
+                    // 否则用户只能去翻 `docs/JPA-04-012 §5.4` 或反复试错。
+                    let admitted = SymptomClass::ALL
+                        .iter()
+                        .map(|class| class.label())
+                        .collect::<Vec<_>>()
+                        .join(" / ");
+                    JpaError::invalid_input(format!(
                         "问题陈述里认不出 §5.4 十类症状之一，且调用方未显式给出 `--symptom`：\
-                         本层**不猜**症状，猜出来的症状会生成一整条错误的假设链",
-                    )
+                         本层**不猜**症状，猜出来的症状会生成一整条错误的假设链。\
+                         可用取值（§5.4 十类）：{admitted}"
+                    ))
                     .with_operation("diagnosis.analyze")
                     .with_module("jpa-application")
                 })?,
@@ -766,7 +792,16 @@ impl DiagnosisService {
         };
         let conclusion = self
             .engine
-            .conclude_with(&session, &assessments, &hypotheses, &gaps, &[], gate)
+            .conclude_with(
+                &session,
+                &assessments,
+                &hypotheses,
+                &gaps,
+                &[],
+                gate,
+                // **护栏 2** 的唯一入口：来源必须是必选参，「忘了标」无处可写。
+                decision.source,
+            )
             .map_err(|error| JpaError::analysis_failure(format!("结论生成失败: {error:?}")))?;
 
         let mut rows = 0usize;
@@ -845,11 +880,19 @@ impl DiagnosisService {
                 .inconclusive_reason
                 .as_ref()
                 .map(|reason| format!("{reason:?}")),
-            limitations: conclusion.limitations.clone(),
+            // 引擎的压档行（上限来源：SYMPTOM_INFERRED）之后紧跟嗅探自己的「非用户申报」
+            // 行：两者一起才能让人看出「为何只到 POSSIBLE」与「症状是谁给的」。
+            limitations: conclusion
+                .limitations
+                .iter()
+                .cloned()
+                .chain(decision.notes.iter().cloned())
+                .collect(),
             gaps: gaps.iter().map(|gap| gap.reason.clone()).collect(),
             plans: plan_lines,
             evidence: load,
             gate: gate_state,
+            symptom_sniffing: decision.dto,
             rows_written: rows,
             actionable,
             confidence_limit,
@@ -859,6 +902,57 @@ impl DiagnosisService {
             } else {
                 ExitCode::PartialSuccess
             },
+        })
+    }
+
+    /// **M2**：症状到底是用户申报的还是工具嗅探的。
+    ///
+    /// 嗅探结果为空时**报错退 rc=2**而不是退回首条：为了不让命令失败而放宽阈值，
+    /// 报告里就没有任何一栏是可信的了（[`jpa_analysis_root_cause::symptom_sniffer::sniff`]
+    /// 的文档同一条纪律）。空候选与「一个产物都没读出来」是两句话：前者说「数据
+    /// 不支持任何假设」，后者说「你还没给它数据」，因此 [`SymptomService`] 的错与本函数的错分开给。
+    fn decide_symptom_source(options: &AnalyzeOptions) -> Result<SymptomDecision, JpaError> {
+        if !options.sniff_symptom {
+            return Ok(SymptomDecision {
+                source: SymptomSource::Declared,
+                sniffed: None,
+                dto: None,
+                notes: Vec::new(),
+            });
+        }
+        if options.symptom.is_some() {
+            return Err(JpaError::invalid_input(concat!(
+                "`--sniff-symptom` 与 `--symptom` 互斥：一个说「症状我自己报」，",
+                "一个说「症状你从已分析产物里推断」，两者同时给出会得出两个不同的",
+                "结论态上限（SNIFFED 压到 POSSIBLE，DECLARED 不压）。"
+            ))
+            .with_operation("diagnosis.analyze")
+            .with_module("jpa-application"));
+        }
+        let outcome = SymptomService::new().sniff_from_products(&options.sniff_inputs)?;
+        let Some(hit) = outcome.primary() else {
+            return Err(no_candidate_error(&outcome));
+        };
+        let mut notes = vec![hit.limitation()];
+        let rest: Vec<&'static str> = outcome
+            .candidates
+            .iter()
+            .skip(1)
+            .map(|candidate| candidate.characteristic.symptom.label())
+            .collect();
+        if !rest.is_empty() {
+            notes.push(format!(
+                "另有 {} 条嗅探候选未被采用：{}（均带 {} 标记，逐条依据见 symptom_sniffing 段）",
+                rest.len(),
+                rest.join(" / "),
+                jpa_analysis_root_cause::symptom_sniffer::SniffedSymptom::SOURCE_TAG
+            ));
+        }
+        Ok(SymptomDecision {
+            source: SymptomSource::Sniffed,
+            sniffed: Some(hit.characteristic.symptom),
+            dto: Some(to_sniffing_dto(&outcome, hit)),
+            notes,
         })
     }
 
@@ -991,12 +1085,22 @@ impl DiagnosisService {
         }
 
         load.target_identity_matches = identity && load.anomalies > 0;
+        // R2 折中方案：闸门语义**不变**（仍需证据目标 == 上下文目标），但身份输入
+        // 已多源化：`--pid`（申报）与数据集自报事实都记进 `identity_note`，让「未过闸」
+        // 能说清差在哪一项事实，而不是只重复一遍不满足。
+        let identity_inputs = identity_inputs_of(options);
         load.identity_note = if load.target_identity_matches {
             format!("{} 条异常的目标均等于诊断目标（§4.4 可验）", load.anomalies)
-        } else if notes.is_empty() {
-            "没有可用的异常侧目标事实".to_string()
         } else {
-            notes.join("；")
+            let base = if notes.is_empty() {
+                "没有可用的异常侧目标事实".to_string()
+            } else {
+                notes.join("；")
+            };
+            format!(
+                "{base}；{}",
+                jpa_analysis_root_cause::identity::disclose(&identity_inputs)
+            )
         };
         Ok((evidence_of, load))
     }
@@ -1968,7 +2072,7 @@ pub fn default_query_limits() -> QueryLimits {
 /// 供入口层复用的闸门类型别名（避免 CLI 直接 `use jpa_diagnostics`）。
 pub type GateReport = jpa_diagnostics::GateReport;
 
-/// 文本 → 枚举的**唯一**反查入口（旗标取值不手拄表）。
+/// 文本 → 枚举的**唯一**反查入口（旗标取值不手抄表）。
 ///
 /// 为什么不与 `label()` 分叉：这些枚举全部带 `#[serde(rename_all =
 /// "SCREAMING_SNAKE_CASE")]`，而 `label()` 返的就是落库列里的那串（**D-272** 的
@@ -2021,6 +2125,109 @@ pub fn parse_aggregation(option: &str, text: &str) -> Result<Aggregation, JpaErr
 /// `--scope` 的目标半径（§5.3 六档）。
 pub fn parse_target_scope(option: &str, text: &str) -> Result<TargetScope, JpaError> {
     flag(option, text, &TargetScope::ALL, TargetScope::label)
+}
+
+/// 本轮可用的 JVM 运行时身份事实（R2 折中：只登记已交代的输入，不推断）。
+///
+/// `pid == 0` 是 CLI 侧「没给 `--pid`」的缺省表示，不是「目标是 0 号进程」，因此不入
+/// 输入集。数据集自报事实（HPROF 头 / thread dump VM_METADATA）当前不由本层读取：
+/// 那需要跨数据集拉原始记录，属于 M3（跨 dump 对比）的范围，不在这一步伪接。
+fn identity_inputs_of(
+    options: &AnalyzeOptions,
+) -> Vec<jpa_domain::jvm_identity::JvmRuntimeIdentity> {
+    use jpa_domain::jvm_identity::{IdentitySource, JvmRuntimeIdentity};
+    if options.pid == 0 {
+        return Vec::new();
+    }
+    vec![JvmRuntimeIdentity::with_pid(
+        Some(u64::from(options.pid)),
+        IdentitySource::UserSupplied,
+    )]
+}
+
+/// **M2** 一次症状来源判定的结果。
+///
+/// 四件一起返回而不是分三步做，是为了堵「嗅探了但忘了压档」这条缝：只要拿到了
+/// [`SymptomDecision`]，`source` 与 `dto` 就是同一笔判定的两个侧面，不存在
+/// 「读了产物却没标来源」的中间态。
+struct SymptomDecision {
+    /// 进 [`RootCauseEngineApi::conclude_with`] 的症状来源（**护栏 2** 载体）。
+    source: SymptomSource,
+    /// 嗅探命中的首位症状；申报路径为 `None`。
+    sniffed: Option<SymptomClass>,
+    /// 进报告的嗅探段。
+    dto: Option<SymptomSniffing>,
+    /// 追加进 `limitations` 的行。
+    notes: Vec<String>,
+}
+
+/// 嗅探空候选的 rc=2 话术（计划 M2 逐字要求：给出下一步可执行的命令）。
+fn no_candidate_error(outcome: &SniffOutcome) -> JpaError {
+    let read: Vec<String> = outcome
+        .inputs
+        .iter()
+        .filter(|row| row.used)
+        .map(|row| format!("{}（{}）", row.path, row.domain))
+        .collect();
+    JpaError::invalid_input(format!(
+        "症状嗅探没有命中 §5.4 任何一类症状：已纳入判定的产物 [{}] 里没有任何一条规则过阈值。\
+         本层不为凑一条候选放宽阈值——放宽一次，报告里就没有任何一栏是可信的了。\
+         下一步：用 `--symptom <§5.4 标签>` 显式申报，或先跑 `jpa memory analyze` / \
+         `jpa thread analyze` 再用 `jpa report <域> --format json` 产出可嗅探的读数\
+         （只喂线程报告就只能嗅出线程/锁形态的症状类）。",
+        if read.is_empty() {
+            "(无)".to_string()
+        } else {
+            read.join(", ")
+        }
+    ))
+    .with_operation("diagnosis.analyze")
+    .with_module("jpa-application")
+}
+
+/// 把嗅探结果折成报告 DTO（`jpa-report` 不依赖分析 crate，字段全是纯数据）。
+fn to_sniffing_dto(
+    outcome: &SniffOutcome,
+    selected: &jpa_analysis_root_cause::symptom_sniffer::SniffedSymptom,
+) -> SymptomSniffing {
+    SymptomSniffing {
+        source: SymptomSource::Sniffed.label(),
+        selected: selected.characteristic.symptom.label().to_string(),
+        inputs: outcome
+            .inputs
+            .iter()
+            .map(|row| SniffInputLine {
+                path: row.path.clone(),
+                domain: row.domain,
+                ok: row.ok,
+                used: row.used,
+                detail: row.detail.clone(),
+            })
+            .collect(),
+        candidates: outcome
+            .candidates
+            .iter()
+            .map(|candidate| SniffCandidateLine {
+                symptom: candidate.characteristic.symptom.label().to_string(),
+                rules: candidate.rules.clone(),
+                metric: candidate.metric.label(),
+                observed: candidate.observed,
+                threshold: candidate.threshold,
+                confidence: candidate.characteristic.confidence.label(),
+                basis: candidate.basis.clone(),
+                sources: candidate.sources.clone(),
+            })
+            .collect(),
+        not_sniffable: jpa_analysis_root_cause::symptom_sniffer::NOT_SNIFFABLE
+            .iter()
+            .map(|(note, why)| (note.label(), *why))
+            .collect(),
+        cap_note: format!(
+            "症状来源 = {} ⇒ 结论态上限压到 POSSIBLE（上限来源：SYMPTOM_INFERRED，\
+             规则表与阈值见 docs/JPA-04-012 §5.5）",
+            SymptomSource::Sniffed.label()
+        ),
+    }
 }
 
 /// `--symptom` 的症状分类（§5.4 十类）。
@@ -2646,6 +2853,8 @@ mod tests {
             scope: TargetScope::JvmInstance,
             problem_statement: "GC 时间占比上升，p99 变慢".to_string(),
             symptom: Some(SymptomClass::ExecutionSlowdown),
+            sniff_symptom: false,
+            sniff_inputs: Vec::new(),
             window: (T0, T0 + 60_000),
             baseline: Some((T0 - 600_000, T0 - 60_000)),
             anomaly_refs: vec!["an-run-1".to_string()],

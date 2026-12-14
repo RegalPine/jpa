@@ -31,6 +31,8 @@
 //! | `unproven_version_classes_read_as_unset` | 本进程证明不了的类不许编数字 |
 //! | `the_human_surface_prints_one_line_per_class` | 人读面行序与第五类不得叠字 |
 //! | `the_build_id_is_the_non_temporal_triple` | §4.4 末句：时间戳不进制品键 |
+//! | `the_doctor_surface_discloses_the_exit_code_table` | L6：退出码口径当次可见，且只列常用档 |
+//! | `the_verbose_doctor_lists_every_exit_code_from_the_kernel` | 全量档 = `ExitCode::ALL`，逐条相等 |
 
 use assert_cmd::Command;
 use jpa_contracts::version::{build_id_of, NINE_VERSION_LABELS};
@@ -301,4 +303,115 @@ fn the_build_id_is_the_non_temporal_triple() {
             "时间戳进了制品键，同源码重编译会得到不同 build_id：{build_id}"
         );
     }
+}
+
+// ---------------------------------------------------------------------------
+// 退出码披露面（L6 / 痛点 19）
+// ---------------------------------------------------------------------------
+//
+// 本文件的主题是「对外声明的一致性」。`jpa doctor` 末尾那张退出码速查表与九版本
+// 对象是同一类东西：把只写在规范里的口径搬到用户当次就能看见的地方。它们共享
+// 同一条风险——**报出一个与权威常量分叉的数字**（九版本是 schema 数，这里是
+// `ExitCode::ALL` 的码值 / 标签 / 指引），所以守护也放同一件。
+
+/// 人读面 `jpa doctor` 的原始 stdout（`--ephemeral`，不建库）。
+fn run_doctor_text(verbose: bool) -> String {
+    let mut cmd = Command::cargo_bin("jpa").expect("jpa 二进制必须存在");
+    cmd.arg("--ephemeral").arg("--quiet").arg("doctor");
+    if verbose {
+        cmd.arg("--verbose");
+    }
+    let assertion = cmd.assert();
+    String::from_utf8_lossy(&assertion.get_output().stdout).to_string()
+}
+
+/// 速查表必须在场，且每一行都是 kernel `ExitCode` 既有字段的照抄——
+/// 表里出现一个规范没有的码值解释，比没有表更糟。
+#[test]
+fn the_doctor_surface_discloses_the_exit_code_table() {
+    use jpa_kernel::ExitCode;
+    let text = run_doctor_text(false);
+    let header = text
+        .lines()
+        .find(|line| line.starts_with("退出码速查表"))
+        .expect("doctor 末尾必须给出退出码速查表：\n{text}");
+    assert!(
+        header.contains("JPA-06-002"),
+        "速查表要指回口径出处：{header}"
+    );
+    let rows: Vec<&str> = text
+        .lines()
+        .skip_while(|line| !line.starts_with("退出码速查表"))
+        .skip(1)
+        .map(str::trim_start)
+        .filter(|line| {
+            line.chars()
+                .next()
+                .is_some_and(|ch| ch.is_ascii_digit() || ch == '-')
+        })
+        .collect();
+    // 缺省档：0 / 2 / 17 + 本次实际码值（去重后 3..=4 行），不是 19 行刷屏。
+    assert!(
+        (3..=4).contains(&rows.len()),
+        "缺省档应只列常用码值，实测 {} 行：\n{text}",
+        rows.len()
+    );
+    for wanted in [
+        ExitCode::Success,
+        ExitCode::UsageError,
+        ExitCode::PartialSuccess,
+    ] {
+        let row = format!("{} {}", wanted.as_i32(), wanted.label());
+        assert!(
+            rows.iter().any(|line| line.contains(&row)),
+            "缺失常用码值 {row}：\n{text}"
+        );
+        let guided = rows
+            .iter()
+            .find(|line| line.contains(&row))
+            .is_some_and(|line| line.contains(wanted.guidance()));
+        assert!(guided, "码值 {row} 那一行没带上 guidance：\n{text}");
+    }
+    // 非全量档必须给出「其余码值去哪看」的出路，否则用户以为工具只有这四个码。
+    assert!(text.contains("--verbose"), "缺省档要指明全量出口：\n{text}");
+}
+
+/// `--verbose` 必须是全量 19 档，且与 `ExitCode::ALL` 逐条相等（不多不少不漂移）。
+#[test]
+fn the_verbose_doctor_lists_every_exit_code_from_the_kernel() {
+    use jpa_kernel::ExitCode;
+    let text = run_doctor_text(true);
+    let rows: Vec<&str> = text
+        .lines()
+        .skip_while(|line| !line.starts_with("退出码速查表"))
+        .skip(1)
+        .map(str::trim_start)
+        .filter(|line| {
+            line.chars()
+                .next()
+                .is_some_and(|ch| ch.is_ascii_digit() || ch == '-')
+        })
+        .collect();
+    assert_eq!(
+        rows.len(),
+        ExitCode::ALL.len(),
+        "全量档行数应等于 ExitCode::ALL 档数"
+    );
+    let mut codes: Vec<i32> = rows
+        .iter()
+        .map(|line| {
+            line.split_whitespace()
+                .next()
+                .and_then(|v| v.parse::<i32>().ok())
+                .unwrap_or_else(|| panic!("码值列不是数字: {line}"))
+        })
+        .collect();
+    codes.sort_unstable();
+    let mut expected: Vec<i32> = ExitCode::ALL.iter().map(|code| code.as_i32()).collect();
+    expected.sort_unstable();
+    assert_eq!(codes, expected, "全量档的码值集合与 kernel 不一致");
+    assert!(
+        !text.contains("其余码值见"),
+        "已经全量了还在指路，说明分段条件写反"
+    );
 }

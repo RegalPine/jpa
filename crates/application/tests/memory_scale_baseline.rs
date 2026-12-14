@@ -13,7 +13,7 @@
 //!   哪一段先弯」。
 //! * 本件：真实档，回答「GD-P10 这一份 17.6 MB 的 dump 里，六段各花了多少」。
 //!
-//! 两者 `caliber` 不同（真实档走 `parse_memory`/`build_compact`/`analyze_e2e`，
+//! 两者 `caliber` 不同（真实档走 `parse_memory`/`build_compact`/`streaming-graph`，
 //! 合成档另表登记），**永不在同一 series 里对比**（README §9 第 ③ 条）。
 //!
 //! # 三条测量学防线
@@ -35,9 +35,16 @@
 //! `MemoryService::analyze()` 自带重读 + 重解析（`memory_service.rs:114-139`），
 //! 与手工分段不是同一次运行，**不能**拿 `e2e ≥ Σ stage` 当断言。可断言的是
 //! **语义等价**：两臂的 node/edge/root/reachable/unreachable 必须逐数相等。
-//! 比值只记录不判定。`analyze_e2e` 行额外披露：输入侧峰值 ≈ 2× 文件大小，因为
-//! 产品路径把整份 dump `bytes.clone()` 了一次（`memory_service.rs:136`）——
-//! **本轮不改，先量出来**（判读后的「低垂果实」分支）。
+//! 比值只记录不判定。
+//!
+//! # P1 之后本行的 caliber 是 `streaming-graph`，不是 `analyze_e2e`
+//!
+//! 旧 `analyze_e2e` caliber 量的是「整份 `bytes.clone()` + 全量 `Vec<ParsedRecord>`
+//! 驻留再投影」的流水线；P1 改成「一次读入 + 每批投影即弃」（`GraphSink`）后，输入侧
+//! 峰值从 ≈2× 文件大小降为 ≈1× + 紧凑行。**两轮不是同一条流水线**，写进同一 caliber
+//! 就是把一次改造读成一次回归，因此本行另起 caliber（README §9 第 ③ 条同一条线）。
+//! `stage` 仍叫 `analyze_e2e`：判读件的第 4 条规则按 stage 取 e2e/Σ 比值，换名会让
+//! 那条哨兵静默失效。
 //!
 //! # facts 对账为什么只有 objects 是硬断言
 //!
@@ -1001,7 +1008,8 @@ fn measure_dataset(dataset_id: &str, path: &Path, facts: Option<&Facts>) -> Stag
             });
             rows.push(measured(
                 dataset_id,
-                "analyze_e2e",
+                // P1：新流水线的专属 caliber，与历史 `analyze_e2e` 数字不同 series。
+                "streaming-graph",
                 "analyze_e2e",
                 u64::from(report.graph.node_count) - 1,
                 u64::from(report.graph.edge_count),
@@ -1010,7 +1018,7 @@ fn measure_dataset(dataset_id: &str, path: &Path, facts: Option<&Facts>) -> Stag
                 e2e_ms,
                 0,
                 format!(
-                    "e2e/stage-sum={:.2};含 bytes.clone() 一次整份克隆;输入侧峰值≈2x file",
+                    "e2e/stage-sum={:.2};无整份 clone;解析按批投影即弃",
                     e2e_ms / stage_sum.max(f64::EPSILON)
                 ),
             ));

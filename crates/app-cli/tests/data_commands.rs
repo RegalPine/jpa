@@ -39,6 +39,7 @@
 //! | `a_type_with_dataset_is_refused_as_a_contradiction` | 矛盾参数在应用层拦住，不推进版本 |
 //! | `an_unknown_dataset_id_exits_four_not_two` | 码 4（目标不存在）与码 2（写错参数）分开 |
 //! | `workspace_identity_survives_across_processes` | 工作区身份落盘且跨进程稳定 |
+//! | `inspect_surfaces_the_header_timestamp_for_timeline_work` | L1：HPROF 文件头采集时刻穿透到 `--json`；线程转储与 GC 日志两档无可靠来源的格式缺省字段而不拿 mtime 充数 |
 
 use std::path::{Path, PathBuf};
 
@@ -47,6 +48,7 @@ use serde_json::Value;
 
 const JFR: &str = "jfr/GD-001-jdk21-darwin-arm64-baseline/raw/recording.jfr";
 const GC_LOG: &str = "gclog/GD-002-jdk21-darwin-arm64-baseline/raw/gc.log";
+const THREAD_DUMP: &str = "threaddump/GD-003-jdk21-darwin-arm64-baseline/raw/thread-dump.txt";
 
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -176,6 +178,92 @@ fn the_data_command_group_is_advertised_with_both_subcommands() {
 // --------------------------------------------------------------------------------------
 // inspect：正例与两种目标
 // --------------------------------------------------------------------------------------
+
+#[test]
+fn inspect_surfaces_the_header_timestamp_for_timeline_work() {
+    // L1（痛点 1）：4 份 hprof 的采集时序还原只能靠文件头 epoch ms；
+    // 它必须由 `data inspect` 直接给出，不该逼调用方手工解 magic+idSize+ts。
+    let dir = tempfile::tempdir().expect("临时目录");
+    let run = jpa(
+        dir.path(),
+        &[
+            "data",
+            "inspect",
+            &fixture("hprof/synthetic/synthetic-h0-id8.hprof")
+                .display()
+                .to_string(),
+        ],
+    );
+    assert_eq!(run.code, 0, "合格 hprof 体检应成功，stderr: {}", run.stderr);
+    let data = run.data();
+    assert_eq!(
+        data["header_timestamp_ms"].as_u64(),
+        Some(1_767_225_600_000),
+        "合成件文件头时间戳必须原样穿透"
+    );
+    assert_eq!(
+        data["header_timestamp_iso"].as_str(),
+        Some("2026-01-01T00:00:00.000Z"),
+        "人读侧必须同时给出 ISO-8601 UTC 渲染"
+    );
+    // 计划 L1 要的是「UTC 与本地双列」：本地列由本机时区数据推导，取不到就整个缺省。
+    // 断言只能钉关系不能钉值——CI 机器与开发机时区不同，本机偏移为 0 时两列本就相同。
+    match data
+        .get("header_timestamp_local_iso")
+        .and_then(Value::as_str)
+    {
+        None => {}
+        Some(local) => {
+            assert!(
+                !local.ends_with('Z'),
+                "本地列不得沿用 Z 后缀冒充 UTC：{local}"
+            );
+            let (wall, off) = local.split_at(local.len() - 6);
+            assert!(
+                matches!(off.as_bytes(), [b'+' | b'-', h1, h2, b':', m1, m2]
+                    if h1.is_ascii_digit()
+                        && h2.is_ascii_digit()
+                        && m1.is_ascii_digit()
+                        && m2.is_ascii_digit()),
+                "偏移形态不合法：{off}"
+            );
+            if &off[1..5] != "00:00" {
+                // 本件的 UTC 墙钟就是 00:00:00，非零偏移下本地墙钟不得仍等于它
+                assert_ne!(&wall[11..19], "00:00:00", "抄 UTC 冒充本地：{local}");
+            }
+        }
+    }
+    // 线程转储在 detect 层拿不到采集时刻（真值在 VM_METADATA，归 R2 口径）：
+    // 字段缺省而不是拿文件系统 mtime 充数。
+    let run = jpa(
+        dir.path(),
+        &[
+            "data",
+            "inspect",
+            &fixture(THREAD_DUMP).display().to_string(),
+        ],
+    );
+    assert_eq!(run.code, 0, "stderr: {}", run.stderr);
+    assert!(
+        run.data().get("header_timestamp_ms").is_none(),
+        "无可靠来源时字段必须缺省，不得伪造：{}",
+        run.data()
+    );
+    // 第三档：文本载体（GC 日志）同样没有文件头时间戳可透出——`detect` 一律填
+    // `None`（JPA-07-004 §8.9「缺就是缺」）。它和线程转储的缺法不同：线程转储的真值
+    // 在 VM_METADATA 里、全量解析才拿得到，GC 日志则连这样的位置都没有。
+    let run = jpa(
+        dir.path(),
+        &["data", "inspect", &fixture(GC_LOG).display().to_string()],
+    );
+    assert_eq!(run.code, 0, "stderr: {}", run.stderr);
+    let data = run.data();
+    assert_eq!(data["format"], "GC_LOG", "第三档取的是文本载体");
+    assert!(
+        data.get("header_timestamp_ms").is_none(),
+        "文本载体没有文件头时间戳，该字段必须整个缺省：{data}"
+    );
+}
 
 #[test]
 fn inspecting_a_sample_reports_format_capabilities_and_traceability() {

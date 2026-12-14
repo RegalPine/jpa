@@ -390,6 +390,11 @@ impl RootCauseEngine {
     /// `data-access` 的实体身份里，本 crate 无权 reach 那些层（**C2**）。
     /// 默认 `ConfirmationGate::default()` 三项全 false ⇒ `CapReason::ConfirmationCriteriaUnmet`
     /// 把上限压到 `POSSIBLE`——**宁可少报**，缺判据时不升档。
+    ///
+    /// `symptom_source`（**M2**）同样**必选**而不是选项：调用方必须显式回答「本次
+    /// 症状是用户申报的还是工具嗅探的」，因为嗅探结果会把上限压到 `POSSIBLE`
+    /// （`CapReason::SymptomInferred`，§5.5）。把它做成 `Option` 并要求调用方记得传，
+    /// 就是把护栏做成措辞。
     #[allow(clippy::too_many_arguments)]
     pub fn conclude_with(
         &self,
@@ -399,6 +404,7 @@ impl RootCauseEngine {
         gaps: &[GapRecord],
         results: &[VerificationResult],
         gate: crate::conclusion::ConfirmationGate,
+        symptom_source: crate::symptom_sniffer::SymptomSource,
     ) -> DiagnosticResult<RootCauseConclusion> {
         let ranked = self.rank(assessments)?;
         ConclusionBuilder::new(
@@ -410,6 +416,7 @@ impl RootCauseEngine {
             gaps.to_vec(),
             results.to_vec(),
             gate,
+            symptom_source,
         )
         .build(Timestamp::now())
     }
@@ -538,6 +545,10 @@ impl ConclusionEngineApi for RootCauseEngine {
             &[],
             results,
             crate::conclusion::ConfirmationGate::default(),
+            // §22.2 的字面契约里没有症状来源：本路径不递假设，只会得到
+            // `UNDETERMINED`，来源取哪一档都不改结果。写 `Declared` 而不自作
+            // `Sniffed`，是为了不把「未知来源」伪装成「已被护栏压制」。
+            crate::symptom_sniffer::SymptomSource::Declared,
         )
     }
 }
@@ -1221,6 +1232,7 @@ mod tests {
                 &[],
                 &[],
                 crate::conclusion::ConfirmationGate::default(),
+                crate::symptom_sniffer::SymptomSource::Declared,
             )
             .unwrap();
         assert!(
@@ -1255,9 +1267,28 @@ mod tests {
                 &[],
                 &[],
                 crate::conclusion::ConfirmationGate::default(),
+                crate::symptom_sniffer::SymptomSource::Declared,
             )
             .unwrap();
         let released = engine
+            .conclude_with(
+                &session,
+                &assessments,
+                &[hypothesis.clone()],
+                &[],
+                &[],
+                crate::conclusion::ConfirmationGate {
+                    temporal_is_compatible: true,
+                    target_identity_matches: true,
+                    competitors_are_assessed: true,
+                },
+                crate::symptom_sniffer::SymptomSource::Declared,
+            )
+            .unwrap();
+        // **M2 护栏必须在 API 边界也生效**：闸门全过但症状是嗅探来的，仍不得过 POSSIBLE。
+        // 只测 `ConclusionBuilder` 而不在这里测一笔，就留给「调错了 `conclude_with` 入参」
+        // 一个无声的出口。
+        let sniffed = engine
             .conclude_with(
                 &session,
                 &assessments,
@@ -1269,8 +1300,22 @@ mod tests {
                     target_identity_matches: true,
                     competitors_are_assessed: true,
                 },
+                crate::symptom_sniffer::SymptomSource::Sniffed,
             )
             .unwrap();
+        assert!(
+            sniffed.status >= ConclusionStatus::Possible,
+            "嗅探症状不得高于 POSSIBLE，实际：{}",
+            sniffed.status.label()
+        );
+        // 上限序「越大越弱」（见 `the_conclusion_lexicon_has_exactly_one_source`），
+        // 因此降档 = 序号变大。
+        assert!(
+            sniffed.status > released.status,
+            "同一假设只换症状来源必须看到降档：{} vs {}",
+            sniffed.status.label(),
+            released.status.label()
+        );
         assert_eq!(capped.status, ConclusionStatus::Possible, "缺判据必须压档");
         assert!(
             released.status < capped.status,
@@ -1314,6 +1359,7 @@ mod tests {
             Vec::new(),
             Vec::new(),
             crate::conclusion::ConfirmationGate::default(),
+            crate::symptom_sniffer::SymptomSource::Declared,
         );
         builder.build(Timestamp::from_unix_millis(2_000)).unwrap()
     }

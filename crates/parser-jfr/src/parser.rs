@@ -611,6 +611,10 @@ impl Parser for JfrParser {
             version: Some(version),
             support,
             issues,
+            // chunk 起始时刻只在通过可信区间门时透出（同上 CHUNK_TIME_IMPLAUSIBLE）
+            source_timestamp_ms: header
+                .start_time_is_plausible()
+                .then_some(header.start_nanos / 1_000_000),
         })
     }
 

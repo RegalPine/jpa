@@ -64,6 +64,7 @@ fn the_projection_keeps_the_same_edge_count_as_the_thread_side() {
         .analyze(&ThreadAnalyzeOptions {
             file: fixture(DEADLOCK),
             second_file: None,
+            extra_pool_prefix: Vec::new(),
         })
         .expect("同上");
     // 两个 service 共用同一份 DumpBundle，同一张图上的事实必须逐数相等。

@@ -37,6 +37,9 @@
 
 use jpa_domain::memory::{GcRootKind, ReferenceStrength};
 
+use crate::timeline::{CandidateMatchKey, CrossDumpTrend};
+use std::collections::HashMap;
+
 use crate::dominator::DominatorTree;
 use crate::graph::{NodeKindCode, ObjectGraph};
 use crate::hotspot;
@@ -86,6 +89,13 @@ pub struct LeakCandidate {
     pub confidence: Confidence,
     /// 证据链：节点下标 + 引用强度分布 + 类直方图切片（供 caller 展示，不做二次判定）
     pub evidence: Vec<CandidateEvidence>,
+    /// M3：同类候选在多个 dump 上的 retained 走势。
+    ///
+    /// `None` = 本次只看了一份快照，**不是**「没有增长」。只有 [`crate::timeline`]
+    /// 拿到 ≥ 2 份快照、且该候选的匹配键在每一份里都出现时才赋值。
+    /// [`CrossDumpTrend::MonotonicDecreasing`] 就是 [`Self::disproof`] 里第一条
+    /// 「单调下降则本候选不成立」被观测命中——这条契约过去只写在自然语言里，现在可判定。
+    pub cross_dump_trend: Option<CrossDumpTrend>,
 }
 
 /// 单条候选的证据条目。
@@ -213,6 +223,7 @@ fn scan_h1(
             if retained >= threshold && !n.is_root {
                 Some(LeakCandidate {
                     heuristic: Heuristic::DominatedRetained,
+                    cross_dump_trend: None,
                     node_idx: idx,
                     obj_id: n.obj_id,
                     retained_bytes: retained,
@@ -269,6 +280,7 @@ fn scan_h2(
             let rep_obj = graph.node(rep).map_or(0, |n| n.obj_id);
             LeakCandidate {
                 heuristic: Heuristic::ClassConcentration,
+                cross_dump_trend: None,
                 node_idx: rep,
                 obj_id: rep_obj,
                 retained_bytes: e.retained_by_idom,
@@ -325,6 +337,7 @@ fn scan_h3(graph: &ObjectGraph, dom: &DominatorTree, th: &LeakThresholds) -> Vec
             // 简化判定：任何 ClassLoader 命中都算候选，交由 caller 核实是否 bootstrap
             Some(LeakCandidate {
                 heuristic: Heuristic::BigCollectionUnderLoader,
+                cross_dump_trend: None,
                 node_idx: idx,
                 obj_id: n.obj_id,
                 retained_bytes: dom.retained(idx),
@@ -373,6 +386,7 @@ fn scan_h4(graph: &ObjectGraph, dom: &DominatorTree, th: &LeakThresholds) -> Vec
         let idx = first_idx.unwrap_or(0);
         vec![LeakCandidate {
             heuristic: Heuristic::FinalizerBacklog,
+            cross_dump_trend: None,
             node_idx: idx,
             obj_id: graph.node(idx).map_or(0, |n| n.obj_id),
             retained_bytes: total_ret,
@@ -422,6 +436,21 @@ pub fn strength_snapshot(graph: &ObjectGraph) -> [(ReferenceStrength, u64); 7] {
         (ReferenceStrength::Conditional, sc.conditional),
         (ReferenceStrength::Unknown, sc.unknown),
     ]
+}
+
+/// 把跨 dump 走势回填到候选上（M3）。
+///
+/// `key_of` 由调用方给，因为只有应用层知道候选代表节点的类名与引用路径
+/// （本层只持 `node_idx` / `obj_id`）。拿不到走势的候选保持 `None`——
+/// 把「没配对上」写成 [`CrossDumpTrend::Flat`] 就是给一个不存在的观测贴标签。
+pub fn mark_cross_dump_trend(
+    candidates: &mut [LeakCandidate],
+    trends: &HashMap<CandidateMatchKey, CrossDumpTrend>,
+    key_of: impl Fn(&LeakCandidate) -> CandidateMatchKey,
+) {
+    for candidate in candidates {
+        candidate.cross_dump_trend = trends.get(&key_of(candidate)).copied();
+    }
 }
 
 #[cfg(test)]

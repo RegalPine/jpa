@@ -35,6 +35,7 @@ use jpa_domain::lock::CollectionCompleteness;
 use jpa_domain::relation::CorrelationMethod;
 use jpa_domain::thread::{
     JavaThreadState, Thread, ThreadLifecycleEvent, ThreadLifecycleEventType, ThreadLifecycleStage,
+    ThreadRuntimeCounters,
 };
 use jpa_kernel::{Confidence, Duration, QualityState, Timestamp};
 
@@ -292,6 +293,94 @@ pub const fn stage_of(state: Option<JavaThreadState>) -> ThreadLifecycleStage {
         Some(JavaThreadState::Terminated) => ThreadLifecycleStage::Terminated,
         Some(JavaThreadState::Unknown) | None => ThreadLifecycleStage::Unknown,
     }
+}
+
+/// 一条线程的头行计数行（L3，JPA-01-006 §9 线程 CPU 分析）。
+///
+/// 与 [`state_implies_cpu_running`] 同一条纪律：累计 cpu 大不蕴含此刻在跑，
+/// `RUNNABLE` 也不蕴含在耗 CPU。因此本行只排布原文给出的两个量与它们的来源档位，
+/// **不给「忙 / 闲」「热线程」一类判定**（JPA-01-006 §9.5：不得用线程状态或
+/// 采样数量伪造 CPU 结论；判定本身属根因层，JPA-04-012）。
+#[derive(Debug, Clone)]
+pub struct ThreadCounterRow<'a> {
+    /// 线程名原文（同名多条目已按「最后一次观测」折叠，与 [`NameIndex`] 同一对齐
+    /// 键：名字而不是 tid）
+    pub name: &'a str,
+    /// 最后一次观测到的状态；`None` = 没观测到（ABSENT），与 `Some(Unknown)` 不同
+    pub state: Option<JavaThreadState>,
+    /// 头行的 cpu / elapsed 状态量
+    pub counters: ThreadRuntimeCounters,
+}
+
+/// [`counter_census`] 的产物：一份已排好序的观测表。
+#[derive(Debug, Clone)]
+pub struct CounterCensus<'a> {
+    /// cpu 降序 → elapsed 降序 → 名字升序的全部行
+    pub rows: Vec<ThreadCounterRow<'a>>,
+}
+
+impl CounterCensus<'_> {
+    /// 至少有一项计数的线程数（去重后、截断前）。
+    #[must_use]
+    pub fn thread_count(&self) -> usize {
+        self.rows.len()
+    }
+
+    /// 取前 `limit` 行；第二项回答「是否真的截了」——截断必须被披露而不是静默。
+    #[must_use]
+    pub fn top(&self, limit: usize) -> (&[ThreadCounterRow<'_>], bool) {
+        let (head, _) = self.rows.split_at(limit.min(self.rows.len()));
+        (head, self.rows.len() > limit)
+    }
+}
+
+/// 把线程实体的头行计数折成一张可展示的表（L3）。
+///
+/// 三条口径写在本层而不是渲染层，四个命令才能共用同一张表：
+///
+/// 1. **同名取最后一次观测**：`cpu=` / `elapsed=` 是累计量（JPA-02-011 §5.4），
+///    多快照输入里取首份的值必然偏小，会把最忙的线程压到表尾。
+/// 2. **cpu 降序 → elapsed 降序 → 名字升序**：末位 tie-break 是必需的，否则同一
+///    份输入两次运行可能出不同顺序，下游的「逐字节相同」断言直接破。
+///    `None` 计数按 0 参与排序（行仍在表里，只是没值）。
+/// 3. **无计数的线程不进表**：它们是「原文没写」而不是「写了 0」，
+///    与 [`ThreadRuntimeCounters::from_nanos`] 落 `None` 的
+///    口径一致；缺多少由调用方拿线程总数减 [`CounterCensus::thread_count`] 披露。
+#[must_use]
+pub fn counter_census(threads: &[Thread]) -> CounterCensus<'_> {
+    let mut latest: std::collections::BTreeMap<&str, ThreadCounterRow<'_>> =
+        std::collections::BTreeMap::new();
+    for thread in threads {
+        let Some(counters) = thread.runtime_counters else {
+            continue;
+        };
+        let Some(name) = thread.thread_name.as_deref() else {
+            continue;
+        };
+        latest.insert(
+            name,
+            ThreadCounterRow {
+                name,
+                state: observed_state(thread),
+                counters,
+            },
+        );
+    }
+    let mut rows: Vec<ThreadCounterRow<'_>> = latest.into_values().collect();
+    rows.sort_by(|a, b| {
+        b.counters
+            .cpu_time_ms
+            .unwrap_or_default()
+            .cmp(&a.counters.cpu_time_ms.unwrap_or_default())
+            .then_with(|| {
+                b.counters
+                    .elapsed_ms
+                    .unwrap_or_default()
+                    .cmp(&a.counters.elapsed_ms.unwrap_or_default())
+            })
+            .then_with(|| a.name.cmp(b.name))
+    });
+    CounterCensus { rows }
 }
 
 /// 双快照差分的输入。
@@ -678,6 +767,59 @@ mod tests {
             stage_of(Some(JavaThreadState::Runnable)),
             ThreadLifecycleStage::Runnable
         );
+    }
+
+    fn counters(cpu_ns: Option<i64>, elapsed_ns: Option<i64>) -> ThreadRuntimeCounters {
+        ThreadRuntimeCounters::from_nanos(cpu_ns, elapsed_ns, QualityState::Observed)
+            .expect("至少一项有值")
+    }
+
+    /// L3 的三条口径必须钉在本层：同名取最后一次观测、cpu 降序且名字兼做
+    /// tie-break、没计数的线程不进表。
+    #[test]
+    fn counter_census_keeps_the_last_observation_and_orders_by_cpu() {
+        let mut compiler = thread(1, "compiler", JavaThreadState::Runnable, millis(1_000));
+        compiler.runtime_counters = Some(counters(Some(20_000_000), Some(2_000_000_000)));
+        let mut worker_before = thread(2, "worker-1", JavaThreadState::Runnable, millis(1_000));
+        worker_before.runtime_counters = Some(counters(Some(1_000_000), Some(1_000_000_000)));
+        let mut worker_after = thread(3, "worker-1", JavaThreadState::Blocked, millis(2_000));
+        worker_after.runtime_counters = Some(counters(Some(8_000_000), Some(2_000_000_000)));
+        let mut tie_b = thread(4, "tie-b", JavaThreadState::Waiting, millis(2_000));
+        tie_b.runtime_counters = Some(counters(None, Some(3_000_000_000)));
+        let mut tie_a = thread(5, "tie-a", JavaThreadState::Waiting, millis(2_000));
+        tie_a.runtime_counters = Some(counters(None, Some(3_000_000_000)));
+        let quiet = thread(6, "quiet", JavaThreadState::New, millis(2_000));
+
+        let entities = vec![compiler, worker_before, worker_after, tie_b, tie_a, quiet];
+        let census = counter_census(&entities);
+        let names: Vec<&str> = census.rows.iter().map(|row| row.name).collect();
+        assert_eq!(
+            names,
+            ["compiler", "worker-1", "tie-a", "tie-b"],
+            "排序口径不是 cpu 降序 + 名字 tie-break，或同名没折叠"
+        );
+        assert_eq!(census.thread_count(), 4, "无计数的线程不得进表");
+        let worker = &census.rows[1];
+        assert_eq!(
+            worker.counters.cpu_time_ms,
+            Some(8),
+            "同名线程必须取最后一次观测的累计值"
+        );
+        assert_eq!(
+            worker.state,
+            Some(JavaThreadState::Blocked),
+            "状态也得跟着最后一次观测走"
+        );
+        assert_eq!(
+            census.rows[2].state,
+            Some(JavaThreadState::Waiting),
+            "cpu 缺失不得把行挤到表尾之外"
+        );
+        let (head, truncated) = census.top(2);
+        assert_eq!(head.len(), 2);
+        assert!(truncated, "4 行取 2 行必须报截断");
+        assert!(!census.top(4).1, "没越上限却报了截断");
+        assert_eq!(census.top(0).0.len(), 0, "limit 0 只能给空表");
     }
 
     #[test]

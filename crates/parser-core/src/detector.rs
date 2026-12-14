@@ -59,6 +59,8 @@ pub struct Candidate {
     pub support: VersionSupport,
     /// 该解析器自己报告的问题
     pub issues: Vec<ParseIssue>,
+    /// 文件自身声明的数据产生时刻（epoch 毫秒）；透传自 [`DetectionResult`]。
+    pub source_timestamp_ms: Option<u64>,
 }
 
 impl Candidate {
@@ -364,6 +366,8 @@ impl FormatDetector {
                         version: None,
                         support: VersionSupport::Experimental,
                         issues: Vec::new(),
+                        // 扩展名线索不带内容读取，无采集时刻可言
+                        source_timestamp_ms: None,
                     })
                     .collect();
                 Detection::Inconclusive {
@@ -389,6 +393,7 @@ impl FormatDetector {
                             detect_issue::EXTENSION_MISMATCH,
                             "该候选仅由扩展名得出，内容未确认".to_string(),
                         )],
+                        source_timestamp_ms: None,
                     });
                 }
                 Detection::Inconclusive { candidates, reason }
@@ -407,6 +412,7 @@ impl Candidate {
             version,
             support,
             issues,
+            source_timestamp_ms,
         } = detection;
         Self {
             parser_id,
@@ -415,6 +421,7 @@ impl Candidate {
             version,
             support,
             issues,
+            source_timestamp_ms,
         }
     }
 }
@@ -472,6 +479,7 @@ mod tests {
                     version: Some(FormatVersion::numeric(1, 0)),
                     support: VersionSupport::Full,
                     issues: Vec::new(),
+                    source_timestamp_ms: None,
                 })
             } else {
                 Err(ParserError::InvalidFormat(format!("{} 不匹配", self.id)))
@@ -656,6 +664,7 @@ mod tests {
                 version: None,
                 support: VersionSupport::Full,
                 issues: Vec::new(),
+                source_timestamp_ms: None,
             },
             also_matched: Vec::new(),
         };
@@ -697,6 +706,7 @@ mod tests {
                 version: None,
                 support: VersionSupport::Full,
                 issues: Vec::new(),
+                source_timestamp_ms: None,
             };
             assert_eq!(candidate.rank(), index, "{} 名次不符", evidence.label());
             assert_eq!(candidate.decisive(), evidence.is_decisive());

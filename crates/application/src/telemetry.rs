@@ -412,6 +412,41 @@ pub fn iso8601_utc(millis: Option<i64>) -> String {
     )
 }
 
+/// 同一时刻的本机时区渲染（ISO-8601 带 `±HH:MM` 偏移）。
+///
+/// 偏移经 [`jpa_data_format::local_offset_sec`] 从系统 TZif 数据求得；**求不到就返回
+/// `None`**，由调用方把「不知道」如实传下去。写死 `+08:00` 会让整个本地列随部署环境
+/// 偏移而无人察觉（与 `parser-core/src/timeconv.rs` 模块头纪律 2 同一口径）。
+#[must_use]
+pub fn iso8601_local(millis: i64) -> Option<String> {
+    let offset = jpa_data_format::local_offset_sec(millis.checked_mul(1_000_000)?)?;
+    Some(render_local(millis, offset))
+}
+
+/// 偏移由调用方给定的纯渲染档：时区数据拿不到的机器上也能把算法钉死。
+fn render_local(millis: i64, offset_sec: i32) -> String {
+    let local = millis + i64::from(offset_sec) * 1_000;
+    let secs = local.div_euclid(1000);
+    let frac = local.rem_euclid(1000);
+    let days = secs.div_euclid(86_400);
+    let rest = secs.rem_euclid(86_400);
+    let (year, month, day) = civil_from_days(days);
+    let offset = i64::from(offset_sec);
+    let (sign, abs) = if offset < 0 {
+        ('-', -offset)
+    } else {
+        ('+', offset)
+    };
+    format!(
+        "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}.{frac:03}{sign}{:02}:{:02}",
+        rest / 3600,
+        (rest % 3600) / 60,
+        rest % 60,
+        abs / 3600,
+        (abs % 3600) / 60,
+    )
+}
+
 /// Howard Hinnant 的 `civil_from_days`：避免为日志再引入 chrono/time 依赖。
 fn civil_from_days(days: i64) -> (i64, u32, u32) {
     let z = days + 719_468;
@@ -1664,6 +1699,56 @@ mod tests {
             "2001-09-09T01:46:40.000Z"
         );
         assert_eq!(iso8601_utc(None), "unknown", "时钟不可读必须显式承认");
+    }
+
+    #[test]
+    fn the_local_rendering_shifts_the_wall_clock_and_labels_the_offset() {
+        // 偏移走入参，因此在没有任何时区数据的机器上也能把算法钉死
+        assert_eq!(
+            render_local(1_609_459_200_000, 8 * 3600),
+            "2021-01-01T08:00:00.000+08:00"
+        );
+        assert_eq!(
+            render_local(1_609_459_200_000, 0),
+            "2021-01-01T00:00:00.000+00:00"
+        );
+        // 负偏移且半小时档：墙钟必须回退到前一天
+        assert_eq!(
+            render_local(1_609_459_200_000, -(5 * 3600 + 1800)),
+            "2020-12-31T18:30:00.000-05:30"
+        );
+        // +14:00 是现实最东档，正好压住跨日进位
+        assert_eq!(
+            render_local(1_609_459_200_000, 14 * 3600),
+            "2021-01-01T14:00:00.000+14:00"
+        );
+    }
+
+    #[test]
+    fn a_local_column_either_absents_or_agrees_with_the_utc_instant() {
+        // 本机有无时区数据都不得红：有就要形态合法，且不得抄 UTC 墙钟贴个假偏移
+        let Some(text) = iso8601_local(1_609_459_200_000) else {
+            return;
+        };
+        assert!(!text.ends_with('Z'), "本地列不得沿用 Z 后缀：{text}");
+        let (wall, offset) = text.split_at(text.len() - 6);
+        assert!(
+            matches!(offset.as_bytes(), [b'+' | b'-', h1, h2, b':', m1, m2]
+                if h1.is_ascii_digit() && h2.is_ascii_digit() && m1.is_ascii_digit() && m2.is_ascii_digit()),
+            "偏移形态不合法：{offset}"
+        );
+        assert!(
+            offset[1..3].parse::<u32>().unwrap_or(99) <= 14
+                && offset[4..6].parse::<u32>().unwrap_or(99) < 60,
+            "偏移越界：{offset}"
+        );
+        if &offset[1..5] != "00:00" {
+            assert_ne!(
+                &wall[11..19],
+                "00:00:00",
+                "非零偏移下墙钟不得仍等于 UTC：{text}"
+            );
+        }
     }
 
     #[test]

@@ -38,7 +38,10 @@ use jpa_kernel::{ErrorKind, ExitCode, JpaError};
 use serde::{Deserialize, Serialize};
 
 /// 当前配置 schema 版本。字段增删必须提升此值并补 [`migrate`] 分支。
-pub const SCHEMA_VERSION: u32 = 2;
+///
+/// v3：新增 `analysis.singleton_rules`（**M4 跨项目化**）。无旧键要搬，
+/// `#[serde(default)]` 直接补空数组，故 [`migrate`] 只需通用补齐 note。
+pub const SCHEMA_VERSION: u32 = 3;
 
 /// 可装载的最低版本。`0` 表示 P1 首轮那种**没有 `schema_version` 字段**的配置形态。
 pub const MIN_SUPPORTED_VERSION: u32 = 0;
@@ -401,6 +404,16 @@ pub struct AnalysisConfig {
     pub cache_enabled: bool,
     /// 单次分析最多返回的行数
     pub max_result_rows: usize,
+    /// 补充的单例类观察规则（**M4 跨项目化**），形态 `CLASS=MAX` / `!CLASS=MAX`。
+    ///
+    /// 语法本体与 CLI `--extra-singleton-rule` 完全共用（同一个 parser，见
+    /// [`crate::memory_service::parse_singleton_rules`]）；非法条目在**装载期**
+    /// 就被 [`AppConfig::check_ranges`] 拒掉，不拖到分析期。
+    ///
+    /// 语义要记住一条：`json_merge` 对数组是**整层替换**，不是追加。项目级文件
+    /// （`./jpa.config.toml` / `./jpa.config.json`）写了这个键，用户级同名键就整段
+    /// 失效；需要「用户级 + 项目级叠加」请在项目文件里写全量。
+    pub singleton_rules: Vec<String>,
 }
 
 impl Default for AnalysisConfig {
@@ -408,6 +421,7 @@ impl Default for AnalysisConfig {
         Self {
             cache_enabled: true,
             max_result_rows: 100_000,
+            singleton_rules: Vec::new(),
         }
     }
 }
@@ -821,6 +835,18 @@ impl AppConfig {
                     self.budget.diagnostics.default_impact_level
                 ),
             ));
+        }
+        // 单例规则与上面的正则同纪律：非法条目必须在校验阶段报错（**M4 跨项目化**）。
+        // 拖到分析期才拒，用户要跑完整份 hprof 才知道某一条写错了；静默丢弃更糟——
+        // 他会以为规则已生效。（位置在 `range` 闭包之后：两者都要写 `out`。）
+        for rule in &self.analysis.singleton_rules {
+            if let Err(why) = jpa_analysis_memory::singleton::parse_rule(rule) {
+                out.push(ConfigProblem::new(
+                    ValidationKind::Type,
+                    "analysis.singleton_rules",
+                    format!("{rule} 不被接受：{why}"),
+                ));
+            }
         }
     }
 
@@ -1252,6 +1278,7 @@ pub const WRITABLE_KEYS: &[&str] = &[
     "collection.sample_interval_ms",
     "analysis.cache_enabled",
     "analysis.max_result_rows",
+    "analysis.singleton_rules",
     "jvm_connection.allow_attach",
     "jvm_connection.jmx_enabled",
     "jvm_connection.connect_timeout_secs",
@@ -1851,7 +1878,7 @@ fn parse_config_text(text: &str, path: &Path) -> Result<serde_json::Value, JpaEr
     }
 }
 
-/// 版本迁移钩子：v0（P1 首轮那种无版本号文件）→ v1 → v2。
+/// 版本迁移钩子：v0（P1 首轮那种无版本号文件）→ v1 → v2 → v3。
 pub fn migrate(value: &mut serde_json::Value) -> Result<Vec<String>, JpaError> {
     let mut notes = Vec::new();
     if !value.is_object() {
@@ -2176,18 +2203,18 @@ mod tests {
         assert_eq!(config.schema_version, SCHEMA_VERSION);
     }
 
-    /// 版本兼容：受支持集内（含 v0/v1 遗留形态）必须放行，集外必须报错。
+    /// 版本兼容：受支持集内（含 v0/v1/v2 遗留形态）必须放行，集外必须报错。
     /// 注：`MIN_SUPPORTED_VERSION = 0` 使「过低」方向在本区间内不可触发（v0 会被
     /// [`migrate`] 自动升级），真正的守护是受支持集不得静默漂移。
     #[test]
     fn version_compat_rejects_unsupported_versions() {
         assert_eq!(
             AppConfig::supported_versions(),
-            vec![MIN_SUPPORTED_VERSION, 1, SCHEMA_VERSION],
+            vec![MIN_SUPPORTED_VERSION, 1, 2, SCHEMA_VERSION],
             "schema_version 集合变了必须同步补 migrate 分支"
         );
         let dir = tempfile::tempdir().unwrap();
-        for version in [MIN_SUPPORTED_VERSION, 1, SCHEMA_VERSION] {
+        for version in [MIN_SUPPORTED_VERSION, 1, 2, SCHEMA_VERSION] {
             let mut config = scoped(dir.path());
             config.schema_version = version;
             assert!(
@@ -2209,6 +2236,147 @@ mod tests {
                 "版本 {version} 必须触发版本兼容检查"
             );
         }
+    }
+
+    /// **M4 跨项目化**：换项目 = 换 `./jpa.config.json`，不重编译。
+    /// 本用例钉的是「项目级文件确实能把规则送进 `analysis.singleton_rules`」，
+    /// 以及 `config show --sources` 能把它归到 project 层（否则用户无法知道
+    /// 自己改的文件到底有没有被读）。
+    #[test]
+    fn a_project_layer_file_supplies_singleton_rules() {
+        let dir = tempfile::tempdir().unwrap();
+        let project_path = dir.path().join("jpa.config.json");
+        std::fs::write(
+            &project_path,
+            serde_json::json!({
+                "schema_version": SCHEMA_VERSION,
+                "analysis": {
+                    "singleton_rules": [
+                        "org.redisson.Redisson=4",
+                        "!com.zaxxer.hikari.HikariDataSource=16"
+                    ]
+                }
+            })
+            .to_string(),
+        )
+        .unwrap();
+        let loaded = load_with_env(
+            &ConfigSources {
+                user_file: None,
+                project_file: Some(project_path),
+            },
+            &[],
+            |_| None,
+        )
+        .expect("合法规则文件必须装载成功");
+        assert_eq!(
+            loaded.config.analysis.singleton_rules,
+            vec![
+                "org.redisson.Redisson=4",
+                "!com.zaxxer.hikari.HikariDataSource=16"
+            ]
+        );
+        assert_eq!(
+            loaded
+                .origins
+                .get("analysis.singleton_rules")
+                .copied()
+                .unwrap_or("builtin"),
+            "project",
+            "来源层必须可观测，否则用户改的文件是否生效无从得知"
+        );
+    }
+
+    /// 数组不是追加而是整层替换（`json_merge` 的既有语义）。不钉这一条，
+    /// 用户会以为项目级写一条就能在用户级后面“再加一条”，而实际上整段换了。
+    #[test]
+    fn a_project_layer_array_replaces_the_user_layer() {
+        let dir = tempfile::tempdir().unwrap();
+        let user_path = dir.path().join("user.json");
+        let project_path = dir.path().join("project.json");
+        std::fs::write(
+            &user_path,
+            serde_json::json!({
+                "schema_version": SCHEMA_VERSION,
+                "analysis": {"singleton_rules": ["com.user.OnlyOne=2"]}
+            })
+            .to_string(),
+        )
+        .unwrap();
+        std::fs::write(
+            &project_path,
+            serde_json::json!({
+                "schema_version": SCHEMA_VERSION,
+                "analysis": {"singleton_rules": ["org.project.OnlyOne=6"]}
+            })
+            .to_string(),
+        )
+        .unwrap();
+        let loaded = load_with_env(
+            &ConfigSources {
+                user_file: Some(user_path),
+                project_file: Some(project_path),
+            },
+            &[],
+            |_| None,
+        )
+        .expect("两层规则文件必须装载成功");
+        assert_eq!(
+            loaded.config.analysis.singleton_rules,
+            vec!["org.project.OnlyOne=6"],
+            "数组必须整层替换：既不得追加到用户层后面，也不得退回内置默认"
+        );
+    }
+
+    /// 坏规则必须在装载期就被拒：拖到分析期报错，用户要跑完整份 hprof 才知道
+    /// 某一条写错了；静默丢弃更糟——他会以为规则已生效。
+    #[test]
+    fn a_malformed_rule_in_a_config_file_is_a_validation_problem() {
+        let dir = tempfile::tempdir().unwrap();
+        // 接口名堆里没有档：语法合法，但它是 `dead_rules` 要管的事，不是装载期。
+        // 这里只拒绝「语法本身不成立」的三条。
+        for bad in ["org.foo.Bar", "org.foo.Bar=0", "[Lorg.foo.Bar;=4"] {
+            let mut config = scoped(dir.path());
+            config.analysis.singleton_rules = vec![bad.to_string()];
+            let problems = config.validate_report();
+            assert!(
+                problems.iter().any(|p| {
+                    p.kind == ValidationKind::Type && p.key == "analysis.singleton_rules"
+                }),
+                "规则 `{bad}` 必须产生装载期校验问题，实得 {}",
+                join_problems(&problems)
+            );
+            assert!(
+                config.validate().is_err(),
+                "规则 `{bad}` 不得被 `validate()` 放行"
+            );
+        }
+        // 写入路径同样拒：`set` 失败必须回滚，不能留下脏状态。
+        let mut config = scoped(dir.path());
+        let before = config.analysis.singleton_rules.clone();
+        assert!(config
+            .set("analysis.singleton_rules", "org.foo.Bar")
+            .is_err());
+        assert_eq!(
+            config.analysis.singleton_rules, before,
+            "被拒的写入不得改变配置"
+        );
+        // 而 `--set` 的逗号切分使多规则可一次写入（数组入口免费可得）。
+        let mut config = scoped(dir.path());
+        config
+            .set(
+                "analysis.singleton_rules",
+                "org.redisson.Redisson=4,io.netty.util.HashedWheelTimer=2",
+            )
+            .expect("两条合法规则必须写得进");
+        assert_eq!(config.analysis.singleton_rules.len(), 2);
+        assert!(
+            config
+                .get_key("analysis.singleton_rules")
+                .unwrap_or_default()
+                .contains("org.redisson.Redisson=4"),
+            "回显里必须看得见已生效的规则"
+        );
     }
 
     #[test]

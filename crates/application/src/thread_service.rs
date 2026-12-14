@@ -40,15 +40,18 @@ use jpa_analysis_lock::normalize::{
 };
 use jpa_analysis_thread::lifecycle::{self, DiffInput, LifecycleReport, Snapshot};
 use jpa_analysis_thread::pool::{self, PoolTrend};
+use jpa_analysis_thread::stack_signature::{self, StackPatternObservation, WaitBucket};
+use jpa_analysis_thread::timeline::{self, ThreadDump, ThreadSample};
 use jpa_analysis_thread::virtual_threads::{self, MountLedger};
 use jpa_analysis_thread::{deadlock, wait_graph};
 use jpa_data_format::thread_dump::{split_lines, split_snapshots, MonitorKind, ThreadState};
 use jpa_domain::ids::{LockId, ThreadId as EntityThreadId, ThreadPoolId};
 use jpa_domain::lock::{CollectionCompleteness, DeadlockCandidate, Lock, LockEvent, LockType};
+use jpa_domain::profile::ComparabilityVerdict;
 use jpa_domain::quality::{AbsentReason, Presence};
 use jpa_domain::thread::{
-    JavaThreadState, Thread, ThreadId as LogicalThreadId, ThreadLifecycleStage, ThreadStateCensus,
-    ThreadStateObservation, ThreadType,
+    JavaThreadState, Thread, ThreadId as LogicalThreadId, ThreadLifecycleStage,
+    ThreadRuntimeCounters, ThreadStateCensus, ThreadStateObservation, ThreadType,
 };
 use jpa_kernel::{
     ClockDomainId, Confidence, ExitCode, JpaError, JvmInstanceId, QualityState, RawUnit, TimeScale,
@@ -60,8 +63,20 @@ use crate::service::ApplicationService;
 // 这里保留既有路径以免入口与测试的 import 被动漂移。
 pub use jpa_report::model::thread::{
     CycleSummary, DeadlockSummary, DumpSourceSummary, LifecycleSummary, PoolRow, PoolSummary,
-    ThreadAnalysisReport, TransitionSummary, VirtualThreadSummary,
+    StackObservationSummary, StackPatternRow, ThreadAnalysisReport, ThreadCrossDumpSection,
+    ThreadDeltaRow, ThreadTimingRow, TransitionSummary, VirtualThreadSummary, WaitBucketDeltaRow,
 };
+
+/// `(ungrouped)` 分组键的完整字面（M1 的二次分桶要拼在它后面）。
+const UNGROUPED_KEY: &str = "(ungrouped)";
+
+/// 栈模式观测明细行的上限（与 L3 计时表同口径：截断必须披露）。
+const STACK_PATTERN_TOP_N: usize = 50;
+
+/// 跨 dump 差分行（M3）的列表面上限。一份现场 dump 能给出两三百个键，
+/// 全列进人读报告没有意义；行序已按「变化优先度」排，所以被削掉的是
+/// 同键同形态那一批——[`ThreadCrossDumpSection::truncated_rows`] 会说出削了几行。
+const THREAD_DELTA_TOP_N: usize = 60;
 
 /// `Locked ownable synchronizers:` 段标记（与 `parser-thread-dump::grammar` 同字面）。
 ///
@@ -102,6 +117,11 @@ pub struct ThreadAnalyzeOptions {
     pub file: PathBuf,
     /// 第二份快照路径；`None` 时只用主文件里切出的快照
     pub second_file: Option<PathBuf>,
+    /// 补充的池命名模式（M1 痛点 8），语法同 [`pool::KNOWN_POOL_PREFIXES`]：
+    /// `*` 任意一段、`#` 一段数字，**不是正则**。
+    ///
+    /// 内置表先匹配，未命中才轮到本项；两条都没命中时退回通用切分。
+    pub extra_pool_prefix: Vec<String>,
 }
 
 impl Default for ThreadAnalyzeOptions {
@@ -109,6 +129,7 @@ impl Default for ThreadAnalyzeOptions {
         Self {
             file: PathBuf::new(),
             second_file: None,
+            extra_pool_prefix: Vec::new(),
         }
     }
 }
@@ -242,8 +263,10 @@ pub(crate) struct DumpBundle {
     pub thread_blocks: usize,
     /// 最后一份快照的状态分布
     pub state_counts: Vec<(JavaThreadState, usize)>,
-    /// 最后一份快照按池名分组的线程数（池键 → 条数）
-    pub pool_groups: Vec<(String, usize)>,
+    /// 最后一份快照按池名分组的线程数（M1：带命中的命名模式）
+    pub pool_groups: Vec<PoolGroup>,
+    /// 一次扫描的栈注解（M1；行与最后一份快照对齐，计数涵盖每一份）
+    pub annotations: ThreadAnnotations,
     /// 判为虚拟线程的条数（最后一份快照）
     pub virtual_threads: usize,
     /// 栈里出现 `parkOnCarrierThread` 的条数（pinning 的文本侧线索，只作下界）
@@ -261,6 +284,28 @@ pub(crate) struct DumpBundle {
     /// 它是 §9.1 第三行「快照间隔」的唯一出处。用 `None` 而不是拿序号补一个间隔，
     /// 是因为序号间隔是文档结构而不是观测量。
     pub snapshot_naive_ns: Vec<Option<i64>>,
+    /// 逐快照的跨 dump 事实（M3）：标签、出处文件、自报身份要素与本快照的线程注解。
+    ///
+    /// `annotations.rows` 只留最后一份（与 `state_counts` 同口径），但跨 dump 对比
+    /// 需要**倒数第二份**的逐线程事实，所以这里按快照序号全留。
+    pub snapshot_facts: Vec<SnapshotFacts>,
+}
+
+/// 一份快照的跨 dump 输入事实（M3）。
+#[derive(Debug, Clone)]
+pub(crate) struct SnapshotFacts {
+    /// 快照标签（`{文件路径}#{快照序号}`）
+    pub label: String,
+    /// 产出本快照的输入文件（判断两侧是不是同一份材料用）
+    pub source_path: PathBuf,
+    /// 该份标题行自报的 PID；无行则为 `None`
+    pub pid: Option<u64>,
+    /// 该份的 JDK 主版本；解不出为 `None`
+    pub jdk_major: Option<u32>,
+    /// 时间行原文的朴素 epoch 纳秒（无时区）；解不出为 `None`
+    pub naive_ns: Option<i64>,
+    /// 本快照的逐线程注解
+    pub annotations: Vec<ThreadAnnotation>,
 }
 
 /// 归一账本里要进产品视图的那几项。
@@ -278,6 +323,53 @@ pub(crate) struct LedgerFacts {
     pub completeness: &'static str,
     pub grade_ceiling: &'static str,
     pub source_counts: Vec<(String, usize)>,
+}
+
+/// 最后一份快照里一个池键的分组行。
+#[derive(Debug, Clone)]
+pub(crate) struct PoolGroup {
+    /// 分组键
+    pub key: String,
+    /// 该键下的线程条数
+    pub count: usize,
+    /// 产出这个键的命名模式原文；退回通用切分时为 `None`
+    pub pattern: Option<String>,
+}
+
+/// 一个线程块的一次扫描产物（M1）。
+///
+/// 五个字段都是**位置事实**：计时读自头行，栈顶桶与组件标签来自字面量表，模式行只
+/// 记两类帧的序号与共现。本结构不做任何判定，也不得被当成判定使用。
+#[derive(Debug, Clone)]
+pub(crate) struct ThreadAnnotation {
+    /// 线程名原文（同快照内重名时不去重，分组与行序自己负责）
+    pub name: String,
+    /// 头行 `cpu=` 折算的毫秒
+    pub cpu_time_ms: Option<u64>,
+    /// 头行 `elapsed=` 折算的毫秒
+    pub elapsed_ms: Option<u64>,
+    /// 栈顶等待形态（M3 把它以枚举形态留下，人读标签在投影时现取：
+    /// 拿标签串回推枚举等于把 M1 的词表复制第二份）
+    pub stack_top_bucket: WaitBucket,
+    /// 栈顶帧方法全名（M3 的 join 键之一）；无帧时 `None`，**不等于**「没在等」
+    pub stack_top_frame: Option<String>,
+    /// 命中的组件标签（声明序）
+    pub component_tags: Vec<String>,
+    /// 栈模式观测（当前只有一种模式，因此最多一条）
+    pub stack_pattern_observations: Vec<StackPatternObservation>,
+}
+
+/// 一次读取全部线程全部栈帧的全部产物（M1）。
+///
+/// 刻意只读一次：计划写明「后续 lifecycle / pool / deadlock / virtual / root-cause /
+/// report generate 全部复用同一份注解，不得每个命令重读一遍」。`rows` 是**最后一份快照**的
+/// 逐线程注解（与 `snapshots.last().threads` 对齐，和 `state_counts` / `pool_groups`
+/// 同口径），两个计数则是每一份快照的累计量（只用于披露扫描面）。
+#[derive(Debug, Clone, Default)]
+pub(crate) struct ThreadAnnotations {
+    pub rows: Vec<ThreadAnnotation>,
+    pub scanned_threads: usize,
+    pub scanned_frames: usize,
 }
 
 impl DumpBundle {
@@ -342,11 +434,13 @@ impl DumpBundle {
             thread_blocks: 0,
             state_counts: Vec::new(),
             pool_groups: Vec::new(),
+            annotations: ThreadAnnotations::default(),
             virtual_threads: 0,
             pinned_frame_hits: 0,
             duplicate_names: 0,
             wait_pairs: Vec::new(),
             snapshot_naive_ns: Vec::new(),
+            snapshot_facts: Vec::new(),
         };
 
         // 第一趟：线程实体 + 地址集合 + 锁行原文（owned，供第二趟借出 &str）。
@@ -388,6 +482,8 @@ impl DumpBundle {
                 out.snapshot_naive_ns.push(naive_ns);
                 let mut snapshot_wait_pairs: BTreeSet<(String, String)> = BTreeSet::new();
                 let mut snapshot_threads = Vec::with_capacity(snapshot.blocks.len());
+                let mut snapshot_annotations: Vec<ThreadAnnotation> =
+                    Vec::with_capacity(snapshot.blocks.len());
                 let mut seen: BTreeSet<String> = BTreeSet::new();
                 for block in &snapshot.blocks {
                     let name = block.header.name.clone();
@@ -441,9 +537,47 @@ impl DumpBundle {
                     {
                         snapshot_wait_pairs.insert((name.clone(), line.address.to_string()));
                     }
+                    // M1：在同一次读取里把栈观测算完，后续命令只读这份注解。
+                    let methods: Vec<&str> =
+                        block.frames.iter().map(|frame| frame.method).collect();
+                    out.annotations.scanned_threads += 1;
+                    out.annotations.scanned_frames += methods.len();
+                    snapshot_annotations.push(ThreadAnnotation {
+                        name: name.clone(),
+                        cpu_time_ms: entity
+                            .runtime_counters
+                            .as_ref()
+                            .and_then(|counters| counters.cpu_time_ms),
+                        elapsed_ms: entity
+                            .runtime_counters
+                            .as_ref()
+                            .and_then(|counters| counters.elapsed_ms),
+                        stack_top_bucket: stack_signature::classify_stack_top(&methods),
+                        // M3 的 join 键：栈顶帧就是 `methods[0]`。无帧线程的栈顶是 `None`，
+                        // 它单独成一行而不是「与任何帧同档」。
+                        stack_top_frame: methods.first().map(|method| (*method).to_string()),
+                        component_tags: stack_signature::fingerprint_components(&methods)
+                            .iter()
+                            .map(|fingerprint| fingerprint.label().to_string())
+                            .collect(),
+                        stack_pattern_observations: stack_signature::observe_stack_patterns(
+                            &methods,
+                        ),
+                    });
                     out.threads.push(entity.clone());
                     snapshot_threads.push(entity);
                 }
+                // 只留最后一份快照的逐线程注解（与 `state_counts` 同口径），
+                // 两个计数则是累计值，不因快照被后一份覆盖而回退。
+                out.snapshot_facts.push(SnapshotFacts {
+                    label: format!("{}#{}", path.display(), snapshot.index),
+                    source_path: path.clone(),
+                    pid: snapshot.pid,
+                    jdk_major: snapshot.jdk_major,
+                    naive_ns,
+                    annotations: snapshot_annotations.clone(),
+                });
+                out.annotations.rows = snapshot_annotations;
                 out.snapshots.push(Snapshot {
                     observed_at,
                     threads: snapshot_threads.clone(),
@@ -528,21 +662,51 @@ impl DumpBundle {
                 .collect(),
         };
 
-        let mut grouped: BTreeMap<String, usize> = BTreeMap::new();
+        // 分组键在 M1 之后多了一层来源：先按命名模式表，未命中退回通用切分，
+        // 仍未命中的按组件标签二次分桶。`annotations.rows` 与 `last_snapshot` 同序同长
+        // （同一次读取里成对产出），因此按下标配对而不是按名字查表。
+        let annotations = std::mem::take(&mut out.annotations.rows);
+        let extra_refs: Vec<&str> = options
+            .extra_pool_prefix
+            .iter()
+            .map(String::as_str)
+            .collect();
+        let mut grouped: BTreeMap<String, (usize, Option<String>)> = BTreeMap::new();
         let mut states: BTreeMap<JavaThreadState, usize> = BTreeMap::new();
-        for thread in &last_snapshot {
+        for (index, thread) in last_snapshot.iter().enumerate() {
             if thread.identity.thread_type == ThreadType::Virtual {
                 out.virtual_threads += 1;
             }
             if let Some(observation) = &thread.last_observation {
                 *states.entry(observation.observed_state).or_default() += 1;
             }
-            *grouped
-                .entry(pool_key(thread.thread_name.as_deref().unwrap_or("")))
-                .or_default() += 1;
+            let (mut key, pattern) =
+                pool_key(thread.thread_name.as_deref().unwrap_or(""), &extra_refs);
+            if key == UNGROUPED_KEY {
+                // 二次分桶：取声明序首个标签，一条线程只进一个桶（不重复计数）
+                if let Some(tag) = annotations
+                    .get(index)
+                    .and_then(|a| a.component_tags.first())
+                {
+                    key = format!("(ungrouped:{tag})");
+                }
+            }
+            let entry = grouped.entry(key).or_default();
+            entry.0 += 1;
+            if entry.1.is_none() {
+                entry.1 = pattern;
+            }
         }
+        out.annotations.rows = annotations;
         out.state_counts = states.into_iter().collect();
-        out.pool_groups = grouped.into_iter().collect();
+        out.pool_groups = grouped
+            .into_iter()
+            .map(|(key, (count, pattern))| PoolGroup {
+                key,
+                count,
+                pattern,
+            })
+            .collect();
         Ok(out)
     }
 
@@ -684,6 +848,14 @@ fn make_thread(
     entity.priority = block.header.priority;
     entity.is_internal = is_internal_thread(name);
     entity.lifecycle_state = lifecycle_stage(state);
+    // L3：头行的 `cpu=` / `elapsed=` 不再只进解析层的 `state_fields`，而是作为实体
+    // 事实贯通到产品输出（现场痛点：决定性证据只能手工从原文抠）。`Observed` 档位
+    // 是诚实的：值直接读自原文，但未与 JMX/连续采样交叉验证。
+    entity.runtime_counters = ThreadRuntimeCounters::from_nanos(
+        block.header.cpu_ns,
+        block.header.elapsed_ns,
+        QualityState::Observed,
+    );
     if let Some(state) = state {
         entity.last_observation = Some(ThreadStateObservation::new(
             id_tag("obs", name, &observed_at),
@@ -844,12 +1016,18 @@ fn empty_graph() -> jpa_domain::lock::WaitForGraph {
     graph
 }
 
-/// 线程名 → 池键。
+/// 线程名 → （池键，命中的命名模式）。
 ///
-/// 只做**结构切分**不做语义判断：`biz-pool-3-thread-7` → `biz-pool-3`；切不出编号尾巴
-/// 的线程归 `"(ungrouped)"` 而不是硬塞进某个池。池成员关系的正牌来源是 JMX
-/// `ThreadPoolMXBean`，从名字猜只能当**观测线索**——这一条写进报告的口径说明。
-fn pool_key(name: &str) -> String {
+/// 三级口径（M1 痛点 8）：① 先按 [`pool::KNOWN_POOL_PREFIXES`] 与调用方补充的 `extra`
+/// 匹配；② 未命中退回**结构切分**：`biz-pool-3-thread-7` → `biz-pool-3`；③ 还切不出
+/// 编号尾巴的归 [`UNGROUPED_KEY`] 而不是硬塞进某个池。
+///
+/// 只做结构切分不做语义判断：池成员关系的正牌来源是 JMX `ThreadPoolMXBean`，从名字猜
+/// 只能当**观测线索**——这一条写进报告的口径说明。
+fn pool_key(name: &str, extra: &[&str]) -> (String, Option<String>) {
+    if let Some(hit) = pool::classify_pool(name, extra) {
+        return (hit.key.to_string(), Some(hit.pattern.to_string()));
+    }
     const WORKER_WORDS: [&str; 6] = [
         "thread",
         "worker",
@@ -868,11 +1046,11 @@ fn pool_key(name: &str) -> String {
         {
             let prefix = tokens[..tokens.len() - 2].join("-");
             if !prefix.is_empty() {
-                return prefix;
+                return (prefix, None);
             }
         }
     }
-    "(ungrouped)".to_string()
+    (UNGROUPED_KEY.to_string(), None)
 }
 
 // ---------------------------------------------------------------------------
@@ -932,7 +1110,7 @@ impl ThreadService {
             bundle
                 .pool_groups
                 .iter()
-                .map(|(key, count)| make_pool(key, *count, &observed_at))
+                .map(|group| make_pool(&group.key, group.count, &observed_at))
                 .collect(),
         );
         let external = pool::ExternalEvidence::default();
@@ -1042,16 +1220,23 @@ impl ThreadService {
                 pools: bundle
                     .pool_groups
                     .iter()
-                    .map(|(key, count)| PoolRow {
-                        key: key.clone(),
-                        type_label: pool::normalize_pool_type(key).normalized.clone(),
-                        thread_count: *count,
+                    .map(|group| PoolRow {
+                        key: group.key.clone(),
+                        // 表命中的键本身就是池标识（`http-nio2-0.0.0.0-8080-exec` 一类含
+                        // 点号的名字不是类名），此时不再套类名归一，否则会把尾巴折成
+                        // `0-8080-exec` 这种误人的片段。
+                        type_label: match group.pattern {
+                            Some(_) => group.key.clone(),
+                            None => pool::normalize_pool_type(&group.key).normalized.clone(),
+                        },
+                        thread_count: group.count,
                         states: Vec::new(),
+                        pattern: group.pattern.clone(),
                     })
                     .collect(),
                 evidence_ceiling: format!("{ceiling:?}"),
                 may_exceed_ceiling: pool::thread_only_evidence_may_exceed_ceiling(),
-                counters_all_absent: bundle.pool_groups.iter().all(|(_, count)| *count > 0)
+                counters_all_absent: bundle.pool_groups.iter().all(|group| group.count > 0)
                     && trend.absent_field_count() > 0,
                 absent_field_count: trend.absent_field_count(),
                 saturation_verdict: format!("{verdict:?}"),
@@ -1082,6 +1267,8 @@ impl ThreadService {
                 counter_evidence: deadlock::COUNTER_EVIDENCE.to_string(),
                 cycles: detected.candidates.iter().map(summarize_cycle).collect(),
             },
+            stacks: summarize_stacks(&bundle, options),
+            cross_dump: cross_dump_section(&bundle),
             disclaimers: Self::disclaimers(),
             confidence_limit: format!("{ceiling:?}"),
             partial,
@@ -1091,12 +1278,214 @@ impl ThreadService {
     }
 }
 
+/// M1 的栈观测段：把一次读取的注解折成产品视图（四剖面与 `report generate` 共用）。
+///
+/// 返回 `None` 的唯一条件是「文本里一个栈帧都没读到」——那时无分桶、无组件、无模式，
+/// 给一张空表比不给这一段更容易被读成「都正常」。
+fn summarize_stacks(
+    bundle: &DumpBundle,
+    options: &ThreadAnalyzeOptions,
+) -> Option<StackObservationSummary> {
+    let annotations = &bundle.annotations;
+    if annotations.scanned_frames == 0 {
+        return None;
+    }
+    let mut buckets: BTreeMap<&'static str, usize> = BTreeMap::new();
+    let mut components: BTreeMap<String, usize> = BTreeMap::new();
+    // 排序键与明细行同处存：截断之前必须能拿到计数的两个字段
+    let mut hits: Vec<(u64, u64, StackPatternRow)> = Vec::new();
+    for annotation in &annotations.rows {
+        *buckets
+            .entry(annotation.stack_top_bucket.label())
+            .or_default() += 1;
+        for tag in &annotation.component_tags {
+            *components.entry(tag.clone()).or_default() += 1;
+        }
+        for observation in &annotation.stack_pattern_observations {
+            hits.push((
+                annotation.cpu_time_ms.unwrap_or(0),
+                annotation.elapsed_ms.unwrap_or(0),
+                StackPatternRow {
+                    thread: annotation.name.clone(),
+                    wait_bucket: annotation.stack_top_bucket.label(),
+                    components: annotation.component_tags.clone(),
+                    pattern: observation.pattern,
+                    transactional_frame_idx: observation.transactional_frame_idx,
+                    remote_io_frame_idx: observation.remote_io_frame_idx,
+                    co_occurrence: observation.co_occurrence,
+                    basis: observation.basis.clone(),
+                },
+            ));
+        }
+    }
+    // 共现条数在截断之前算：Top-N 只能削明细行，不能削计数
+    let co_occurrence_threads = hits.iter().filter(|(_, _, row)| row.co_occurrence).count();
+    // 行序按头行的累计 cpu 降序（无计数按 0 排末尾）、再按线程名兜底：与 L3 计时表
+    // 同一个排序口径，也不会因 `Vec` 命中顺序而变（同一份 dump 两次运行逐字节相同）。
+    hits.sort_by(|left, right| {
+        right
+            .0
+            .cmp(&left.0)
+            .then_with(|| right.1.cmp(&left.1))
+            .then_with(|| left.2.thread.cmp(&right.2.thread))
+    });
+    let truncated = hits.len() > STACK_PATTERN_TOP_N;
+    let observations = hits
+        .into_iter()
+        .take(STACK_PATTERN_TOP_N)
+        .map(|(_, _, row)| row)
+        .collect();
+    Some(StackObservationSummary {
+        scanned_threads: annotations.scanned_threads,
+        scanned_frames: annotations.scanned_frames,
+        wait_buckets: buckets
+            .into_iter()
+            .map(|(label, count)| (label.to_string(), count))
+            .collect(),
+        components: components.into_iter().collect(),
+        co_occurrence_threads,
+        observations,
+        truncated,
+        pool_pattern_hits: bundle
+            .pool_groups
+            .iter()
+            .filter(|group| group.pattern.is_some())
+            .map(|group| group.count)
+            .sum(),
+        extra_pool_prefixes: options.extra_pool_prefix.clone(),
+        // 长文案一律用 `concat!` 编译期拼接：字符串字面量的行继续符 `\` 会吃掉下一行
+        // 前导空格，改缩进时极易在中文里留下空洞，`concat!` 不受排版影响。
+        note: concat!(
+            "本节只列栈里看得见的形态：等待形态按栈顶帧分桶（栈顶是挂起帧时向下再找一层原因帧），",
+            "组件按包前缀命中，模式只报同栈共现；明细行按头行的累计 cpu 降序排。",
+            "共现不等于因果；未命中不等于不存在。"
+        )
+        .to_string(),
+    })
+}
+
+/// M3：把最后两份快照按（线程名, 栈顶帧）配对成差分段。少于两份 ⇒ `None`。
+///
+/// 「取最后两份」与生命周期差分同一口径（更靠后的那一对才是「当前」）；
+/// 多于两份时的全链时间轴不在这里，那是 `report timeline` 的活（它读已落盘
+/// 的 JSON 而不重跑分析）。
+fn cross_dump_section(bundle: &DumpBundle) -> Option<ThreadCrossDumpSection> {
+    let count = bundle.snapshot_facts.len();
+    let left = bundle.snapshot_facts.get(count.checked_sub(2)?)?;
+    let right = bundle.snapshot_facts.last()?;
+    let comparability = pair_comparability(left, right);
+    let diff = timeline::diff_dumps(
+        &to_thread_dump(left, comparability),
+        &to_thread_dump(right, comparability),
+    );
+    let total_rows = diff.rows.len();
+    Some(ThreadCrossDumpSection {
+        baseline_label: diff.baseline_label.clone(),
+        current_label: diff.current_label.clone(),
+        rows: diff
+            .rows
+            .iter()
+            .take(THREAD_DELTA_TOP_N)
+            .map(|row| ThreadDeltaRow {
+                name: row.name.clone(),
+                stack_top_frame: row.stack_top_frame.clone(),
+                baseline_occurrences: row.baseline_occurrences,
+                current_occurrences: row.current_occurrences,
+                occurrences_delta_signed: row.occurrences_delta_signed,
+                baseline_wait_buckets: row
+                    .baseline_wait_buckets
+                    .iter()
+                    .map(|bucket| bucket.label())
+                    .collect(),
+                current_wait_buckets: row
+                    .current_wait_buckets
+                    .iter()
+                    .map(|bucket| bucket.label())
+                    .collect(),
+                baseline_cpu_time_ms: row.baseline_cpu_time_ms,
+                current_cpu_time_ms: row.current_cpu_time_ms,
+                cpu_time_delta_signed: row.cpu_time_delta_signed,
+                verdict: row.verdict.label(),
+            })
+            .collect(),
+        total_rows,
+        truncated_rows: total_rows.saturating_sub(THREAD_DELTA_TOP_N),
+        verdict_counts: diff
+            .verdict_counts
+            .iter()
+            .map(|(verdict, count)| (verdict.label(), *count))
+            .collect(),
+        baseline_thread_count: diff.baseline_thread_count,
+        current_thread_count: diff.current_thread_count,
+        thread_count_delta_signed: diff.thread_count_delta_signed,
+        wait_bucket_deltas: diff
+            .wait_bucket_deltas
+            .iter()
+            .map(|row| WaitBucketDeltaRow {
+                bucket: row.bucket.label(),
+                baseline_threads: row.baseline_threads,
+                current_threads: row.current_threads,
+                threads_delta_signed: row.threads_delta_signed,
+            })
+            .collect(),
+        comparability: diff.comparability.tag().to_string(),
+        swapped: diff.swapped,
+        note: diff.note.clone(),
+    })
+}
+
+/// 两份快照的可比性档。
+///
+/// 三条只按事实判：同一份文件里切出来的两份天然同源；跨文件时只有两侧都自报了
+/// PID 且相同、JDK 主版本也相同时才给「谨慎可比」；任一项对不上或读不出
+/// 一律 `NORMALIZATION_REQUIRED`——读不出不是「没差异」。
+fn pair_comparability(left: &SnapshotFacts, right: &SnapshotFacts) -> ComparabilityVerdict {
+    /// 两侧都有这项事实且相等才算得上「对得上」。
+    fn agreed<T: PartialEq>(left: Option<T>, right: Option<T>) -> bool {
+        matches!((left, right), (Some(a), Some(b)) if a == b)
+    }
+    if left.source_path == right.source_path {
+        ComparabilityVerdict::Comparable
+    } else if agreed(left.jdk_major, right.jdk_major) && agreed(left.pid, right.pid) {
+        ComparabilityVerdict::ComparableWithWarning
+    } else {
+        ComparabilityVerdict::NormalizationRequired
+    }
+}
+
+/// 折 [`ThreadDump`]：本层是【名字, 栈顶帧, 等待桶, 头行 cpu】四个读数的唯一组装点，
+/// `jpa-analysis-thread` 因此不必依赖解析层（架构守护规则 5）。
+fn to_thread_dump(facts: &SnapshotFacts, comparability: ComparabilityVerdict) -> ThreadDump {
+    ThreadDump {
+        label: facts.label.clone(),
+        // 时间行是朴素 epoch 纳秒（无时区口径），这里只用来判两侧先后，
+        // 不做跨域时间对齐（那需要 JPA-02-011 的时区归一）。
+        captured_at_ms: facts
+            .naive_ns
+            .and_then(|ns| u64::try_from(ns / 1_000_000).ok()),
+        threads: facts
+            .annotations
+            .iter()
+            .map(|annotation| ThreadSample {
+                name: annotation.name.clone(),
+                stack_top_frame: annotation.stack_top_frame.clone(),
+                wait_bucket: annotation.stack_top_bucket,
+                cpu_time_ms: annotation.cpu_time_ms,
+            })
+            .collect(),
+        comparability,
+    }
+}
+
 fn summarize_lifecycle(bundle: &DumpBundle, diff: Option<&LifecycleReport>) -> LifecycleSummary {
     let state_counts = bundle
         .state_counts
         .iter()
         .map(|(state, count)| (state_label(*state).to_string(), *count))
         .collect();
+    // 计时表与「是否只有一份快照」无关：单快照同样给得出 cpu/elapsed（本次现场痛点
+    // 正是单快照 lifecycle 拿不出这两个数）。
+    let timing = timing_rows(bundle);
     let Some(report) = diff else {
         return LifecycleSummary {
             single_snapshot: true,
@@ -1118,6 +1507,9 @@ fn summarize_lifecycle(bundle: &DumpBundle, diff: Option<&LifecycleReport>) -> L
             ambiguous_transitions_are_unpaired: true,
             state_counts,
             transitions: Vec::new(),
+            threads: timing.rows,
+            threads_are_top_n: timing.are_top_n,
+            threads_with_counters: timing.with_counters,
         };
     };
     LifecycleSummary {
@@ -1136,6 +1528,9 @@ fn summarize_lifecycle(bundle: &DumpBundle, diff: Option<&LifecycleReport>) -> L
         observation_and_inference_separated: report.observation_and_inference_are_separated(),
         ambiguous_transitions_are_unpaired: report.ambiguous_transitions_are_unpaired(),
         state_counts,
+        threads: timing.rows,
+        threads_are_top_n: timing.are_top_n,
+        threads_with_counters: timing.with_counters,
         transitions: report
             .transitions
             .iter()
@@ -1150,6 +1545,57 @@ fn summarize_lifecycle(bundle: &DumpBundle, diff: Option<&LifecycleReport>) -> L
                 basis: item.basis.clone(),
             })
             .collect(),
+    }
+}
+
+/// [`timing_rows`] 的行数上限（L3）。
+///
+/// 写死而不开旋钮：这张表只负责「把 cpu 最高的一撮线程排出来」加上「用
+/// [`LifecycleSummary::threads_are_top_n`] 说明没列全」。要全量数据走实体导出，
+/// 不在 brief 的参数面上再加一个只对单张表生效的开关。
+const TIMING_TOP_N: usize = 50;
+
+/// 计时表折叠结果（三个字段与 [`LifecycleSummary`] 的三个新键一一对应）。
+struct LifecycleTiming {
+    rows: Option<Vec<ThreadTimingRow>>,
+    are_top_n: Option<bool>,
+    with_counters: Option<usize>,
+}
+
+/// 把线程实体的头行计数折成产品行（L3）。
+///
+/// 排序与同名折叠的口径在 [`lifecycle::counter_census`]（分析层），本层只做 DTO 映射
+/// 与披露字段组装：四剖面共用同一份 [`DumpBundle`]，折叠只有一处实现，不会出现
+/// “某个剖面顺序不同”这种破同源的事。这里只补两条本层才有的规则：
+///
+/// - **一个计数都没有 ⇒ 整段落 `None`**：不给「表头在、一行没有」的空壳，与新字段
+///   一律 `Option` + `skip_serializing_if` 的向后兼容纪律一致。
+/// - **状态缺失写 N/A 而不是 UNKNOWN**：`None` 是「没观测到」，`Some(Unknown)` 是
+///   「观测到但认不出来」，两者含义不同（JPA-02-006 §4.4 的 ABSENT 护栏）。
+fn timing_rows(bundle: &DumpBundle) -> LifecycleTiming {
+    let census = lifecycle::counter_census(&bundle.threads);
+    if census.rows.is_empty() {
+        return LifecycleTiming {
+            rows: None,
+            are_top_n: None,
+            with_counters: None,
+        };
+    }
+    let (head, truncated) = census.top(TIMING_TOP_N);
+    LifecycleTiming {
+        rows: Some(
+            head.iter()
+                .map(|row| ThreadTimingRow {
+                    name: row.name.to_string(),
+                    state: row.state.map_or("N/A", state_label),
+                    cpu_time_ms: row.counters.cpu_time_ms,
+                    elapsed_ms: row.counters.elapsed_ms,
+                    source: row.counters.source.label(),
+                })
+                .collect(),
+        ),
+        are_top_n: Some(truncated),
+        with_counters: Some(census.thread_count()),
     }
 }
 

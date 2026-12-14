@@ -183,6 +183,9 @@ impl Parser for ThreadDumpParser {
             version: Some(version),
             support,
             issues,
+            // #1 线程转储的采集时刻在 VM_METADATA 表里，需全量解析才可拿到；
+            // detect 层不做兼职，该字段统一由 R2（JvmRuntimeIdentity）口径承载
+            source_timestamp_ms: None,
         })
     }
 

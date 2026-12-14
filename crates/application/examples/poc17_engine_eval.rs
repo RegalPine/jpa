@@ -788,6 +788,9 @@ fn analyze_options(
         scope: TargetScope::JvmInstance,
         problem_statement: format!("POC-17 正式臂：{} 症状检出", symptom.label()),
         symptom: Some(symptom),
+        // 本评价臂跑的是「申报症状」那一侧的结论定档，不读文件。
+        sniff_symptom: false,
+        sniff_inputs: Vec::new(),
         window: (T0, T0 + WINDOW_MS),
         // 基线窗口给出「有界但本轮无基线行」的形状：缺它会让上下文完整度降一维，
         // 而 BASELINE_WINDOW_MISSING 是本臂要如实报出的跳过码之一。

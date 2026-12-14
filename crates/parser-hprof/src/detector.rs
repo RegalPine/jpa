@@ -222,6 +222,9 @@ impl Probe {
     }
 
     /// 落成统一识别结果。
+    ///
+    /// 文件头时间戳随结论一起透出（`JPA-07-004` §8 Header）：多份 dump 的采集
+    /// 时序还原只能靠这个字段，文件名里的时刻是写入侧命名、不保证可靠。
     pub fn detection(&self) -> DetectionResult {
         DetectionResult {
             format: HPROF_FORMAT,
@@ -229,6 +232,7 @@ impl Probe {
             version: self.format_version(),
             support: self.support(),
             issues: self.issues(),
+            source_timestamp_ms: self.header.as_ref().map(|header| header.timestamp_ms),
         }
     }
 }
