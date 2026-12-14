@@ -1052,7 +1052,8 @@ pub struct DumpSnapshot<'a> {
     pub time_raw: Option<&'a str>,
     /// JVM 版本串（标题括号内，如 `OpenJDK 64-Bit Server VM (21.0.2 mixed mode, sharing)`）
     pub vm_line: Option<String>,
-    /// JDK 主版本号
+    /// JDK 主版本号（先挑对括号组、再按 build 分隔符判编号空间，见 `detector::parse_title`；
+    /// 判不出为 `None`）
     pub jdk_major: Option<u32>,
     /// 首行 PID（`kill -3` / `jstack` 输出的 `78006:` 形式）
     pub pid: Option<u64>,

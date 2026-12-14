@@ -91,11 +91,16 @@ impl IdentitySource {
 pub struct JvmRuntimeIdentity {
     /// 进程号。`None` = 该数据集没有自报 PID（不是「PID 未知所以 0」）。
     pub pid: Option<u32>,
-    /// JVM 名称（thread dump 标题括号外的部分，如 `OpenJDK 64-Bit Server VM`）。
+    /// JVM 名称（标题行 `Full thread dump` 之后的那一段，如 `OpenJDK 64-Bit Server VM`）。
     pub vm_name: Option<String>,
-    /// JVM 版本串（标题括号内原文，如 `21.0.2+13 mixed mode, sharing`）。
+    /// 版本括号内的原文（如 `21.0.2+13 mixed mode, sharing`）。注意 VM 名可以自带
+    /// 括号（`Java HotSpot(TM) 64-Bit Server VM`），那一组不是版本括号。
     pub vm_version: Option<String>,
-    /// JDK 主版本号（从版本串里取出的数字；解析不出即 `None`）。
+    /// JDK 主版本号（从版本串判出的数字；解析不出即 `None`）。
+    ///
+    /// 注意线程转储标题行括号里印的是 `java.vm.version`：JDK ≤ 8 那里是 HotSpot
+    /// build 号（`25.432-b11` = JDK 8u432，不是 JDK 25），判定住在
+    /// `parser-thread-dump`，本结构只承接到场事实（不在这里重新解释版本串）。
     pub jdk_major: Option<u32>,
     /// 进程启动时刻（epoch 毫秒）。数据集里没有这项事实时为 `None`——
     /// **不得**用文件 mtime 顶替，那是拷贝时刻不是启动时刻。

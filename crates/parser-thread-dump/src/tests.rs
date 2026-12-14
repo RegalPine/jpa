@@ -906,4 +906,142 @@ _java_thread_list=0x00000007872b9800, length=34, elements={
             );
         }
     }
+
+    /// 标题行括号内印的是 `java.vm.version`，JDK ≤ 8 那里是 **HotSpot build 号**而不是
+    /// JDK 主版本：`(25.432-b11)` = 8u432。旧实现只取第一段数字，于是现场四份 dump
+    /// 被报成 `jdk_major = 25`（两种编号空间共用 20/23/24/25，只有 build 分隔符能分开）。
+    #[test]
+    fn the_title_version_distinguishes_the_two_numbering_spaces() {
+        // 第二列是 VM 名：Oracle JDK ≤ 8 的 `Java HotSpot(TM) …` 自带括号，
+        // 拿第一个 `(` 取版本会在 `TM` 上落空（仓内 19 份 fixtures-jdk8 实录都是这一形）。
+        let cases: [(&str, &str, u32, &str); 12] = [
+            (
+                "OpenJDK 64-Bit Server VM",
+                "25.432-b11 mixed mode",
+                8,
+                "41 号案例现场四份 dump（8u432）",
+            ),
+            (
+                "Java HotSpot(TM) 64-Bit Server VM",
+                "25.202-b08 mixed mode",
+                8,
+                "本机 JDK 8u202 实录夹具 fixtures-jdk8（同名 19 份）",
+            ),
+            (
+                "Java HotSpot(TM) 64-Bit Server VM",
+                "20.4-b52 mixed mode",
+                6,
+                "build 20 叠加 (TM) 形状，括号选取与映射表得各自成立",
+            ),
+            (
+                "Java HotSpot(TM) 64-Bit Server VM",
+                "build 25.202-b08, mixed mode",
+                8,
+                "带修饰词的写法（同 `java -version` 形），取组内第一个数字开头的段",
+            ),
+            (
+                "OpenJDK 64-Bit Server VM",
+                "23.0-b21 mixed mode",
+                7,
+                "HotSpot build 23 = JDK 7 GA",
+            ),
+            (
+                "OpenJDK 64-Bit Server VM",
+                "24.80-b11 mixed mode",
+                7,
+                "HotSpot build 24 = JDK 7u80",
+            ),
+            (
+                "OpenJDK 64-Bit Server VM",
+                "1.8.0_202-b08 mixed mode",
+                8,
+                "老式 `1.x` 命名，主版本在第二段",
+            ),
+            (
+                "OpenJDK 64-Bit Server VM",
+                "21.0.2+13 mixed mode, sharing",
+                21,
+                "JEP 223 形态（`+` 分隔 build）",
+            ),
+            (
+                "OpenJDK 64-Bit Server VM",
+                "9+181 mixed mode, sharing",
+                9,
+                "JEP 223 首个版本",
+            ),
+            (
+                "OpenJDK 64-Bit Server VM",
+                "25.0.1+8-LTS-117 mixed mode, sharing",
+                25,
+                "真 JDK 25 用 `+`，不得被 build 25 吃掉",
+            ),
+            (
+                "OpenJDK 64-Bit Server VM",
+                "21.0.2 mixed mode, sharing",
+                21,
+                "只写版本头的实录（GD-003 夹具）",
+            ),
+            (
+                "OpenJDK 64-Bit Server VM",
+                "Zulu 8.50.0.21-SA, mixed mode",
+                8,
+                "发行版前缀不挡住版本段（Zulu 8 = JDK 8）",
+            ),
+        ];
+        for (vm, inside, want, why) in cases {
+            let line = format!("{DUMP_TITLE} {vm} ({inside})");
+            assert_eq!(parse_title(&line).1, Some(want), "{vm} ({inside})：{why}");
+        }
+        // 三种判不出的形态一律 `None`：§10.7 明文「不拿 0 也不猜一个常见主版本」。
+        // 表外 build 主号、括号内空、括号内根本无数字段（Android Dalvik 形）。
+        for (vm, inside) in [
+            ("OpenJDK 64-Bit Server VM", "19.1-b02 mixed mode"),
+            ("Some VM", ""),
+            ("Dalvik VM", "dg f7187ca1"),
+        ] {
+            let line = format!("{DUMP_TITLE} {vm} ({inside})");
+            assert_eq!(parse_title(&line).1, None, "{inside} 不该给出主版本");
+        }
+    }
+
+    /// 主版本判错会连带把档位判错：§10.1 声明支持 JDK 8 传统语法（Full），
+    /// 而误读成 25 就掉到 Experimental；现场因此一份本可全量解析的 dump 被降档。
+    #[test]
+    fn a_hotspot_build_number_dump_is_not_read_as_jdk_25() {
+        // 标题行与线程头行照现场形原样写（帧不带 `java.base@…` 模块限定，这是 pre-9 的旁证）
+        let text = concat!(
+            "Full thread dump OpenJDK 64-Bit Server VM (25.432-b11 mixed mode):\n",
+            "\"main\" #1 prio=5 os_prio=0 tid=0x00000000034b3000 nid=0x1234 runnable [0x0000000003600000]\n",
+            "   java.lang.Thread.State: RUNNABLE\n",
+            "        at java.net.SocketInputStream.socketRead0(Native Method)\n",
+        );
+        let (report, sink) = parse_text(text);
+        let snapshot = typed(&sink, record_type::THREAD_DUMP_SNAPSHOT)[0];
+        assert_eq!(
+            field(snapshot, "jdk_major"),
+            Some("8"),
+            "`25.432-b11` 是 HotSpot build 号，不是 JDK 25"
+        );
+        assert_eq!(report.support, VersionSupport::Full);
+        assert_eq!(
+            report.metadata.format_version.as_deref(),
+            Some("hotspot-jdk-8")
+        );
+        let session = typed(&sink, record_type::THREAD_SESSION)[0];
+        assert_eq!(
+            field(session, "jdk_major"),
+            Some("8"),
+            "会话行与快照行不得两套口径"
+        );
+        // 帧行照 JDK 8 形（无模块限定）仍要读出来，不能因为改了版本判定而丢帧
+        assert_eq!(
+            field(typed(&sink, record_type::THREAD_STACK)[0], "frame_count"),
+            Some("1")
+        );
+
+        let mut input = std::io::Cursor::new(text.as_bytes().to_vec());
+        let detection = ThreadDumpParser::new().detect(&mut input).unwrap();
+        assert_eq!(detection.version.unwrap().raw, "hotspot/jdk-8");
+        assert_eq!(detection.support, VersionSupport::Full);
+    }
 }

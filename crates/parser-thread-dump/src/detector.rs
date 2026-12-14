@@ -14,17 +14,78 @@ pub(crate) fn parse_title(line: &str) -> (Option<String>, Option<u32>) {
         .map(str::trim)
         .filter(|value| !value.is_empty())
         .map(str::to_string);
-    // 版本串在第一个括号组内：`(21.0.2 mixed mode, sharing)`
-    let major = vm_line.as_deref().and_then(|value| {
-        let open = value.find('(')?;
-        let head = &value[open + 1..];
-        let digits: String = head
-            .chars()
-            .take_while(|char| char.is_ascii_digit() || *char == '.')
-            .collect();
-        digits.split('.').next().and_then(|part| part.parse().ok())
-    });
+    // 版本串在括号组内，取到空白或右括号/逗号为止（`-b08` / `+13` 这些分隔符是判定
+    // 编号空间的依据，截在数字段就会把它们丢掉）：`(21.0.2+13 mixed mode)`
+    let major = vm_line
+        .as_deref()
+        .and_then(version_token)
+        .and_then(jdk_major_of_version);
     (vm_line, major)
+}
+
+/// 从标题行里挑出括号组内的版本串首段。
+///
+/// 不能拿第一个 `(`：Oracle 实录的 VM 名自带括号，`Java HotSpot(TM) 64-Bit Server VM
+/// (25.202-b08 mixed mode)` 的第一个括号组是 `TM`，照它取数字会一个也取不到（41 号案例
+/// 的现场四份是 OpenJDK 命名，没有这一层，所以两种形状都得认）。判据换成「括号组内第一
+/// 段以数字开头」——`TM` 不是数字开头，跳过；`(build 25.202-b08, mixed mode)` 这种带修饰
+/// 词的写法也顺带覆盖（取组内第一个数字开头的段）。
+fn version_token(value: &str) -> Option<&str> {
+    value.match_indices('(').find_map(|(index, _)| {
+        let body = match value[index + 1..].find(')') {
+            Some(offset) => &value[index + 1..index + 1 + offset],
+            None => &value[index + 1..],
+        };
+        body.split(|char: char| char.is_ascii_whitespace() || char == ',')
+            .find(|segment| segment.starts_with(|char: char| char.is_ascii_digit()))
+    })
+}
+
+/// HotSpot build 主号 → JDK 主版本（**仅在版本串带 `-b` build 后缀时**查这张表）。
+///
+/// `25` 这一档有本机实录双向可查：`poc/poc-17-diagnosis/fixtures-jdk8/S11/meta.txt`
+/// 写着 `java_version=java version "1.8.0_202"`，同目录 `threaddump` 的标题行是
+/// `Java HotSpot(TM) 64-Bit Server VM (25.202-b08 mixed mode)`。`20/23/24` 是同一
+/// 编号规则下的相邻档位（无本机样本，仅作映射登记）。表外的 build 主号返回 `None`——
+/// §10.7 明文「不拿 `0` 也不猜一个常见主版本」。
+const HOTSPOT_BUILD_MAJOR: [(u32, u32); 4] = [(20, 6), (23, 7), (24, 7), (25, 8)];
+
+/// 把标题行括号内的版本串判成 JDK 主版本；判不出为 `None`。
+///
+/// 括号里印的是 `java.vm.version`，它在**两个编号空间**里取值，而这两个空间共用同一批
+/// 数字——只看第一段就会把 8u432 读成 JDK 25（41 号案例，2026-12-04 现场四份 dump）：
+///
+/// | 形态 | 例 | 首段含义 | build 分隔符 |
+/// |---|---|---|---|
+/// | JEP 223（JDK 9+） | `21.0.2+13` / `9+181` | JDK 主版本 | `+` |
+/// | HotSpot build 号（JDK ≤ 8） | `25.432-b11` / `23.0-b21` | **HotSpot build 主号** | `-b` |
+/// | 老式 `1.x` | `1.8.0_202-b08` | 恒为 1，主版本在第二段 | `-b` |
+///
+/// 决定性判据是那个分隔符：JEP 223 之后 HotSpot 不再输出 `-b<两位>` 形态，而 JDK ≤ 8
+/// 永不输出 `+`。所以先认分隔符再决定首段要不要过 `HOTSPOT_BUILD_MAJOR` 映射表，
+/// 而不是把首段直接当主版本。两者皆无时（`(21.0.2 mixed mode, sharing)` 这类只写了
+/// 版本头的实录）按首段取——真 8u 标题行永远带 `-b`，不带就不是那一档。
+pub(crate) fn jdk_major_of_version(token: &str) -> Option<u32> {
+    let numeric_end = token
+        .find(|char: char| !(char.is_ascii_digit() || char == '.' || char == '_'))
+        .unwrap_or(token.len());
+    let mut numbers = token[..numeric_end]
+        .split(['.', '_'])
+        .filter_map(|part| part.parse::<u32>().ok());
+    let first = numbers.next()?;
+    if first == 1 {
+        // 老式命名 `1.8.0_202`：主版本是第二段（与 `collector-core::bridge::normalize_major`
+        // 同一条规则）。缺第二段就当不可判。
+        return numbers.next();
+    }
+    // build 后缀只剩 `-b…` 一种可能（`+` 与无分隔符都走「首段即主版本」）
+    if !token[numeric_end..].starts_with("-b") {
+        return Some(first);
+    }
+    HOTSPOT_BUILD_MAJOR
+        .iter()
+        .find(|(build, _)| *build == first)
+        .map(|(_, jdk)| *jdk)
 }
 
 /// 识别「看起来像 dump 时刻」的行（`2026-11-28 22:29:04` 或带时区形式）。

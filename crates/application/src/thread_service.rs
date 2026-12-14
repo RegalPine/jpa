@@ -251,7 +251,7 @@ pub(crate) struct DumpBundle {
     pub self_report_sections: u64,
     /// JVM 自述的死锁总数（`Found N deadlock.`）；未写为 `None`
     pub declared_total: Option<u64>,
-    /// JDK 主版本号（标题行给出；`None` = 标题行缺失）
+    /// JDK 主版本号（标题行括号内的版本串判出；`None` = 无标题行或判不出）
     pub jdk_major: Option<u32>,
     /// 首行 PID
     pub pid: Option<u64>,
@@ -300,7 +300,7 @@ pub(crate) struct SnapshotFacts {
     pub source_path: PathBuf,
     /// 该份标题行自报的 PID；无行则为 `None`
     pub pid: Option<u64>,
-    /// 该份的 JDK 主版本；解不出为 `None`
+    /// 该份的 JDK 主版本；无标题行或判不出为 `None`
     pub jdk_major: Option<u32>,
     /// 时间行原文的朴素 epoch 纳秒（无时区）；解不出为 `None`
     pub naive_ns: Option<i64>,

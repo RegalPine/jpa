@@ -170,7 +170,7 @@ impl Parser for ThreadDumpParser {
         if major.is_none() && titled {
             issues.push(ParseIssue::warning(
                 issue_codes::UNKNOWN_SEMANTIC_FIELD,
-                "标题行括号内未出现可解析的版本号，JDK 版本标记为未知",
+                "标题行括号内的版本串判不出 JDK 主版本（既不是 `+build` 形态，也不在已知 HotSpot build 档位），版本标记为未知",
             ));
         }
         Ok(DetectionResult {
@@ -273,19 +273,14 @@ impl Parser for ThreadDumpParser {
         let major = snapshots
             .iter()
             .find_map(|snapshot| snapshot.jdk_major)
+            // 兜底那一遍是给「标题行落进线程块里、没被 `split_snapshots` 收成结构行」
+            // 的形状用的。判定必须复用 `parse_title`：这里再抄一份取数字的写法，
+            // 就会出现「快照说 8、会话记录说 25」两套口径（编号空间的原判错正是这样
+            // 在两个地方各自错了一遍）。
             .or_else(|| {
                 text.lines()
                     .find(|line| line.trim().starts_with(DUMP_TITLE))
-                    .and_then(|line| {
-                        let major = line.trim();
-                        let open = major.find('(')?;
-                        let head = &major[open + 1..];
-                        let digits: String = head
-                            .chars()
-                            .take_while(|char| char.is_ascii_digit() || *char == '.')
-                            .collect();
-                        digits.split('.').next().and_then(|part| part.parse().ok())
-                    })
+                    .and_then(|line| parse_title(line.trim()).1)
             });
         let support = version_support(major);
         if !support.allows_parsing() {
