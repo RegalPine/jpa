@@ -24,15 +24,18 @@
 //! | `one_broken_input_is_named_and_the_run_is_partial` | rc=17，坏输入不吞好输入的读数 |
 //! | `no_input_at_all_is_a_usage_error` | rc=2，不是空报告 |
 //! | `the_markdown_names_the_axis_and_says_no_conclusion` | 免责声明在数字前 + FORBIDDEN 8 禁词逐条不出现 |
-//! | `the_subcommand_publishes_its_knobs` | `--memory/--thread/--format/--out` 全在 help 上 |
+//! | `a_lock_product_is_its_own_block_and_the_axis_loses_the_clock` | `jpa-lock-report` 进轴且只带计数，混入后整表退 `FILE_NAME` |
+//! | `the_subcommand_publishes_its_knobs` | `--memory/--thread/--lock/--format/--out` 全在 help 上 |
 
 use std::path::{Path, PathBuf};
 
 use assert_cmd::Command;
 use serde_json::{json, Value};
 
-/// Stage 0.1 双臂合成件之一（identifier_size=8），169 节点 / 45 不可达。
+/// Stage 0.1 双臂合成件之一（identifier_size=8），169 节点 / 48 不可达（引用强度接线后）。
 const HPROF_ID8: &str = "hprof/synthetic/synthetic-h0-id8.hprof";
+/// 真 thread dump 夹具：`report lock` 的输入（一份文件内可含多份快照）。
+const THREAD_DUMP: &str = "threaddump/GD-003-jdk21-darwin-arm64-baseline/raw/thread-dump.txt";
 
 /// `report memory` 吃这份合成件的既有出口码（**D-397**：支配树 `Degraded` ⇒ 17）。
 /// 本文件不判定它，只允许它落在 `{0, 17}` 内——落盘 JSON 才是被测对象。
@@ -141,7 +144,7 @@ fn write_later_copy(dir: &Path, name: &str, source: &Value) -> PathBuf {
     path
 }
 
-fn timeline(dir: &Path, memory: &[&str], thread: &[&str], format: &str) -> Run {
+fn timeline(dir: &Path, memory: &[&str], thread: &[&str], lock: &[&str], format: &str) -> Run {
     let mut args: Vec<&str> = vec!["report", "timeline", "--format", format];
     if !memory.is_empty() {
         args.push("--memory");
@@ -151,7 +154,44 @@ fn timeline(dir: &Path, memory: &[&str], thread: &[&str], format: &str) -> Run {
         args.push("--thread");
         args.extend(thread);
     }
+    if !lock.is_empty() {
+        args.push("--lock");
+        args.extend(lock);
+    }
     jpa(dir, &args)
+}
+
+/// 上游命令：真跑一次 `report lock --format <fmt> --out`，返回落盘产物路径。
+///
+/// 锁报告在单次快照夹具上的出口码不固定（竞争段的「只有单次快照」判定会影响它），
+/// 本文件不重判它，只要求它把文件落下来。
+fn lock_product(dir: &Path, name: &str, format: &str) -> PathBuf {
+    let path = dir.join(name);
+    let run = jpa(
+        dir,
+        &[
+            "report",
+            "lock",
+            "--file",
+            &arg(&fixture(THREAD_DUMP)),
+            "--format",
+            format,
+            "--out",
+            &arg(&path),
+        ],
+    );
+    assert!(
+        matches!(run.code, 0 | 17),
+        "report lock 在该夹具上应退 0/17，实得 {}：\n{}",
+        run.code,
+        run.stderr
+    );
+    assert!(
+        path.exists(),
+        "锁报告必须落到 --out 指定处：{:?}",
+        run.stderr
+    );
+    path
 }
 
 fn arg(path: &Path) -> String {
@@ -172,12 +212,13 @@ fn two_analyzed_reports_join_on_the_header_timestamp() {
         dir.path(),
         &[&arg(&dir.path().join("first.json")), &arg(&second)],
         &[],
+        &[],
         "json",
     );
     assert_eq!(run.code, 0, "两份都读通时应退成功：\n{}", run.stdout);
     let doc = run.document();
     assert_eq!(doc["kind"], "jpa-timeline-report");
-    assert_eq!(doc["schema_version"], 1);
+    assert_eq!(doc["schema_version"], 2);
     assert_eq!(
         doc["ordering_basis"], "HEADER_TIMESTAMP",
         "两份都带采集时刻，不该退回文件名轴"
@@ -262,7 +303,13 @@ fn a_missing_reading_falls_the_axis_back_to_file_names() {
     )
     .expect("输入可写");
 
-    let run = timeline(dir.path(), &[&arg(&stale_path), &arg(&second)], &[], "json");
+    let run = timeline(
+        dir.path(),
+        &[&arg(&stale_path), &arg(&second)],
+        &[],
+        &[],
+        "json",
+    );
     let doc = run.document();
     assert_eq!(
         doc["ordering_basis"], "FILE_NAME",
@@ -283,7 +330,7 @@ fn a_missing_reading_falls_the_axis_back_to_file_names() {
 fn a_raw_hprof_is_data_incomplete_not_an_empty_timeline() {
     let dir = tempfile::tempdir().expect("临时数据目录可建");
     let dump = fixture(HPROF_ID8);
-    let run = timeline(dir.path(), &[&arg(&dump)], &[], "json");
+    let run = timeline(dir.path(), &[&arg(&dump)], &[], &[], "json");
     assert_eq!(
         run.code, 12,
         "一份都读不出来时是 DATA_INCOMPLETE，不是成功出空表：\n{}",
@@ -317,7 +364,7 @@ fn one_broken_input_is_named_and_the_run_is_partial() {
     let broken = dir.path().join("broken.json");
     std::fs::write(&broken, "{\"kind\":\"jpa-gc-report\"}").expect("坏输入可写");
 
-    let run = timeline(dir.path(), &[&arg(&good), &arg(&broken)], &[], "json");
+    let run = timeline(dir.path(), &[&arg(&good), &arg(&broken)], &[], &[], "json");
     assert_eq!(run.code, 17, "有输入没读通 ⇒ 部分成功：\n{}", run.stdout);
     let doc = run.document();
     assert_eq!(doc["conclusion"]["code"], 17);
@@ -345,7 +392,7 @@ fn one_broken_input_is_named_and_the_run_is_partial() {
 #[test]
 fn no_input_at_all_is_a_usage_error() {
     let dir = tempfile::tempdir().expect("临时数据目录可建");
-    let run = timeline(dir.path(), &[], &[], "json");
+    let run = timeline(dir.path(), &[], &[], &[], "json");
     assert_eq!(
         run.code, 2,
         "一个输入都没有是用法错，不是空报告：\n{}",
@@ -367,6 +414,7 @@ fn the_markdown_names_the_axis_and_says_no_conclusion() {
     let run = timeline(
         dir.path(),
         &[&arg(&dir.path().join("first.json")), &arg(&second)],
+        &[],
         &[],
         "md",
     );
@@ -421,6 +469,138 @@ fn the_markdown_names_the_axis_and_says_no_conclusion() {
     }
 }
 
+/// **g4**：`jpa-lock-report` 第一次成为时间轴的一类点。钉三件事：
+///
+/// 1. 锁份自成一块且只带**四个计数**（时长有四口径红线，不住在本层）；
+/// 2. 锁报告不含采集时刻 ⇒ 与内存混排时整表必须退 `FILE_NAME`，不能假装有时钟；
+/// 3. 内存行的锁列是空档而不是 0。
+#[test]
+fn a_lock_product_is_its_own_block_and_the_axis_loses_the_clock() {
+    let dir = tempfile::tempdir().expect("临时数据目录可建");
+    let memory = analyzed_memory(dir.path(), "first.json");
+    assert!(
+        memory["header_timestamp_ms"].as_u64().is_some(),
+        "内存那份带时刻，“退轴”才能归因到锁份：\n{memory}"
+    );
+    let lock_path = lock_product(dir.path(), "lock.json", "json");
+    let lock: Value =
+        serde_json::from_str(&std::fs::read_to_string(&lock_path).expect("锁产物可读"))
+            .expect("锁产物是 JSON");
+    assert_eq!(lock["kind"], "jpa-lock-report");
+
+    let run = timeline(
+        dir.path(),
+        &[&arg(&dir.path().join("first.json"))],
+        &[],
+        &[&arg(&lock_path)],
+        "json",
+    );
+    let doc = run.document();
+    assert_eq!(run.code, 0, "两份都读通时应退成功：\n{}", run.stdout);
+    // 内存那份有采集时刻，锁那份没有 ⇒ 跨域不同源，只能退文件名轴
+    assert_eq!(
+        doc["ordering_basis"], "FILE_NAME",
+        "锁报告不带采集时刻，混入后不得声称按时刻排轴：\n{doc}"
+    );
+    let points = doc["points"].as_array().expect("points 是数组");
+    let domains: Vec<&str> = points
+        .iter()
+        .map(|point| point["domain"].as_str().unwrap_or_default())
+        .collect();
+    assert!(
+        domains.contains(&"MEMORY") && domains.contains(&"LOCK"),
+        "两域必须各自成块：{domains:?}"
+    );
+    let lock_point = points
+        .iter()
+        .find(|point| point["domain"] == "LOCK")
+        .expect("锁份必须占一个 LOCK 点");
+    // 时间轴的锁读数是同名搬运，不是重算
+    assert_eq!(
+        lock_point["lock_count"], lock["graph"]["lock_count"],
+        "锁把数与锁报告不同名等值：\n{lock_point}"
+    );
+    assert_eq!(
+        lock_point["contention_records"], lock["contention"]["records"],
+        "竞争条数与锁报告不同名等值：\n{lock_point}"
+    );
+    let hotspots = lock["contention"]["hotspots"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+    assert_eq!(
+        lock_point["hotspot_locks"].as_u64(),
+        Some(hotspots.len() as u64),
+        "热点锁数就是榜上行数：\n{lock_point}"
+    );
+    match hotspots
+        .iter()
+        .filter_map(|row| row["distinct_waiters"].as_u64())
+        .max()
+    {
+        Some(max) => assert_eq!(lock_point["max_distinct_waiters"].as_u64(), Some(max)),
+        // 空档≠ 0：「一把锁都没进榜」与「榜上有锁但没人等」是两件事
+        None => assert!(
+            lock_point.get("max_distinct_waiters").is_none(),
+            "热点榜为空时最后一列必须是空档：\n{lock_point}"
+        ),
+    }
+    // 内存行的锁列同样是空档，不拿 0 冒充「没有锁竞争」
+    let memory_point = points
+        .iter()
+        .find(|point| point["domain"] == "MEMORY")
+        .expect("内存点");
+    for field in [
+        "lock_count",
+        "contention_records",
+        "hotspot_locks",
+        "max_distinct_waiters",
+    ] {
+        assert!(
+            memory_point.get(field).is_none(),
+            "内存行的 {field} 应是空档而不是 0：\n{memory_point}"
+        );
+    }
+    // 两域各自一行回执，锁那份被标为已纳入
+    let receipts = doc["inputs"].as_array().expect("inputs 是数组");
+    assert_eq!(receipts.len(), 2, "两份输入两行回执：\n{receipts:?}");
+    assert!(receipts.iter().all(|item| item["ok"] == Value::Bool(true)));
+    assert!(
+        receipts.iter().any(|item| item["domain"] == "LOCK"),
+        "{receipts:?}"
+    );
+    // 「只取计数」这条口径纪律必须随报告说话，不能只住在代码注释里
+    let notes = doc["notes"].as_array().expect("notes 是数组");
+    assert!(
+        notes.iter().any(|note| {
+            let text = note.as_str().unwrap_or_default();
+            text.contains("不区分获取阻塞") || text.contains("计数")
+        }),
+        "锁侧读数全是计数、不是时长——这一句必须进 notes：\n{notes:?}"
+    );
+
+    // 双入口对齐：markdown 出口的「纳入份数」也要数到锁
+    let md = timeline(
+        dir.path(),
+        &[&arg(&dir.path().join("first.json"))],
+        &[],
+        &[&arg(&lock_path)],
+        "md",
+    );
+    assert_eq!(md.code, run.code, "两个出口同一输入应同结论码");
+    assert!(
+        md.stdout
+            .contains("纳入份数：内存 1 份 / 线程 0 份 / 锁 1 份"),
+        "{}",
+        md.stdout
+    );
+    assert!(
+        md.stdout.contains("「竞争条数」不区分获取阻塞与条件等待"),
+        "锁侧脚注没随表出场：\n{}",
+        md.stdout
+    );
+}
+
 #[test]
 fn the_subcommand_publishes_its_knobs() {
     let dir = tempfile::tempdir().expect("临时数据目录可建");
@@ -437,7 +617,7 @@ fn the_subcommand_publishes_its_knobs() {
         "report timeline --help 必须成功：\n{}",
         help.stderr
     );
-    for flag in ["--memory", "--thread", "--format", "--out"] {
+    for flag in ["--memory", "--thread", "--lock", "--format", "--out"] {
         assert!(
             help.stdout.contains(flag),
             "report timeline 缺 {flag}：\n{}",

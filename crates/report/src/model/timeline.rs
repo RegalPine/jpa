@@ -28,7 +28,7 @@ use jpa_kernel::ExitCode;
 pub struct TimelinePoint {
     /// 输入 JSON 的路径（回执，便于逐份回查）
     pub source: String,
-    /// `MEMORY | THREAD`
+    /// `MEMORY | THREAD | LOCK`
     pub domain: &'static str,
     /// 文件头声明的采集时刻（epoch 毫秒）；缺省 = 该份 JSON 里没写
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -57,6 +57,24 @@ pub struct TimelinePoint {
     pub thread_blocks: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub distinct_threads: Option<u64>,
+    // —— 锁侧读数（MEMORY / THREAD 点为 `None`）——
+    /// 该份认出的锁把数（`graph.lock_count`）
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lock_count: Option<u64>,
+    /// 该份进入统计的竞争条数（`contention.records`）。
+    ///
+    /// 这是一个**不区分等待性质**的计数：获取阻塞（`MONITOR_ENTER_CONTENTION`）
+    /// 与条件等待（`CONDITION_WAIT`）在这里是同一个数。要把这一刀切开只能看锁报告
+    /// 热点榜的 `wait_forms` / `acquisition_blocking_is_observed`（v2），本层不重切。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub contention_records: Option<u64>,
+    /// 热点榜行数（`contention.hotspots` 的长度）
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hotspot_locks: Option<u64>,
+    /// 最挤那把锁上的不同等待者数（`max(contention.hotspots[].distinct_waiters)`）。
+    /// 热点榜为空时是 `None`——「一把锁都没进榜」与「榜上有锁但都没人等」是两件事
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_distinct_waiters: Option<u64>,
 }
 
 /// 一条序列的走势行（类档或候选键在 K 份上的读数）。
@@ -82,7 +100,7 @@ pub struct TrendRow {
 pub struct InputReceipt {
     /// 路径
     pub path: String,
-    /// `MEMORY | THREAD`
+    /// `MEMORY | THREAD | LOCK`
     pub domain: &'static str,
     /// 是否成功读出并纳入时间轴
     pub ok: bool,
@@ -129,6 +147,18 @@ impl TimelineReport {
         self.points
             .iter()
             .filter(|point| point.domain == "THREAD")
+            .count()
+    }
+
+    /// 纳入时间轴的锁侧份数。
+    ///
+    /// 刻意不叫 `lock_count()`：那与 [`TimelinePoint::lock_count`] 撞名，而后者数的
+    /// 是**一份报告里有几把锁**。份数与把数共用一个词是本层最不该犯的错。
+    #[must_use]
+    pub fn lock_input_count(&self) -> usize {
+        self.points
+            .iter()
+            .filter(|point| point.domain == "LOCK")
             .count()
     }
 }

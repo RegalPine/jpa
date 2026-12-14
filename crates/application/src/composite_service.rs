@@ -22,9 +22,13 @@
 //!
 //! # 一个参数的两种形态
 //!
-//! `--hprof` / `--thread-dump` 沿用了计划里的参数名，吃的是**该域的报告产物**：
+//! `--hprof` / `--thread-dump` / `--lock` 沿用了计划里的参数名，吃的是**该域的报告产物**：
 //! `.json` 走时间轴与症状嗅探（机器事实），`.md` 走正文装订（人读出口）。
 //! 只给一种时，另一种对应的信息显式缺席，不静默少一段。
+//!
+//! 锁产物不再被当成「不属内存/线程两域」驳回（**D-现场 41**）：`jpa-lock-report` 的
+//! `.json` 进时间轴的锁块与嗅探的 SN-05，`.md` 装进「线程与锁」那一段——综合报告
+//! 的段名本来就写的是《线程与锁》，不另开第 12 个段。
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -44,15 +48,29 @@ use crate::timeline_service::{TimelineOptions, TimelineService};
 const MEMORY_KIND: &str = "jpa-memory-report";
 /// 线程报告 JSON 的信封标签。
 const THREAD_KIND: &str = "jpa-thread-report";
+/// 锁报告 JSON 的信封标签（与 `report/src/lock.rs` 同源）。
+const LOCK_KIND: &str = "jpa-lock-report";
 
-/// `report generate` 的入参：三组已落盘产物 + 可选的症状申报。
+/// 一份产物属于哪个域。只有三个取值，因此用枚举而不是布尔：原来的
+/// `is_memory: bool` 在第三域进来后会把「不是内存」当成「就是线程」。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Domain {
+    Memory,
+    Thread,
+    Lock,
+}
+
+/// `report generate` 的入参：四组已落盘产物 + 可选的症状申报。
 #[derive(Debug, Clone, Default)]
 pub struct GenerateOptions {
     /// 内存域产物（`jpa report memory` 的 `.json` 或 `.md`）
     pub hprof: Vec<PathBuf>,
     /// 线程域产物（`jpa report thread` 的 `.json` 或 `.md`）
     pub thread_dump: Vec<PathBuf>,
-    /// 根因域产物（`jpa report root-cause --format markdown` 的正文）
+    /// 锁域产物（`jpa report lock` 的 `.json` 或 `.md`）。正文与线程正文同装进
+    /// 「线程与锁」段，JSON 则进时间轴的锁块与嗅探的锁域输入
+    pub lock: Vec<PathBuf>,
+    /// 根因域产物（`jpa report diagnosis --format markdown` 的正文）
     pub root_cause: Vec<PathBuf>,
     /// 症状申报；省略时走 M2 嗅探
     pub symptom: Option<String>,
@@ -93,16 +111,17 @@ impl CompositeService {
     ///
     /// # Errors
     ///
-    /// 三组产物全空时返回 `InvalidInput`（rc=2）——没有输入的「综合报告」
+    /// 四组产物全空时返回 `InvalidInput`（rc=2）——没有输入的「综合报告」
     /// 只会渲染出五行「本节数据未提供」，那不是答复而是空转。
     pub fn generate(&self, options: &GenerateOptions) -> Result<CompositeOutcome, JpaError> {
         if options.hprof.is_empty()
             && options.thread_dump.is_empty()
+            && options.lock.is_empty()
             && options.root_cause.is_empty()
         {
             return Err(JpaError::invalid_input(concat!(
                 "`report generate` 需要至少一个已落盘产物：`--hprof <产物>` / ",
-                "`--thread-dump <产物>` / `--root-cause <产物>` 至少给一项。",
+                "`--thread-dump <产物>` / `--lock <产物>` / `--root-cause <产物>` 至少给一项。",
                 "它不吃原始 .hprof / .txt，也不重跑分析——先跑 `jpa report memory --file x.hprof ",
                 "--format json --out out/memory.json`（再配一份 --format markdown --out out/memory.md）",
                 "与 `jpa report thread --file d.txt --format markdown --out out/thread.md`。",
@@ -116,11 +135,13 @@ impl CompositeService {
         let mut root_cause_md: Vec<(String, String)> = Vec::new();
         let mut memory_json: Vec<PathBuf> = Vec::new();
         let mut thread_json: Vec<PathBuf> = Vec::new();
+        let mut lock_json: Vec<PathBuf> = Vec::new();
         let mut json_values: Vec<(String, Value)> = Vec::new();
 
-        for (flag, paths, is_memory) in [
-            ("--hprof", &options.hprof, true),
-            ("--thread-dump", &options.thread_dump, false),
+        for (flag, paths, home) in [
+            ("--hprof", &options.hprof, Domain::Memory),
+            ("--thread-dump", &options.thread_dump, Domain::Thread),
+            ("--lock", &options.lock, Domain::Lock),
         ] {
             for path in paths {
                 match load(path) {
@@ -128,34 +149,42 @@ impl CompositeService {
                         // JSON 产物按 kind 路由，而不是按它被塞进哪个参数：
                         // 递错参数是常事，静默按参数走会让时间轴少一个点。
                         (Some(MEMORY_KIND), _) => {
-                            route_kind(flag, MEMORY_KIND, is_memory, &mut disclosures, path);
+                            route_kind(flag, MEMORY_KIND, home == Domain::Memory, &mut disclosures, path);
                             memory_json.push(path.clone());
                             if let Some(value) = loaded.value.as_ref() {
                                 json_values.push((loaded.path.clone(), value.clone()));
                             }
                         }
                         (Some(THREAD_KIND), _) => {
-                            route_kind(flag, THREAD_KIND, !is_memory, &mut disclosures, path);
+                            route_kind(flag, THREAD_KIND, home == Domain::Thread, &mut disclosures, path);
                             thread_json.push(path.clone());
                             if let Some(value) = loaded.value.as_ref() {
                                 json_values.push((loaded.path.clone(), value.clone()));
                             }
                         }
+                        (Some(LOCK_KIND), _) => {
+                            route_kind(flag, LOCK_KIND, home == Domain::Lock, &mut disclosures, path);
+                            lock_json.push(path.clone());
+                            if let Some(value) = loaded.value.as_ref() {
+                                json_values.push((loaded.path.clone(), value.clone()));
+                            }
+                        }
                         (Some(other), _) => disclosures.push(format!(
-                            "{}：这是 `{other}` 文档，不属内存/线程两域，未纳入时间轴（{flag}）",
+                            "{}：这是 `{other}` 文档，不在时间轴与嗅探的取数范围（内存/线程/锁 三域之外），未纳入（{flag}）",
                             loaded.path
                         )),
                         (None, Some(_)) => disclosures.push(format!(
                             "{}：JSON 但缺 `kind`，无法判定是哪个域的产物，未纳入",
                             loaded.path
                         )),
-                        (None, None) => {
-                            if is_memory {
-                                memory_md.push((loaded.path, loaded.text));
-                            } else {
+                        (None, None) => match home {
+                            Domain::Memory => memory_md.push((loaded.path, loaded.text)),
+                            // 「线程与锁」是综合报告的同一个段（`report/src/composite.rs`
+                            // 的段名如此）：锁的正文装在这里，不新开一段也不丢正文
+                            Domain::Thread | Domain::Lock => {
                                 thread_md.push((loaded.path, loaded.text));
                             }
-                        }
+                        },
                     },
                     Err(detail) => disclosures.push(detail),
                 }
@@ -175,12 +204,12 @@ impl CompositeService {
         }
 
         // 1) 时间轴段：M3 那套取数，一个字段都不重算
-        let timeline = build_timeline(&memory_json, &thread_json, &mut disclosures);
+        let timeline = build_timeline(&memory_json, &thread_json, &lock_json, &mut disclosures);
 
         // 2) 建议段：申报优先；未申报走 M2 嗅探；两者都无依据时段缺席
         let recommendations = build_recommendations(
             options,
-            &json_paths(&memory_json, &thread_json),
+            &json_paths(&memory_json, &thread_json, &lock_json),
             &json_values,
             timeline.is_none(),
             &mut disclosures,
@@ -255,9 +284,10 @@ fn route_kind(
 fn build_timeline(
     memory_json: &[PathBuf],
     thread_json: &[PathBuf],
+    lock_json: &[PathBuf],
     disclosures: &mut Vec<String>,
 ) -> Option<TimelineSection> {
-    if memory_json.is_empty() && thread_json.is_empty() {
+    if memory_json.is_empty() && thread_json.is_empty() && lock_json.is_empty() {
         disclosures.push(
             "时间轴段未产出：没有 JSON 产物可取数（`--format json` 的那一份才是机器事实源）"
                 .to_string(),
@@ -267,6 +297,7 @@ fn build_timeline(
     let report = match TimelineService::new().aggregate(&TimelineOptions {
         memory: memory_json.to_vec(),
         thread: thread_json.to_vec(),
+        lock: lock_json.to_vec(),
     }) {
         Ok(report) => report,
         Err(err) => {
@@ -285,11 +316,16 @@ fn build_timeline(
     })
 }
 
-/// 参与嗅探的 JSON 路径（内存 + 线程两侧）。
-fn json_paths(memory_json: &[PathBuf], thread_json: &[PathBuf]) -> Vec<PathBuf> {
+/// 参与嗅探的 JSON 路径（内存 + 线程 + 锁三侧）。
+fn json_paths(
+    memory_json: &[PathBuf],
+    thread_json: &[PathBuf],
+    lock_json: &[PathBuf],
+) -> Vec<PathBuf> {
     memory_json
         .iter()
         .chain(thread_json.iter())
+        .chain(lock_json.iter())
         .cloned()
         .collect()
 }
@@ -405,6 +441,16 @@ fn build_recommendations(
     })
 }
 
+/// 锁产物的最小形状（字段名与 `report/src/lock.rs` 的 v2 信封逐字对应）。
+#[cfg(test)]
+fn lock_json() -> String {
+    r#"{"kind":"jpa-lock-report","schema_version":2,"source_file":"td.txt",
+"snapshot_count":2,
+"contention":{"records":16,"hotspots":[{"lock":"a","distinct_waiters":3}]},
+"graph":{"lock_count":18}}"#
+        .to_string()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -484,6 +530,57 @@ mod tests {
                 .any(|item| item.text == "口径 A" && item.origin.ends_with("caveats")),
             "caveat 必须原样搬运：{:?}",
             recommendations.items
+        );
+    }
+
+    /// 锁产物进装订（**D-现场 41**）：`--lock` 的 JSON 给时间轴补一个 LOCK 点并让嗅探
+    /// 拿得上锁域观测（SN-05），`.md` 装进「线程与锁」段——不再落进「不属两域」那条回执。
+    #[test]
+    fn a_lock_product_reaches_the_timeline_and_the_thread_lock_section() {
+        let dir = tempfile::tempdir().expect("临时目录");
+        let json = artifact(dir.path(), "lock.json", &lock_json());
+        let md = artifact(
+            dir.path(),
+            "lock.md",
+            "# JPA 锁分析报告\n\n## 免责声明\n\n- 单次快照不能证明持续锁竞争\n",
+        );
+        let outcome = CompositeService::new()
+            .generate(&GenerateOptions {
+                lock: vec![json, md],
+                ..GenerateOptions::default()
+            })
+            .expect("锁产物可装订");
+        let section = outcome.report.timeline.as_ref().expect("时间轴段在场");
+        let domains: Vec<&str> = section.points.iter().map(|p| p.domain).collect();
+        assert_eq!(
+            domains,
+            vec!["LOCK"],
+            "锁点自成一项，不被当成内存/线程的错配输入"
+        );
+        assert_eq!(section.points[0].lock_count, Some(18));
+        assert_eq!(section.points[0].contention_records, Some(16));
+        assert_eq!(section.points[0].max_distinct_waiters, Some(3));
+        // 锁正文落进「线程与锁」那一段，而不是被静默丢弃
+        let stitched = outcome.report.thread.as_ref().expect("线程与锁段在场");
+        assert!(
+            stitched
+                .artifacts
+                .iter()
+                .any(|path| path.ends_with("lock.md")),
+            "锁正文没被装订：{:?}",
+            stitched.artifacts
+        );
+        assert!(outcome
+            .report
+            .markdown()
+            .contains("单次快照不能证明持续锁竞争"));
+        assert!(
+            !outcome
+                .disclosures
+                .iter()
+                .any(|row| row.contains("未纳入") || row.contains("归入它自己的域")),
+            "给对了参数就不该有回执：{:?}",
+            outcome.disclosures
         );
     }
 

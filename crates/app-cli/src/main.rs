@@ -605,6 +605,10 @@ enum ReportCommand {
         /// 线程分析报告 JSON，可重复给
         #[arg(long, value_name = "PATH", num_args = 1..)]
         thread: Vec<PathBuf>,
+        /// 锁分析报告 JSON（`jpa report lock --format json --out x.json` 的产物），可重复给。
+        /// 它与线程一样不含采集时刻，一旦混入就整表退回按路径标签排轴
+        #[arg(long, value_name = "PATH", num_args = 1..)]
+        lock: Vec<PathBuf>,
         /// 报告格式 json|md|markdown；缺省时 `--json` 取 json、否则取 markdown
         #[arg(long, value_name = "FMT")]
         format: Option<String>,
@@ -620,7 +624,11 @@ enum ReportCommand {
         /// 线程域产物（`jpa report thread` 的 `.json` 与/或 `.md`），可重复给
         #[arg(long, value_name = "PATH", num_args = 1..)]
         thread_dump: Vec<PathBuf>,
-        /// 根因域产物（`jpa report root-cause --format markdown` 的正文），可重复给。
+        /// 锁域产物（`jpa report lock` 的 `.json` 与/或 `.md`），可重复给。
+        /// `.json` 进时间轴的锁块与症状嗅探，`.md` 装订进「线程与锁」段
+        #[arg(long, value_name = "PATH", num_args = 1..)]
+        lock: Vec<PathBuf>,
+        /// 根因域产物（`jpa report diagnosis --format markdown` 的正文），可重复给。
         /// 不给时「根因」段照旧渲染但只有一行缺席说明——**不静默少一段**
         #[arg(long, value_name = "PATH", num_args = 1..)]
         root_cause: Vec<PathBuf>,
@@ -3210,6 +3218,7 @@ fn run_report(
         ReportCommand::Timeline {
             memory,
             thread,
+            lock,
             format,
             out,
         } => {
@@ -3219,6 +3228,7 @@ fn run_report(
             let report = TimelineService::new().aggregate(&TimelineOptions {
                 memory: memory.clone(),
                 thread: thread.clone(),
+                lock: lock.clone(),
             })?;
             let code = report.exit_code;
             let document = TimelineReportRenderer::new(&report)
@@ -3239,6 +3249,7 @@ fn run_report(
         ReportCommand::Generate {
             hprof,
             thread_dump,
+            lock,
             root_cause,
             symptom,
             format,
@@ -3258,6 +3269,7 @@ fn run_report(
             let outcome = CompositeService::new().generate(&GenerateOptions {
                 hprof: hprof.clone(),
                 thread_dump: thread_dump.clone(),
+                lock: lock.clone(),
                 root_cause: root_cause.clone(),
                 symptom,
             })?;

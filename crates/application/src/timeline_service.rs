@@ -5,7 +5,7 @@
 //! **已分析 JSON，不是原始 dump**。计划 M3 的关键决策写得很死：时间轴不得把
 //! K 份 dump 的重分析塞进任何一条命令——现场那份 1086 MiB 的 HPROF 单份流水线
 //! 是 836 s 量级，K 份就是 K 倍。因此本服务的输入是 `jpa report memory` /
-//! `jpa report thread` 已经落盘的产物，做的事只有三件：
+//! `jpa report thread` / `jpa report lock` 已经落盘的产物，做的事只有三件：
 //!
 //! 1. 读 K 份 JSON，折出**逐份读数**（每个数字都回指某一份 JSON 的同名字段）；
 //! 2. 把同键的读数按时间序排起来，用 [`jpa_analysis_memory::timeline::trend_of`]
@@ -26,12 +26,13 @@
 //!
 //! # 排轴只有两档
 //!
-//! 全部内存输入都带 `header_timestamp_ms` **且没有线程输入**时按时刻排
+//! 全部内存输入都带 `header_timestamp_ms` **且没有线程、锁输入**时按时刻排
 //! （`HEADER_TIMESTAMP`），否则整表退回按标签排（`FILE_NAME`）。**没有第三档**：
 //! 一半有时间一半没有的混排会让缺时刻的那份按字符串挤到一个随机位置，那种轴比不
-//! 排更危险。线程报告不含采集时刻（thread dump 的时间行是朴素 epoch 纳秒，未进
-//! 产品视图），因此一旦混入线程输入，排轴依据就是 `FILE_NAME`——这是事实陈述。
-//! 两组输入分块排列，**不混排**：跨域没有共同时钟。
+//! 排更危险。线程与锁报告都不含采集时刻（thread dump 的时间行是朴素 epoch 纳秒，
+//! 未进产品视图；锁报告只有 `source_file` 与快照数），因此一旦混入它们，排轴依据就是
+//! `FILE_NAME`——这是事实陈述。
+//! 三组输入分块排列，**不混排**：跨域没有共同时钟。
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -53,14 +54,18 @@ const CANDIDATE_TREND_TOP_N: usize = 20;
 const MEMORY_KIND: &str = "jpa-memory-report";
 /// 线程侧报告 JSON 的信封标签。
 const THREAD_KIND: &str = "jpa-thread-report";
+/// 锁侧报告 JSON 的信封标签。
+const LOCK_KIND: &str = "jpa-lock-report";
 
-/// 时间轴聚合的入参：两组已分析 JSON 的路径。
+/// 时间轴聚合的入参：三组已分析 JSON 的路径。
 #[derive(Debug, Clone, Default)]
 pub struct TimelineOptions {
     /// 内存分析报告 JSON（`jpa report memory --format json` 的产物）
     pub memory: Vec<PathBuf>,
     /// 线程分析报告 JSON（`jpa report thread --format json` 的产物）
     pub thread: Vec<PathBuf>,
+    /// 锁分析报告 JSON（`jpa report lock --format json` 的产物）
+    pub lock: Vec<PathBuf>,
 }
 
 /// 跨快照时间轴的组合根。无状态：不接数据库、不接采集器、不跑分析。
@@ -81,14 +86,14 @@ impl TimelineService {
     ///
     /// # Errors
     ///
-    /// 两组路径都为空时返回 `InvalidArgument`（rc=2）。
+    /// 三组路径都为空时返回 `InvalidArgument`（rc=2）。
     pub fn aggregate(&self, options: &TimelineOptions) -> Result<TimelineReport, JpaError> {
-        if options.memory.is_empty() && options.thread.is_empty() {
+        if options.memory.is_empty() && options.thread.is_empty() && options.lock.is_empty() {
             return Err(JpaError::invalid_input(concat!(
-                "report timeline 需要一个以上的输入：`--memory <已分析 JSON>` 与 ",
-                "`--thread <已分析 JSON>` 至少给一项。",
-                "它不吃原始 .hprof / .txt——分析是 `jpa memory analyze` 与 ",
-                "`jpa thread analyze` 的活，本命令只做已分析产物的横向聚合。",
+                "report timeline 需要一个以上的输入：`--memory <已分析 JSON>`、",
+                "`--thread <已分析 JSON>` 与 `--lock <已分析 JSON>` 至少给一项。",
+                "它不吃原始 .hprof / .txt——分析是 `jpa memory analyze`、",
+                "`jpa thread analyze` 与 `jpa lock analyze` 的活，本命令只做已分析产物的横向聚合。",
             ))
             .with_operation("report.timeline".to_string()));
         }
@@ -96,6 +101,7 @@ impl TimelineService {
         let mut inputs: Vec<(String, InputReceipt)> = Vec::new();
         let mut memory: Vec<MemoryFacts> = Vec::new();
         let mut thread: Vec<ThreadFacts> = Vec::new();
+        let mut lock: Vec<LockFacts> = Vec::new();
         for path in &options.memory {
             match read_memory(path) {
                 Ok(facts) => memory.push(facts),
@@ -124,11 +130,26 @@ impl TimelineService {
                 ok_receipt(&facts.source, "THREAD", &facts.detail),
             ));
         }
+        for path in &options.lock {
+            match read_lock(path) {
+                Ok(facts) => lock.push(facts),
+                Err(detail) => {
+                    inputs.push((path.display().to_string(), receipt(path, "LOCK", &detail)))
+                }
+            }
+        }
+        for facts in &lock {
+            inputs.push((
+                facts.source.clone(),
+                ok_receipt(&facts.source, "LOCK", &facts.detail),
+            ));
+        }
         // 回执按命令行入参顺序回显，便于逐份对账
         let wanted: Vec<String> = options
             .memory
             .iter()
             .chain(options.thread.iter())
+            .chain(options.lock.iter())
             .map(|path| path.display().to_string())
             .collect();
         inputs.sort_by_key(|(path, _)| {
@@ -139,7 +160,7 @@ impl TimelineService {
         });
         let inputs: Vec<InputReceipt> = inputs.into_iter().map(|(_, row)| row).collect();
 
-        let mut report = build(memory, thread, inputs);
+        let mut report = build(memory, thread, lock, inputs);
         let skipped = report.inputs.iter().filter(|row| !row.ok).count();
         report.exit_code = if report.points.is_empty() {
             ExitCode::DataIncomplete
@@ -177,6 +198,24 @@ struct ThreadFacts {
     detail: String,
     thread_blocks: u64,
     distinct_threads: u64,
+    snapshots: u64,
+}
+
+/// 一份锁报告里时间轴要用的读数。
+///
+/// 只取计数而不取时长：四口径时长（`ACTUAL` / `SAMPLED_ESTIMATE` /
+/// `SNAPSHOT_INTERVAL_INFERRED` / `JVM_REPORTED`）性质不同，相加得到的是一个没有
+/// 口径的数（JPA-04-007 §9.1），那条红线住在锁域自己的渲染里，时间轴不绕过它。
+#[derive(Debug)]
+struct LockFacts {
+    source: String,
+    detail: String,
+    lock_count: u64,
+    contention_records: u64,
+    hotspot_locks: u64,
+    /// 热点榜为空时 `None`，不写 0
+    max_distinct_waiters: Option<u64>,
+    /// 本份报告内含几份快照（>1 时竞争条数是跨快照累计，与其他份不同分母）
     snapshots: u64,
 }
 
@@ -251,6 +290,36 @@ struct SourcePart {
     distinct_threads: usize,
     #[serde(default)]
     snapshot_count: usize,
+}
+
+/// `LockAnalysisReport` 的时间轴投影面（只声明用得着的字段）。
+#[derive(Debug, Deserialize)]
+struct LockDoc {
+    source_file: String,
+    #[serde(default)]
+    snapshot_count: usize,
+    contention: LockContentionPart,
+    graph: LockGraphPart,
+}
+
+#[derive(Debug, Deserialize)]
+struct LockContentionPart {
+    #[serde(default)]
+    records: usize,
+    #[serde(default)]
+    hotspots: Vec<LockHotspotRow>,
+}
+
+#[derive(Debug, Deserialize)]
+struct LockHotspotRow {
+    #[serde(default)]
+    distinct_waiters: usize,
+}
+
+#[derive(Debug, Deserialize)]
+struct LockGraphPart {
+    #[serde(default)]
+    lock_count: usize,
 }
 
 /// 信封头：先只认这一步，才能把「你递错了域的报告」与「这不是 JSON」
@@ -359,6 +428,38 @@ fn read_thread(path: &Path) -> Result<ThreadFacts, String> {
     })
 }
 
+/// 读并折一份锁报告 JSON。
+fn read_lock(path: &Path) -> Result<LockFacts, String> {
+    let text = load(path)?;
+    let envelope = head(&text)?;
+    if !matches!(envelope.kind.as_deref(), None | Some(LOCK_KIND)) {
+        return Err(bad_kind("锁分析报告", envelope.kind.as_deref()));
+    }
+    let doc: LockDoc = body(&text)?;
+    let max_waiters = doc
+        .contention
+        .hotspots
+        .iter()
+        .map(|row| row.distinct_waiters as u64)
+        .max();
+    Ok(LockFacts {
+        source: path.display().to_string(),
+        detail: format!(
+            "已纳入：来源 {}；锁 {} 把 / 竞争 {} 条 / 热点 {} 行 / 快照 {} 份",
+            doc.source_file,
+            doc.graph.lock_count,
+            doc.contention.records,
+            doc.contention.hotspots.len(),
+            doc.snapshot_count
+        ),
+        lock_count: doc.graph.lock_count as u64,
+        contention_records: doc.contention.records as u64,
+        hotspot_locks: doc.contention.hotspots.len() as u64,
+        max_distinct_waiters: max_waiters,
+        snapshots: doc.snapshot_count as u64,
+    })
+}
+
 fn bad_kind(want: &str, got: Option<&str>) -> String {
     format!(
         "这不是{want} JSON（kind = {}）：本命令的输入是 `jpa report <域> --format json` 落盘的产物",
@@ -408,10 +509,12 @@ fn ok_receipt(path: &str, domain: &'static str, detail: &str) -> InputReceipt {
 fn build(
     mut memory: Vec<MemoryFacts>,
     mut thread: Vec<ThreadFacts>,
+    mut lock: Vec<LockFacts>,
     inputs: Vec<InputReceipt>,
 ) -> TimelineReport {
     let timed = !memory.is_empty()
         && thread.is_empty()
+        && lock.is_empty()
         && memory.iter().all(|facts| facts.captured_at_ms.is_some());
     let basis: &'static str = if timed {
         "HEADER_TIMESTAMP"
@@ -430,8 +533,10 @@ fn build(
         }
     });
     thread.sort_by(|left, right| left.source.cmp(&right.source));
+    lock.sort_by(|left, right| left.source.cmp(&right.source));
 
-    let mut points: Vec<TimelinePoint> = Vec::with_capacity(memory.len() + thread.len());
+    let capacity = memory.len() + thread.len() + lock.len();
+    let mut points: Vec<TimelinePoint> = Vec::with_capacity(capacity);
     for facts in &memory {
         points.push(TimelinePoint {
             source: facts.source.clone(),
@@ -447,6 +552,10 @@ fn build(
             candidate_count: Some(facts.candidate_count),
             thread_blocks: None,
             distinct_threads: None,
+            lock_count: None,
+            contention_records: None,
+            hotspot_locks: None,
+            max_distinct_waiters: None,
         });
     }
     for facts in &thread {
@@ -465,6 +574,32 @@ fn build(
             candidate_count: None,
             thread_blocks: Some(facts.thread_blocks),
             distinct_threads: Some(facts.distinct_threads),
+            lock_count: None,
+            contention_records: None,
+            hotspot_locks: None,
+            max_distinct_waiters: None,
+        });
+    }
+    for facts in &lock {
+        points.push(TimelinePoint {
+            source: facts.source.clone(),
+            domain: "LOCK",
+            // 锁报告不含采集时刻：它只带 `source_file` 与快照数，不拿文件 mtime 顶替
+            captured_at_ms: None,
+            label: facts.source.clone(),
+            total_nodes: None,
+            unreachable_nodes: None,
+            unreachable_permille: None,
+            reachable_bytes: None,
+            top_class: None,
+            top_class_retained: None,
+            candidate_count: None,
+            thread_blocks: None,
+            distinct_threads: None,
+            lock_count: Some(facts.lock_count),
+            contention_records: Some(facts.contention_records),
+            hotspot_locks: Some(facts.hotspot_locks),
+            max_distinct_waiters: facts.max_distinct_waiters,
         });
     }
 
@@ -490,14 +625,14 @@ fn build(
             "全部内存输入都带 HPROF 文件头声明的采集时刻（`header_timestamp_ms`），按它排；同刻时再按路径排。"
         } else if memory.is_empty() {
             "没有内存侧输入可排轴。"
-        } else if !thread.is_empty() {
-            "线程报告不含采集时刻（thread dump 的时间行未进产品视图），混入后整表退回按路径标签排——这个先后只是命名的巧合，不是时序证据。"
+        } else if !thread.is_empty() || !lock.is_empty() {
+            "线程与锁报告不含采集时刻（thread dump 的时间行未进产品视图，锁报告只带来源与快照数），混入后整表退回按路径标签排——这个先后只是命名的巧合，不是时序证据。"
         } else {
             "有内存输入缺 `header_timestamp_ms`（旧版报告或文件头未写），整表退回按路径标签排——这个先后只是命名的巧合，不是时序证据。"
         }
     ));
     notes.push(
-        "内存块与线程块分别成段、不混排：两类输入的采集时刻不同源（HPROF 文件头 vs 未进产品视图的 thread dump 时间行），跨域没有共同时钟。"
+        "内存块、线程块与锁块分别成段、不混排：三域输入的采集时刻不同源（HPROF 文件头 vs 未进产品视图的 thread dump 时间行，锁报告干脆不含时刻），跨域没有共同时钟。"
             .to_string(),
     );
     notes.push(
@@ -524,6 +659,18 @@ fn build(
     if thread.iter().any(|facts| facts.snapshots > 1) {
         notes.push(
             "有线程报告内含多份快照（`source.snapshot_count > 1`）：本表按**报告**取点而非按快照取点，快照间的差分看 `thread analyze --second-file` 的 `cross_dump` 段。"
+                .to_string(),
+        );
+    }
+    if !lock.is_empty() {
+        notes.push(
+            "锁侧读数全是**计数**而不是时长：`contention_records` 不区分获取阻塞（`MONITOR_ENTER_CONTENTION`）与条件等待（`CONDITION_WAIT`），切这一刀的是锁报告热点榜 v2 的「等待形态 / 含获取阻塞」两列。竞争条数上升只说明「挂在这上面的线程多了」，不说明锁更挤。"
+                .to_string(),
+        );
+    }
+    if lock.iter().any(|facts| facts.snapshots > 1) {
+        notes.push(
+            "有锁报告内含多份快照（`snapshot_count > 1`）：其竞争条数是**跨快照累计**（同一等待关系在 k 份里贡献 k 条），与单快照那份不同分母，两行之间不直接作差。"
                 .to_string(),
         );
     }
@@ -698,6 +845,22 @@ mod tests {
         path
     }
 
+    /// 锁侧产物的最小形状：投影面只声明时间轴要用的那几个字段，多一个都不写。
+    fn lock_json(
+        file: &str,
+        locks: usize,
+        records: usize,
+        waiters: usize,
+        snapshots: usize,
+    ) -> String {
+        format!(
+            r#"{{"kind":"{LOCK_KIND}","schema_version":2,"source_file":"{file}",
+"snapshot_count":{snapshots},
+"contention":{{"records":{records},"hotspots":[{{"lock":"a","distinct_waiters":{waiters}}}]}},
+"graph":{{"lock_count":{locks}}}}}"#
+        )
+    }
+
     /// 4 份现场形状：时刻乱序传入，本层必须按文件头时刻排而不是按入参序。
     #[test]
     fn four_dumps_order_by_header_time_not_by_argument_order() {
@@ -721,6 +884,7 @@ mod tests {
             .aggregate(&TimelineOptions {
                 memory: vec![a, b, c],
                 thread: Vec::new(),
+                lock: Vec::new(),
             })
             .expect("聚合成功");
         assert_eq!(report.ordering_basis, "HEADER_TIMESTAMP");
@@ -766,6 +930,7 @@ mod tests {
                     ),
                 ],
                 thread: Vec::new(),
+                lock: Vec::new(),
             })
             .expect("聚合成功");
         assert!(
@@ -797,6 +962,7 @@ mod tests {
                     ),
                 ],
                 thread: vec![write(dir.path(), "t1.json", &thread_json("td.txt", 312))],
+                lock: Vec::new(),
             })
             .expect("聚合成功");
         assert_eq!(report.ordering_basis, "FILE_NAME");
@@ -826,6 +992,7 @@ mod tests {
             .aggregate(&TimelineOptions {
                 memory: vec![good, bad.clone(), dir.path().join("missing.json")],
                 thread: Vec::new(),
+                lock: Vec::new(),
             })
             .expect("坏输入不是整体失败");
         assert_eq!(report.exit_code, ExitCode::PartialSuccess);
@@ -855,6 +1022,7 @@ mod tests {
             .aggregate(&TimelineOptions {
                 memory: vec![write(dir.path(), "junk.json", "not json at all")],
                 thread: Vec::new(),
+                lock: Vec::new(),
             })
             .expect("仍然出一份报告");
         assert!(report.points.is_empty());
@@ -899,6 +1067,7 @@ mod tests {
                     write(dir.path(), "3.json", &third),
                 ],
                 thread: Vec::new(),
+                lock: Vec::new(),
             })
             .expect("聚合成功");
         let row = report
@@ -909,5 +1078,98 @@ mod tests {
         assert_eq!(row.series, vec![Some(10), Some(40), None]);
         assert!(row.truncated_input, "有空档必须标注");
         assert_eq!(row.delta_signed, Some(30), "Δ 只在现有读数间作差");
+    }
+
+    /// 锁报告进时间轴（**D-现场 41**）：M3 首版只认内存/线程两域，`jpa-lock-report`
+    /// 被当成「不属两域的文档」驳回，四份现场件的锁趋势只能东拼西凑。
+    #[test]
+    fn a_lock_input_becomes_its_own_block_on_the_timeline() {
+        let dir = tempfile::tempdir().expect("临时目录");
+        let report = TimelineService::new()
+            .aggregate(&TimelineOptions {
+                memory: vec![write(
+                    dir.path(),
+                    "m1.json",
+                    &memory_json(Some(100), "d1.hprof", 10, 20),
+                )],
+                thread: Vec::new(),
+                lock: vec![
+                    write(dir.path(), "l1.json", &lock_json("td-1.txt", 12, 8, 3, 1)),
+                    write(dir.path(), "l2.json", &lock_json("td-2.txt", 18, 16, 7, 2)),
+                ],
+            })
+            .expect("聚合成功");
+        let domains: Vec<&str> = report.points.iter().map(|p| p.domain).collect();
+        assert_eq!(
+            domains,
+            vec!["MEMORY", "LOCK", "LOCK"],
+            "锁块自成一段，不与内存块混排"
+        );
+        assert_eq!(report.lock_input_count(), 2);
+        // 锁报告不含采集时刻 ⇒ 即使内存侧全有时间也必须退回文件名轴
+        assert_eq!(report.ordering_basis, "FILE_NAME");
+        let second = &report.points[2];
+        assert_eq!(
+            (
+                second.lock_count,
+                second.contention_records,
+                second.hotspot_locks,
+                second.max_distinct_waiters
+            ),
+            (Some(18), Some(16), Some(1), Some(7)),
+            "四个锁读数必须各自回指到那份 JSON 的同名字段"
+        );
+        assert_eq!(second.captured_at_ms, None, "不拿文件 mtime 冒充采集时刻");
+        // 内存行的锁侧必须是 None，不能排成 0
+        assert_eq!(report.points[0].lock_count, None);
+        // 三份输入都进了回执且都 ok，顺序按入参：内存 → 锁1 → 锁2
+        let receipted: Vec<(&str, bool)> = report
+            .inputs
+            .iter()
+            .map(|row| (row.domain, row.ok))
+            .collect();
+        assert_eq!(
+            receipted,
+            vec![("MEMORY", true), ("LOCK", true), ("LOCK", true)]
+        );
+        assert_eq!(report.exit_code, ExitCode::Success);
+        assert!(
+            report
+                .notes
+                .iter()
+                .any(|note| note.contains("不区分获取阻塞")),
+            "锁条数的语义边界必须说话：{:?}",
+            report.notes
+        );
+        assert!(
+            report.notes.iter().any(|note| note.contains("跨快照累计")),
+            "有一份锁报告含 2 份快照，条数不同分母必须披露：{:?}",
+            report.notes
+        );
+    }
+
+    /// 锁报告读不出时同样点名，且不会被当成「没有锁问题」。
+    #[test]
+    fn an_unreadable_lock_input_is_named_not_dropped() {
+        let dir = tempfile::tempdir().expect("临时目录");
+        let report = TimelineService::new()
+            .aggregate(&TimelineOptions {
+                memory: Vec::new(),
+                thread: Vec::new(),
+                lock: vec![
+                    write(dir.path(), "l1.json", &lock_json("td-1.txt", 12, 8, 3, 1)),
+                    write(dir.path(), "wrong.json", "{\"kind\":\"jpa-gc-report\"}"),
+                ],
+            })
+            .expect("一份坏输入不是整体失败");
+        assert_eq!(report.points.len(), 1);
+        assert_eq!(report.exit_code, ExitCode::PartialSuccess);
+        let failed = report
+            .inputs
+            .iter()
+            .find(|row| !row.ok)
+            .expect("坏输入必须被点名");
+        assert_eq!(failed.domain, "LOCK");
+        assert!(failed.detail.contains("jpa-gc-report"), "{:?}", failed);
     }
 }

@@ -103,8 +103,11 @@ impl<'a> TimelineReportRenderer<'a> {
     pub fn json(&self) -> String {
         let envelope = Envelope {
             kind: "jpa-timeline-report",
-            // v1：本报告的字段集合即 M3 首版交付的字段集合，无前代可比。
-            schema_version: 1,
+            // v2：`points[]` 加了锁侧四列（`lock_count` / `contention_records` /
+            // `hotspot_locks` / `max_distinct_waiters`）。M3 首版把 `jpa-lock-report`
+            // 当成“不入时间轴”的产物，拿不到锁趋势的下游只能自己拼，现在它占了
+            // 与内存/线程同形的一类点（JPA-04-012 §5.4 声明的锁域输入）。
+            schema_version: 2,
             analysis_version: env!("CARGO_PKG_VERSION"),
             generated_at_unix_ms: self.generated_at_unix_ms,
             conclusion: self.conclusion(),
@@ -134,9 +137,10 @@ impl<'a> TimelineReportRenderer<'a> {
             },
         ));
         out.push_str(&format!(
-            "- 纳入份数：内存 {} 份 / 线程 {} 份\n",
+            "- 纳入份数：内存 {} 份 / 线程 {} 份 / 锁 {} 份\n",
             report.memory_count(),
-            report.thread_count()
+            report.thread_count(),
+            report.lock_input_count(),
         ));
         out.push_str(&format!(
             "- 排轴依据：**{}**\n",
@@ -221,11 +225,11 @@ fn push_points(out: &mut String, report: &TimelineReport) {
         out.push_str("- 没有可排的读数。\n");
         return;
     }
-    out.push_str("| # | 域 | 标签 | 采集时刻(ms) | 节点数 | 不可达节点 | 不可达‰ | 可达字节 | 直方图首档 | 首档 retained | 候选数 | 线程块 | 去重线程 |\n");
-    out.push_str("| ---: | --- | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |\n");
+    out.push_str("| # | 域 | 标签 | 采集时刻(ms) | 节点数 | 不可达节点 | 不可达‰ | 可达字节 | 直方图首档 | 首档 retained | 候选数 | 线程块 | 去重线程 | 锁把数 | 竞争条数 | 热点锁数 | 最挤一把的等待者 |\n");
+    out.push_str("| ---: | --- | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n");
     for (index, point) in report.points.iter().enumerate() {
         out.push_str(&format!(
-            "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |\n",
+            "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |\n",
             index + 1,
             point.domain,
             point.label,
@@ -239,9 +243,19 @@ fn push_points(out: &mut String, report: &TimelineReport) {
             cell(point.candidate_count),
             cell(point.thread_blocks),
             cell(point.distinct_threads),
+            cell(point.lock_count),
+            cell(point.contention_records),
+            cell(point.hotspot_locks),
+            cell(point.max_distinct_waiters),
         ));
     }
     out.push_str("\n> 「直方图首档」只是该份 Top-N 表的第 1 行类名，不代表它是最可疑的对象。\n");
+    out.push_str(
+        "> 锁侧四列分别是 `graph.lock_count`、`contention.records`、`contention.hotspots` 的行数\\
+         与其中最挤一把的 `distinct_waiters`。「竞争条数」不区分获取阻塞与条件等待，\\
+         切这一刀的是锁报告热点榜的「等待形态 / 含获取阻塞」两列（`jpa-lock-report` v2），\\
+         时间轴不拿它重做一遍判定；榜为空时最后一列是 — 而不是 0。\n",
+    );
 }
 
 /// 不可达占比走势（与内存报告 `### 不可达占比走势` 同一套字段名）。
@@ -327,6 +341,10 @@ mod tests {
             candidate_count: Some(3),
             thread_blocks: None,
             distinct_threads: None,
+            lock_count: None,
+            contention_records: None,
+            hotspot_locks: None,
+            max_distinct_waiters: None,
         }
     }
 
@@ -379,7 +397,7 @@ mod tests {
         // 读不出的那份必须被点名，不能被静默丢掉
         assert!(text.contains("out/x.json"));
         assert!(text.contains("未纳入"));
-        assert!(text.contains("纳入份数：内存 2 份 / 线程 0 份"));
+        assert!(text.contains("纳入份数：内存 2 份 / 线程 0 份 / 锁 0 份"));
         assert!(text.contains("exit_code = 17"));
     }
 
@@ -452,7 +470,7 @@ mod tests {
         let text = TimelineReportRenderer::new(&report()).json();
         let value: serde_json::Value = serde_json::from_str(&text).expect("JSON 可解析");
         assert_eq!(value["kind"], "jpa-timeline-report");
-        assert_eq!(value["schema_version"], 1);
+        assert_eq!(value["schema_version"], 2);
         assert_eq!(value["conclusion"]["code"], 17);
         // 域字段平铺在顶层，与其余报告的信封一致
         assert!(value["points"].is_array());
@@ -460,6 +478,56 @@ mod tests {
         assert!(value["inputs"]
             .as_array()
             .is_some_and(|rows| rows.len() == 2));
+    }
+
+    /// 锁侧四个读数要能在表里读出来，且不能反过来污染内存行的空档纪律。
+    #[test]
+    fn a_lock_point_shows_its_four_readings_and_the_other_domains_stay_blank() {
+        let mut item = report();
+        item.points.push(crate::model::timeline::TimelinePoint {
+            source: "out/lock.json".to_string(),
+            domain: "LOCK",
+            captured_at_ms: None,
+            label: "lock".to_string(),
+            total_nodes: None,
+            unreachable_nodes: None,
+            unreachable_permille: None,
+            reachable_bytes: None,
+            top_class: None,
+            top_class_retained: None,
+            candidate_count: None,
+            thread_blocks: None,
+            distinct_threads: None,
+            lock_count: Some(18),
+            contention_records: Some(16),
+            hotspot_locks: Some(8),
+            max_distinct_waiters: Some(2),
+        });
+        let text = TimelineReportRenderer::new(&item).markdown();
+        assert!(
+            text.contains("纳入份数：内存 2 份 / 线程 0 份 / 锁 1 份"),
+            "{text}"
+        );
+        // 背书只能指《逐份读数》那一张：输入回执表同样以 `| N | MEMORY |` 开头
+        let board = &text[text.find("## 逐份读数").expect("读数表在")..];
+        let line = board
+            .lines()
+            .find(|line| line.contains("| 3 | LOCK |"))
+            .expect("锁点必须进逐份读数表");
+        assert!(
+            line.contains("| 18 | 16 | 8 | 2 |"),
+            "锁侧四列没排出来：{line}"
+        );
+        // 内存行的锁列必须是 —，不能排成 0（没取数与取到 0 是两件事）
+        let memory_line = board
+            .lines()
+            .find(|line| line.starts_with("| 1 | MEMORY |"))
+            .expect("内存点");
+        assert!(memory_line.ends_with("| — | — | — | — |"), "{memory_line}");
+        assert!(
+            text.contains("「竞争条数」不区分获取阻塞与条件等待"),
+            "{text}"
+        );
     }
 
     #[test]

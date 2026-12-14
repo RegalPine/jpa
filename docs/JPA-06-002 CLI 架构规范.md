@@ -1329,38 +1329,43 @@ jpa report create \
 ```bash
 jpa report memory --file a.hprof --format json --out a.json
 jpa report memory --file b.hprof --format json --out b.json
-jpa report timeline --memory a.json --memory b.json --format markdown --out timeline.md
+jpa report lock --file d.txt --format json --out lock.json
+jpa report timeline --memory a.json --memory b.json --lock lock.json --format markdown --out timeline.md
 ```
 
 | 项 | 规定 |
 |---|---|
 | 定位 | **只读已分析 JSON 的聚合层**，不解析 HPROF、不建对象图、不算支配树。任何「顺手再分析一次」的实现都违反成本口径 |
-| 输入 | `--memory` / `--thread`，各自可重复；给的都是 `jpa report <域> --format json` 落盘的产物 |
-| 排轴依据 | `ordering_basis` 两档：`HEADER_TIMESTAMP`（HPROF 头时间可用）/ `FILE_NAME`（退化为文件名序）。缺时间戳就落 `FILE_NAME` 并**在报告里点名这是退化**，不猜时间、不合成时间 |
+| 输入 | `--memory` / `--thread` / `--lock`，各自可重复；给的都是 `jpa report <域> --format json` 落盘的产物 |
+| 域的分块 | 内存块、线程块、锁块**分别成段不混排**：三域的采集时刻不同源（HPROF 文件头 / 未进产品视图的 thread dump 时间行 / 锁报告根本不含时刻），跨域没有共同时钟 |
+| 锁侧读数口径 | 只取**四个计数**：`graph.lock_count`、`contention.records`、`len(contention.hotspots)`、其中最挤一把的 `distinct_waiters`。时长有四口径红线（JPA-04-007 §9.1），相加即失口径，**不得进时间轴**；`contention.records` 不区分获取阻塞与条件等待，切这一刀的是锁报告热点榜的「等待形态 / 含获取阻塞」两列，本层不重做判定 |
+| 排轴依据 | `ordering_basis` 两档：`HEADER_TIMESTAMP`（HPROF 头时间可用）/ `FILE_NAME`（退化为文件名序）。缺时间戳就落 `FILE_NAME` 并**在报告里点名这是退化**，不猜时间、不合成时间；一旦混入 `--thread` / `--lock` 输入，整表必须落 `FILE_NAME` |
+| 空档语义 | 某份里没有的读数排成 `—` 而**不是 0**；锁热点榜为空时「最挤一把的等待者」也是空档（「一把锁都没进榜」与「榜上有锁但没人等」是两件事） |
 | 全部输入读不通 | rc=12 |
 | 部分输入读不通 | rc=17，且每一份输入都要在 `## 输入回执` 里被点名（用没用、为什么没用） |
 | 一个输入都没给 | rc=2 |
 | Markdown 段 | `## 输入回执` / `## 逐份读数` / `## 不可达占比走势` / `## 口径注意事项` |
-| JSON 信封 | `kind` = `jpa-timeline-report`，`conclusion.partial` 与退出码同源 |
+| JSON 信封 | `kind` = `jpa-timeline-report`，`schema_version` = 2（v2 起 `points[]` 带锁侧四列），`conclusion.partial` 与退出码同源 |
 | 规模上限 | K ≤ 8 走「每次重解析 + hash join」；K > 8 的持久化边表（CSR）属于架构裁定范围，不由本命令悄悄放宽 |
 
 ### 20.6 综合报告装订子命令契约
 
 ```bash
-jpa report generate --hprof memory.md --thread-dump thread.md --root-cause rc.md
-jpa --json report generate --hprof memory.json --hprof memory.md --symptom contention --out report.json
+jpa report generate --hprof memory.md --thread-dump thread.md --lock lock.md --root-cause rc.md
+jpa --json report generate --hprof memory.json --hprof memory.md --lock lock.json --symptom contention --out report.json
 ```
 
 | 项 | 规定 |
 |---|---|
 | 定位 | **装订层，不是第二套分析**。五段（采集时间轴 / 线程与锁 / 内存 / 根因 / 建议与待采集清单）各自照搬对应报告的正文，本层不新增判定 |
 | 输入形态 | `.md` 提供正文，`.json` 提供机器事实（时间轴取数、症状回显）。原始 `.hprof` / `.txt` 一律记为「读不出来」的回执条目，**不静默丢弃** |
+| 路由口径 | 按文档的 `kind` 而不是按参数名路由。三域为内存 / 线程 / 锁；锁的 `.md` 装订进既有的「线程与锁」段（段名如此），**不新开第六段**，故 `presence` 仍五键、`schema_version` 仍 1 |
 | 缺席语义 | 某段没有输入 → 渲染一行固定话术 `> 本节数据未提供，无法给出结论`。绝不静默少一段：缺席必须被读成「没数据」，不能被读成「没问题」 |
 | 标题层级 | 嵌入正文的 ATX 标题整体降一级（跳过代码围栏，行内 `#tag` 一类文本不动），保证全文只有一个 H1 |
 | 输出 | `--format json` 顶层即信封（`kind` = `jpa-composite-report`、`schema_version` = 1、`presence` 五个布尔）；`markdown` 为单一文档。`--out` 落盘固定 UTF-8 无 BOM，不受终端码页影响 |
 | 症状 | `--symptom` 取 `diagnose --symptom` 的十档（大小写不敏感），非法取值 rc=2 且错误消息点名 `--symptom` 与该域可用取值；省略则走 M2 嗅探。申报值原样回显为 `DECLARED` |
 | 回执 | `presence` + `disclosures[]` 两个出口都可见（JSON 顶层、Markdown `## 装订回执`）。**回执不只留在退出码**，见 §23.1.1 |
-| 退出码 | 五段齐全且无披露项 → 0；否则 17。三组输入全空 → 2，且话术点名产生产出物的命令（`report memory` 等） |
+| 退出码 | 五段齐全且无披露项 → 0；否则 17。四组输入全空 → 2，且话术点名产生产出物的命令（`report memory` 等） |
 
 **为什么装订层吃 Markdown 正文而不是重建 DTO**：`crates/report/src/model/*.rs` 里散布着 `pub 字段: &'static str` 形态的标签（数十处），serde 无法把它们反序列化成 `'static`。硬拼 DTO 等于给每个域再写一张词量表——那就是第二个真相。故正文照搬、机器事实从 JSON 读，各守一处。
 

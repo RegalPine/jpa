@@ -26,14 +26,15 @@
 //! | `the_json_outlet_is_a_single_document_with_all_five_presence_keys` | `--json` 下 stdout 是单一文档 + `presence` 五键齐 |
 //! | `the_outlet_writes_utf8_without_a_bom` | `--out` 落 UTF-8 无 BOM（痛点 18 的规避面） |
 //! | `a_declared_symptom_is_validated_then_echoed_as_declared` | 拼错的症状类 rc=2；认得的标 `DECLARED` 且不混进嗅探 |
-//! | `the_subcommand_publishes_its_knobs` | 六个旋钮全在 help 上 |
+//! | `a_lock_product_reaches_the_timeline_and_the_thread_lock_section` | `--lock` 的 `.json` 进时间轴锁块、`.md` 装订进「线程与锁」段 |
+//! | `the_subcommand_publishes_its_knobs` | 七个旋钮全在 help 上 |
 
 use std::path::{Path, PathBuf};
 
 use assert_cmd::Command;
 use serde_json::Value;
 
-/// Stage 0.1 双臂合成件之一（identifier_size=8），169 节点 / 45 不可达。
+/// Stage 0.1 双臂合成件之一（identifier_size=8），169 节点 / 48 不可达（引用强度接线后）。
 const HPROF_ID8: &str = "hprof/synthetic/synthetic-h0-id8.hprof";
 /// 单份 thread dump 夹具（含多份快照，按 `Full thread dump` 切分）。
 const THREAD_DUMP: &str = "threaddump/GD-003-jdk21-darwin-arm64-baseline/raw/thread-dump.txt";
@@ -141,6 +142,22 @@ fn thread_product(dir: &Path, name: &str, format: &str) -> PathBuf {
     )
 }
 
+/// 锁域产物：与线程报告吃同一份 thread dump（同一张等待图）。
+fn lock_product(dir: &Path, name: &str, format: &str) -> PathBuf {
+    produce(
+        dir,
+        name,
+        &[
+            "report",
+            "lock",
+            "--file",
+            &arg(&fixture(THREAD_DUMP)),
+            "--format",
+            format,
+        ],
+    )
+}
+
 /// 根因段的真实产物：`report diagnosis` 复用 `root-cause analyze` 那套旋钮（D-338 之后
 /// 两侧共用一份定义），空库上也能渲染出「缺哪些段」的诚实正文。
 fn root_cause_product(dir: &Path, name: &str) -> PathBuf {
@@ -174,13 +191,20 @@ fn root_cause_product(dir: &Path, name: &str) -> PathBuf {
     )
 }
 
-fn generate(dir: &Path, memory: &[PathBuf], thread: &[PathBuf], root: &[PathBuf]) -> Run {
+fn generate(
+    dir: &Path,
+    memory: &[PathBuf],
+    thread: &[PathBuf],
+    lock: &[PathBuf],
+    root: &[PathBuf],
+) -> Run {
     // 先收集成 String 再转 &str：`args.push(&arg(path))` 借的是临时量，
     // 一句一个语句，编译期就撑不到调用结束。
     let mut owned: Vec<String> = vec!["report".into(), "generate".into()];
     for (flag, paths) in [
         ("--hprof", memory),
         ("--thread-dump", thread),
+        ("--lock", lock),
         ("--root-cause", root),
     ] {
         for path in paths {
@@ -198,7 +222,7 @@ fn markdown_only_products_stitch_one_document_with_one_h1() {
     let memory_md = memory_product(dir.path(), "memory.md", "markdown");
     let thread_md = thread_product(dir.path(), "thread.md", "markdown");
 
-    let run = generate(dir.path(), &[memory_md], &[thread_md], &[]);
+    let run = generate(dir.path(), &[memory_md], &[thread_md], &[], &[]);
     // 只给了两份正文 ⇒ 时间轴/根因/建议三段未产出，这不是成功
     assert_eq!(run.code, 17, "缺段不得伪装成 0：\n{}", run.stdout);
     let text = run.stdout;
@@ -306,11 +330,108 @@ fn json_products_add_the_timeline_without_re_running_analysis() {
     assert_eq!(doc["recommendations"]["symptom_source"], "SNIFFED");
 }
 
+/// **g4**：`jpa-lock-report` 从前在综合报告里没有正门——递进去只能被当作
+/// 「三域之外」退回执，或者伪造成果挤进 `--thread-dump`。现在 `--lock` 一条线
+/// 同时喂到时间轴（锁块）与「线程与锁」段（正文）。
+#[test]
+fn a_lock_product_reaches_the_timeline_and_the_thread_lock_section() {
+    let dir = tempfile::tempdir().expect("临时数据目录可建");
+    let memory_md = memory_product(dir.path(), "memory.md", "markdown");
+    let lock_json = lock_product(dir.path(), "lock.json", "json");
+    let lock_md = lock_product(dir.path(), "lock.md", "markdown");
+
+    let run = jpa(
+        dir.path(),
+        &[
+            "report",
+            "generate",
+            "--json",
+            "--hprof",
+            &arg(&memory_md),
+            "--lock",
+            &arg(&lock_json),
+            "--lock",
+            &arg(&lock_md),
+        ],
+    );
+    let doc = run.document();
+    // 正门进来的产物不该再被拦在取数范围外
+    let flat = serde_json::to_string(&doc).expect("文档可序列化");
+    assert!(
+        !flat.contains("不在时间轴与嗅探的取数范围"),
+        "锁产物被当成了第三域之外的东西：\n{flat}"
+    );
+    assert_eq!(
+        doc["presence"]["timeline"],
+        Value::Bool(true),
+        "只给锁也能成时间轴：\n{doc}"
+    );
+    let points = doc["timeline"]["points"].as_array().expect("points 是数组");
+    let lock_point = points
+        .iter()
+        .find(|point| point["domain"] == "LOCK")
+        .expect("锁份必须占一个 LOCK 点");
+    // 时间轴的锁读数是同名搬运，不是重算
+    let source = std::fs::read_to_string(&lock_json).expect("锁产物可读");
+    let lock: Value = serde_json::from_str(&source).expect("锁产物是 JSON");
+    assert_eq!(lock["kind"], "jpa-lock-report");
+    assert_eq!(
+        lock_point["lock_count"], lock["graph"]["lock_count"],
+        "`lock_count` 与锁报告不同名等值：\n{lock_point}"
+    );
+    assert_eq!(
+        lock_point["contention_records"], lock["contention"]["records"],
+        "`contention_records` 与锁报告不同名等值：\n{lock_point}"
+    );
+    let hotspots = lock["contention"]["hotspots"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+    assert_eq!(
+        lock_point["hotspot_locks"].as_u64(),
+        Some(hotspots.len() as u64),
+        "热点锁数是榜上行数：\n{lock_point}"
+    );
+    // 空档≠ 0：榜上无锁时这一列必须缺席而不是 0
+    let expect_max = hotspots
+        .iter()
+        .filter_map(|row| row["distinct_waiters"].as_u64())
+        .max();
+    match expect_max {
+        Some(max) => assert_eq!(lock_point["max_distinct_waiters"].as_u64(), Some(max)),
+        None => assert!(
+            lock_point.get("max_distinct_waiters").is_none(),
+            "热点榜为空时「最挤一把的等待者」必须是空档：\n{lock_point}"
+        ),
+    }
+    // 综合报告的段名就叫「线程与锁」：锁正文装进去，不新开第 12 段也不丢正文
+    assert_eq!(
+        doc["presence"]["thread"],
+        Value::Bool(true),
+        "锁 .md 归同一段"
+    );
+    let artifacts = doc["thread"]["artifacts"]
+        .as_array()
+        .expect("artifacts 是数组");
+    assert!(
+        artifacts
+            .iter()
+            .any(|item| item.as_str().unwrap_or_default().ends_with("lock.md")),
+        "锁正文没被装订进「线程与锁」段：\n{artifacts:?}"
+    );
+    // 嗅探第一次能从综合报告拿上锁观测（SN-05 不再因缺域而空转）
+    assert_eq!(
+        doc["recommendations"]["symptom_source"], "SNIFFED",
+        "锁域进门后仍应走嗅探：\n{}",
+        doc["recommendations"]
+    );
+}
+
 #[test]
 fn a_raw_hprof_is_a_receipt_and_not_an_empty_success() {
     let dir = tempfile::tempdir().expect("临时数据目录可建");
     let dump = fixture(HPROF_ID8);
-    let run = generate(dir.path(), &[dump], &[], &[]);
+    let run = generate(dir.path(), &[dump], &[], &[], &[]);
     assert_eq!(
         run.code, 17,
         "原始 dump 进门不能算装订成功：\n{}",
@@ -503,6 +624,7 @@ fn the_subcommand_publishes_its_knobs() {
     for flag in [
         "--hprof",
         "--thread-dump",
+        "--lock",
         "--root-cause",
         "--symptom",
         "--format",

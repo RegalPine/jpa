@@ -341,7 +341,8 @@ impl ApplicationService {
         self.imports.as_deref().ok_or_else(|| {
             JpaError::invalid_input(if self.options.ephemeral {
                 // L6（痛点 15）：只说“不行”不够，要把可执行的两条出路都说出来。
-                "内存模式（--ephemeral）没有可写入的工作区存储，data 命令需要正式数据目录；\
+                // 本函数被 `data` / `cpu` / `diagnose` 等多入口共用，文案不得写死具体命令名。
+                "内存模式（--ephemeral）没有可写入的工作区存储，本命令需要正式数据目录；\
                  可去掉 `--ephemeral` 使用持久数据集，或显式传 `--data-dir <目录>`"
                     .to_string()
             } else {
