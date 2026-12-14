@@ -10,7 +10,7 @@
 //! | --- | --- | --- |
 //! | 快照不证历史（POC-04 §7.6） | `## 免责声明` 首行 | 内存分析最容易被误读为时间序列结论 |
 //! | 只出候选不出「泄漏」结论（P5 Stage 5.3） | `## 免责声明` 次行 + `## 泄漏候选` 段头 | 文案级红线，任何出口都必须披露 |
-//! | 引用强度分布（JPA-02-004 §4.3） | `## 引用强度分布` | ReachabilityPolicy 的实际生效证据 |
+//! | 引用强度分布（JPA-02-004 §7.3） | `## 引用强度分布` | ReachabilityPolicy 的实际生效证据 |
 //! | 口径 caveat（`MemoryAnalysisReport.caveats`） | `## 口径注意事项` | 与 cpu 报告同规矩——转引 service 侧文本 |
 
 use serde::Serialize;
@@ -97,7 +97,9 @@ impl<'a> MemoryReport<'a> {
             // `overridden_builtin_max` 两列（**M4 跨项目化**）。前两个受 skip 控制，
             // 未开旋钮的报告输出体不变；但 `source` 是无条件新增的键——只要咨询段
             // 有观察，JSON 就多一行。这是有意的字段集合扩，不拿「逐字节不变」兜底。
-            schema_version: 6,
+            // v7：新增 `top_classes_by_shallow`（浅堆口径的第二榜）。字段集合又扩了一轮，
+            // 但它不是装饰：只出 retained 榜的报告会系统性漏掉小对象风暴。
+            schema_version: 7,
             analysis_version: env!("CARGO_PKG_VERSION"),
             generated_at_unix_ms: self.generated_at_unix_ms,
             conclusion: self.conclusion(),
@@ -225,6 +227,29 @@ impl<'a> MemoryReport<'a> {
                 "\n_retained↑ = 逐节点支配子树之和，同类节点互相支配时嵌套重复计数，只作上界读；\
                           by-idom = 按直接支配者所属类归因，每个节点的 shallow 只计一次，\
                           可与 shallow 列及可达堆合计对账。\n",
+            );
+        }
+        // 浅堆榜：与上面的 retained 榜同源（同一批桶、另一根排序键），不是另一份数据。
+        // 单独成段是因为它专门接住「个数刺眼、单个很小」那一类——retained 榜永远
+        // 不会把它们送进来（D-384 的两列都不能回答「谁把浅堆吃掉了」）。
+        out.push_str("\n## 类浅堆 Top-N（按 shallow 重排，小对象风暴出口）\n\n");
+        if report.top_classes_by_shallow.is_empty() {
+            out.push_str("_（本轮未产出浅堆榜：类桶为空）_\n");
+        } else {
+            out.push_str("| # | class | instances | shallow | by-idom |\n| ---: | :--- | ---: | ---: | ---: |\n");
+            for (i, e) in report.top_classes_by_shallow.iter().enumerate() {
+                out.push_str(&format!(
+                    "| {} | {} | {} | {} | {} |\n",
+                    i + 1,
+                    e.class_name.as_deref().unwrap_or("(类名未解析)"),
+                    e.instance_count,
+                    e.shallow_sum,
+                    e.retained_by_idom,
+                ));
+            }
+            out.push_str(
+                "\n_本榜的排序键是 shallow（该类实例自身的字节合计），不看 instances 会低估小对象；\
+                  两榜同属一份全量桶，只是换了一根键，因此同一档的数字可直接对读。\n",
             );
         }
         out.push_str("\n## 大对象 Top-N\n\n");
@@ -577,6 +602,17 @@ mod tests {
                 // 夹具里给一个不超过 shallow 的归因值，让「可对账列」的渲染本身可验
                 retained_by_idom: 64,
             }],
+            // 浅堆榜刻意给一个不在 retained 榜上的档：小对象风暴的唯一痕迹就是
+            // 「instances / shallow 很大而 retained 很小」，拿同一行填两榜等于
+            // 本段渲染从未被验证过。
+            top_classes_by_shallow: vec![ClassHistogramSummary {
+                class_idx: 2,
+                class_name: Some("java.lang.Integer".into()),
+                instance_count: 900,
+                shallow_sum: 14_400,
+                retained_sum: 14_400,
+                retained_by_idom: 14_400,
+            }],
             big_objects: Vec::new(),
             big_collections: Vec::new(),
             classloader_retained: Vec::new(),
@@ -605,11 +641,40 @@ mod tests {
         let text = MemoryReport::new(&r).json();
         let value: serde_json::Value = serde_json::from_str(&text).expect("合法 JSON");
         assert_eq!(value["kind"], "jpa-memory-report");
-        assert_eq!(value["schema_version"], 6);
+        assert_eq!(value["schema_version"], 7);
         assert_eq!(value["conclusion"]["code"], 0);
         assert_eq!(value["conclusion"]["label"], "SUCCESS");
         // 泄漏候选必须完整进 JSON——不能只在 Markdown 里出。
         assert_eq!(value["leak_candidates"].as_array().unwrap().len(), 1);
+    }
+
+    /// 浅堆榜必须是一段独立的出口：只出 retained 榜的报告会把小对象风暴整段吞掉。
+    #[test]
+    fn the_shallow_ranking_is_a_separate_outlet_from_the_retained_one() {
+        let r = sample();
+        let text = MemoryReport::new(&r).markdown();
+        assert!(text.contains("## 类浅堆 Top-N"), "{text}");
+        assert!(
+            text.contains("java.lang.Integer"),
+            "浅堆榜的行必须真被渲染：{text}"
+        );
+        let json: serde_json::Value =
+            serde_json::from_str(&MemoryReport::new(&r).json()).expect("合法 JSON");
+        assert_eq!(json["top_classes"][0]["class_name"], "java.lang.String");
+        assert_eq!(
+            json["top_classes_by_shallow"][0]["class_name"], "java.lang.Integer",
+            "两榜是同一批桶的两根排序键，不得互相覆盖"
+        );
+
+        // 空榜不进 JSON（与 `singleton_observations` 同一套 skip 纪律）。
+        let mut empty = r.clone();
+        empty.top_classes_by_shallow.clear();
+        let value: serde_json::Value =
+            serde_json::from_str(&MemoryReport::new(&empty).json()).expect("合法 JSON");
+        assert!(
+            value.get("top_classes_by_shallow").is_none(),
+            "空榜不得往 JSON 里添空数组"
+        );
     }
 
     #[test]

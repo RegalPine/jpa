@@ -262,6 +262,15 @@ pub struct MemoryAnalysisReport {
     pub dominator: DominatorSummary,
     /// 类直方图 Top-N（retained desc, shallow desc, class_idx asc）
     pub top_classes: Vec<ClassHistogramSummary>,
+    /// **浅堆口径的 Top-N**（同一批全量桶按 `shallow_sum desc` 重排）。
+    ///
+    /// 它存在的唯一理由：[`Self::top_classes`] 的排序键是 `retained_sum`，而小对象
+    /// 风暴（数百万个 `Integer` / `int[]`）在 retained 榜上不出头——那些档恰恰是
+    /// 浅堆的第一消费者。只出 retained 榜就等于把这个出口堵死。
+    /// 两榜不是两个口径的数据，是同一批桶的两根排序键，因此可直接互相对读。
+    /// 空时整段不入 JSON（`skip_serializing_if`）；未列出 ≠ 没有浅堆消耗。
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub top_classes_by_shallow: Vec<ClassHistogramSummary>,
     /// 大对象 Top-N（retained desc）
     pub big_objects: Vec<BigObjectSummary>,
     /// 大集合候选 Top-N（数组 / `java.util.*` 系，shallow 近似——见 `BigCollectionSummary`）

@@ -170,8 +170,29 @@ pub fn class_histogram(graph: &ObjectGraph, dom: &DominatorTree) -> Vec<ClassHis
     out
 }
 
-/// Top-N 类直方图（按 retained 排序）。
+/// 同一批桶换一根排序键取 **shallow 口径**的 Top-N（小对象风暴出口）。
 ///
+/// [`class_histogram`] 的契约键是 `retained_sum desc`，它回答「谁压着一大块」；
+/// 而几百万个 `Integer` / `int[]` 各自 retained 很小、在 retained 榜上根本不出头，
+/// 它们恰恰是浅堆的第一消费者。两榜必须同时出——否则「Top-N 里没有这个类」
+/// 会被读成「这个类没问题」（与本层「空表不等于干净」那条纪律同源）。
+///
+/// 入参必须是 [`class_histogram`] 的**全量桶**而不是它的截断窗口：本函数只重排
+/// 切片、不再走一次节点遍历，送进来的桶假设不够宽就会漏掉浅堆第一名。
+#[must_use]
+pub fn top_by_shallow(entries: &[ClassHistogramEntry], top: usize) -> Vec<&ClassHistogramEntry> {
+    let mut picked: Vec<&ClassHistogramEntry> = entries.iter().collect();
+    picked.sort_by(|a, b| {
+        b.shallow_sum
+            .cmp(&a.shallow_sum)
+            .then_with(|| b.instance_count.cmp(&a.instance_count))
+            .then_with(|| a.class_idx.cmp(&b.class_idx))
+    });
+    picked.truncate(top);
+    picked
+}
+
+/// Top-N 类直方图（按 retained 排序）。
 /// `N ≤ histogram 长度` 时用固定堆（O(M log N)）；`N > histogram 长度` 时退化为全排序。
 /// 与 P4 `analysis-cpu::hotspot::top_n` 同款"Top-N == 全排序前 N"的等价性证明留给
 /// `tests/hotspot.rs`。

@@ -5691,6 +5691,26 @@ fn memory_brief(report: &jpa_application::MemoryAnalysisReport) -> String {
             ));
         }
     }
+    // 浅堆榜紧随其后：与 Markdown 同一顺序（本函数头部既有的双入口对齐纪律）。
+    // 拿它跟 retained 榜对读才能看出「个数刺眼、单个很小」的小对象风暴。
+    if report.top_classes_by_shallow.is_empty() {
+        out.push_str("类浅堆 Top-N：（无数据）\n");
+    } else {
+        out.push_str(
+            "类浅堆 Top-N（shallow 降序；同一批桶换排序键，小对象在 retained 榜上不出头）：\n",
+        );
+        for (i, e) in report.top_classes_by_shallow.iter().take(10).enumerate() {
+            out.push_str(&format!(
+                "  {}. {} (class#{}) instances={} shallow={} by-idom={}\n",
+                i + 1,
+                e.class_name.as_deref().unwrap_or("(类名未解析)"),
+                e.class_idx,
+                e.instance_count,
+                e.shallow_sum,
+                e.retained_by_idom,
+            ));
+        }
+    }
     out.push_str(&format!(
         "大集合候选：{} 条（shallow 近似，不等于集合元素数）\n",
         report.big_collections.len()

@@ -327,7 +327,7 @@ impl MemoryService {
                 JpaError::corrupted_data(format!("{error}")).with_operation(operation.to_string())
             })?;
         // 3) 建图：收尾的第二趟也不落全量对象表，直接回到成品图。
-        let (graph, classes, loader_stats, tally) = sink.into_graph();
+        let (graph, classes, loader_stats, ref_stats, tally) = sink.into_graph();
         // 解析摘要提前算：口径 caveat 要拿它对账，不能等组装报告时再算一遍。
         let parse_summary = build_parse_summary(
             tally,
@@ -395,6 +395,15 @@ impl MemoryService {
             .take(top)
             .map(|e| ClassHistogramSummary::with_name(e, classes.name(e.class_idx)))
             .collect();
+        // **浅堆榜（小对象风暴出口）**：同一批**全量桶**换一根排序键，只重排切片、
+        // 不再走一遍节点遍历。`top_classes` 的契约键是 `retained_sum`，它把
+        // `Integer` / `int[]` 这类「个数刺眼、单个很小」的档永远排除在榜外，
+        // 而那些档恰恰是浅堆的第一名。
+        let top_classes_by_shallow: Vec<ClassHistogramSummary> =
+            hotspot::top_by_shallow(&histogram_all, top)
+                .into_iter()
+                .map(|e| ClassHistogramSummary::with_name(e, classes.name(e.class_idx)))
+                .collect();
         // 引用路径的排除边集：产品链路不做「假设切断」分析，全轮复用一个空集，
         // 不在每行目标上重建（`nearest_path` 只对真正渲染的 Top-N 调用，成本上界 = top 次 BFS）。
         let excluded = ExcludedEdges::new();
@@ -489,6 +498,30 @@ impl MemoryService {
             "本记录是堆快照的静态视图，**不能证明历史分配次数、泄漏时间序列与调用栈**（POC-04 §7.6）".to_string(),
             "只出 LeakCandidate，不出「内存泄漏」结论（P5 计划 Stage 5.3 硬纪律）".to_string(),
         ];
+        // 覆盖面必须随报告走：`retained_by_idom` 是对可达堆的划分（每节点只计一次），
+        // 因此「榜内合计 + 榜外余额 = 可达堆」可加回。不写这一句，Top-N 截断与
+        // 「全堆就这样」在读者眼里同形。
+        {
+            let listed: u64 = top_classes.iter().map(|e| e.retained_by_idom).sum();
+            let total = dominator_summary.super_root_retained;
+            let permille = listed
+                .saturating_mul(1000)
+                .checked_div(total)
+                .map_or(0, |value| value.min(1000));
+            caveats.push(format!(
+                "类直方图覆盖面：`top_classes` 的 {} 档按 by-idom 合计 {} B，占可达堆 {} B 的 {}.{}%，\
+                 窗口外仍有约 {} B（全量桶共 {} 档）未列出——榜上缺档不等于该类没问题；\
+                 `top_classes_by_shallow` 是同一批桶按 shallow 重排的第二榜，专门给\
+                 「个数刺眼、单个很小」的小对象风暴用",
+                top_classes.len(),
+                listed,
+                total,
+                permille / 10,
+                permille % 10,
+                total.saturating_sub(listed),
+                histogram_all.len(),
+            ));
+        }
         if let Some(limit) = parse_report.confidence_limit.as_ref() {
             caveats.push(format!("解析置信度降级：{limit}"));
         }
@@ -521,6 +554,28 @@ impl MemoryService {
             loader_stats.loader_ids,
             loader_stats.broken_chains,
         ));
+        // 引用强度接线：`referent` 不再一律当强引用。降级一旦发生，可达堆就与接线前
+        // 不同，不说明的话「不可达节点变多」会被读成「堆变大」；而判不了的那部分
+        // 必须一起出，否则「本表 WEAK=0」在缺 CLASS_DUMP 的堆上与「这个应用真没用
+        // 弱引用」同形（与空表/0 值三态同一条纪律）。
+        caveats.push(if ref_stats.is_silent() {
+            "引用强度：本轮未遇见任何名为 `referent` 的对象字段边（样本里没有 `java.lang.ref`\
+             子类的实例，或它们所在的类没有 CLASS_DUMP/LOAD_CLASS 依据）；因此下面的引用强度\
+             分布全部是 Strong，不代表已逐字段判过".to_string()
+        } else {
+            format!(
+                "引用强度：HPROF 只给字段名不给强度，故沿 CLASS_DUMP 的 super 链识别 `java/lang/ref/`\
+                 的 Soft/Weak/Phantom 三档基类（含子类），其实例上名为 `referent` 的字段边按该强度计入\
+                 可达性：本轮降级 {} 条。`Finalizer` 的 referent 在终结队列处理完之前按 JVM 语义仍是\
+                 强可达，保留 Strong {} 条；继承链不完整/无类名而判不了 {} 条、超出延后驻留上限当场按\
+                 Strong 落边 {} 条——后两档都保守留 Strong，所以本轮的可达堆是一个**上界**。\
+                 另注意 SoftReference 只在内存压力下被回收，弱可达不等于立即可回收",
+                ref_stats.downgraded,
+                ref_stats.finalizer_kept_strong,
+                ref_stats.unresolved,
+                ref_stats.over_budget,
+            )
+        });
         // **D-395**：分解必须加得出总数；LOAD_CLASS 走同一 HeapRecord 通道但**不进对象表**，
         // 不写这一句，读者会拿它去对图节点数。
         caveats.push(format!(
@@ -612,6 +667,7 @@ impl MemoryService {
                 graph: graph_summary,
                 dominator: dominator_summary,
                 top_classes,
+                top_classes_by_shallow,
                 big_objects,
                 big_collections,
                 classloader_retained,
@@ -823,6 +879,75 @@ impl ClassIndexTable {
 /// `java.lang.ClassLoader` 的 HPROF 形态类名（HPROF 用 `/` 分隔包名）。
 const LOADER_CLASS_NAME: &str = "java/lang/ClassLoader";
 
+/// `java.lang.ref` 的三种弱形态基类 → 引用强度（JPA-04-004 §5.3）。
+///
+/// 命中的类（含其子类）上名为 [`REFERENT_FIELD`] 的字段边按此定档，于是
+/// `WeakHashMap$Entry`（extends `WeakReference`）与 `jdk.internal.ref.Cleaner`
+/// （extends `PhantomReference`）都自动落位，不需要逐类写死名单。
+const REFERENCE_STRENGTH_BASES: [(&str, ReferenceStrength); 3] = [
+    ("java/lang/ref/SoftReference", ReferenceStrength::Soft),
+    ("java/lang/ref/WeakReference", ReferenceStrength::Weak),
+    ("java/lang/ref/PhantomReference", ReferenceStrength::Phantom),
+];
+
+/// `Reference` 携带被引用对象的字段名（HPROF 里的字段名就是源码字段名）。
+const REFERENT_FIELD: &str = "referent";
+
+/// 名字命中即**保留 Strong** 的 `Reference` 子类。
+///
+/// `Finalizer` 的 referent 在终结队列处理完之前按 JVM 语义仍是**强可达**的
+/// （§5.3 只把 Soft/Weak/Phantom 列为弱形态）。判成 Phantom 会把「还能被
+/// finalize 的对象」直接算进垃圾，那是比误报更强的错。此处只保留 Strong
+/// 并计数披露，不假装它是弱引用。
+const FINALIZER_CLASS_NAME: &str = "java/lang/ref/Finalizer";
+
+/// 延后判定的 referent 边驻留上限。`GraphInputs::ref_edges` 每条 24 B，
+/// 本上限即 ~48 MiB 峰值——referent 持有类在真实 dump 里通常只有几万到几十万
+/// 条边，触顶说明这是一份把 `WeakHashMap` 当主存储用的堆，此时**当场按
+/// Strong 落边并记账**（退回接线前的行为），而不是让建图输入无限驻留。
+const REF_EDGE_BUDGET: usize = 2_000_000;
+
+/// 一个 referent 持有类的 super 链判定结果。
+#[derive(Debug, Clone, Copy)]
+enum RefVerdict {
+    /// 链上命中 [`REFERENCE_STRENGTH_BASES`] 之一
+    Reference(ReferenceStrength),
+    /// 链上命中 [`FINALIZER_CLASS_NAME`]：语义上仍强可达，保留 Strong
+    Finalizer,
+    /// 链完整走到根（super=0 且沿途都没命中）：确定是强引用
+    Strong,
+    /// 链断（super 无对应 CLASS_DUMP）、类名缺失或成环：**判不了**
+    Unknown,
+}
+
+/// referent 边的强度判定账面（进 caveat，不进产品契约字段）。
+///
+/// 与 [`LoaderStats`] 同一条纪律：`pub` 只为了让出口签名成立，字段全部私有，
+/// 对外只能整份对账。分项计数不在这里重复——成品图的
+/// `ObjectGraph::strength_counts` 已经有逐强度的边数，本层只补「为什么没判成」。
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ReferenceEdgeStats {
+    /// 判为 SOFT/WEAK/PHANTOM 而**降级**的 referent 边数
+    downgraded: u64,
+    /// 持有类是 `Finalizer` 系、按 JVM 语义保留 Strong 的 referent 边数
+    finalizer_kept_strong: u64,
+    /// 链断/无类名/成环而未能判定、保守留 Strong 的 referent 边数
+    unresolved: u64,
+    /// 超过 [`REF_EDGE_BUDGET`] 后当场按 Strong 落边、未参与延后判定的 referent 边数
+    over_budget: u64,
+}
+
+impl ReferenceEdgeStats {
+    /// 一条 referent 边都没遇见（样本里没有 `java.lang.ref` 子类）。
+    #[must_use]
+    const fn is_silent(&self) -> bool {
+        self.downgraded == 0
+            && self.finalizer_kept_strong == 0
+            && self.unresolved == 0
+            && self.over_budget == 0
+    }
+}
+
 /// ClassLoader 判定的可披露统计（进 caveat，不进产品契约字段）。
 ///
 /// `pub` 只为了 [`collect_records`] 的公开签名能成立（私有类型不得出现在公开接口上）；
@@ -958,6 +1083,55 @@ impl LoaderClassifier {
         }
         NodeKindCode::Instance
     }
+
+    /// 沿 super 链判定「这个类的 `referent` 字段是不是弱形态」。
+    ///
+    /// 与 [`Self::is_loader_class`] 同一条链、同一套取证纪律（环保护、链断不猜），
+    /// 但「不猜」在这里落在**保留 Strong** 而不是排除边：`ReachabilityPolicy::admits()`
+    /// 对 `Unknown` 在任何策略下都是 `Excluded`（`domain/src/memory.rs`），拿
+    /// `Unknown` 当「未判定」的哨兵等于把这条引用**静默删除**——对象会凭空变成
+    /// 不可达，那比误报成强引用难查得多。
+    ///
+    /// 本函数只被「referent 持有类」调用（去重后通常几个到几十个档），因此不另开
+    /// memo：给 12M 级实例热路径用的记忆化在这里没有收益。
+    fn referent_verdict(&self, class_key: u64) -> RefVerdict {
+        let mut seen: HashSet<u64> = HashSet::new();
+        let mut cur = class_key;
+        loop {
+            if !seen.insert(cur) {
+                // 环：畸形数据，不拿它推强度（与 is_loader_class 的「按不是处理」同向）。
+                return RefVerdict::Unknown;
+            }
+            if let Some(name) = self.names.get(&cur) {
+                let name = normalize_class_name(name);
+                if let Some((_, strength)) = REFERENCE_STRENGTH_BASES
+                    .iter()
+                    .find(|(base, _)| *base == name.as_str())
+                {
+                    return RefVerdict::Reference(*strength);
+                }
+                if name == FINALIZER_CLASS_NAME {
+                    return RefVerdict::Finalizer;
+                }
+            } else if self.known_classes.contains(&cur) {
+                // 类有 CLASS_DUMP 却没有任何名字依据：这一档判不了，而上溯只能
+                // 给出「祖先不是基类」的否证，补不出本档的名字。
+                return RefVerdict::Unknown;
+            }
+            match self.supers.get(&cur) {
+                Some(&sup) => cur = sup,
+                // super_class_key == 0 只在有 CLASS_DUMP 时才等于「直达 Object」；
+                // 本档压根没有 CLASS_DUMP 时是链断，两者不能同读一个结论。
+                None => {
+                    return if self.known_classes.contains(&cur) {
+                        RefVerdict::Strong
+                    } else {
+                        RefVerdict::Unknown
+                    }
+                }
+            }
+        }
+    }
 }
 
 /// HPROF 类名用 `/` 分隔；`jcmd`/JVM 侧习惯用 `.`，两种写法都认。
@@ -987,6 +1161,7 @@ pub fn collect_records(
     Vec<(u64, GcRootKind)>,
     ClassIndexTable,
     LoaderStats,
+    ReferenceEdgeStats,
 ) {
     let mut inputs = GraphInputs::default();
     for rec in records {
@@ -999,6 +1174,7 @@ pub fn collect_records(
         parts.roots,
         parts.classes,
         parts.loader_stats,
+        parts.reference_stats,
     )
 }
 
@@ -1009,6 +1185,8 @@ pub(crate) struct GraphParts {
     pub(crate) roots: Vec<(u64, GcRootKind)>,
     pub(crate) classes: ClassIndexTable,
     pub(crate) loader_stats: LoaderStats,
+    /// referent 边的强度判定账面（旧出口也算，因此两条出口的披露口径可对账）。
+    pub(crate) reference_stats: ReferenceEdgeStats,
 }
 
 /// 第二趟产出的一行（P1）：投影只有一份，出口形态由调用方选。
@@ -1064,6 +1242,15 @@ enum Row {
 struct GraphInputs {
     rows: Vec<Row>,
     edges: Vec<(u64, u64, ReferenceStrength)>,
+    /// `referent` 字段的边：`(持有对象 id, 被引用对象 id, 持有对象的 class_key)`。
+    ///
+    /// 强度要沿 super 链才能定，而本层**不得假定 CLASS_DUMP 先于 INSTANCE_DUMP**
+    /// （见 [`collect_records`] 的模块注释：该顺序规范不保证），所以吸收时先把
+    /// 这一小撮存下来，等第一趟类表齐了再定档（[`GraphInputs::resolve_referent_edges`]）。
+    /// 上限由 [`REF_EDGE_BUDGET`] 卡住，触顶部分当场按 Strong 落进 `edges`。
+    ref_edges: Vec<(u64, u64, u64)>,
+    /// 延后判定的账面（进 caveat）。
+    ref_stats: ReferenceEdgeStats,
     /// 元素类型码 → 解析层给出的类型名。名字按码复用，**不每行存一份**：
     /// 基本类型数组在真件里是百万级，每行一个 `String` 会把省下来的内存又吃回去。
     primitive_names: HashMap<u8, String>,
@@ -1108,8 +1295,15 @@ impl GraphInputs {
             HeapRecordDetail::InstanceDump(id) => {
                 for f in &id.field_values {
                     if let Some(dst) = f.object_key() {
-                        self.edges
-                            .push((id.object_key, dst, ReferenceStrength::Strong));
+                        // `java.lang.ref` 子类的 `referent` 不是普通字段：把它当
+                        // Strong 这条边就参与了可达性，软/弱/虚可达对象会被算成
+                        // 存活，`StrongOnly` 策略形同虚设。
+                        if f.name.as_deref() == Some(REFERENT_FIELD) {
+                            self.defer_referent_edge(id.object_key, dst, id.class_key);
+                        } else {
+                            self.edges
+                                .push((id.object_key, dst, ReferenceStrength::Strong));
+                        }
                     }
                 }
                 self.rows.push(Row::Instance {
@@ -1157,6 +1351,63 @@ impl GraphInputs {
         }
     }
 
+    /// 攒一条 referent 边；触顶则当场按 Strong 落边并记账。
+    ///
+    /// 触顶不是「暂不管了」而是把峰值封住：宁可在延后判定里少覆盖一段并**明记**
+    /// 没覆盖多少，也不能为了判定完整而让建图输入驻留回全量边表的量级。
+    fn defer_referent_edge(&mut self, src: u64, dst: u64, class_key: u64) {
+        if self.ref_edges.len() >= REF_EDGE_BUDGET {
+            self.ref_stats.over_budget += 1;
+            self.edges.push((src, dst, ReferenceStrength::Strong));
+            return;
+        }
+        self.ref_edges.push((src, dst, class_key));
+    }
+
+    /// 第一趟收尾：把 `ref_edges` 里的持有类去重后逐档定判定结果。
+    ///
+    /// 去重在这一步而不是吸收时：一个 referent 持有类通常对应成万条边，而全 dump
+    /// 里的这类档只有几十个——先存边再去比重存一遍 `HashMap<objId, class_key>`
+    /// （那是每对象一份）便宜得多。
+    fn referent_table(&self, loader: &LoaderClassifier) -> HashMap<u64, RefVerdict> {
+        let mut table: HashMap<u64, RefVerdict> = HashMap::new();
+        for &(_, _, class_key) in &self.ref_edges {
+            table
+                .entry(class_key)
+                .or_insert_with(|| loader.referent_verdict(class_key));
+        }
+        table
+    }
+
+    /// 延后边定档：把 `ref_edges` 折成带强度的普通边并进 `edges`。
+    ///
+    /// 两条出口共用这一份（**D-85** 族：同一概念不得两处真值）。推送时机在
+    /// `graph::Builder::finish()` 之前即可——`finish()` 把暂存边按
+    /// `(src, dst objKey, strength_rank)` 稳定排序，因此追加批与先前批不会改变成图。
+    fn resolve_referent_edges(&mut self, table: &HashMap<u64, RefVerdict>) {
+        let pending = std::mem::take(&mut self.ref_edges);
+        self.edges.reserve(pending.len());
+        for (src, dst, class_key) in pending {
+            let strength = match table.get(&class_key).copied() {
+                Some(RefVerdict::Reference(strength)) => {
+                    self.ref_stats.downgraded += 1;
+                    strength
+                }
+                Some(RefVerdict::Finalizer) => {
+                    self.ref_stats.finalizer_kept_strong += 1;
+                    ReferenceStrength::Strong
+                }
+                Some(RefVerdict::Strong) => ReferenceStrength::Strong,
+                // 链断/无类名/成环，或本档压根没进类表：保守留 Strong 并记账。
+                Some(RefVerdict::Unknown) | None => {
+                    self.ref_stats.unresolved += 1;
+                    ReferenceStrength::Strong
+                }
+            };
+            self.edges.push((src, dst, strength));
+        }
+    }
+
     /// 两趟收尾的**骨架**（P1）：第一趟建类表 / loader，第二趟定 `class_idx` 与节点类别，
     /// 每产出一行就交给 `on_row`。
     ///
@@ -1164,7 +1415,14 @@ impl GraphInputs {
     /// [`GraphInputs::stream_into`] 按批喂 [`graph::Builder::push_chunk`]（产品路径）。
     /// 两条出口共用这一份投影，因为分批决不允许改语义：`class_idx` 的登记顺序、
     /// 行的成序都与旧路径逐字一致，因此直方图与 golden 不会漂（D-85 族同一条线）。
-    fn project<F>(&mut self, on_row: &mut F) -> (ClassIndexTable, LoaderStats)
+    ///
+    /// 第三个返回值是 referent 判定表：它只能在第一趟跑完（类表与名字齐）之后算，
+    /// 而**消费它的时刻在第二趟之后**，所以必须由本函数带出去而不是在内部就地消化。
+    #[allow(clippy::type_complexity)]
+    fn project<F>(
+        &mut self,
+        on_row: &mut F,
+    ) -> (ClassIndexTable, LoaderStats, HashMap<u64, RefVerdict>)
     where
         F: FnMut(Projected),
     {
@@ -1186,7 +1444,10 @@ impl GraphInputs {
             }
         }
         loader.finish();
-        // 第二趟：对象、root（边已在吸收时就位）。
+        // referent 边的强度判定表必须在类表齐了之后才能建，所以在第一趟收尾处。
+        let ref_table = self.referent_table(&loader);
+        // 第二趟：对象、root（普通边已在吸收时就位，referent 边由两条出口在
+        // 本函数返回后折进 `edges`）。
         for row in &self.rows {
             match row {
                 // CLASS_DUMP 自身也是一条对象（Class Object），shallow = 头 + instance_size。
@@ -1249,7 +1510,7 @@ impl GraphInputs {
                 Row::LoadClass(_) => {}
             }
         }
-        (classes, loader.stats)
+        (classes, loader.stats, ref_table)
     }
 
     /// 旧出口：攒成全量三张表。[`collect_records`] 与 `tests/memory_scale_baseline.rs`
@@ -1257,33 +1518,42 @@ impl GraphInputs {
     fn into_parts(mut self) -> GraphParts {
         let mut objects: Vec<(u64, u32, NodeKindCode, u32)> = Vec::with_capacity(self.rows.len());
         let mut roots: Vec<(u64, GcRootKind)> = Vec::new();
-        let (classes, loader_stats) = self.project(&mut |row| match row {
+        let (classes, loader_stats, ref_table) = self.project(&mut |row| match row {
             Projected::Object(o) => objects.push(o),
             Projected::Root(r) => roots.push(r),
         });
+        self.resolve_referent_edges(&ref_table);
         GraphParts {
             objects,
             edges: std::mem::take(&mut self.edges),
             roots,
             classes,
             loader_stats,
+            reference_stats: self.ref_stats,
         }
     }
 
     /// P1 出口（产品路径）：第二趟**不留全量对象表**——每凑满 [`GRAPH_CHUNK_ROWS`]
     /// 行就把 `(objects_chunk, roots_chunk)` 交给建图构造器并清空批缓冲。
     ///
-    /// 边不在这里：它不依赖类表，已在每批记录到达时就推给
+    /// 普通边不在这里：它不依赖类表，已在每批记录到达时就推给
     /// [`graph::Builder::push_chunk`]（见 [`GraphSink::write_batch`]），所以本函数
     /// 经过时 `self.edges` 应当是空的——不空就是一个真 bug，在此明记而不隐藏。
-    fn stream_into(&mut self, builder: &mut graph::Builder) -> (ClassIndexTable, LoaderStats) {
+    /// 唯一的例外是 referent 边：它要等类表齐了才能定档，所以在收尾处补上最后
+    /// 一批——`finish()` 把暂存边稳定排序，追加批不会改变成图（本文件既有的
+    /// 「分批喂图 ≡ 一次成图」用例已经钉住了这一点）。
+    #[allow(clippy::type_complexity)]
+    fn stream_into(
+        &mut self,
+        builder: &mut graph::Builder,
+    ) -> (ClassIndexTable, LoaderStats, ReferenceEdgeStats) {
         debug_assert!(
             self.edges.is_empty(),
             "P1：边应在吸收时就成 chunk，到第二趟还有边 = 全量边表仍在驻留"
         );
         let mut objects: Vec<(u64, u32, NodeKindCode, u32)> = Vec::with_capacity(GRAPH_CHUNK_ROWS);
         let mut roots: Vec<(u64, GcRootKind)> = Vec::new();
-        let stats = self.project(&mut |row| {
+        let (classes, loader_stats, ref_table) = self.project(&mut |row| {
             match row {
                 Projected::Object(o) => objects.push(o),
                 Projected::Root(r) => roots.push(r),
@@ -1299,7 +1569,12 @@ impl GraphInputs {
             objects.clear();
             roots.clear();
         }
-        stats
+        self.resolve_referent_edges(&ref_table);
+        if !self.edges.is_empty() {
+            builder.push_chunk(&[], &self.edges, &[]);
+            self.edges.clear();
+        }
+        (classes, loader_stats, self.ref_stats)
     }
 }
 
@@ -1336,12 +1611,21 @@ impl GraphSink {
         }
     }
 
-    /// 收尾：把第二趟的紧凑行按 chunk 喂完，交回成品图与两张对账表。
+    /// 收尾：把第二趟的紧凑行按 chunk 喂完，交回成品图与三张对账表。
     /// 计数表给解析摘要，因此全程不会再回读记录。
-    fn into_graph(mut self) -> (ObjectGraph, ClassIndexTable, LoaderStats, RecordTally) {
-        let (classes, loader_stats) = self.inputs.stream_into(&mut self.builder);
+    #[allow(clippy::type_complexity)]
+    fn into_graph(
+        mut self,
+    ) -> (
+        ObjectGraph,
+        ClassIndexTable,
+        LoaderStats,
+        ReferenceEdgeStats,
+        RecordTally,
+    ) {
+        let (classes, loader_stats, ref_stats) = self.inputs.stream_into(&mut self.builder);
         let graph = self.builder.finish();
-        (graph, classes, loader_stats, self.inputs.tally)
+        (graph, classes, loader_stats, ref_stats, self.inputs.tally)
     }
 }
 
@@ -1881,6 +2165,130 @@ mod tests {
         ]
     }
 
+    /// referent 边的强度判定：沿 super 链命中 `java.lang.ref` 的三档基类。
+    ///
+    /// 本用例守的是接线本身：此前所有实例字段边都写死 `Strong`，于是
+    /// `ReachabilityPolicy::StrongOnly` 形同虚设——软/弱/虚可达的对象全部被算成存活。
+    #[test]
+    fn referent_edges_follow_the_java_lang_ref_super_chain() {
+        let class = |class_key: u64, super_class_key: u64, name: &str| {
+            heap_record(Some(HeapRecordDetail::ClassDump(HprofClassDump {
+                class_key,
+                super_class_key,
+                class_name: Some(name.to_string()),
+                instance_size: 8,
+                ..Default::default()
+            })))
+        };
+        let instance = |object_key: u64, class_key: u64, fields: &[(&str, u64)]| {
+            heap_record(Some(HeapRecordDetail::InstanceDump(HprofInstanceDump {
+                object_key,
+                class_key,
+                instance_data_length: 16,
+                field_values: fields
+                    .iter()
+                    .map(|&(name, value)| HprofFieldValue {
+                        name_string_key: 0,
+                        type_code: 2,
+                        name: Some(name.to_string()),
+                        value,
+                    })
+                    .collect(),
+                ..Default::default()
+            })))
+        };
+        let records = vec![
+            class(30, 0, "java/lang/ref/Reference"),
+            class(31, 30, "java/lang/ref/WeakReference"),
+            class(32, 31, "java/util/WeakHashMap$Entry"),
+            class(33, 0, "com/Foo"),
+            class(34, 30, "java/lang/ref/Finalizer"),
+            // 35 的 super=999 没有任何 CLASS_DUMP：链断
+            class(35, 999, "com/BrokenSuper"),
+            class(36, 30, "java/lang/ref/SoftReference"),
+            class(37, 30, "java/lang/ref/PhantomReference"),
+            // 继承命中：Entry 自己不是 WeakReference，靠 super 链落 Weak
+            instance(100, 32, &[("referent", 200), ("value", 201)]),
+            instance(101, 36, &[("referent", 202)]),
+            instance(102, 37, &[("referent", 203)]),
+            instance(103, 34, &[("referent", 204)]),
+            instance(104, 35, &[("referent", 205)]),
+            // 40 压根没有 CLASS_DUMP 记录：同样判不了
+            instance(105, 40, &[("referent", 206)]),
+            // 非 Reference 子类的同名字段不得误伤
+            instance(106, 33, &[("referent", 207), ("next", 208)]),
+        ];
+        let refs: Vec<&ParsedRecord> = records.iter().collect();
+        let (objects, edges, roots, _classes, _loader, stats) = collect_records(&refs);
+        let strength_of = |src: u64, dst: u64| -> Option<ReferenceStrength> {
+            edges
+                .iter()
+                .find(|(s, d, _)| *s == src && *d == dst)
+                .map(|&(_, _, strength)| strength)
+        };
+        assert_eq!(
+            strength_of(100, 200),
+            Some(ReferenceStrength::Weak),
+            "WeakHashMap$Entry 靠 super 链落 Weak"
+        );
+        assert_eq!(
+            strength_of(100, 201),
+            Some(ReferenceStrength::Strong),
+            "Entry.value 仍是强引用，不得跟着 referent 一起降"
+        );
+        assert_eq!(strength_of(101, 202), Some(ReferenceStrength::Soft));
+        assert_eq!(strength_of(102, 203), Some(ReferenceStrength::Phantom));
+        assert_eq!(
+            strength_of(103, 204),
+            Some(ReferenceStrength::Strong),
+            "Finalizer 的 referent 在终结队列处理完前仍是强可达"
+        );
+        assert_eq!(
+            strength_of(104, 205),
+            Some(ReferenceStrength::Strong),
+            "链断不猜：保守留 Strong"
+        );
+        assert_eq!(
+            strength_of(105, 206),
+            Some(ReferenceStrength::Strong),
+            "本档无 CLASS_DUMP 不猜"
+        );
+        assert_eq!(
+            strength_of(106, 207),
+            Some(ReferenceStrength::Strong),
+            "同名字段但不是 Reference 子类→不误伤"
+        );
+        assert_eq!(
+            strength_of(106, 208),
+            Some(ReferenceStrength::Strong),
+            "普通字段不受影响"
+        );
+        assert_eq!(stats.downgraded, 3, "三档基类各一条");
+        assert_eq!(stats.finalizer_kept_strong, 1);
+        assert_eq!(stats.unresolved, 2, "链断 + 本档无 CLASS_DUMP");
+        assert_eq!(stats.over_budget, 0);
+
+        // 延后补推不得改变成图：两条出口逐字段对账（批切边界一并覆盖）。
+        let policy = graph::ReachabilityPolicy::AllReferences;
+        let batched = graph::build_compact(&objects, &edges, &roots, policy);
+        let mut sink = GraphSink::new(policy);
+        for (index, chunk) in records.chunks(2).enumerate() {
+            let mut batch = ParsedBatch::new(index as u64, jpa_kernel::Timestamp::now());
+            for rec in chunk {
+                batch.push(rec.clone());
+            }
+            sink.write_batch(batch).expect("批次必须被吸收");
+        }
+        sink.finish().expect("收尾");
+        let (streaming, _c, _l, stream_stats, _tally) = sink.into_graph();
+        assert_eq!(
+            graph_fingerprint(&streaming, policy),
+            graph_fingerprint(&batched, policy),
+            "referent 延后定档后，流式与批量仍须逐字段相同"
+        );
+        assert_eq!(stream_stats, stats, "两条出口的 referent 账面相同");
+    }
+
     /// P1 回归钉：**流式投影必须与批量投影逐字相同**。
     ///
     /// 新路径（`GraphSink` 每批吸收后即弃记录、边当场成 chunk 喂 `graph::Builder`）
@@ -1894,7 +2302,7 @@ mod tests {
     fn the_streaming_projection_matches_the_batched_projection_record_for_record() {
         let records = mixed_records();
         let refs: Vec<&ParsedRecord> = records.iter().collect();
-        let (objects, edges, roots, classes, loader_stats) = collect_records(&refs);
+        let (objects, edges, roots, classes, loader_stats, _ref_stats) = collect_records(&refs);
         assert!(
             !objects.is_empty() && !edges.is_empty() && !roots.is_empty(),
             "样本必须真能产出节点、边、root，否则下面的对账是空断言（D-390）"
@@ -1910,7 +2318,8 @@ mod tests {
             sink.write_batch(batch).expect("正常批次必须被吸收");
         }
         sink.finish().expect("收尾");
-        let (streaming_graph, streaming_classes, streaming_loader, tally) = sink.into_graph();
+        let (streaming_graph, streaming_classes, streaming_loader, _streaming_ref, tally) =
+            sink.into_graph();
 
         assert_eq!(
             graph_fingerprint(&streaming_graph, policy),

@@ -45,10 +45,13 @@ const GC_LOG: &str = "events/GD-P21-synthetic-gclog-columnar/raw/gc.log";
 
 /// 合成件 `synthetic-h0-id8.hprof` 的期望退出码：**PARTIAL_SUCCESS(17)**，不是 0。
 ///
-/// 该件 169 个节点里有 45 个不可达（44 真不可达 + 虚拟根），支配树判 `Degraded`。
+/// 该件 169 个节点里 48 个不可达（`StrongOnly` 口径；44 个内置垃圾 + 3 个只被
+/// `referent` 边挂住的 `ref-target-*`），支配树判 `Degraded`。
 /// **D-397**「exit_code 纳入支配树降级」之后，`decide_exit_code` 对任何非 `Accepted`
-/// 的支配树一律退 `PartialSuccess`——与 `--policy` 无关（strong_only / strong_soft /
-/// all_refs 实测都是 45 不可达 → 17）。旧断言写死「合法输入退出码 0」是 D-397 之前
+/// 的支配树一律退 `PartialSuccess`——三档策略都退 17，但**不可达数不再相同**：
+/// 引用强度接线（41 号现场 g1）后 `strong_only` 是 48，`strong_soft` / `all_refs`
+/// 把软引用算进可达堆因而回到 45。旧的「三档实测都是 45」是三档压根没区别时的
+/// 观察，那条旋钮当时是空的。旧断言写死「合法输入退出码 0」是 D-397 之前
 /// 的口径；0 只在支配树 `Accepted` 时才出现。改这里的期望值前，先确认用例读到的
 /// `data["dominator"]["verdict"]` 仍是 `Degraded`（否则是 fixture 变了，另当别论）。
 const EXIT_PARTIAL_SUCCESS: i32 = 17;
@@ -176,9 +179,26 @@ fn memory_analyze_parses_the_synthetic_dump_and_carries_the_summary() {
     assert_eq!(data["graph"]["root_count"], 24);
     assert_eq!(data["graph"]["policy"], "StrongOnly");
     assert_eq!(data["graph"]["verdict"], "Accepted");
-    // 支配树：golden reachable=124；45 = 44 unreachable + 虚拟根。
-    assert_eq!(data["dominator"]["reachable_nodes"], 124);
-    assert_eq!(data["dominator"]["unreachable_nodes"], 45);
+    // 支配树：golden 记的 124/44 是 census 臂「弱软虚一律当强」口径（裁定 §5 的那一臂），
+    // 不是产品口径。g1 接线后 `java/lang/ref/{Soft,Weak,Phantom}Reference.referent`
+    // 在 `StrongOnly` 下不再计入可达集，合成件里 3 个 `ref-target-*` 恰好只有这三条
+    // 入边（gen-synthetic-hprof.py 的 `ref-target-{0,1,2}` 各被 weak/soft/phantom 指一次），
+    // 于是必然整体掉进不可达档：124−3 / 45+3。
+    assert_eq!(data["dominator"]["reachable_nodes"], 121);
+    assert_eq!(data["dominator"]["unreachable_nodes"], 48);
+    // 与上一行互锁：少掉的 3 个可达点只能来自这 9 条降级边。缺了这组断言，
+    // 「121」就可能被下一个人当成随手调绿的数字。
+    let strength = &data["strength_counts"];
+    assert_eq!(
+        (
+            strength["SOFT"].as_u64(),
+            strength["WEAK"].as_u64(),
+            strength["PHANTOM"].as_u64(),
+            strength["UNKNOWN"].as_u64(),
+        ),
+        (Some(3), Some(3), Some(3), Some(0)),
+        "三档弱语义各 3 条、判不了的必须为 0: {strength}"
+    );
     // 与上面的退出码互锁：正是这个 Degraded 让 decide_exit_code 退 PARTIAL_SUCCESS(17)。
     assert!(
         data["dominator"]["verdict"]
@@ -236,7 +256,8 @@ fn leak_candidates_carry_reason_and_disproof_and_never_say_leak() {
         assert!(c["reason"].is_string(), "reason 字段必须在: {c}");
         assert!(c["disproof"].is_string(), "disproof 字段必须在: {c}");
     }
-    // 引用强度分布必须披露（JPA-02-004 §4.3）。
+    // 引用强度分布必须披露（JPA-02-004 §7.3 的强度词表 + §8.5「不能把所有引用边
+    // 一律视为强引用」）。
     assert!(
         data["strength_counts"].is_object(),
         "strength_counts 必须进 JSON"
@@ -247,12 +268,22 @@ fn leak_candidates_carry_reason_and_disproof_and_never_say_leak() {
 fn the_policy_knob_is_wired_through_and_rejects_unknown_labels() {
     // 合法标签：strong_soft 接通后 policy 字段必须反映出来。
     let run = run_memory_json(&["--policy", "strong_soft"]);
-    // 退出码仍是 PARTIAL_SUCCESS：换 policy 不改变合成件 45 不可达 → 支配树 Degraded 的事实。
+    let soft = run.data();
+    // 退出码仍是 PARTIAL_SUCCESS：合成件内置的 44 个垃圾仍在，三档都降级。
     assert_eq!(
         run.code, EXIT_PARTIAL_SUCCESS,
         "strong_soft 下支配树仍降级 → PARTIAL_SUCCESS(17)"
     );
-    assert_eq!(run.data()["graph"]["policy"], "StrongSoft");
+    assert_eq!(soft["graph"]["policy"], "StrongSoft");
+    // **g1 的正面证据**：这条旋钮从前是空的——接线前三档给的是同一组 124/45。
+    // 现在软引用入图就把那 3 个 `ref-target-*` 捞回可达堆：比 `StrongOnly` 多 3 个
+    // 可达点、多 3×24 B retained。旋钮能改数字，才说明它真的是旋钮。
+    assert_eq!(soft["dominator"]["reachable_nodes"], 124, "{soft}");
+    assert_eq!(soft["dominator"]["unreachable_nodes"], 45, "{soft}");
+    assert_eq!(
+        soft["dominator"]["super_root_retained"], 4532,
+        "软引用档的可达堆要比 StrongOnly 档多出那 3 个目标对象的浅堆"
+    );
     // 连字符写法同收（CLI 层归一化，不逼用户背下划线）。
     let run = run_memory_json(&["--policy", "all-refs"]);
     assert_eq!(run.data()["graph"]["policy"], "AllReferences");
@@ -316,7 +347,7 @@ fn memory_report_markdown_has_disclaimer_before_numbers() {
 /// **M4**：合成件里没有任何规则表内的类，所以观察集为空——空集不得进契约。
 ///
 /// 本用例同时钉住两件事：`leak_candidates` 仍必须存在（新字段不得顶掉旧字段），
-/// 以及信封版本因字段集合扩了一轮升到 v6（与 `report/src/memory.rs` 的声明同源）。
+/// 以及信封版本因 `top_classes_by_shallow` 升到 v7（与 `report/src/memory.rs` 的声明同源）。
 /// 两个断言分别走两个出口，因为这两条命令的 JSON 形状**本来就不同**（实测，非设计偏好）：
 /// `memory analyze --json` 的 `data` 是裸 `MemoryAnalysisReport`，没有 `kind`/`schema_version`；
 /// `report memory --json` 直接输出 Envelope，版本标签在**顶层**、没有 `data` 包裹。
@@ -352,9 +383,21 @@ fn the_singleton_section_is_absent_from_json_when_no_rule_breaches() {
     let envelope: Value = serde_json::from_slice(&out.stdout).expect("报告信封是 JSON");
     assert_eq!(envelope["kind"], "jpa-memory-report");
     assert_eq!(
-        envelope["schema_version"], 6,
-        "M4 跨项目化又扩了一轮字段，信封号必须升，实得 {}",
+        envelope["schema_version"], 7,
+        "v7 新增 `top_classes_by_shallow`（浅堆口径第二榜），字段集合扩了一轮号必须升，实得 {}",
         envelope["schema_version"]
+    );
+    // 升号的来源就地互锁：断不了字段，下一个人只能猜到是不是该回滚版本号。
+    assert!(
+        envelope["top_classes_by_shallow"].is_array(),
+        "浅堆榜没进契约，那 v7 升的是什么: {:?}",
+        envelope.get("top_classes_by_shallow")
+    );
+    // `strength_counts` 在 v6 就已在契约里，g1 之前始终是全 Strong 的空壳；
+    // 这里只验它仍在，具体数字住在 `memory_analyze_…` 那条用例里。
+    assert!(
+        envelope["strength_counts"].is_object(),
+        "引用强度分布必须逐出口披露（JPA-02-004 §7.3）"
     );
     // report 出口同样遵守「空集不入契约」：未开旋钮时两个新字段都不出现。
     assert!(

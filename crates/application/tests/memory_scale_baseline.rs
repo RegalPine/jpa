@@ -738,7 +738,8 @@ fn measure_dataset(dataset_id: &str, path: &Path, facts: Option<&Facts>) -> Stag
     // 就把「被归因的那一次」换成了另一次运行（口径污染）。
     let collect_started = Instant::now();
     let collect_before = CountingGlobalAllocator::live_bytes();
-    let (objects, edges, roots, classes, loader_stats) = collect_records(&records);
+    let (objects, edges, roots, classes, loader_stats, _reference_stats) =
+        collect_records(&records);
     let collect_ms = collect_started.elapsed().as_secs_f64() * 1_000.0;
     let collect_delta = CountingGlobalAllocator::live_bytes().saturating_sub(collect_before);
     let nodes = u64::try_from(objects.len()).expect("usize → u64");
