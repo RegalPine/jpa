@@ -35,7 +35,7 @@ use crate::conclusion::ConclusionBuilder;
 use crate::context::DiagnosticContext;
 use crate::error::{DiagnosticError, DiagnosticResult};
 use crate::evidence::GapRecord;
-use crate::hypothesis::RuleGenerator;
+use crate::hypothesis::{GenerationOutcome, RuleGenerator};
 use crate::ranking::{HypothesisAssessment, HypothesisRanking, Ranker, ScoreWeights};
 use crate::verification::{VerificationPlan, VerificationResult};
 
@@ -357,13 +357,31 @@ impl RootCauseEngine {
     }
 
     /// §23.2 假设生成（按症状前缀产出）。
+    ///
+    /// 本入口只交假设列表，**丢掉缩减原因**。需要「为什么没生成」的调用方
+    /// （产品报告要按 §21.4 把缩减写可见）走 [`Self::generate_outcome`]。
     pub fn generate(
         &self,
         prefix: &str,
         context: &DiagnosticContext,
         symptom: crate::context::SymptomClass,
     ) -> DiagnosticResult<Vec<RootCauseHypothesis>> {
-        RuleGenerator::generate(prefix, context, symptom).map(|outcome| outcome.hypotheses)
+        self.generate_outcome(prefix, context, symptom)
+            .map(|outcome| outcome.hypotheses)
+    }
+
+    /// §23.2 假设生成的**完整回执**：除假设外还交出被缩减的规则与稳定码。
+    ///
+    /// §10 与 §21.4 的要求是「上下文不完整时缩减而不是硬编，但留下一条说明」。
+    /// 只留 `hypotheses` 就把说明丢在引擎里了：调用方拿到的「0 条」与「全部已
+    /// 排除」在产物上无法区分。
+    pub fn generate_outcome(
+        &self,
+        prefix: &str,
+        context: &DiagnosticContext,
+        symptom: crate::context::SymptomClass,
+    ) -> DiagnosticResult<GenerationOutcome> {
+        RuleGenerator::generate(prefix, context, symptom)
     }
 
     /// §11 排序。

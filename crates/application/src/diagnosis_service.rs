@@ -60,6 +60,7 @@ use jpa_analysis_root_cause::context::{
 use jpa_analysis_root_cause::evidence::{
     attach, relations_are_coherent, support_is_time_stamped, target_matches, Attachment, GapRecord,
 };
+use jpa_analysis_root_cause::hypothesis::HypothesisRule;
 use jpa_analysis_root_cause::symptom_sniffer::SymptomSource;
 use jpa_analysis_root_cause::verification::{VerificationMethod, VerificationPlan};
 use jpa_domain::anomaly::{
@@ -692,10 +693,14 @@ impl DiagnosisService {
                     .with_module("jpa-application")
                 })?,
         };
-        let mut hypotheses = self
+        let generation = self
             .engine
-            .generate("H", &context, symptom)
+            .generate_outcome("H", &context, symptom)
             .map_err(|error| JpaError::analysis_failure(format!("假设生成失败: {error:?}")))?;
+        // §21.4 的「缩减要留下说明」在本层落地：引擎交回来的 `skipped` 只在这里有出口，
+        // 不折进报告的话，「因上下文缺失一条没生成」与「生成了但全被推翻」在产物上同形。
+        let skipped_limitations = skipped_readout(&generation.skipped);
+        let mut hypotheses = generation.hypotheses;
 
         // **Stage 7 承诺的那一笔**：落库前必须刷上会话号。
         for hypothesis in &mut hypotheses {
@@ -881,12 +886,14 @@ impl DiagnosisService {
                 .as_ref()
                 .map(|reason| format!("{reason:?}")),
             // 引擎的压档行（上限来源：SYMPTOM_INFERRED）之后紧跟嗅探自己的「非用户申报」
-            // 行：两者一起才能让人看出「为何只到 POSSIBLE」与「症状是谁给的」。
+            // 行，再跟规则缩减行：三者一起才能让人看出「为何只到 POSSIBLE」、「症状是谁给的」
+            // 与「为什么假设是 0 条」。
             limitations: conclusion
                 .limitations
                 .iter()
                 .cloned()
                 .chain(decision.notes.iter().cloned())
+                .chain(skipped_limitations.iter().cloned())
                 .collect(),
             gaps: gaps.iter().map(|gap| gap.reason.clone()).collect(),
             plans: plan_lines,
@@ -1742,6 +1749,52 @@ impl DiagnosisService {
 /// 保守档），没有静态常量可借用，而造一个 `DEFAULT` 常量会与 `default()` 并存成两套。
 fn constraints_or_default(constraints: Option<&AnalysisConstraints>) -> AnalysisConstraints {
     constraints.cloned().unwrap_or_default()
+}
+
+/// 规则缩减的稳定码 → 「缺的是哪一样」（`JPA-04-012 §21.4` 降级可见）。
+///
+/// 码本身照原样进报告（它住 `jpa-analysis-root-cause::hypothesis`，与本表是两侧词表）；
+/// 表里查不到的码走 [`skip_reason_text`] 的兜底分支只出码、不编一句中文解释。
+const SKIP_REASON_TEXT: &[(&str, &str)] = &[
+    ("ENVIRONMENT_UNKNOWN", "缺运行环境上下文（§4.4）"),
+    ("BASELINE_WINDOW_MISSING", "缺基线时间窗（§4.3 第 3 项）"),
+    (
+        "TRACE_EVIDENCE_MISSING",
+        "缺 Trace 证据引用（§10.7 的判据）",
+    ),
+    (
+        "RULE_VIOLATES_SECTION_6_6",
+        "规则模板自身不满足 §6.6 五条，这是规则表的缺陷",
+    ),
+];
+
+/// 一个缩减码的人读形：`CODE（中文说明）`；未登记的码只出 `CODE`。
+fn skip_reason_text(code: &str) -> String {
+    SKIP_REASON_TEXT
+        .iter()
+        .find(|(known, _)| *known == code)
+        .map_or_else(|| code.to_string(), |(_, text)| format!("{code}（{text}）"))
+}
+
+/// 把 `GenerationOutcome.skipped` 折成可以进 `limitations` 的行。
+///
+/// 一行必须同时给出「哪条规则」与「为什么没生成」：只有规则号，读者不知道要补什么；
+/// 只有原因码，又说不清是哪一族假设缺席。末句是本行的重点——不写它，「本轮未生成」
+/// 就会被读成「已经排除」。
+fn skipped_readout(skipped: &[(&'static str, &'static str)]) -> Vec<String> {
+    skipped
+        .iter()
+        .map(|(rule_id, code)| {
+            // 叶名只用来指认「缺的是哪一类假设」；查不到就不补，不编一个名字。
+            let leaf = HypothesisRule::find(rule_id).map_or_else(String::new, |rule| {
+                format!("（{}）", rule.leaf)
+            });
+            format!(
+                "规则 {rule_id}{leaf} 本轮未生成假设：{}——撤下是上下文不足，**不等于已排除**（§21.4）",
+                skip_reason_text(code)
+            )
+        })
+        .collect()
 }
 
 /// [`Presence`] 的文本形：采到了写数值，没采到写原因。

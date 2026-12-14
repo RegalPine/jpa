@@ -33,6 +33,7 @@
 //! | `an_ungated_plan_is_rendered_as_a_third_state` | §21.4：「没判」不等于「判红」 |
 //! | `unactionable_conclusion_renders_the_next_collection_checklist` | L4：不可行动时附下次采集清单，且清单不进 JSON |
 //! | `an_unmet_identity_gate_discloses_which_facts_are_on_the_table` | R2 折中：多源身份只披露，不改 §4.4 闸门结果 |
+//! | `a_rule_reduced_for_missing_context_says_so_in_the_report` | **§21.4**：「0 条假设」与「沉默的 0 条」必须可区分 |
 //! | `a_sniffed_symptom_never_lifts_the_conclusion_above_possible` | **M2**：嗅探命中的结论态 ≤ POSSIBLE，且披露段到达终端与 markdown |
 //! | `an_empty_sniff_is_a_usage_error_not_a_silent_guess` | **M2**：嗅探为空退 2 并给出 `--symptom` 出路，不放宽阈值 |
 //! | `sniff_and_declared_symptom_are_mutually_exclusive` | **M2**：两者同时给是用法错，stdout 不被错误文本污染 |
@@ -1144,6 +1145,64 @@ fn sniff_and_declared_symptom_are_mutually_exclusive() {
         run.stdout.trim().is_empty(),
         "clap 的用法错不得写进 stdout：\n{}",
         run.stdout
+    );
+}
+
+/// 现场那一份 `--symptom DEPENDENCY_LATENCY` 的产物长这样：`hypotheses: 0`、
+/// `gaps: []`、`status: UNDETERMINED`——与「生成过但全被证据推翻」逐字节同形。
+/// 真实原因是 P8-R15 / P8-R16 因缺 Trace 证据引用被引擎撤下，但这句说明死在了
+/// `GenerationOutcome.skipped` 里（拉不到报告）。本用例钉的就是「撤下必须留行」。
+#[test]
+fn a_rule_reduced_for_missing_context_says_so_in_the_report() {
+    let dir = tempfile::tempdir().expect("临时数据目录可建");
+    // 复用申报路径的全量旋钮，只把症状换 DependencyLatency（§5.4）。
+    let mut args = analyze_args("S-SKIP");
+    let at = args
+        .iter()
+        .position(|arg| arg == "contention")
+        .expect("基础参数含症状取值");
+    args[at] = "dependency_latency".into();
+    // 不给 `--evidence`：`context.evidence_refs` 为空正是 `TRACE_EVIDENCE_MISSING`
+    // 的入口条件，而本层的 `load_evidence_for` 在零假设下不会提供任何证据。
+    let refs: Vec<&str> = args.iter().map(String::as_str).collect();
+    let run = json(dir.path(), &refs);
+    assert_ne!(
+        run.code, 2,
+        "一条假设都没生成不是用法错，撤下原因得进报告：\n{}",
+        run.stdout
+    );
+
+    let data = run.data();
+    assert_eq!(
+        data["hypotheses"].as_u64(),
+        Some(0),
+        "本例的前提是「零假设」，否则下面的披露断言在证另一件事：\n{data}"
+    );
+    assert!(
+        data["gaps"].as_array().is_some_and(|gaps| gaps.is_empty()),
+        "被撤下的规则没有假设可绑，缺口段应当仍为空（否则本例测的是另一条路径）：\n{data}"
+    );
+
+    let limitations: Vec<&str> = data["limitations"]
+        .as_array()
+        .expect("limitations 必为数组")
+        .iter()
+        .map(|line| line.as_str().unwrap_or_default())
+        .collect();
+    // 规则号 + 原因码必须出现在**同一行**：只出现规则号说不清缺什么，
+    // 只出现原因码说不清是哪一族假设缺席。
+    let disclosed = limitations
+        .iter()
+        .any(|line| line.contains("P8-R15") && line.contains("TRACE_EVIDENCE_MISSING"));
+    assert!(
+        disclosed,
+        "Limitations 必须逐条交出「哪条规则因何未生成」：\n{}",
+        limitations.join("\n")
+    );
+    assert!(
+        limitations.iter().any(|line| line.contains("不等于已排除")),
+        "撤下不等于排除，这句必须在披露行里：\n{}",
+        limitations.join("\n")
     );
 }
 
