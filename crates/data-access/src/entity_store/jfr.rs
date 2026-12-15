@@ -161,6 +161,10 @@ impl JfrContext {
 }
 
 /// 一条 JFR 记录的规范化结果。
+///
+/// 变体都不装箱：理由同 `NormalizedGc` / `NormalizedProfile`——调用方拿到后立刻落库并丢弃，
+/// 装箱只会往每条记录的主路径里多塞一次分配。
+#[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, PartialEq)]
 pub enum NormalizedJfr {
     /// 落 `event_record` 的统一事件（GC / 线程 / 锁 / 类加载 / Safepoint / JIT / JVM）

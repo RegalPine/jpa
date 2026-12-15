@@ -392,8 +392,12 @@ pub struct Timestamp {
     /// 不确定性半径
     pub uncertainty: Duration,
     /// 该时间值的来源
+    ///
+    /// `Box`：`Provenance` 内联会让每个 `Timestamp` 从约 100 字节涨到 648 字节，而
+    /// 绝大多数时间点没有来源信息；`UnifiedEvent` / `GcEvent` 等领域对象各自内嵌
+    /// 多个 `Timestamp`，十万级事件上差额是几百 MiB。`Box` 对 serde 透明，JSON 形态不变。
     #[serde(default)]
-    pub provenance: Option<Provenance>,
+    pub provenance: Option<Box<Provenance>>,
 }
 
 impl Timestamp {
@@ -488,7 +492,7 @@ impl Timestamp {
 
     /// 挂上来源信息。
     pub fn with_provenance(mut self, provenance: Provenance) -> Self {
-        self.provenance = Some(provenance);
+        self.provenance = Some(Box::new(provenance));
         self
     }
 

@@ -34,7 +34,10 @@ use std::path::Path;
 use jpa_analysis_gc::efficiency::{self, EfficiencyBundle};
 use jpa_analysis_gc::metric::{self, MetricBundle};
 use jpa_data_access::{normalize_gc_log, GcLogContext, NormalizedGc};
-use jpa_data_format::{GcLogParser, MemorySink, ParseOptions, Parser, ParserInput};
+use jpa_data_format::{
+    GcLogParser, ParseIssue, ParseMetadata, ParseOptions, ParseSink, ParsedBatch, Parser,
+    ParserInput, SinkError,
+};
 use jpa_domain::event::{AttributeValue, EventPayload, UnifiedEvent};
 use jpa_domain::gc::{CollectorFamily, GcCause, GcCauseInfo, GcEvent, GcEventType, HeapState};
 use jpa_domain::profile::ComparabilityVerdict;
@@ -81,9 +84,17 @@ impl GcService {
             JpaError::invalid_input(format!("无法读取 {}: {error}", path.display()))
                 .with_operation(operation.to_string())
         })?;
-        let parser = GcLogParser::new();
-        let mut sink = MemorySink::new();
-        parser
+        let ctx = GcLogContext::for_asset(
+            WorkspaceId::new(),
+            DataSourceId::new(),
+            path.display().to_string(),
+        );
+        // 流式投影：每批记录一到就规范化并压成 `GcEvent`，随即释放。
+        // 原先是「整份 `ParsedRecord` 进 `MemorySink` → 整份 `UnifiedEvent` 进 Vec →
+        // 再投影」三份同时在堆上：4.1 MiB 的 GC 日志实测峰值 RSS 1.0 GiB（每条
+        // `UnifiedEvent` 内联 3.6 KiB），16 MiB 则 4.8 GiB。
+        let mut sink = GcProjectionSink::new(ctx);
+        GcLogParser::new()
             .parse(
                 ParserInput::memory(bytes),
                 ParseOptions::default(),
@@ -92,31 +103,7 @@ impl GcService {
             .map_err(|error| {
                 JpaError::corrupted_data(format!("{error}")).with_operation(operation.to_string())
             })?;
-        let ctx = GcLogContext::for_asset(
-            WorkspaceId::new(),
-            DataSourceId::new(),
-            path.display().to_string(),
-        );
-        let mut unified: Vec<UnifiedEvent> = Vec::new();
-        for record in sink.records() {
-            if let Some(NormalizedGc::Event(event)) = normalize_gc_log(record, &ctx) {
-                unified.push(event);
-            }
-        }
-        // 阶段行常常不带 `collector`（ZGC 的 `Pause Mark Start` 就是）——不管它
-        // 这些记录会落进 `Unknown` 臂，而 `merge_arms` 只遍历 metric 臂，它们从报告
-        // 里直接消失（STW 恒 0）。日志只有一个收集器时用它做兼容回落。
-        let fallback_collector = sole_collector_label(&unified);
-        let mut events = Vec::new();
-        let mut cycle_keys = Vec::new();
-        for event in &unified {
-            if let Some(gc) = unified_to_gc_event(event, fallback_collector.as_deref()) {
-                // 周期去重键：GC 日志自带 `GC(n)`，同一周期因 `gc,start` / `gc`
-                // 两行各出一条 CYCLE 记录时（ZGC）得先合回一条。
-                cycle_keys.push(attr_text(&event.payload, "gc_id"));
-                events.push(gc);
-            }
-        }
+        let (events, cycle_keys) = sink.into_events();
         let events = dedup_cycle_records(events, &cycle_keys);
         self.analyze(&events, options)
     }
@@ -209,6 +196,123 @@ impl GcService {
     }
 }
 
+/// 整份日志里 `collector` 标签的汇总（等价于原先对全体 `UnifiedEvent` 的
+/// `sole_collector_label`：恰一种标签 ⇒ `Sole`，出现第二种 ⇒ `Mixed`）。
+enum CollectorLabels {
+    None,
+    Sole(String),
+    Mixed,
+}
+/// 边解析边规范化、边投影的 Sink：只保留 `GcEvent`，不留 `ParsedRecord` 与 `UnifiedEvent`。
+///
+/// 产出与「先全量规范化再 [`unified_to_gc_event`]」逐条一致（顺序、去重键、回落规则都不变）。
+/// 回落只作用于 `pause_source == PHASE` 且无 `collector` 的记录：它归哪个收集器取决于
+/// **整份日志**是否只有一个收集器标签，读完才能定。这类记录在 `events` 里先占一个 `None`
+/// 位，原事件暂存进 `deferred`，收尾时补投影并回填。
+struct GcProjectionSink {
+    ctx: GcLogContext,
+    /// 与解析顺序一一对应；`None` = 待回填（或回填后判定不是 GC 指标输入）。
+    events: Vec<Option<GcEvent>>,
+    /// 与 `events` 等长的周期去重键（`gc_id`）。
+    keys: Vec<Option<String>>,
+    deferred: Vec<(usize, Box<UnifiedEvent>)>,
+    labels: CollectorLabels,
+    finished: bool,
+}
+impl GcProjectionSink {
+    fn new(ctx: GcLogContext) -> Self {
+        Self {
+            ctx,
+            events: Vec::new(),
+            keys: Vec::new(),
+            deferred: Vec::new(),
+            labels: CollectorLabels::None,
+            finished: false,
+        }
+    }
+    fn observe_label(&mut self, event: &UnifiedEvent) {
+        let Some(label) = attr_text(&event.payload, "collector") else {
+            return;
+        };
+        self.labels = match std::mem::replace(&mut self.labels, CollectorLabels::Mixed) {
+            CollectorLabels::None => CollectorLabels::Sole(label),
+            CollectorLabels::Sole(existing) if existing == label => CollectorLabels::Sole(existing),
+            _ => CollectorLabels::Mixed,
+        };
+    }
+    /// 收尾：补完暂存记录的投影，原地压实后按原顺序交出事件与去重键。
+    ///
+    /// 全程不另开第二份 `Vec<GcEvent>`：单条 `GcEvent` 内联约 2 KiB，十万级事件上
+    /// 「再复制一遍」就是数百 MiB 的瞬时峰值。
+    fn into_events(self) -> (Vec<GcEvent>, Vec<Option<String>>) {
+        let Self {
+            mut events,
+            mut keys,
+            deferred,
+            labels,
+            ..
+        } = self;
+        let fallback = match &labels {
+            CollectorLabels::Sole(label) => Some(label.as_str()),
+            CollectorLabels::None | CollectorLabels::Mixed => None,
+        };
+        for (index, unified) in deferred {
+            if let Some(gc) = unified_to_gc_event(&unified, fallback) {
+                keys[index] = attr_text(&unified.payload, "gc_id");
+                events[index] = Some(gc);
+            }
+        }
+        // 原地压实：把 `Some` 依次换到前面，再截断。
+        let mut write = 0usize;
+        for read in 0..events.len() {
+            if events[read].is_some() {
+                events.swap(write, read);
+                keys.swap(write, read);
+                write += 1;
+            }
+        }
+        events.truncate(write);
+        keys.truncate(write);
+        // 刻意写 `filter_map`：标准库对它有「原地收集」特化（复用同一块分配），`flatten` 没有保证。
+        #[allow(clippy::filter_map_identity)]
+        let events = events.into_iter().filter_map(|event| event).collect();
+        (events, keys)
+    }
+}
+impl ParseSink for GcProjectionSink {
+    fn write_batch(&mut self, batch: ParsedBatch) -> Result<(), SinkError> {
+        if self.finished {
+            return Err(SinkError::Closed);
+        }
+        for record in &batch.records {
+            let Some(NormalizedGc::Event(event)) = normalize_gc_log(record, &self.ctx) else {
+                continue;
+            };
+            self.observe_label(&event);
+            let needs_fallback = attr_text(&event.payload, "collector").is_none()
+                && attr_text(&event.payload, "pause_source").as_deref() == Some("PHASE");
+            if needs_fallback {
+                self.deferred.push((self.events.len(), Box::new(event)));
+                self.events.push(None);
+                self.keys.push(None);
+            } else if let Some(gc) = unified_to_gc_event(&event, None) {
+                self.keys.push(attr_text(&event.payload, "gc_id"));
+                self.events.push(Some(gc));
+            }
+        }
+        Ok(())
+    }
+    fn write_metadata(&mut self, _metadata: ParseMetadata) -> Result<(), SinkError> {
+        Ok(())
+    }
+    fn write_issue(&mut self, _issue: ParseIssue) -> Result<(), SinkError> {
+        Ok(())
+    }
+    fn finish(&mut self) -> Result<(), SinkError> {
+        self.finished = true;
+        Ok(())
+    }
+}
 /// UnifiedEvent → GcEvent 最小投影（D-88 的 CLI 通道适配器，公开形态）。
 ///
 /// 只填 metric / efficiency 消费的字段：五必填 + collector + duration +
@@ -312,22 +416,6 @@ fn is_concurrent_family(family: CollectorFamily) -> bool {
     matches!(family, CollectorFamily::Zgc | CollectorFamily::Shenandoah)
 }
 
-/// 整份日志只有一个收集器标签时返回它（多个则 `None`，不猜）。
-fn sole_collector_label(events: &[UnifiedEvent]) -> Option<String> {
-    let mut sole: Option<String> = None;
-    for event in events {
-        let Some(label) = attr_text(&event.payload, "collector") else {
-            continue;
-        };
-        match &sole {
-            None => sole = Some(label),
-            Some(existing) if *existing == label => {}
-            Some(_) => return None,
-        }
-    }
-    sole
-}
-
 /// 同一 `gc_id` 的多条周期记录合回一条（保留信息最全的那条）。
 ///
 /// ZGC 的 `gc,start` 与 `gc` 两行都会出一条 `GC_EVENT`(CYCLE)，不合并就会把
@@ -367,11 +455,11 @@ fn dedup_cycle_records(events: Vec<GcEvent>, keys: &[Option<String>]) -> Vec<GcE
             }
         }
     }
+    // 原地 `retain`：`into_iter().zip(..).collect()` 会再分配一整份 `Vec<GcEvent>`。
+    let mut flags = keep.into_iter();
+    let mut events = events;
+    events.retain(|_| flags.next().unwrap_or(true));
     events
-        .into_iter()
-        .zip(keep)
-        .filter_map(|(event, kept)| kept.then_some(event))
-        .collect()
 }
 
 /// GC Log 的 cause 原文 → 标准化 GcCause（保守匹配，认不出落 `UnknownCause`；
@@ -442,11 +530,17 @@ fn merge_arms(metric: &MetricBundle, eff: &EfficiencyBundle) -> Vec<CollectorArm
             occupancy_avg: arm_m.occupancy_avg,
             occupancy_max: arm_m.occupancy_max,
             occupancy_p95: arm_m.occupancy_p95,
-            cause_counts: arm_m
-                .cause_counts
-                .iter()
-                .map(|(k, v)| (format!("{k:?}"), *v))
-                .collect(),
+            cause_counts: {
+                // `HashMap` 的迭代顺序每个进程都不同，直接 collect 会让同一份日志
+                // 的 JSON 输出逐次不一致（无法 diff、无法复算）。次数降序，同数按名称。
+                let mut counts: Vec<(String, u64)> = arm_m
+                    .cause_counts
+                    .iter()
+                    .map(|(k, v)| (format!("{k:?}"), *v))
+                    .collect();
+                counts.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+                counts
+            },
             stw_total_ms: arm_e.map_or(0.0, |e| e.stw_total_ms),
             stw_events: arm_e.map_or(0, |e| e.stw_events),
             gc_cycles: arm_e.map_or(0, |e| e.gc_cycles),

@@ -254,7 +254,8 @@ impl Parser for ThreadDumpParser {
         let input_size = input.size_hint().unwrap_or(0);
         let source_id = input.label();
         let bytes = input.read_limited(options.memory_limit_bytes)?;
-        let text = String::from_utf8_lossy(&bytes).into_owned();
+        // 合法 UTF-8（绝大多数输入）时借用 `bytes`，不再整份复制一遍；只有含非法字节时才分配。
+        let text = String::from_utf8_lossy(&bytes);
         let lines = split_lines(&text);
         let snapshots = split_snapshots(&lines);
         let total_blocks: u64 = snapshots

@@ -148,7 +148,19 @@ impl ParserInput {
                 )));
             }
         }
-        let mut buffer = Vec::new();
+        // 内存输入本来就是一块 `Bytes`：引用计数克隆即可，不要再复制一份整输入
+        // （上面的体量检查已保证 `len <= limit_bytes`）。
+        if let ParserInput::Memory { data } = self {
+            return Ok(data.clone());
+        }
+        // 体量已知时一次分配到位：`Vec::new()` + `read_to_end` 的倍增扩容在峰值上会
+        // 同时持有新旧两块缓冲（约 1.5~2 倍输入），大文件上这是最贵的一次分配。
+        // 多留 1 字节是为了让 `take(limit + 1)` 的超限探测不触发再次扩容。
+        let capacity = size
+            .map(|actual| actual.min(limit_bytes).saturating_add(1))
+            .and_then(|wanted| usize::try_from(wanted).ok())
+            .unwrap_or(0);
+        let mut buffer = Vec::with_capacity(capacity);
         let mut reader = self.reader();
         reader
             .by_ref()
