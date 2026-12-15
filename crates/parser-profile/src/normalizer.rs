@@ -23,9 +23,8 @@ use jpa_kernel::QualityState;
 use jpa_parser_core::sink::BatchWriter;
 use jpa_parser_core::truncate_text;
 use jpa_parser_core::{
-    issue_codes, JvmEventPayload, LogPayload, OutcomeCounts, ParseIssue, ParseOptions, ParseSink,
-    ParsedPayload, ParsedRecord, ParsedTimestamp, ProfileSamplePayload, RecordQuality,
-    SourceReference,
+    issue_codes, JvmEventPayload, LogPayload, OutcomeCounts, ParseIssue, ParseSink, ParsedPayload,
+    ParsedRecord, ParsedTimestamp, ProfileSamplePayload, RecordQuality, SourceReference,
 };
 
 /// 声明的 profile 类型（§8.4：只接受显式声明，不接受猜测）。
@@ -164,8 +163,10 @@ pub struct StackEntry {
 ///
 /// 与 `parser-thread-dump` 的 `Session` 同构：把 `source_id / format_version /
 /// options` 收在一处，保证所有记录上的溯源口径一致。
-pub(crate) struct Session<'o> {
-    pub(crate) options: &'o ParseOptions,
+pub(crate) struct Session {
+    /// `options.fingerprint()` 是一次 SHA-256 加 64 次 `format!`，整份输入内不会变，
+    /// 因此会话开始时算一次，逐记录的来源引用只克隆它（原先是每条记录算一次）。
+    pub(crate) options_fingerprint: String,
     pub(crate) source_id: String,
     pub(crate) format_version: String,
     /// 调用方是否声明「首字段是线程名」
@@ -179,7 +180,7 @@ pub(crate) struct Session<'o> {
     pub(crate) chains: std::collections::HashMap<String, String>,
 }
 
-impl<'o> Session<'o> {
+impl Session {
     /// 记录 ID 发号器（前缀 `pr` = profile record）。
     fn next_id(&mut self) -> String {
         self.seq += 1;
@@ -192,7 +193,7 @@ impl<'o> Session<'o> {
             .with_bytes(byte_start, byte_end.saturating_sub(byte_start))
             .with_record(record_index)
             .with_format_version(&self.format_version)
-            .with_options_fingerprint(self.options.fingerprint())
+            .with_options_fingerprint(self.options_fingerprint.clone())
     }
 
     /// 交付记录并更新三档计数（口径与其余解析器逐字一致）。
@@ -511,6 +512,7 @@ pub fn intern_chain(
 mod tests {
     use super::*;
     use crate::grammar::collapse_line;
+    use jpa_parser_core::ParseOptions;
     #[test]
     fn declared_values_are_parsed_case_insensitively_and_never_guessed() {
         assert_eq!(
@@ -700,10 +702,9 @@ mod tests {
         }
     }
 
-    fn fixture_session() -> Session<'static> {
-        let options: &'static ParseOptions = Box::leak(Box::new(ParseOptions::default()));
+    fn fixture_session() -> Session {
         Session {
-            options,
+            options_fingerprint: ParseOptions::default().fingerprint(),
             source_id: "src".to_string(),
             format_version: "collapsed-1".to_string(),
             thread_prefix: false,

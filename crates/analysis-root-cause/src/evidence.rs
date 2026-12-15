@@ -378,9 +378,13 @@ fn unknown_relation(source: &str, target: &str, uncertainty_ms: i64) -> Temporal
 ///
 /// 返回「每组保留一条」的索引清单，保留规则是确定的：组内取质量最高者，平级取
 /// `evidence_id` 字典序最小者。这让 §11.4 的 \(E\) 分量不会因呈现形式增多而虚高。
-pub fn independent_subset(evidence: &[Evidence]) -> Vec<usize> {
+///
+/// 入参既可以是 `&[Evidence]` 也可以是 `&[&Evidence]`：打分侧只持有引用，
+/// 不应为了数「独立来源数」把整条证据（十余个 `String` 与溯源链）再克隆一遍。
+pub fn independent_subset<T: core::borrow::Borrow<Evidence>>(evidence: &[T]) -> Vec<usize> {
     let mut groups: Vec<(String, Vec<usize>)> = Vec::new();
     for (index, item) in evidence.iter().enumerate() {
+        let item = item.borrow();
         let key = item
             .independence
             .as_ref()
@@ -398,16 +402,13 @@ pub fn independent_subset(evidence: &[Evidence]) -> Vec<usize> {
         let best = members
             .into_iter()
             .min_by(|left, right| {
-                let left_quality = evidence[*left].quality.confidence_cap();
-                let right_quality = evidence[*right].quality.confidence_cap();
+                let (left_item, right_item) = (evidence[*left].borrow(), evidence[*right].borrow());
+                let left_quality = left_item.quality.confidence_cap();
+                let right_quality = right_item.quality.confidence_cap();
                 right_quality
                     .partial_cmp(&left_quality)
                     .unwrap_or(core::cmp::Ordering::Equal)
-                    .then_with(|| {
-                        evidence[*left]
-                            .evidence_id
-                            .cmp(&evidence[*right].evidence_id)
-                    })
+                    .then_with(|| left_item.evidence_id.cmp(&right_item.evidence_id))
             })
             .expect("非空组");
         chosen.push(best);
@@ -417,7 +418,7 @@ pub fn independent_subset(evidence: &[Evidence]) -> Vec<usize> {
 }
 
 /// 独立来源数量（§11.3「Evidence Independence」分量）。
-pub fn independent_origin_count(evidence: &[Evidence]) -> usize {
+pub fn independent_origin_count<T: core::borrow::Borrow<Evidence>>(evidence: &[T]) -> usize {
     independent_subset(evidence).len()
 }
 

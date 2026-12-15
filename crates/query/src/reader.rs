@@ -222,7 +222,7 @@ pub struct RecordStream {
     schema_id: String,
     filters: Vec<ColumnFilter>,
     projection: Vec<String>,
-    pending: Vec<DatasetFileEntry>,
+    pending: std::collections::VecDeque<DatasetFileEntry>,
     emitted: usize,
     finished: bool,
 }
@@ -248,11 +248,10 @@ impl RecordStream {
         if self.finished {
             return None;
         }
-        let Some(entry) = self.pending.first().cloned() else {
+        let Some(entry) = self.pending.pop_front() else {
             self.finished = true;
             return None;
         };
-        self.pending.remove(0);
         match self.read_file(&entry) {
             Ok(batch) => {
                 self.emitted += 1;

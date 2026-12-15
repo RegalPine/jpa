@@ -256,12 +256,13 @@ impl Parser for ProfileParser {
             started.clone(),
         );
         metadata.format_version = Some(format_version_text.clone());
-        metadata.options_fingerprint = Some(options.fingerprint());
+        let options_fingerprint = options.fingerprint();
+        metadata.options_fingerprint = Some(options_fingerprint.clone());
         metadata.input_sha256 = Some(sha256_hex(&bytes));
         metadata.producer_label =
             Some("async-profiler: -o collapsed / -o flamegraph=collapsed".to_string());
         let mut session = Session {
-            options: &options,
+            options_fingerprint,
             source_id: source_id.clone(),
             format_version: format_version_text,
             thread_prefix: self.thread_prefix,

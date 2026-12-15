@@ -2,7 +2,6 @@
 
 use crate::error::{issue_codes, ParseIssue, ParserResult};
 use crate::input::truncate_text;
-use crate::options::ParseOptions;
 use crate::sink::{BatchWriter, ParseSink};
 use crate::timeconv::parse_duration_with_unit;
 use crate::*;
@@ -254,7 +253,9 @@ fn usage_record_type(label: &str) -> &'static str {
 #[derive(Debug)]
 pub(crate) struct Session<'o> {
     pub(crate) parser: &'o GcLogParser,
-    pub(crate) options: &'o ParseOptions,
+    /// `options.fingerprint()` 是一次 SHA-256 加 64 次 `format!`，整份输入内不会变，
+    /// 因此会话开始时算一次，逐记录的来源引用只克隆它（原先是每条记录算一次）。
+    pub(crate) options_fingerprint: String,
     pub(crate) source_id: String,
     pub(crate) format_version: String,
     pub(crate) anchor: Anchor,
@@ -276,7 +277,7 @@ impl<'o> Session<'o> {
             .with_bytes(line.byte_start, line.byte_end - line.byte_start)
             .with_record(line.lineno as u64)
             .with_format_version(&self.format_version)
-            .with_options_fingerprint(self.options.fingerprint())
+            .with_options_fingerprint(self.options_fingerprint.clone())
     }
 
     /// 构造覆盖**整轮 GC** 的来源引用。
@@ -291,7 +292,7 @@ impl<'o> Session<'o> {
             .with_bytes(start, end.saturating_sub(start))
             .with_record(cycle.start_lineno as u64)
             .with_format_version(&self.format_version)
-            .with_options_fingerprint(self.options.fingerprint())
+            .with_options_fingerprint(self.options_fingerprint.clone())
     }
 
     /// 交付记录并更新计数：`PARTIAL` 计入 `unknown`（既非成功也非失败）。

@@ -314,8 +314,7 @@ pub fn assess(
         .iter()
         .filter(|e| is_traceable(e))
         .collect();
-    let independent =
-        independent_origin_count(&traceable_support.into_iter().cloned().collect::<Vec<_>>());
+    let independent = independent_origin_count(&traceable_support);
 
     let evidence_support = match hypothesis.supporting.len() {
         0 => 0.0,

@@ -490,7 +490,8 @@ impl Parser for GcLogParser {
             started.clone(),
         );
         metadata.format_version = Some(format_version.clone());
-        metadata.options_fingerprint = Some(options.fingerprint());
+        let options_fingerprint = options.fingerprint();
+        metadata.options_fingerprint = Some(options_fingerprint.clone());
         metadata.input_sha256 = Some(sha256_hex(&bytes));
         metadata.producer_label = Some(
             match generation {
@@ -504,7 +505,7 @@ impl Parser for GcLogParser {
         let anchor = self.build_anchor(&lines);
         let mut session = Session {
             parser: self,
-            options: &options,
+            options_fingerprint,
             source_id: source_id.clone(),
             format_version: format_version.clone(),
             anchor,

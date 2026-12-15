@@ -430,45 +430,65 @@ pub fn is_forbidden_diagnostic_key(key: &str) -> bool {
 }
 
 /// 对诊断值做脱敏：屏蔽用户主目录与疑似凭据，并限制长度。
+///
+/// 两个屏蔽步骤都是「没命中就不分配」：绝大多数诊断值既不含主目录前缀也不含凭据赋值，
+/// 这条路径在每条错误、每个日志字段上都会走一遍。
 pub fn sanitize_diagnostic_value(value: &str) -> String {
     const MAX_LEN: usize = 200;
     // 主目录前缀屏蔽：保留前缀，用户名替换为 <user>
-    let masked = mask_home_paths(value);
+    let home_masked = mask_home_paths(value);
+    let after_home = home_masked.as_deref().unwrap_or(value);
     // 疑似凭据：key=value 形态中 key 含 secret/token/password 关键字时打码
-    let masked = mask_secret_assignments(&masked);
-    if masked.chars().count() > MAX_LEN {
-        let mut out = masked.chars().take(MAX_LEN).collect::<String>();
-        out.push_str("…(truncated)");
-        out
-    } else {
-        masked
+    let secret_masked = mask_secret_assignments(after_home);
+    let masked: String = match (secret_masked, home_masked) {
+        (Some(done), _) => done,
+        (None, Some(done)) => done,
+        (None, None) => value.to_owned(),
+    };
+    // `nth(MAX_LEN)` 存在 ⇔ 字符数 > MAX_LEN；只需走到第 201 个字符，不必数完整串。
+    match masked.char_indices().nth(MAX_LEN) {
+        Some((cut, _)) => {
+            let mut out = String::with_capacity(cut + "…(truncated)".len());
+            out.push_str(&masked[..cut]);
+            out.push_str("…(truncated)");
+            out
+        }
+        None => masked,
     }
 }
 
 /// 把 `/Users/alice/...`、`/home/bob/...` 中的用户名替换为 `<user>`。
-fn mask_home_paths(value: &str) -> String {
+///
+/// 无命中返回 `None`（调用方沿用原串，不分配）。所有前缀都以 `/` 开头，因此只在
+/// `/` 处试探前缀，整体线性。
+fn mask_home_paths(value: &str) -> Option<String> {
     const PREFIXES: [&str; 3] = ["/Users/", "/home/", "/var/folders/"];
-    let mut out = String::with_capacity(value.len());
     let bytes = value.as_bytes();
-    let mut i = 0;
-    while i < bytes.len() {
-        if let Some(prefix) = PREFIXES.iter().find(|p| value[i..].starts_with(**p)) {
-            let after = i + prefix.len();
-            let end = value[after..]
-                .find('/')
-                .map(|p| after + p)
-                .unwrap_or(value.len());
-            out.push_str(prefix);
-            out.push_str("<user>");
-            i = end;
-        } else {
-            // 逐字符推进以保留多字节内容
-            let ch = value[i..].chars().next().unwrap_or('\0');
-            out.push(ch);
-            i += ch.len_utf8();
-        }
+    let mut out: Option<String> = None;
+    let mut copied = 0usize;
+    let mut i = 0usize;
+    while let Some(offset) = bytes[i..].iter().position(|byte| *byte == b'/') {
+        let at = i + offset;
+        let Some(prefix) = PREFIXES.iter().find(|p| value[at..].starts_with(**p)) else {
+            i = at + 1;
+            continue;
+        };
+        let after = at + prefix.len();
+        let end = value[after..]
+            .find('/')
+            .map(|p| after + p)
+            .unwrap_or(value.len());
+        let buffer = out.get_or_insert_with(|| String::with_capacity(value.len()));
+        buffer.push_str(&value[copied..at]);
+        buffer.push_str(prefix);
+        buffer.push_str("<user>");
+        copied = end;
+        i = end;
     }
-    out
+    out.map(|mut buffer| {
+        buffer.push_str(&value[copied..]);
+        buffer
+    })
 }
 
 /// 凭据关键字（小写形态；匹配时按 ASCII 大小写不敏感处理）。
@@ -494,42 +514,41 @@ const SECRET_HINTS: [&str; 8] = [
 ///
 /// 语义保持不变：关键字必须紧跟 `=` 或 `:` 才算命中；命中后只替换值部分，
 /// 关键字本身按原文保留（比原先的小写回写更少改写用户消息）。
-fn mask_secret_assignments(value: &str) -> String {
+fn mask_secret_assignments(value: &str) -> Option<String> {
     const VALUE_TERMINATORS: [char; 7] = [' ', ',', ';', '\n', '\t', '"', '\''];
-    let mut out = String::with_capacity(value.len());
     let bytes = value.as_bytes();
+    let mut out: Option<String> = None;
+    // `copied`：`value[..copied]` 已写入 `out`（或尚未需要写入）。命中的关键字不会跨越
+    // 一个 `=`/`:`（关键字本身不含分隔符），所以按分隔符逐个处理与「逐位置试探」等价。
+    let mut copied = 0usize;
     let mut i = 0usize;
-    while i < bytes.len() {
-        // `i` 始终落在字符边界上：未命中时按 `len_utf8()` 推进，命中时推进到
-        // 值末尾；关键字与分隔符都是 ASCII，因此切片索引必然合法。
-        let hit = SECRET_HINTS.iter().find_map(|hint| {
+    while let Some(offset) = bytes[i..]
+        .iter()
+        .position(|byte| *byte == b'=' || *byte == b':')
+    {
+        let separator = i + offset;
+        // 关键字必须整段落在 `copied` 之后（已被上一次命中消费的部分不能再参与）。
+        let hit = SECRET_HINTS.iter().any(|hint| {
             let needle = hint.as_bytes();
-            let end = i + needle.len();
-            if end < bytes.len()
-                && (bytes[end] == b'=' || bytes[end] == b':')
-                && bytes[i..end].eq_ignore_ascii_case(needle)
-            {
-                Some(end + 1)
-            } else {
-                None
-            }
+            separator >= copied + needle.len()
+                && bytes[separator - needle.len()..separator].eq_ignore_ascii_case(needle)
         });
-        match hit {
-            Some(value_start) => {
-                out.push_str(&value[i..value_start]);
-                let rest = &value[value_start..];
-                let value_end = value_start + rest.find(VALUE_TERMINATORS).unwrap_or(rest.len());
-                out.push_str("<redacted>");
-                i = value_end;
-            }
-            None => {
-                let ch = value[i..].chars().next().unwrap_or('\0');
-                out.push(ch);
-                i += ch.len_utf8();
-            }
+        i = separator + 1;
+        if !hit {
+            continue;
         }
+        let rest = &value[i..];
+        let value_end = i + rest.find(VALUE_TERMINATORS).unwrap_or(rest.len());
+        let buffer = out.get_or_insert_with(|| String::with_capacity(value.len()));
+        buffer.push_str(&value[copied..i]);
+        buffer.push_str("<redacted>");
+        copied = value_end;
+        i = value_end;
     }
-    out
+    out.map(|mut buffer| {
+        buffer.push_str(&value[copied..]);
+        buffer
+    })
 }
 
 /// 错误上下文（JPA-09-003 §9.2，六要素）。
@@ -1167,6 +1186,150 @@ mod tests {
         );
     }
 
+    /// 线性扫描版脱敏必须与原先「逐位置试探」的实现逐字一致（参照实现原样保留在此）。
+    #[test]
+    fn sanitize_matches_the_per_position_reference() {
+        fn reference_home(value: &str) -> String {
+            const PREFIXES: [&str; 3] = ["/Users/", "/home/", "/var/folders/"];
+            let mut out = String::with_capacity(value.len());
+            let bytes = value.as_bytes();
+            let mut i = 0;
+            while i < bytes.len() {
+                if let Some(prefix) = PREFIXES.iter().find(|p| value[i..].starts_with(**p)) {
+                    let after = i + prefix.len();
+                    let end = value[after..]
+                        .find('/')
+                        .map(|p| after + p)
+                        .unwrap_or(value.len());
+                    out.push_str(prefix);
+                    out.push_str("<user>");
+                    i = end;
+                } else {
+                    let ch = value[i..].chars().next().unwrap_or('\0');
+                    out.push(ch);
+                    i += ch.len_utf8();
+                }
+            }
+            out
+        }
+        fn reference_secret(value: &str) -> String {
+            const VALUE_TERMINATORS: [char; 7] = [' ', ',', ';', '\n', '\t', '"', '\''];
+            let mut out = String::with_capacity(value.len());
+            let bytes = value.as_bytes();
+            let mut i = 0usize;
+            while i < bytes.len() {
+                let hit = SECRET_HINTS.iter().find_map(|hint| {
+                    let needle = hint.as_bytes();
+                    let end = i + needle.len();
+                    if end < bytes.len()
+                        && (bytes[end] == b'=' || bytes[end] == b':')
+                        && bytes[i..end].eq_ignore_ascii_case(needle)
+                    {
+                        Some(end + 1)
+                    } else {
+                        None
+                    }
+                });
+                match hit {
+                    Some(value_start) => {
+                        out.push_str(&value[i..value_start]);
+                        let rest = &value[value_start..];
+                        let value_end =
+                            value_start + rest.find(VALUE_TERMINATORS).unwrap_or(rest.len());
+                        out.push_str("<redacted>");
+                        i = value_end;
+                    }
+                    None => {
+                        let ch = value[i..].chars().next().unwrap_or('\0');
+                        out.push(ch);
+                        i += ch.len_utf8();
+                    }
+                }
+            }
+            out
+        }
+        fn reference(value: &str) -> String {
+            let masked = reference_secret(&reference_home(value));
+            if masked.chars().count() > 200 {
+                let mut out = masked.chars().take(200).collect::<String>();
+                out.push_str("…(truncated)");
+                out
+            } else {
+                masked
+            }
+        }
+        let fixed = [
+            "",
+            "plain",
+            "/",
+            "//Users//",
+            "/Users/",
+            "/Users/alice",
+            "/Users/alice/home/bob/var/folders/x/y",
+            "/var/folders/ab/cd/T/jpa-123/x.log",
+            "token=",
+            "token=abc token=def,password:xyz;Secret=1",
+            "xtoken=1 apikey:k api_key=k2 AUTHORIZATION: Bearer z",
+            "tokentoken=a",
+            "token==a=b c=d",
+            "credential:'quoted' passwd=\"p\"",
+            "路径/Users/张三/日志 token=密码 结束",
+            "a=b:c token:",
+            "password=/Users/alice/x",
+        ];
+        for value in fixed {
+            assert_eq!(
+                sanitize_diagnostic_value(value),
+                reference(value),
+                "{value:?}"
+            );
+        }
+        // 确定性伪随机拼接：片段取自会触发各分支的词表。
+        let pieces = [
+            "/Users/",
+            "/home/",
+            "/var/folders/",
+            "alice",
+            "/",
+            "token",
+            "secret",
+            "Password",
+            "apikey",
+            "api_key",
+            "=",
+            ":",
+            " ",
+            ",",
+            "\"",
+            "x",
+            "值",
+            "é",
+            "Authorization",
+            "credential",
+            "\n",
+            "\t",
+            "'",
+        ];
+        let mut state = 0x9E37_79B9_7F4A_7C15_u64;
+        for _ in 0..3000 {
+            let mut value = String::new();
+            state = state
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            let count = 1 + (state >> 59) as usize * 3;
+            for _ in 0..count {
+                state = state
+                    .wrapping_mul(6364136223846793005)
+                    .wrapping_add(1442695040888963407);
+                value.push_str(pieces[(state >> 33) as usize % pieces.len()]);
+            }
+            assert_eq!(
+                sanitize_diagnostic_value(&value),
+                reference(&value),
+                "{value:?}"
+            );
+        }
+    }
     #[test]
     fn error_carries_context_and_exit_code() {
         let task = TaskId::new();

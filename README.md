@@ -60,7 +60,7 @@ bash scripts/dev/p9-exit-gate.sh               # 出口门十段（与 cwd 无�
 cargo test --offline --manifest-path poc/Cargo.toml
 ```
 
-fuzz 只在 nightly + sanitizer 下构建，基线与转写件见 `docs/reports/fuzz/`。
+fuzz 只在 nightly + sanitizer 下构建。
 
 ## 仓库结构
 
@@ -68,7 +68,7 @@ fuzz 只在 nightly + sanitizer 下构建，基线与转写件见 `docs/reports/
 |---|---|
 | `crates/` | 40 个正式 crate：`kernel` / `domain` / `contracts` / `application` / 七个 `parser-*` / 九个 `analysis-*` / 五个 `collector-*` / `storage` / `query` / `report` / `visualization` / `app-cli` / `app-desktop` / `agent-*` 等 |
 | `docs/` | 86 份规范（`JPA-NN-NNN`）、11 份 ADR（`JPA-ADR-000 ~ 010`） |
-| `docs/reports/` | 分阶段交付清单、入口门禁判定、追溯矩阵、风险登记表、验收件（`acceptance/WP-*/`）、证据轮（`evidence/<UTC>/`） |
+| `docs/reports/` | **不入库**（已从版本库移除）。门禁、基线与复算脚本运行时会在本地重新生成其中的 `evidence/<UTC>/`、`baseline/*.csv`；历史交付清单、追溯矩阵等不在本仓库 |
 | `docs/release/` | 对外交付文档：发布说明、快速上手、故障排查、升级、回滚、迁移 |
 | `poc/` | 技术验证工程（18 个）与实验报告（19 份），独立 workspace |
 | `fuzz/` | 9 个 fuzz 目标 |
@@ -92,12 +92,8 @@ fuzz 只在 nightly + sanitizer 下构建，基线与转写件见 `docs/reports/
 | 算法与指标口径 | `docs/JPA-08-*` |
 | 研发流程与排期 | `docs/JPA-09-001`、`09-002`、`09-004`、`09-005` |
 | 架构决策 | `docs/adr/`（ADR-000 是 MVP 口径裁定，其余按主题） |
-| 工作包台账 | `docs/reports/JPA-P1-工作包台账.csv`（120 个 WP 行 + 3 个 PoC 行） |
-| 规范↔实现↔测试追溯 | `docs/reports/JPA-P0-003-追溯矩阵.md` |
-| 技术风险 | `docs/reports/JPA-P0-技术风险登记表.md` |
-| P1~P3 正式排期基线 | `docs/reports/JPA-P0-正式排期基线.md`（**实测回填件，不是事前承诺**；它的三条硬口径住 §1、五处缺口逐条列在 §11） |
 
-**读规范时的口径规则**：同一事实若在多处出现，以阶段清单与追溯矩阵为准；
+**读规范时的口径规则**：同一事实若在多处出现，以 `docs/JPA-*` 规范与 `docs/adr/` 为准；
 偏差按「历史轮快照不回改、新口径只在新节追加」处理（见矩阵 §4）。
 
 ## 已知边界

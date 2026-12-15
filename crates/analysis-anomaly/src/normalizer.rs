@@ -186,17 +186,27 @@ pub fn percentile(values: &[f64], rank: f64) -> f64 {
     if values.is_empty() || !(0.0..=100.0).contains(&rank) {
         return f64::NAN;
     }
-    let mut sorted = values.to_vec();
-    // 检测输入可能含 NaN（上层 `validate` 已拒，但本函数是 `pub`，须自成闭环）。
-    sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-    let position = (sorted.len() - 1) as f64 * (rank / 100.0);
+    // 只需要第 `lower` 与 `lower + 1` 两个顺序统计量，不需要全序：`select_nth_unstable`
+    // 是 O(n)，整体排序是 O(n log n)。插值公式与取值不变（用例钉住具体数值）。
+    // 检测输入可能含 NaN（上层 `validate` 已拒，但本函数是 `pub`，须自成闭环）：
+    // `total_cmp` 给 NaN 一个确定的位置（排到最后），不会因比较不自反而 panic。
+    let mut buffer = values.to_vec();
+    let position = (buffer.len() - 1) as f64 * (rank / 100.0);
     let lower = position.floor() as usize;
     let upper = position.ceil() as usize;
+    let (_, lower_value, above) = buffer.select_nth_unstable_by(lower, f64::total_cmp);
+    let lower_value = *lower_value;
     if lower == upper {
-        return sorted[lower];
+        return lower_value;
     }
+    // `upper == lower + 1`：它是「大于第 lower 位」那一半里的最小值。
+    let upper_value = above
+        .iter()
+        .copied()
+        .min_by(f64::total_cmp)
+        .unwrap_or(lower_value);
     let fraction = position - lower as f64;
-    sorted[lower] + fraction * (sorted[upper] - sorted[lower])
+    lower_value + fraction * (upper_value - lower_value)
 }
 
 /// 等宽重采样（§5.6 固定步长）：把不规则到达的点对齐到 `bucket_ms` 的格点上。
@@ -278,6 +288,39 @@ mod tests {
         assert!((percentile(&[4.0, 1.0, 3.0, 2.0], 95.0) - percentile(&values, 95.0)).abs() < 1e-9);
         assert!(percentile(&[], 50.0).is_nan());
         assert!(percentile(&values, 101.0).is_nan());
+    }
+
+    /// 选择算法版必须与「整体排序 + 插值」的参照实现逐位一致（含重复值与各种长度）。
+    #[test]
+    fn percentile_matches_the_full_sort_reference() {
+        fn reference(values: &[f64], rank: f64) -> f64 {
+            let mut sorted = values.to_vec();
+            sorted.sort_by(|a, b| a.partial_cmp(b).unwrap());
+            let position = (sorted.len() - 1) as f64 * (rank / 100.0);
+            let (lower, upper) = (position.floor() as usize, position.ceil() as usize);
+            if lower == upper {
+                return sorted[lower];
+            }
+            sorted[lower] + (position - lower as f64) * (sorted[upper] - sorted[lower])
+        }
+        // 确定性伪随机（线性同余），带大量重复值。
+        let mut state = 0x2545_F491_4F6C_DD1D_u64;
+        let mut next = || {
+            state = state
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            ((state >> 33) % 50) as f64 - 10.0
+        };
+        for len in 1..=64 {
+            let values: Vec<f64> = (0..len).map(|_| next()).collect();
+            for rank in [0.0, 1.0, 25.0, 50.0, 75.0, 95.0, 99.0, 100.0] {
+                assert_eq!(
+                    percentile(&values, rank).to_bits(),
+                    reference(&values, rank).to_bits(),
+                    "len={len} rank={rank}"
+                );
+            }
+        }
     }
 
     #[test]

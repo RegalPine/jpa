@@ -2,7 +2,6 @@
 
 use crate::error::{issue_codes, ParseIssue, ParserResult};
 use crate::input::truncate_text;
-use crate::options::ParseOptions;
 use crate::sink::{BatchWriter, ParseSink};
 use crate::*;
 use jpa_kernel::{Duration, Timestamp};
@@ -27,8 +26,10 @@ pub(crate) struct Tally {
 /// 独立成结构而不是把可变状态堆在 `parse` 局部变量里，是为了让每一类记录生成
 /// 函数都能拿到同一份 `source_id / format_version / options` 口径（§19.2 九项
 /// 可追溯要素必须在所有记录上保持一致）。
-pub(crate) struct Session<'o> {
-    pub(crate) options: &'o ParseOptions,
+pub(crate) struct Session {
+    /// `options.fingerprint()` 是一次 SHA-256 加 64 次 `format!`，整份输入内不会变，
+    /// 因此会话开始时算一次，逐记录的来源引用只克隆它（原先是每条记录算一次）。
+    pub(crate) options_fingerprint: String,
     pub(crate) source_id: String,
     pub(crate) format_version: String,
     /// JVM 实例关联键（会话级，理由见 [`ThreadIdentity::from_block`]）
@@ -130,7 +131,7 @@ fn snapshot_fields(snapshot: &DumpSnapshot<'_>) -> Vec<(String, String)> {
     fields
 }
 
-impl<'o> Session<'o> {
+impl Session {
     /// 下一个记录 ID（批内唯一，§13.2）。
     fn next_id(&mut self) -> String {
         self.seq += 1;
@@ -147,7 +148,7 @@ impl<'o> Session<'o> {
         .with_bytes(byte_start, byte_end.saturating_sub(byte_start))
         .with_record(record_index)
         .with_format_version(&self.format_version)
-        .with_options_fingerprint(self.options.fingerprint())
+        .with_options_fingerprint(self.options_fingerprint.clone())
     }
 
     /// 交付记录并更新计数。

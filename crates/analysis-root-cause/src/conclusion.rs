@@ -377,16 +377,18 @@ impl ConclusionBuilder {
     /// 排序键用 [`ConclusionStatus`] 的 `Ord`（§16.4 强度表自上而下即序），
     /// 因此「取最严」= 取枚举值最大者。
     pub fn ceiling(&self) -> (ConclusionStatus, CapReason) {
+        Self::ceiling_of(&self.caps())
+    }
+
+    /// 在已算好的来源清单上取最严（不重算 [`Self::caps`]）。
+    fn ceiling_of(caps: &[(ConclusionStatus, CapReason)]) -> (ConclusionStatus, CapReason) {
         let mut cap = ConclusionStatus::Confirmed;
         let mut reason = CapReason::None;
-        let mut tighten = |candidate: ConclusionStatus, candidate_reason: CapReason| {
-            if candidate > cap {
-                cap = candidate;
-                reason = candidate_reason;
+        for (candidate, candidate_reason) in caps {
+            if *candidate > cap {
+                cap = *candidate;
+                reason = *candidate_reason;
             }
-        };
-        for (candidate, candidate_reason) in self.caps() {
-            tighten(candidate, candidate_reason);
         }
         (cap, reason)
     }
@@ -434,15 +436,24 @@ impl ConclusionBuilder {
     /// （证据只到这 / 症状是猜的），只报一个等于把另一条藏了。**M2** 要求嗅探的
     /// 压档在报告里可见，而闸门与嗅探常常恰好同档，所以降档说明用本函数。
     pub fn cap_reasons(&self) -> (ConclusionStatus, Vec<CapReason>) {
-        let (cap, _) = self.ceiling();
-        let reasons = self
-            .caps()
-            .into_iter()
+        Self::binding_of(&self.caps())
+    }
+
+    /// 在已算好的来源清单上取「最严档 + 同档并列来源」。
+    ///
+    /// `caps()` 里有 §12 的全对枚举（O(n²)），`build` 既要最严档又要并列来源，
+    /// 因此只算一次清单、两处共用；各自重新调 `ceiling()` / `cap_reasons()` 会让
+    /// 全对枚举在一次 `build` 里跑三遍（`bench_engine` 的 `conclude_with` 放大倍率
+    /// 因此从 ×14 涨到 ×22）。
+    fn binding_of(caps: &[(ConclusionStatus, CapReason)]) -> (ConclusionStatus, Vec<CapReason>) {
+        let (cap, _) = Self::ceiling_of(caps);
+        let reasons = caps
+            .iter()
             // 等于 `Confirmed` 的候选不算降档：它没把任何东西压下来，
             // 报出来会把「无上限」读成「有一个不生效的上限」。
             .filter(|(candidate, _)| *candidate > ConclusionStatus::Confirmed)
             .filter(|(candidate, _)| *candidate == cap)
-            .map(|(_, reason)| reason)
+            .map(|(_, reason)| *reason)
             .collect();
         (cap, reasons)
     }
@@ -548,7 +559,8 @@ impl ConclusionBuilder {
         let natural = top
             .map(|h| self.natural_status(h))
             .unwrap_or(ConclusionStatus::Undetermined);
-        let (cap, _) = self.ceiling();
+        let caps = self.caps();
+        let (cap, _) = Self::ceiling_of(&caps);
         let mut status = natural.max(cap);
         if top.is_none() {
             status = ConclusionStatus::Undetermined;
@@ -562,7 +574,7 @@ impl ConclusionBuilder {
             limitations.push(format!("CONFIRMED 未达条目：{unmet}"));
         }
         // 同档并列的来源逐个列：只报第一个会把「嗅探也压了档」藏起来。
-        let (_, binding) = self.cap_reasons();
+        let (_, binding) = Self::binding_of(&caps);
         if !binding.is_empty() {
             let listed = binding
                 .iter()

@@ -106,9 +106,9 @@ run_arm() {
 
   local status=0
 
-  # ── 第 1 步：Attach 桥六操作往返（live_smoke example）──
+  # ── 第 1 步：Attach 桥六操作往返（attach_live_smoke example）──
   local json="${DATA}/POC-13-attach-${label}.json"
-  if ( cd "${ROOT}" && cargo run --offline -q -p jpa-collector-attach --example live_smoke -- \
+  if ( cd "${ROOT}" && cargo run --offline -q -p jpa-collector-attach --example attach_live_smoke -- \
         --java-home "${jdk}" --classes "${classes}" --pid "${tpid}" --json "${json}" ); then
     redact "${json}"
     note "${label}: PASS —— attach 六操作往返（数据 ${json}，已脱敏）"
@@ -178,7 +178,7 @@ fi
 
 # ───────────────────────── 出口脱敏普查（不得逐件依赖各步自己 redact） ─────────────────────────
 # 本轮实测：`POC-13-attach-{jdk21,jdk8}.json` 里带着 `$HOME` 绝对路径（含用户名）进了
-# 证据目录——那一步确实调了 `redact`，但文件是**手工跑 `live_smoke --json`** 产出的，
+# 证据目录——那一步确实调了 `redact`，但文件是**手工跑 `attach_live_smoke --json`** 产出的，
 # 根本没进本脚本的逐步管道（⇒ 入口 PD-55）。所以收尾无条件扫一遍目录而不是只在
 # 自己的步骤里洗：手工跑出的文件也会被洗掉，且洗不掉就判 FAIL。
 verify_redacted() {

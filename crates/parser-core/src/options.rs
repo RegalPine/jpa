@@ -181,7 +181,13 @@ impl ParseOptions {
             self.memory_limit_bytes,
         ));
         let digest = hasher.finalize();
-        digest.iter().map(|byte| format!("{byte:02x}")).collect()
+        // 十六进制编码不逐字节 `format!` 出临时 `String`（原先 32 次分配）。
+        let mut hex = String::with_capacity(digest.len() * 2);
+        for byte in digest.iter() {
+            use std::fmt::Write as _;
+            let _ = write!(hex, "{byte:02x}");
+        }
+        hex
     }
 }
 

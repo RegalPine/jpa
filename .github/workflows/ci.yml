@@ -1,8 +1,8 @@
 # 质量门禁（JPA-09-003 §10.2、JPA-09-005 §4.2 WP-P1-001）。
 #
-# 注意：本仓库当前 `git remote -v` 为空，该 workflow 不会被触发。
-# 因此同一套命令序列同时落在 `scripts/quality-gate.sh` 里，由本地执行并归档原始输出，
-# 保证门禁「真实跑过」在本轮可证明。差异登记在 docs/reports/JPA-P1-首轮交付物清单.md §偏差。
+# 本 workflow 与 `scripts/quality-gate.sh` 是同一套命令序列的两个落点：
+# CI 负责三平台（macOS / Linux / Windows）的 fmt / check / clippy / test / release 构建，
+# 本地门禁负责归档原始输出与需要真 JVM 的步骤。两处命令改动必须同步。
 name: CI
 
 on:

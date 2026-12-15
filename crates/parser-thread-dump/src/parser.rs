@@ -302,7 +302,8 @@ impl Parser for ThreadDumpParser {
             started.clone(),
         );
         metadata.format_version = Some(format_version.clone());
-        metadata.options_fingerprint = Some(options.fingerprint());
+        let options_fingerprint = options.fingerprint();
+        metadata.options_fingerprint = Some(options_fingerprint.clone());
         metadata.input_sha256 = Some(sha256_hex(&bytes));
         metadata.producer_label =
             Some("hotspot:Thread::print (jstack / jcmd Thread.print / kill -3)".to_string());
@@ -317,7 +318,7 @@ impl Parser for ThreadDumpParser {
             .map(|pid| format!("pid-{pid}"))
             .unwrap_or_else(|| format!("src-{source_id}"));
         let mut session = Session {
-            options: &options,
+            options_fingerprint,
             source_id: source_id.clone(),
             format_version: format_version.clone(),
             instance_key: Some(instance_key),

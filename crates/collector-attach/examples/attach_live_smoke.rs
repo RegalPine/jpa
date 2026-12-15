@@ -18,7 +18,7 @@
 //! 或手工（先编译桥，再起一台目标 JVM）：
 //!
 //! ```text
-//! cargo run --offline -p jpa-collector-attach --example live_smoke -- \
+//! cargo run --offline -p jpa-collector-attach --example attach_live_smoke -- \
 //!     --java-home "$JAVA_HOME" --classes target/attach-bridge/jdk21/classes --pid 12345
 //! ```
 //!
@@ -100,7 +100,7 @@ fn main() {
         Err(message) => {
             eprintln!("参数错误：{message}");
             eprintln!(
-                "用法：live_smoke --java-home <dir> --classes <dir> --pid <pid> [--json <path>]"
+                "用法：attach_live_smoke --java-home <dir> --classes <dir> --pid <pid> [--json <path>]"
             );
             std::process::exit(2);
         }

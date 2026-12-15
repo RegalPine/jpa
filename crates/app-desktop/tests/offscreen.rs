@@ -377,10 +377,19 @@ fn jvm_page_loads_inventory_capabilities_describe_and_topology() {
             text.contains(&squash(last)),
             "上限以下的区块末行必须上屏，缺: {last:?}"
         );
-        assert!(
-            !text.contains(&squash("行未上屏")),
-            "没裁就不许说有行被裁：total={total}"
-        );
+        // 帧文本是整页（含「本机枚举出的候选」区块，行数取决于宿主），所以「不得冒出
+        // 披露句」只在本页**没有任何区块**越上限时才成立；否则那句披露属于别的区块。
+        let any_section_over_cap = app
+            .page
+            .sections(View::Jvm)
+            .iter()
+            .any(|item| item.lines.len() > jpa_app_desktop::views::MAX_RENDERED_LINES);
+        if !any_section_over_cap {
+            assert!(
+                !text.contains(&squash("行未上屏")),
+                "没裁就不许说有行被裁：total={total}"
+            );
+        }
     }
 
     app.page.pid = "99999".to_string();
